@@ -47,12 +47,12 @@ class Command(BaseCommand):
         name = data.get('name', '').strip()
         short_name = data.get('short_name', '').strip()
         slug = data.get('slug') or slugify(name)
-        stream = data.get('stream_view') or data.get('stream') or 'Engineering'
-        institution_type = data.get('institute_type') or data.get('institution_type') or 'college'
+        stream = data.get('stream_view') or data.get('stream') or ('Management' if 'management' in str(data.get('category', '')).lower() or 'mba' in str(data.get('category', '')).lower() else 'Engineering')
+        institution_type = data.get('institute_type') or data.get('institution_type') or ('school' if 'school' in str(data.get('category', '')).lower() else 'college')
         city = data.get('city', '').strip()
         state = data.get('state', '').strip()
         ownership = data.get('ownership', '').strip() or 'Public/Govt'
-        established = str(data.get('established', '')).strip()
+        established = str(data.get('established') or data.get('establishedYear') or '').strip()
         campus_size = str(data.get('campus_size', '')).strip()
         student_count = str(data.get('student_count', '')).strip()
         faculty_count = str(data.get('faculty_count', '')).strip()
@@ -64,13 +64,13 @@ class Command(BaseCommand):
             rating = 4.5
 
         try:
-            reviews_count = int(data.get('reviews', 0))
+            reviews_count = int(data.get('reviews') or data.get('reviewCount') or 0)
         except (ValueError, TypeError):
             reviews_count = 0
 
-        nirf_listing = str(data.get('nirf_listing', '')).strip()
+        nirf_listing = str(data.get('nirf_listing') or (f"NIRF #{data['nirfRank']}" if data.get('nirfRank') else '')).strip()
         careers360_rating = str(data.get('careers360_rating', '')).strip()
-        naac_grade = str(data.get('naac_grade_mentioned', '')).strip()
+        naac_grade = str(data.get('naac_grade_mentioned') or data.get('naacGrade') or '').strip()
         about = data.get('about', '')
 
         # Hostels & facilities
@@ -86,8 +86,8 @@ class Command(BaseCommand):
 
         # Media candidates
         images_found = data.get('images_found', [])
-        logo_url = ''
-        cover_url = ''
+        logo_url = data.get('logo') or ''
+        cover_url = data.get('coverImage') or data.get('cover_url') or ''
         for img in images_found:
             url = img.get('url', '') if isinstance(img, dict) else str(img)
             if 'logo' in url.lower() and not logo_url:
@@ -136,8 +136,8 @@ class Command(BaseCommand):
         raw_contact = data.get('contact', {}) or {}
         address = contact_summary.get('address') or raw_contact.get('address') or data.get('address', '')
         pincode = contact_summary.get('pincode') or data.get('pincode', '')
-        phones = contact_summary.get('phones') or raw_contact.get('phones') or []
-        emails = contact_summary.get('emails') or raw_contact.get('emails') or []
+        phones = contact_summary.get('phones') or raw_contact.get('phones') or ([data['phone']] if data.get('phone') else [])
+        emails = contact_summary.get('emails') or raw_contact.get('emails') or ([data['email']] if data.get('email') else [])
         website = data.get('website') or contact_summary.get('website') or raw_contact.get('website')
 
         Contact.objects.update_or_create(
@@ -171,7 +171,7 @@ class Command(BaseCommand):
         )
 
         # 3. Courses
-        courses_all = data.get('courses_all', [])
+        courses_all = data.get('courses_all') or data.get('courses', [])
         for c in courses_all:
             c_name = c.get('course') or c.get('name')
             if not c_name:
@@ -185,7 +185,7 @@ class Command(BaseCommand):
                     'duration': c.get('duration') or '',
                     'study_mode': c.get('study_mode') or 'Full-time',
                     'seats': str(c.get('seats') or ''),
-                    'fees': str(c.get('fees') or ''),
+                    'fees': str(c.get('fees') or c.get('totalFees') or ''),
                     'fee_min_value': c.get('fee_min_value'),
                     'fee_max_value': c.get('fee_max_value'),
                     'eligibility': c.get('eligibility') or '',
@@ -219,7 +219,7 @@ class Command(BaseCommand):
 
         # 5. Placements
         placements_data = data.get('placements', {})
-        if isinstance(placements_data, dict):
+        if isinstance(placements_data, dict) and placements_data:
             for year, p_val in placements_data.items():
                 if isinstance(p_val, dict):
                     Placement.objects.update_or_create(
@@ -235,7 +235,7 @@ class Command(BaseCommand):
                             'raw_data': p_val,
                         }
                     )
-        elif isinstance(placements_data, list):
+        elif isinstance(placements_data, list) and placements_data:
             for p_val in placements_data:
                 if isinstance(p_val, dict):
                     Placement.objects.update_or_create(
@@ -251,6 +251,21 @@ class Command(BaseCommand):
                             'raw_data': p_val,
                         }
                     )
+        # Check single placement object fallback
+        placement_single = data.get('placement')
+        if isinstance(placement_single, dict) and (placement_single.get('highestPackage') or placement_single.get('averagePackage')):
+            Placement.objects.update_or_create(
+                college=college,
+                year='Latest',
+                defaults={
+                    'average_package': str(placement_single.get('averagePackage') or ''),
+                    'highest_package': str(placement_single.get('highestPackage') or ''),
+                    'total_offers': placement_single.get('totalOffers'),
+                    'companies_count': placement_single.get('companiesVisited') or len(placement_single.get('topRecruiters', [])),
+                    'top_recruiters': placement_single.get('topRecruiters', []),
+                    'raw_data': placement_single,
+                }
+            )
 
         # 6. Cutoffs
         cutoffs_tables = data.get('cutoffs_tables', [])
@@ -317,6 +332,17 @@ class Command(BaseCommand):
                     defaults={
                         'caption': caption,
                         'kind': kind,
+                    }
+                )
+        for g in data.get('gallery', []):
+            g_url = g if isinstance(g, str) else (g.get('url', '') if isinstance(g, dict) else '')
+            if g_url:
+                GalleryImage.objects.update_or_create(
+                    college=college,
+                    url=g_url,
+                    defaults={
+                        'caption': 'Campus Photo',
+                        'kind': 'photo',
                     }
                 )
 

@@ -36,7 +36,7 @@ export default function ConditionalLayout({ children }: { children: React.ReactN
     return (
       <AuthProvider>
         <Header />
-        <main className="min-h-screen" style={{ position: 'relative', zIndex: 10 }}>
+        <main className="min-h-screen pt-[60px]" style={{ position: 'relative', zIndex: 10 }}>
           {children}
         </main>
         <CompareDrawer />
@@ -50,7 +50,7 @@ export default function ConditionalLayout({ children }: { children: React.ReactN
     <AuthProvider>
       <ThreeCanvas />
       <Header />
-      <main className="min-h-screen" style={{ position: 'relative', zIndex: 10 }}>
+      <main className="min-h-screen pt-[60px]" style={{ position: 'relative', zIndex: 10 }}>
         {children}
       </main>
       <CompareDrawer />

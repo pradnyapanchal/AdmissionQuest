@@ -373,8 +373,8 @@ export const ListingPage: React.FC<ListingPageProps> = ({ defaultStream }) => {
                           alt={c.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80 group-hover:opacity-100"
                         />
-                        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                          <span className="px-2.5 py-0.5 rounded-lg bg-[#061122]/90 backdrop-blur-md border border-cyan-500/40 text-[11px] font-bold text-cyan-300 flex items-center gap-1">
+                        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 max-w-[calc(100%-115px)]">
+                          <span className="px-2.5 py-0.5 rounded-lg bg-[#061122]/90 backdrop-blur-md border border-cyan-500/40 text-[11px] font-bold text-cyan-300 flex items-center gap-1 shrink-0">
                             <CheckCircle2 className="w-3 h-3 text-cyan-400" />
                             <span>Verified</span>
                           </span>
