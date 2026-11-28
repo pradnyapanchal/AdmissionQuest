@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { INSTITUTIONS } from '@/data/institutions';
 import { Institution, Course } from '@/types';
 import { useCompare } from '@/context/CompareContext';
+import '@/app/listing_styles.css';
 
 interface PageProps {
   params: {
@@ -14,8 +15,17 @@ interface PageProps {
 }
 
 export default function InstitutionProfilePage({ params }: PageProps) {
+  const decodedSlug = decodeURIComponent(params.slug).toLowerCase().trim();
+  const slugWithHyphens = decodedSlug.replace(/\s+/g, '-');
   const institution = INSTITUTIONS.find(
-    i => i.slug === params.slug || i.id === params.slug || i.id === `inst-${params.slug}`
+    i =>
+      i.slug === params.slug ||
+      i.slug === decodedSlug ||
+      i.slug === slugWithHyphens ||
+      i.id === params.slug ||
+      i.id === decodedSlug ||
+      i.name.toLowerCase() === decodedSlug ||
+      i.id === `inst-${slugWithHyphens}`
   );
 
   if (!institution) {
@@ -218,12 +228,28 @@ export default function InstitutionProfilePage({ params }: PageProps) {
 
       {/* 2. GLASS PROFILE CARD HEADER */}
       <div className="phead">
-        <div className="wrap">
+        <div className="wrap" style={{ padding: 0, maxWidth: '100%', width: '100%' }}>
           <div className="gcard">
             <div className="logo2">{initials}</div>
             <div className="pt">
-              <div className="crumb" style={{ padding: 0 }}>
-                <Link href={backLink}>&larr; Back to {categoryTitle}</Link>
+              <div className="crumb" style={{ padding: 0, display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== 'undefined' && window.history.length > 1) {
+                      window.history.back();
+                    } else {
+                      window.location.href = backLink;
+                    }
+                  }}
+                  className="btn-back"
+                  aria-label="Back to previous page"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                  </svg>
+                  <span>Back to {categoryTitle}</span>
+                </button>
               </div>
               <h1 style={{ marginTop: '8px' }}>{institution.name}</h1>
               <div className="loc">{institution.city}, {institution.state}</div>
@@ -249,10 +275,10 @@ export default function InstitutionProfilePage({ params }: PageProps) {
               </div>
 
               {/* Quick stats row */}
-              <div className="quick" style={{ marginTop: '14px' }}>
+              <div className="quick" style={{ marginTop: '16px' }}>
                 {quick.map(([k, v]) => (
                   <span key={k}>
-                    {k}
+                    <small>{k}</small>
                     <b>{v}</b>
                   </span>
                 ))}
