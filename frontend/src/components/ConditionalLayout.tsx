@@ -12,6 +12,7 @@ export default function ConditionalLayout({ children }: { children: React.ReactN
   const pathname = usePathname();
   const isHome = pathname === '/';
   const isAdmin = pathname?.startsWith('/admin');
+  const isProfile = pathname?.startsWith('/institution') || pathname?.startsWith('/college');
 
   if (isAdmin) {
     return (
@@ -30,6 +31,21 @@ export default function ConditionalLayout({ children }: { children: React.ReactN
     );
   }
 
+  // Profile page: newest profile page, NOT 3D designs
+  if (isProfile) {
+    return (
+      <AuthProvider>
+        <Header />
+        <main className="min-h-screen" style={{ position: 'relative', zIndex: 10 }}>
+          {children}
+        </main>
+        <CompareDrawer />
+        <Footer />
+      </AuthProvider>
+    );
+  }
+
+  // Listing page: renders with the 4K cyber technology wallpaper
   return (
     <AuthProvider>
       <ThreeCanvas />

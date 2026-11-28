@@ -112,7 +112,7 @@ export const ListingPage: React.FC<ListingPageProps> = ({ defaultStream }) => {
   const totalPages = Math.ceil(totalCount / 12) || 1;
 
   return (
-    <div className="min-h-screen bg-[#040d1a] text-slate-100 pb-20">
+    <div className="min-h-screen bg-[#040d1a]/75 backdrop-blur-sm text-slate-100 pb-20 relative z-10">
       {/* FULL WIDTH Top Navigation Bar */}
       <div className="w-full bg-[#061122]/95 border-b border-cyan-900/40 backdrop-blur-md px-4 lg:px-8 py-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

@@ -3,11 +3,11 @@ import ListingView from '@/components/ListingView';
 import { Category } from '@/types';
 
 interface PageProps {
-  params: {
+  params: Promise<{
     category: string;
     state: string;
     city: string;
-  };
+  }>;
 }
 
 function parseCategory(slug: string): Category {
@@ -22,10 +22,11 @@ function capitalizeWords(str: string): string {
     .replace(/\b\w/g, l => l.toUpperCase());
 }
 
-export function generateMetadata({ params }: PageProps) {
-  const cat = parseCategory(params.category);
-  const state = capitalizeWords(params.state);
-  const city = capitalizeWords(params.city);
+export async function generateMetadata({ params }: PageProps) {
+  const resolvedParams = await params;
+  const cat = parseCategory(resolvedParams.category);
+  const state = capitalizeWords(resolvedParams.state);
+  const city = capitalizeWords(resolvedParams.city);
   const catName = cat.replace('_', ' ');
 
   return {
@@ -34,10 +35,11 @@ export function generateMetadata({ params }: PageProps) {
   };
 }
 
-export default function CityListingPage({ params }: PageProps) {
-  const category = parseCategory(params.category);
-  const state = capitalizeWords(params.state);
-  const city = capitalizeWords(params.city);
+export default async function CityListingPage({ params }: PageProps) {
+  const resolvedParams = await params;
+  const category = parseCategory(resolvedParams.category);
+  const state = capitalizeWords(resolvedParams.state);
+  const city = capitalizeWords(resolvedParams.city);
 
   return (
     <Suspense fallback={<div className="min-h-screen bg-deep pt-32 text-center text-cream">Loading listings...</div>}>

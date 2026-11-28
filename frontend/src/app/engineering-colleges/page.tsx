@@ -1,5 +1,5 @@
-import React, { Suspense } from 'react';
-import ListingView from '@/components/ListingView';
+import { Suspense } from 'react';
+import { ListingPage } from '@/views/ListingPage';
 
 export const metadata = {
   title: 'Top Engineering Colleges in India (2027–28) | AdmissionQuest',
@@ -8,8 +8,8 @@ export const metadata = {
 
 export default function EngineeringCollegesPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-deep pt-32 text-center text-cream">Loading listings...</div>}>
-      <ListingView initialCategory="engineering_college" />
+    <Suspense fallback={<div className="min-h-screen bg-[#040d1a] pt-32 text-center text-cyan-400">Loading listings...</div>}>
+      <ListingPage defaultStream="Engineering" />
     </Suspense>
   );
 }

@@ -1,3 +1,5 @@
-import InstitutionProfilePage from '@/app/institution/[slug]/page';
+import { ProfilePage } from '@/views/ProfilePage';
 
-export default InstitutionProfilePage;
+export default function CollegeDetailPage() {
+  return <ProfilePage />;
+}
