@@ -1,0 +1,91 @@
+
+# ==============================
+# ENVIRONMENT VARIABLES & SECRETS
+# ==============================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ==============================
+# PYTHON / DJANGO
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+db.sqlite3
+venv/
+env/
+.venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Django
+staticfiles/
+media/
+*.log
+
+# ==============================
+# NODE.JS / NEXT.JS
+# ==============================
+node_modules/
+.next/
+out/
+dist/
+build/
+.npm/
+.eslintcache
+*.tsbuildinfo
+
+# ==============================
+# REACT / VITE
+# ==============================
+.vite/
+coverage/
+
+# ==============================
+# IDE / EDITORS
+# ==============================
+.vscode/
+.idea/
+*.suo
+*.user
+*.sln.docstates
+
+# ==============================
+# OPERATING SYSTEM
+# ==============================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==============================
+# LOGS
+# ==============================
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ==============================
+# DATABASE BACKUPS
+# ==============================
+*.sql
+*.dump
+*.backup
+
+# ==============================
+# TEMPORARY FILES
+# ==============================
+tmp/
+temp/
+.cache/
+*.tmp
+*.bak
