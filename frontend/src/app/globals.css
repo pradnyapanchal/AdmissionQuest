@@ -1,20 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Inter:wght@300;400;500;600;700&display=swap');
+@import './admissionquest.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  html {
-    scroll-behavior: smooth;
-  }
-  body {
-    @apply bg-[#040d1a] text-slate-100 antialiased overflow-x-clip;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  }
-}
-
-/* Custom Tailwind Scrollbar */
+/* Custom Scrollbar matching Dark Navy System */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -27,5 +18,19 @@
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #38bdf8;
+  background: #3d7bff;
+}
+
+/* Base styles matching v49 */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: #040d1a;
+  color: #e8f0fb;
+  overflow-x: clip;
 }
