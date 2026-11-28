@@ -1,5 +1,3 @@
-import { ProfilePage } from '@/views/ProfilePage';
+import InstitutionProfilePage from '@/app/institution/[slug]/page';
 
-export default function CollegeDetailPage() {
-  return <ProfilePage />;
-}
+export default InstitutionProfilePage;

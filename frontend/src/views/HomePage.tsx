@@ -203,6 +203,7 @@ export const HomePage: React.FC = () => {
                       <img
                         src={col.cover_url || 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=600&q=80'}
                         alt={col.name}
+                        referrerPolicy="no-referrer"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75 group-hover:opacity-100"
                       />
                       <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-cyan-950/80 backdrop-blur-md border border-cyan-500/40 text-[11px] font-semibold text-cyan-300">
@@ -448,6 +449,7 @@ export const HomePage: React.FC = () => {
                   <img
                     src={t.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
                     alt={t.student_name}
+                    referrerPolicy="no-referrer"
                     className="w-10 h-10 rounded-full object-cover border border-cyan-500/30"
                   />
                   <div>
@@ -481,6 +483,7 @@ export const HomePage: React.FC = () => {
                   <img
                     src={blog.image_url || 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=600&q=80'}
                     alt={blog.title}
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
                   />
                 </div>

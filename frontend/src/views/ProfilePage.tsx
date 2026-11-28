@@ -143,7 +143,7 @@ export const ProfilePage: React.FC = () => {
             <div className="flex items-start gap-4">
               <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-800 border border-cyan-400/40 flex items-center justify-center font-bold text-2xl text-white font-serif shadow-xl overflow-hidden shrink-0">
                 {college.logo_url ? (
-                  <img src={college.logo_url} alt={college.name} className="w-full h-full object-cover" />
+                  <img src={college.logo_url} alt={college.name} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                 ) : (
                   <span>{college.short_name?.substring(0, 2).toUpperCase() || 'ST'}</span>
                 )}
@@ -565,6 +565,7 @@ export const ProfilePage: React.FC = () => {
                     <img
                       src={img.url}
                       alt={img.caption || 'Campus Photo'}
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                   </div>
