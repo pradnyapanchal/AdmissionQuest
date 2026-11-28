@@ -1,6 +1,7 @@
 import os
 import sys
 from pathlib import Path
+from datetime import timedelta
 import dj_database_url
 from dotenv import load_dotenv
 
@@ -15,8 +16,9 @@ DEBUG = os.getenv('DEBUG', 'True') == 'True'
 ALLOWED_HOSTS = ['*']
 
 # Application definition
+# Django Admin site is intentionally disabled per project guidelines;
+# Super admin access is strictly via the React admin panel (/admin).
 INSTALLED_APPS = [
-    'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -25,8 +27,12 @@ INSTALLED_APPS = [
     # Third party apps
     'corsheaders',
     'rest_framework',
-    # Local apps
-    'api',
+    'rest_framework_simplejwt',
+    'drf_spectacular',
+    # Modular domain apps
+    'colleges.apps.CollegesConfig',
+    'sections.apps.SectionsConfig',
+    'accounts.apps.AccountsConfig',
 ]
 
 MIDDLEWARE = [
@@ -60,7 +66,7 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 # ==============================================================================
-# DATABASE CONFIGURATION (PostgreSQL)
+# DATABASE CONFIGURATION (PostgreSQL ONLY)
 # ==============================================================================
 DATABASE_URL = os.getenv('DATABASE_URL', 'postgresql://postgres:pradnya%4082916@localhost:5432/admissionquest_db')
 
@@ -72,7 +78,7 @@ DATABASES = {
     )
 }
 
-# Pure REST API configuration: JSON only, no HTML templates
+# REST Framework Configuration
 REST_FRAMEWORK = {
     'DEFAULT_RENDERER_CLASSES': [
         'rest_framework.renderers.JSONRenderer',
@@ -82,11 +88,33 @@ REST_FRAMEWORK = {
         'rest_framework.parsers.FormParser',
         'rest_framework.parsers.MultiPartParser',
     ],
-    'DEFAULT_AUTHENTICATION_CLASSES': [],
-    'DEFAULT_PERMISSION_CLASSES': [],
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.AllowAny',
+    ],
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
-# CORS configuration for Next.js frontend
+# SimpleJWT configuration
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': False,
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
+
+# OpenAPI / Swagger Documentation
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'AdmissionQuest Portal API',
+    'DESCRIPTION': 'Production REST API for AdmissionQuest college portal, dynamic homepage sections, and React super admin panel.',
+    'VERSION': '2.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}
+
+# CORS configuration for Vite React frontend
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
 
@@ -97,7 +125,11 @@ USE_I18N = True
 USE_TZ = True
 
 # Static files
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# Media uploads (logos, banners, documents)
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
