@@ -1,6 +1,6 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Compass, ShieldCheck, Database, Award, ArrowUpRight } from 'lucide-react';
+import Link from 'next/link';
+import { Compass, ShieldCheck, Database, ArrowUpRight } from 'lucide-react';
 
 export const Footer: React.FC = () => {
   return (
@@ -9,7 +9,7 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
           {/* Brand Info */}
           <div className="space-y-4 md:col-span-1">
-            <Link to="/" className="flex items-center gap-2.5">
+            <Link href="/" className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center">
                 <Compass className="w-4 h-4 text-white" />
               </div>
@@ -30,10 +30,10 @@ export const Footer: React.FC = () => {
           <div>
             <h4 className="text-white font-semibold text-xs tracking-wider uppercase mb-4">Colleges & Streams</h4>
             <ul className="space-y-2 text-xs">
-              <li><Link to="/colleges?stream=Engineering" className="hover:text-cyan-400 transition-colors">Engineering Colleges</Link></li>
-              <li><Link to="/colleges?stream=Management" className="hover:text-cyan-400 transition-colors">Management & B-Schools</Link></li>
-              <li><Link to="/colleges?ownership=Public/Govt" className="hover:text-cyan-400 transition-colors">Government & IITs/IIMs</Link></li>
-              <li><Link to="/colleges?ownership=Private" className="hover:text-cyan-400 transition-colors">Top Private Universities</Link></li>
+              <li><Link href="/colleges?stream=Engineering" className="hover:text-cyan-400 transition-colors">Engineering Colleges</Link></li>
+              <li><Link href="/colleges?stream=Management" className="hover:text-cyan-400 transition-colors">Management & B-Schools</Link></li>
+              <li><Link href="/colleges?ownership=Public/Govt" className="hover:text-cyan-400 transition-colors">Government & IITs/IIMs</Link></li>
+              <li><Link href="/colleges?ownership=Private" className="hover:text-cyan-400 transition-colors">Top Private Universities</Link></li>
             </ul>
           </div>
 
@@ -53,7 +53,7 @@ export const Footer: React.FC = () => {
             <h4 className="text-white font-semibold text-xs tracking-wider uppercase mb-4">Administration</h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <Link to="/admin/login" className="flex items-center gap-1 hover:text-cyan-400 transition-colors">
+                <Link href="/admin/login" className="flex items-center gap-1 hover:text-cyan-400 transition-colors">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Super Admin Portal</span>
                 </Link>
@@ -77,8 +77,8 @@ export const Footer: React.FC = () => {
         <div className="pt-8 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div>© {new Date().getFullYear()} AdmissionQuest Portal. All data verified from institutional disclosures.</div>
           <div className="flex gap-6">
-            <Link to="/colleges" className="hover:text-slate-300">Colleges Directory</Link>
-            <Link to="/admin" className="hover:text-slate-300">Admin Control</Link>
+            <Link href="/colleges" className="hover:text-slate-300">Colleges Directory</Link>
+            <Link href="/admin" className="hover:text-slate-300">Admin Control</Link>
           </div>
         </div>
       </div>

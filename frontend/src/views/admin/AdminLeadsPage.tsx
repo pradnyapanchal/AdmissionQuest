@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
 import { Users, Phone, Mail, MapPin, Calendar, Trash2, RefreshCw } from 'lucide-react';
 import { apiClient } from '../../api/client';

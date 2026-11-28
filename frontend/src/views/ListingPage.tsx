@@ -1,24 +1,31 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, useNavigate, Link } from 'react-router-dom';
+import { useSearchParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   Search, Filter, ArrowLeft, Star, MapPin, Building2, CheckCircle2,
   ChevronLeft, ChevronRight, RefreshCw, X, SlidersHorizontal, ArrowUpDown
 } from 'lucide-react';
 import { fetchColleges, fetchCollegeFilterOptions } from '../api/client';
 
-export const ListingPage: React.FC = () => {
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+interface ListingPageProps {
+  defaultStream?: string;
+}
+
+export const ListingPage: React.FC<ListingPageProps> = ({ defaultStream }) => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   // URL state
-  const streamParam = searchParams.get('stream') || '';
-  const searchParam = searchParams.get('search') || '';
-  const stateParam = searchParams.get('state') || '';
-  const cityParam = searchParams.get('city') || '';
-  const ownershipParam = searchParams.get('ownership') || '';
-  const minRatingParam = searchParams.get('min_rating') || '';
-  const orderingParam = searchParams.get('ordering') || '-rating';
-  const pageParam = parseInt(searchParams.get('page') || '1', 10);
+  const streamParam = searchParams?.get('stream') || defaultStream || '';
+  const searchParam = searchParams?.get('search') || '';
+  const stateParam = searchParams?.get('state') || '';
+  const cityParam = searchParams?.get('city') || '';
+  const ownershipParam = searchParams?.get('ownership') || '';
+  const minRatingParam = searchParams?.get('min_rating') || '';
+  const orderingParam = searchParams?.get('ordering') || '-rating';
+  const pageParam = parseInt(searchParams?.get('page') || '1', 10);
 
   // Filter options loaded from PostgreSQL database
   const [filterOptions, setFilterOptions] = useState<{
@@ -82,19 +89,19 @@ export const ListingPage: React.FC = () => {
   };
 
   const updateParam = (key: string, value: string) => {
-    const newParams = new URLSearchParams(searchParams);
+    const newParams = new URLSearchParams(searchParams?.toString() || '');
     if (value) {
       newParams.set(key, value);
     } else {
       newParams.delete(key);
     }
     newParams.set('page', '1'); // reset to page 1 on filter change
-    setSearchParams(newParams);
+    router.push(`/colleges?${newParams.toString()}`);
   };
 
   const clearAllFilters = () => {
     setSearchQuery('');
-    setSearchParams(new URLSearchParams());
+    router.push('/colleges');
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -111,7 +118,7 @@ export const ListingPage: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => navigate(-1)}
+              onClick={() => router.back()}
               className="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-cyan-500/30 text-cyan-400 hover:text-white hover:bg-cyan-500/20 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md"
               title="Go Back to Previous Page"
             >
@@ -170,7 +177,7 @@ export const ListingPage: React.FC = () => {
         </div>
       </div>
 
-      {/* FULL WIDTH MAIN CONTENT (No empty side gutters) */}
+      {/* FULL WIDTH MAIN CONTENT */}
       <div className="w-full px-4 lg:px-8 py-6">
         <div className="flex flex-col lg:flex-row gap-6 items-start">
           {/* LEFT SIDEBAR FILTERS */}
@@ -287,7 +294,7 @@ export const ListingPage: React.FC = () => {
             </div>
           </aside>
 
-          {/* RIGHT / MAIN FULL WIDTH LISTINGS GRID */}
+          {/* MAIN FULL WIDTH LISTINGS GRID */}
           <main className="flex-1 w-full">
             {/* Sorting Toolbar */}
             <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 bg-[#071326]/60 border border-cyan-900/30 rounded-xl">
@@ -392,7 +399,7 @@ export const ListingPage: React.FC = () => {
                           <span className="line-clamp-1">{c.city}, {c.state}</span>
                         </div>
                         <Link
-                          to={`/college/${c.slug}`}
+                          href={`/college/${c.slug}`}
                           className="font-bold text-white group-hover:text-cyan-400 transition-colors line-clamp-2 text-base leading-snug"
                         >
                           {c.name}
@@ -426,13 +433,13 @@ export const ListingPage: React.FC = () => {
                     {/* Card Footer Actions */}
                     <div className="px-5 pb-5 pt-0 flex items-center gap-2.5">
                       <Link
-                        to={`/college/${c.slug}`}
+                        href={`/college/${c.slug}`}
                         className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-xs transition-all text-center shadow-md shadow-cyan-500/20"
                       >
                         View Profile
                       </Link>
                       <button
-                        onClick={() => navigate(`/college/${c.slug}#enquiry`)}
+                        onClick={() => router.push(`/college/${c.slug}#enquiry`)}
                         className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-all"
                       >
                         Enquire

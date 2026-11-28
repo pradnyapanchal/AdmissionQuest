@@ -1,5 +1,8 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft, Save, Plus, Trash2, Building2, Phone, Mail, Globe,
   BookOpen, DollarSign, Image as ImageIcon, CheckCircle2, AlertCircle
@@ -7,8 +10,9 @@ import {
 import { fetchCollegeDetail, apiClient } from '../../api/client';
 
 export const AdminCollegeFormPage: React.FC = () => {
-  const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
+  const params = useParams();
+  const slug = params?.slug as string | undefined;
+  const router = useRouter();
   const isEdit = Boolean(slug);
 
   const [loading, setLoading] = useState(isEdit);
@@ -241,7 +245,7 @@ export const AdminCollegeFormPage: React.FC = () => {
 
       setSuccessMsg(`College '${name}' successfully ${isEdit ? 'updated' : 'created'} in PostgreSQL!`);
       setTimeout(() => {
-        navigate('/admin/colleges');
+        router.push('/admin/colleges');
       }, 1500);
     } catch (err: any) {
       console.error('Save failed:', err);
@@ -261,7 +265,7 @@ export const AdminCollegeFormPage: React.FC = () => {
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => navigate('/admin/colleges')}
+            onClick={() => router.push('/admin/colleges')}
             className="p-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -589,7 +593,7 @@ export const AdminCollegeFormPage: React.FC = () => {
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
           <button
             type="button"
-            onClick={() => navigate('/admin/colleges')}
+            onClick={() => router.push('/admin/colleges')}
             className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium"
           >
             Cancel

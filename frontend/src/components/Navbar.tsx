@@ -1,18 +1,21 @@
+'use client';
+
 import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import Link from 'next/link';
+import { useRouter, usePathname } from 'next/navigation';
 import { Compass, Search, GraduationCap, Building2, ShieldCheck, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const Navbar: React.FC = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const router = useRouter();
+  const pathname = usePathname();
   const { isAuthenticated, user, logout } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchTerm.trim()) {
-      navigate(`/colleges?search=${encodeURIComponent(searchTerm.trim())}`);
+      router.push(`/colleges?search=${encodeURIComponent(searchTerm.trim())}`);
     }
   };
 
@@ -20,7 +23,7 @@ export const Navbar: React.FC = () => {
     <header className="sticky top-0 z-50 bg-[#060e1e]/90 backdrop-blur-md border-b border-cyan-900/30">
       <div className="w-full px-4 lg:px-8 py-3.5 flex items-center justify-between gap-4">
         {/* Brand Logo */}
-        <Link to="/" className="flex items-center gap-3 group">
+        <Link href="/" className="flex items-center gap-3 group">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 via-blue-600 to-indigo-500 p-0.5 shadow-lg shadow-cyan-500/20 group-hover:shadow-cyan-500/40 transition-all duration-300">
             <div className="w-full h-full bg-[#060e1e] rounded-[10px] flex items-center justify-center">
               <Compass className="w-5 h-5 text-cyan-400 group-hover:rotate-45 transition-transform duration-500" />
@@ -51,9 +54,9 @@ export const Navbar: React.FC = () => {
         {/* Navigation Links */}
         <nav className="flex items-center gap-2 lg:gap-4 text-sm font-medium">
           <Link
-            to="/colleges"
+            href="/colleges"
             className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${
-              location.pathname === '/colleges'
+              pathname === '/colleges'
                 ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30'
                 : 'text-slate-300 hover:text-white hover:bg-slate-800/50'
             }`}
@@ -62,13 +65,13 @@ export const Navbar: React.FC = () => {
             <span>Colleges</span>
           </Link>
           <Link
-            to="/colleges?stream=Engineering"
+            href="/colleges?stream=Engineering"
             className="hidden sm:flex px-3 py-1.5 text-slate-300 hover:text-white hover:bg-slate-800/50 rounded-lg transition-colors"
           >
             Engineering
           </Link>
           <Link
-            to="/colleges?stream=Management"
+            href="/colleges?stream=Management"
             className="hidden sm:flex px-3 py-1.5 text-slate-300 hover:text-white hover:bg-slate-800/50 rounded-lg transition-colors"
           >
             Management
@@ -78,7 +81,7 @@ export const Navbar: React.FC = () => {
           {isAuthenticated ? (
             <div className="flex items-center gap-2">
               <Link
-                to="/admin"
+                href="/admin"
                 className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-medium shadow-md shadow-cyan-500/20 hover:from-cyan-400 hover:to-blue-500 transition-all flex items-center gap-1.5 text-xs"
               >
                 <ShieldCheck className="w-4 h-4" />
@@ -93,7 +96,7 @@ export const Navbar: React.FC = () => {
             </div>
           ) : (
             <Link
-              to="/admin/login"
+              href="/admin/login"
               className="px-3.5 py-1.5 rounded-lg border border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/10 transition-all flex items-center gap-1.5 text-xs font-semibold"
             >
               <User className="w-3.5 h-3.5" />

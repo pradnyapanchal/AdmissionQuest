@@ -1,5 +1,8 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   ArrowLeft, Phone, Mail, Globe, MapPin, Share2, Download,
   CheckCircle2, Star, Building2, GraduationCap, Users, Award,
@@ -8,8 +11,9 @@ import {
 import { fetchCollegeDetail, submitCounsellingLead } from '../api/client';
 
 export const ProfilePage: React.FC = () => {
-  const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
+  const params = useParams();
+  const slug = params?.slug as string;
+  const router = useRouter();
 
   const [college, setCollege] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -69,7 +73,7 @@ export const ProfilePage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#040d1a] py-16 px-4 max-w-7xl mx-auto animate-pulse space-y-6">
+      <div className="min-h-screen bg-[#040d1a] py-16 px-4 sm:px-6 lg:px-10 xl:px-12 w-full animate-pulse space-y-6">
         <div className="h-8 w-24 bg-slate-800 rounded-lg" />
         <div className="h-64 bg-slate-900 rounded-3xl border border-slate-800" />
         <div className="h-40 bg-slate-900 rounded-2xl border border-slate-800" />
@@ -85,7 +89,7 @@ export const ProfilePage: React.FC = () => {
           <h2 className="text-xl font-bold text-white font-serif">Institution Not Found</h2>
           <p className="text-xs text-slate-400 mt-2">{error || 'The requested college does not exist in the database.'}</p>
           <button
-            onClick={() => navigate('/colleges')}
+            onClick={() => router.push('/colleges')}
             className="mt-6 px-6 py-2.5 rounded-xl bg-cyan-500 text-white font-semibold text-xs hover:bg-cyan-400"
           >
             Back to Directory
@@ -124,108 +128,116 @@ export const ProfilePage: React.FC = () => {
     <div className="min-h-screen bg-[#040d1a] text-slate-100 pb-24">
       {/* Top Banner & Header */}
       <div className="w-full bg-[#061122] border-b border-cyan-900/40">
-        <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6">
+        <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-6">
           {/* Back Button */}
           <button
-            onClick={() => navigate(-1)}
+            onClick={() => router.back()}
             className="mb-4 px-3.5 py-1.5 rounded-xl bg-slate-900/90 border border-cyan-500/30 text-cyan-400 hover:text-white hover:bg-cyan-500/20 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Listings</span>
+            <span>← Back to {college.stream || 'Engineering'} Colleges</span>
           </button>
 
           {/* Hero Profile Info */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex items-start gap-4">
-              <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-slate-900 border border-cyan-500/40 flex items-center justify-center font-bold text-2xl text-cyan-400 font-serif shadow-xl overflow-hidden shrink-0">
+              <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-800 border border-cyan-400/40 flex items-center justify-center font-bold text-2xl text-white font-serif shadow-xl overflow-hidden shrink-0">
                 {college.logo_url ? (
                   <img src={college.logo_url} alt={college.name} className="w-full h-full object-cover" />
                 ) : (
-                  <span>{college.short_name?.substring(0, 3) || 'IIT'}</span>
+                  <span>{college.short_name?.substring(0, 2).toUpperCase() || 'ST'}</span>
                 )}
               </div>
               <div>
-                <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                  <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-400 flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>Verified Institution</span>
-                  </span>
-                  {college.nirf_listing && (
-                    <span className="px-2.5 py-0.5 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-[11px] font-semibold text-indigo-300">
-                      {college.nirf_listing}
-                    </span>
-                  )}
-                  {college.naac_grade && (
-                    <span className="px-2 py-0.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-[11px] font-semibold text-cyan-300">
-                      NAAC {college.naac_grade}
-                    </span>
-                  )}
-                </div>
                 <h1 className="text-2xl md:text-4xl font-extrabold text-white font-serif tracking-tight">
                   {college.name}
                 </h1>
                 <div className="flex items-center gap-2 text-xs md:text-sm text-slate-400 mt-1">
                   <MapPin className="w-4 h-4 text-cyan-400 shrink-0" />
                   <span>{college.city}, {college.state}</span>
-                  <span>•</span>
-                  <span>{college.stream}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  {college.naac_grade && (
+                    <span className="px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700 text-[11px] font-semibold text-slate-200">
+                      NAAC {college.naac_grade}
+                    </span>
+                  )}
+                  {college.nirf_listing && (
+                    <span className="px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700 text-[11px] font-semibold text-slate-200">
+                      {college.nirf_listing}
+                    </span>
+                  )}
+                  <span className="px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700 text-[11px] font-semibold text-slate-200">
+                    AICTE
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-950/60 border border-emerald-500/40 text-[11px] font-bold text-emerald-400 flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>Verified</span>
+                  </span>
                 </div>
               </div>
             </div>
 
             {/* CTAs */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <a
                 href="#enquiry"
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-xs md:text-sm shadow-xl shadow-cyan-500/20 transition-all text-center"
+                className="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs md:text-sm shadow-lg shadow-cyan-500/25 transition-all text-center"
               >
-                Apply for Admission
+                Apply
               </a>
+              <button
+                className="px-4 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs md:text-sm font-semibold transition-all"
+              >
+                Compare
+              </button>
+              <button
+                className="px-4 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs md:text-sm font-semibold transition-all"
+              >
+                ♡ Save
+              </button>
               {contact.website && (
                 <a
                   href={contact.website}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 transition-all"
+                  className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs md:text-sm font-semibold flex items-center gap-1.5 transition-all shadow-md"
                 >
-                  <Globe className="w-4 h-4 text-cyan-400" />
-                  <span>Official Website</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Download brochure</span>
                 </a>
               )}
             </div>
           </div>
 
-          {/* Stat Badges Row (ESTABLISHED, OWNERSHIP, AVG PACKAGE, RATING) */}
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 border-t border-slate-800">
-            <div className="p-3.5 rounded-xl bg-slate-900/60 border border-cyan-500/20">
-              <div className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Established</div>
-              <div className="text-base md:text-lg font-bold text-white mt-0.5">{college.established || '1958'}</div>
+          {/* Stat Badges Row - CLEAN TYPOGRAPHY WITHOUT BOXES (Matches Image 1 & 2 design) */}
+          <div className="mt-6 pt-5 border-t border-slate-800/80 flex flex-wrap items-center gap-8 sm:gap-14">
+            <div>
+              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">ESTABLISHED</div>
+              <div className="text-base md:text-lg font-bold text-white mt-1">{college.established || '1998'}</div>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-900/60 border border-cyan-500/20">
-              <div className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Ownership</div>
-              <div className="text-base md:text-lg font-bold text-cyan-300 mt-0.5">{college.ownership || 'Public/Govt'}</div>
+            <div>
+              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">OWNERSHIP</div>
+              <div className="text-base md:text-lg font-bold text-white mt-1">{college.ownership || 'Private'}</div>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-900/60 border border-cyan-500/20">
-              <div className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Avg Package</div>
-              <div className="text-base md:text-lg font-bold text-emerald-400 mt-0.5">
-                {latestPlacement.average_package || '₹ 21.8 LPA'}
+            <div>
+              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">AVG PACKAGE</div>
+              <div className="text-base md:text-lg font-bold text-white mt-1">
+                {latestPlacement.average_package || '14.2 LPA'}
               </div>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-900/60 border border-cyan-500/20">
-              <div className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Rating</div>
-              <div className="text-base md:text-lg font-bold text-amber-400 mt-0.5 flex items-center gap-1">
-                <Star className="w-4 h-4 fill-amber-400" />
-                <span>{college.rating}★</span>
-                <span className="text-xs text-slate-500 font-normal">({college.reviews_count} reviews)</span>
+            <div>
+              <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">RATING</div>
+              <div className="text-base md:text-lg font-bold text-white mt-1 flex items-center gap-1">
+                <span>{college.rating || '4.8'}★</span>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* PROMINENT CONTACT DETAILS AT THE TOP (As explicitly requested by user) */}
-      <div className="max-w-7xl mx-auto px-4 lg:px-8 mt-6">
+      {/* PROMINENT CONTACT DETAILS AT THE TOP */}
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 mt-6">
         <div className="p-5 md:p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-[#07152b] to-slate-900 border border-cyan-500/40 shadow-xl">
           <div className="flex items-center gap-2 mb-4">
             <span className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400">
@@ -306,7 +318,7 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {/* TAB NAVIGATION */}
-      <div className="max-w-7xl mx-auto px-4 lg:px-8 mt-8">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 mt-8">
         <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-800">
           {tabs.map((tab) => (
             <button
@@ -325,7 +337,7 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {/* TAB CONTENT PANELS */}
-      <div className="max-w-7xl mx-auto px-4 lg:px-8 mt-8">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 mt-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Content Area */}
           <div className="lg:col-span-2 space-y-8">

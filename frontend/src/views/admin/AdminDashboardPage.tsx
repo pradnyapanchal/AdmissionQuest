@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import {
   Building2, GraduationCap, DollarSign, Award, Users, Image as ImageIcon,
   Layers, UploadCloud, Download, CheckCircle2, RefreshCw, PlusCircle, ArrowUpRight
@@ -57,7 +59,7 @@ export const AdminDashboardPage: React.FC = () => {
             <span>Refresh</span>
           </button>
           <Link
-            to="/admin/colleges/new"
+            href="/admin/colleges/new"
             className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-xs shadow-md shadow-cyan-500/20 flex items-center gap-1.5 transition-all"
           >
             <PlusCircle className="w-4 h-4" />
@@ -110,7 +112,7 @@ export const AdminDashboardPage: React.FC = () => {
       {/* Quick Action Navigation Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
         <Link
-          to="/admin/colleges"
+          href="/admin/colleges"
           className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-cyan-500/40 transition-all group flex flex-col justify-between"
         >
           <div>
@@ -129,7 +131,7 @@ export const AdminDashboardPage: React.FC = () => {
         </Link>
 
         <Link
-          to="/admin/sections"
+          href="/admin/sections"
           className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-blue-500/40 transition-all group flex flex-col justify-between"
         >
           <div>
@@ -148,7 +150,7 @@ export const AdminDashboardPage: React.FC = () => {
         </Link>
 
         <Link
-          to="/admin/import-export"
+          href="/admin/import-export"
           className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-emerald-500/40 transition-all group flex flex-col justify-between"
         >
           <div>

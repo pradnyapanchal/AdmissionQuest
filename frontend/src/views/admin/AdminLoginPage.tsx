@@ -1,10 +1,13 @@
+'use client';
+
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Compass, ShieldCheck, Lock, User, AlertCircle, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ShieldCheck, Lock, User, AlertCircle, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const AdminLoginPage: React.FC = () => {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { login } = useAuth();
 
   const [username, setUsername] = useState('admin');
@@ -18,7 +21,7 @@ export const AdminLoginPage: React.FC = () => {
     setSubmitting(true);
     try {
       await login({ username, password });
-      navigate('/admin');
+      router.push('/admin');
     } catch (err: any) {
       console.error('Login error:', err);
       const msg = err.response?.data?.detail || err.response?.data?.non_field_errors?.[0] || 'Authentication failed. Please verify Super Admin credentials.';
@@ -36,7 +39,7 @@ export const AdminLoginPage: React.FC = () => {
       {/* Return to website */}
       <div className="mb-6 z-10">
         <Link
-          to="/"
+          href="/"
           className="text-xs font-semibold text-slate-400 hover:text-cyan-400 flex items-center gap-1.5 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />

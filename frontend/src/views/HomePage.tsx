@@ -1,5 +1,8 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Search, GraduationCap, Building2, TrendingUp, Award, Star,
   ArrowRight, ShieldCheck, CheckCircle2, ChevronRight, BookOpen,
@@ -8,7 +11,7 @@ import {
 import { fetchHomepageSections, submitCounsellingLead } from '../api/client';
 
 export const HomePage: React.FC = () => {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [stream, setStream] = useState<'Engineering' | 'Management'>('Engineering');
   const [searchQuery, setSearchQuery] = useState('');
   const [sectionsData, setSectionsData] = useState<any>(null);
@@ -44,9 +47,9 @@ export const HomePage: React.FC = () => {
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      navigate(`/colleges?stream=${stream}&search=${encodeURIComponent(searchQuery.trim())}`);
+      router.push(`/colleges?stream=${stream}&search=${encodeURIComponent(searchQuery.trim())}`);
     } else {
-      navigate(`/colleges?stream=${stream}`);
+      router.push(`/colleges?stream=${stream}`);
     }
   };
 
@@ -157,7 +160,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. FEATURED COLLEGES SECTION (From PostgreSQL Database) */}
+      {/* 2. FEATURED COLLEGES SECTION */}
       <section className="py-16 border-b border-cyan-900/20">
         <div className="max-w-7xl mx-auto px-4 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
@@ -171,7 +174,7 @@ export const HomePage: React.FC = () => {
               </h2>
             </div>
             <Link
-              to={`/colleges?stream=${stream}`}
+              href={`/colleges?stream=${stream}`}
               className="text-sm font-semibold text-cyan-400 hover:text-cyan-300 flex items-center gap-1 group"
             >
               <span>View all {stream} colleges</span>
@@ -193,7 +196,7 @@ export const HomePage: React.FC = () => {
                 return (
                   <Link
                     key={item.id}
-                    to={`/college/${col.slug}`}
+                    href={`/college/${col.slug}`}
                     className="group bg-slate-900/60 hover:bg-slate-900/90 border border-slate-800 hover:border-cyan-500/50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl hover:shadow-cyan-950/50 flex flex-col"
                   >
                     <div className="h-40 relative bg-slate-950 overflow-hidden">
@@ -277,7 +280,7 @@ export const HomePage: React.FC = () => {
                       </div>
                       <div>
                         <Link
-                          to={`/college/${col.slug}`}
+                          href={`/college/${col.slug}`}
                           className="font-bold text-white hover:text-cyan-400 transition-colors line-clamp-1"
                         >
                           {col.short_name || col.name}
@@ -302,7 +305,7 @@ export const HomePage: React.FC = () => {
                   </div>
 
                   <Link
-                    to={`/college/${col.slug}`}
+                    href={`/college/${col.slug}`}
                     className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-cyan-600 hover:text-white text-xs font-semibold text-slate-200 transition-all text-center"
                   >
                     View Complete Report
@@ -325,7 +328,7 @@ export const HomePage: React.FC = () => {
                   <GraduationCap className="w-6 h-6 text-cyan-400" />
                   <span>Top {stream} Choices</span>
                 </h3>
-                <Link to={`/colleges?stream=${stream}`} className="text-xs text-cyan-400 font-semibold hover:underline">
+                <Link href={`/colleges?stream=${stream}`} className="text-xs text-cyan-400 font-semibold hover:underline">
                   See full list
                 </Link>
               </div>
@@ -337,7 +340,7 @@ export const HomePage: React.FC = () => {
                   return (
                     <Link
                       key={item.id}
-                      to={`/college/${col.slug}`}
+                      href={`/college/${col.slug}`}
                       className="p-4 rounded-xl bg-slate-900/50 hover:bg-slate-900/90 border border-slate-800 hover:border-cyan-500/40 transition-all flex items-center justify-between group"
                     >
                       <div className="flex items-center gap-3.5">
@@ -388,7 +391,7 @@ export const HomePage: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-2">
                           <Link
-                            to={`/college/${col.slug}`}
+                            href={`/college/${col.slug}`}
                             className="font-bold text-sm text-white hover:text-orange-400 transition-colors"
                           >
                             {col.name}
@@ -404,7 +407,7 @@ export const HomePage: React.FC = () => {
                         </div>
                       </div>
                       <Link
-                        to={`/college/${col.slug}`}
+                        href={`/college/${col.slug}`}
                         className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white"
                       >
                         <ChevronRight className="w-4 h-4" />

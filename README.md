@@ -4,9 +4,9 @@ A full-stack higher education discovery portal and custom super admin system.
 
 - **Backend**: Django 5 + Django REST Framework (DRF) ONLY
 - **Database**: PostgreSQL ONLY (`psycopg2-binary`)
-- **Frontend**: React (Vite) + Tailwind CSS + React Router v6
+- **Frontend**: Next.js (App Router) + Tailwind CSS + Lucide Icons
 - **Authentication**: JWT via `djangorestframework-simplejwt`
-- **Super Admin**: 100% React-based panel at `/admin` (Default Django admin is strictly disabled)
+- **Super Admin**: 100% Next.js-based panel at `/admin` (Default Django admin is strictly disabled)
 - **API Documentation**: OpenAPI 3 / Swagger UI via `drf-spectacular`
 
 ---
@@ -149,6 +149,23 @@ CREATE DATABASE admissionquest_db;
    ```bash
    python manage.py import_colleges data.json
    ```
+
+
+python manage.py migrate
+python manage.py import_colleges data.json
+python manage.py runserver 8000
+
+
+npm install
+npm run typecheck
+npm run dev
+
+  
+
+  
+
+
+
 
 7. (Optional) Seed demo colleges and homepage sections:
    ```bash

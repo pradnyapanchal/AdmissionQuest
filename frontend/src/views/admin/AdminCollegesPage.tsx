@@ -1,5 +1,8 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Building2, PlusCircle, Search, Edit2, Trash2, ExternalLink,
   ChevronLeft, ChevronRight, AlertTriangle, X, Check, RefreshCw
@@ -7,7 +10,7 @@ import {
 import { fetchColleges, apiClient } from '../../api/client';
 
 export const AdminCollegesPage: React.FC = () => {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [colleges, setColleges] = useState<any[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
@@ -74,7 +77,7 @@ export const AdminCollegesPage: React.FC = () => {
           <p className="text-xs text-slate-400 mt-1">Manage institutions, degrees, fees, cutoffs, and media assets</p>
         </div>
         <Link
-          to="/admin/colleges/new"
+          href="/admin/colleges/new"
           className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-xs shadow-md shadow-cyan-500/20 flex items-center gap-1.5 transition-all self-start sm:self-auto"
         >
           <PlusCircle className="w-4 h-4" />
@@ -176,7 +179,7 @@ export const AdminCollegesPage: React.FC = () => {
                     <td className="p-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <Link
-                          to={`/college/${c.slug}`}
+                          href={`/college/${c.slug}`}
                           target="_blank"
                           className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
                           title="View Live Profile"
@@ -184,7 +187,7 @@ export const AdminCollegesPage: React.FC = () => {
                           <ExternalLink className="w-3.5 h-3.5" />
                         </Link>
                         <Link
-                          to={`/admin/colleges/${c.slug}/edit`}
+                          href={`/admin/colleges/${c.slug}/edit`}
                           className="p-1.5 rounded-lg bg-blue-900/40 text-blue-300 hover:bg-blue-800/60"
                           title="Edit College"
                         >

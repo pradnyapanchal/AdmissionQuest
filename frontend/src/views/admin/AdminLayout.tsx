@@ -1,14 +1,24 @@
-import React from 'react';
-import { Outlet, Navigate, Link, useLocation } from 'react-router-dom';
+'use client';
+
+import React, { useEffect } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, Building2, PlusCircle, Layers, Users,
-  UploadCloud, ExternalLink, LogOut, ShieldCheck, Compass
+  UploadCloud, ExternalLink, LogOut, ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-export const AdminLayout: React.FC = () => {
+export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
-  const location = useLocation();
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated && pathname !== '/admin/login') {
+      router.push('/admin/login');
+    }
+  }, [isLoading, isAuthenticated, pathname]);
 
   if (isLoading) {
     return (
@@ -18,17 +28,21 @@ export const AdminLayout: React.FC = () => {
     );
   }
 
+  if (pathname === '/admin/login') {
+    return <>{children}</>;
+  }
+
   if (!isAuthenticated) {
-    return <Navigate to="/admin/login" replace />;
+    return null;
   }
 
   const navLinks = [
-    { to: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/admin/colleges', label: 'All Institutions', icon: Building2 },
-    { to: '/admin/colleges/new', label: 'Add New College', icon: PlusCircle },
-    { to: '/admin/sections', label: 'Homepage Sections', icon: Layers },
-    { to: '/admin/leads', label: 'Student Leads', icon: Users },
-    { to: '/admin/import-export', label: 'Bulk Import / Export', icon: UploadCloud },
+    { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/admin/colleges', label: 'All Institutions', icon: Building2 },
+    { href: '/admin/colleges/new', label: 'Add New College', icon: PlusCircle },
+    { href: '/admin/sections', label: 'Homepage Sections', icon: Layers },
+    { href: '/admin/leads', label: 'Student Leads', icon: Users },
+    { href: '/admin/import-export', label: 'Bulk Import / Export', icon: UploadCloud },
   ];
 
   return (
@@ -36,7 +50,7 @@ export const AdminLayout: React.FC = () => {
       {/* SIDEBAR */}
       <aside className="w-full md:w-64 bg-[#061122] border-r border-cyan-900/30 flex flex-col shrink-0">
         <div className="p-5 border-b border-cyan-900/30 flex items-center justify-between">
-          <Link to="/admin" className="flex items-center gap-2.5">
+          <Link href="/admin" className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center shadow-md">
               <ShieldCheck className="w-4 h-4 text-white" />
             </div>
@@ -50,11 +64,11 @@ export const AdminLayout: React.FC = () => {
         <nav className="p-4 space-y-1 flex-1">
           {navLinks.map((link) => {
             const Icon = link.icon;
-            const isActive = location.pathname === link.to;
+            const isActive = pathname === link.href;
             return (
               <Link
-                key={link.to}
-                to={link.to}
+                key={link.href}
+                href={link.href}
                 className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                   isActive
                     ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/10 text-cyan-400 border border-cyan-500/30 shadow-md'
@@ -85,7 +99,7 @@ export const AdminLayout: React.FC = () => {
           </div>
 
           <Link
-            to="/"
+            href="/"
             target="_blank"
             className="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors border border-slate-800"
           >
@@ -97,7 +111,7 @@ export const AdminLayout: React.FC = () => {
 
       {/* MAIN CONTENT AREA */}
       <main className="flex-1 overflow-y-auto min-h-screen p-4 md:p-8">
-        <Outlet />
+        {children}
       </main>
     </div>
   );

@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
 import {
   Layers, Star, Award, Flame, ToggleLeft, ToggleRight,

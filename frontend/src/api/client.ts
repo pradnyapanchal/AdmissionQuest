@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+const API_BASE_URL = typeof window !== 'undefined'
+  ? (process.env.NEXT_PUBLIC_API_URL || '/api')
+  : (process.env.INTERNAL_API_URL || 'http://127.0.0.1:8000/api');
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -12,9 +14,11 @@ export const apiClient = axios.create({
 // Request interceptor to attach JWT token
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('aq_access_token');
-    if (token) {
-      config.headers['Authorization'] = `Bearer ${token}`;
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('aq_access_token');
+      if (token) {
+        config.headers['Authorization'] = `Bearer ${token}`;
+      }
     }
     return config;
   },
@@ -26,7 +30,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (typeof window !== 'undefined' && error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
       const refreshToken = localStorage.getItem('aq_refresh_token');
       if (refreshToken) {
@@ -96,7 +100,7 @@ export const fetchDashboardStats = async () => {
 };
 
 export const bulkImportColleges = async (fileOrData: File | string) => {
-  if (fileOrData instanceof File) {
+  if (typeof window !== 'undefined' && fileOrData instanceof File) {
     const formData = new FormData();
     formData.append('file', fileOrData);
     const res = await apiClient.post('/auth/bulk-import/', formData, {

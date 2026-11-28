@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState } from 'react';
 import {
   UploadCloud, Download, FileText, CheckCircle2, AlertCircle, FileSpreadsheet
