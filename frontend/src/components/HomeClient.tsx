@@ -1,0 +1,1322 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { api, CollegeItem, BoardingSchoolItem } from '../lib/api';
+import { TicketCard } from '../components/TicketCard';
+
+declare global {
+  interface Window {
+    initAQHomeFX?: () => void;
+  }
+}
+
+type SectionTab = 'management' | 'engineering' | 'boarding_school';
+
+const TAB_LABELS: { id: SectionTab; label: string }[] = [
+  { id: 'management', label: 'Management' },
+  { id: 'engineering', label: 'Engineering' },
+  { id: 'boarding_school', label: 'Boarding Schools' },
+];
+
+const ELIGIBILITY_RESULTS: Record<string, { badge: string; title: string; desc: string; pills: string[]; to: string }> = {
+  '10': {
+    badge: 'Foundation & Boarding',
+    title: 'Senior Secondary & Boarding Schools',
+    desc: 'Compare residential campuses across CBSE, ICSE and IB boards with clear fee structures and campus facilities.',
+    pills: ['CBSE', 'ICSE', 'IB / IGCSE', 'Full Boarding'],
+    to: '/boarding-schools',
+  },
+  '12': {
+    badge: 'Undergraduate Admissions',
+    title: 'B.Tech, B.E. & BBA Programmes',
+    desc: 'Filter engineering and management colleges by JEE Main, state CETs, branches, fees and placement records.',
+    pills: ['B.Tech / B.E.', 'BBA', 'JEE Main', 'State CET'],
+    to: '/colleges?section=engineering',
+  },
+  grad: {
+    badge: 'Postgraduate Management',
+    title: 'MBA & PGDM B-Schools',
+    desc: 'Compare CAT, XAT, CMAT and MAT accepting institutes by median package, ROI, accreditation and city.',
+    pills: ['MBA', 'PGDM', 'CAT / XAT', 'Executive'],
+    to: '/colleges?section=management',
+  },
+  bs: {
+    badge: 'Residential Schools',
+    title: 'All-India Boarding Campuses',
+    desc: 'Explore verified hill-station and metro residential schools by grade range, gender type and annual fee.',
+    pills: ['Grades 1–12', 'Co-ed / Girls / Boys', 'Sports & Hostels'],
+    to: '/boarding-schools',
+  },
+};
+
+export const HomeClient: React.FC = () => {
+  const router = useRouter();
+  const [homepage, setHomepage] = useState<any>(null);
+  const [colleges, setColleges] = useState<CollegeItem[]>([]);
+  const [schools, setSchools] = useState<BoardingSchoolItem[]>([]);
+  const [browseTab, setBrowseTab] = useState<SectionTab>('management');
+  const [featTab, setFeatTab] = useState<SectionTab>('management');
+  const [recTab, setRecTab] = useState<SectionTab>('management');
+  const [rankTab, setRankTab] = useState<SectionTab>('management');
+  const [eligChoice, setEligChoice] = useState<string>('12');
+  const [budgetTab, setBudgetTab] = useState<SectionTab>('management');
+  const [budgetFilter, setBudgetFilter] = useState('');
+  const [searchQ, setSearchQ] = useState('');
+  const [searchSec, setSearchSec] = useState<SectionTab>('management');
+  const [leadForm, setLeadForm] = useState({ name: '', phone: '', email: '', stream_interest: 'Management Colleges' });
+  const [leadStatus, setLeadStatus] = useState('');
+  const [ddOpen, setDdOpen] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([
+      api.get('/sections/homepage/').catch(() => ({ data: null })),
+      api.get('/colleges/?page_size=24').catch(() => ({ data: { results: [] } })),
+      api.get('/boarding-schools/?page_size=12').catch(() => ({ data: { results: [] } })),
+    ]).then(([hpRes, colRes, bsRes]) => {
+      if (hpRes.data) setHomepage(hpRes.data);
+      const colList = colRes.data?.results || colRes.data || [];
+      const bsList = bsRes.data?.results || bsRes.data || [];
+      setColleges(Array.isArray(colList) ? colList : []);
+      setSchools(Array.isArray(bsList) ? bsList : []);
+    });
+  }, []);
+
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll('.rv, .rl, .rr, .rz'));
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) {
+              en.target.classList.add('in');
+              io.unobserve(en.target);
+            }
+          });
+        },
+        { threshold: 0.05, rootMargin: '0px 0px -20px 0px' }
+      );
+      els.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight) {
+          el.classList.add('in');
+        } else {
+          io.observe(el);
+        }
+      });
+      return () => io.disconnect();
+    } else {
+      els.forEach((el) => el.classList.add('in'));
+    }
+  }, [homepage, colleges, schools]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let attempts = 0;
+    const tryInit = () => {
+      if (cancelled) return;
+      if (typeof window.initAQHomeFX === 'function') {
+        window.initAQHomeFX();
+      } else if (attempts < 40) {
+        attempts += 1;
+        setTimeout(tryInit, 50);
+      }
+    };
+    tryInit();
+
+    const onRestore = () => {
+      setTimeout(() => {
+        if (!cancelled && typeof window.initAQHomeFX === 'function') {
+          window.initAQHomeFX();
+        }
+        document.querySelectorAll('.rv, .rl, .rr, .rz').forEach((el) => {
+          if (el.getBoundingClientRect().top < window.innerHeight) {
+            el.classList.add('in');
+          }
+        });
+      }, 60);
+    };
+    window.addEventListener('popstate', onRestore);
+    window.addEventListener('pageshow', onRestore);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('popstate', onRestore);
+      window.removeEventListener('pageshow', onRestore);
+    };
+  }, []);
+
+  const content = homepage?.content || {};
+  const stats = homepage?.stats || {
+    total_listed: colleges.length + schools.length,
+    cities_count: 0,
+    states_count: 0,
+    categories_count: 3,
+    management_count: 0,
+    engineering_count: 0,
+    boarding_school_count: 0,
+  };
+
+  const browseItems = useMemo(() => {
+    if (browseTab === 'boarding_school') return schools.slice(0, 6);
+    return colleges.filter((c) => (c.sections || []).includes(browseTab)).slice(0, 6);
+  }, [browseTab, colleges, schools]);
+
+  const featuredItems = useMemo(() => {
+    const raw = (homepage?.featured || []) as any[];
+    return raw.filter((item) => item.section === featTab).slice(0, 6);
+  }, [homepage, featTab]);
+
+  const recommendedItems = useMemo(() => {
+    const raw = (homepage?.recommended || []) as any[];
+    return raw.filter((item) => item.section === recTab).slice(0, 3);
+  }, [homepage, recTab]);
+
+  const rankingItems = useMemo(() => {
+    const raw = (homepage?.rankings || []) as any[];
+    return raw.filter((item) => item.section === rankTab).slice(0, 3);
+  }, [homepage, rankTab]);
+
+  const budgetItems = useMemo(() => {
+    if (budgetTab === 'boarding_school') {
+      return schools
+        .filter((s) => {
+          const fee = s.annual_fee_min_inr || 0;
+          if (budgetFilter === 'under_1l') return fee > 0 && fee < 100000;
+          if (budgetFilter === '1_3l') return fee >= 100000 && fee <= 300000;
+          if (budgetFilter === '3l_plus') return fee > 300000;
+          return true;
+        })
+        .slice(0, 3);
+    }
+    return colleges
+      .filter((c) => (c.sections || []).includes(budgetTab))
+      .filter((c) => {
+        const fee = c.min_fee_inr || 0;
+        if (budgetFilter === 'under_1l') return fee > 0 && fee < 100000;
+        if (budgetFilter === '1_3l') return fee >= 100000 && fee <= 300000;
+        if (budgetFilter === '3l_plus') return fee > 300000;
+        return true;
+      })
+      .slice(0, 3);
+  }, [budgetTab, budgetFilter, colleges, schools]);
+
+  const handleHeroSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchSec === 'boarding_school') {
+      router.push(`/boarding-schools?search=${encodeURIComponent(searchQ)}`);
+    } else {
+      router.push(`/colleges?section=${searchSec}&search=${encodeURIComponent(searchQ)}`);
+    }
+  };
+
+  const handleLeadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!leadForm.name.trim() || !leadForm.phone.trim()) {
+      setLeadStatus('Please enter your name and phone number.');
+      return;
+    }
+    try {
+      await api.post('/leads/', leadForm);
+      setLeadStatus('Thank you! A free counsellor will reach out shortly.');
+      setLeadForm({ name: '', phone: '', email: '', stream_interest: 'Management Colleges' });
+    } catch {
+      setLeadStatus('Could not submit right now. Please try again.');
+    }
+  };
+
+  const renderSectionEntryCard = (entry: any, rankFallback?: string) => {
+    const col = entry.college_data;
+    const bs = entry.boarding_school_data;
+    if (bs) {
+      return (
+        <TicketCard
+          key={`bs-${entry.id}`}
+          id={bs.id}
+          slug={bs.slug}
+          name={bs.name}
+          city={bs.city}
+          state={bs.state}
+          badge={entry.badge || 'Boarding'}
+          isFeatured
+          rankLabel={entry.rank_display || rankFallback}
+          chips={bs.boards?.length ? bs.boards : [bs.boarding_type || 'Full Boarding']}
+          feeText={bs.annual_fee_min_inr ? `₹${(bs.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
+          href={`/boarding-school/${bs.slug}`}
+          imageUrl={bs.cover_image || bs.cover_image_url}
+        />
+      );
+    }
+    if (col) {
+      return (
+        <TicketCard
+          key={`col-${entry.id}`}
+          id={col.id}
+          slug={col.slug}
+          name={col.name}
+          city={col.city}
+          state={col.state}
+          badge={entry.badge || 'Featured'}
+          isFeatured
+          rankLabel={entry.rank_display || rankFallback}
+          chips={col.top_courses?.length ? col.top_courses : col.sections || ['College']}
+          feeText={col.min_fee_inr ? `₹${(col.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+          href={`/college/${col.slug}`}
+          imageUrl={col.cover_image || col.cover_image_url}
+        />
+      );
+    }
+    return null;
+  };
+
+  const renderTabBar = (active: SectionTab, onChange: (t: SectionTab) => void) => (
+    <div className="tb" data-t>
+      {TAB_LABELS.map((t) => (
+        <button key={t.id} type="button" className={active === t.id ? 'on' : ''} onClick={() => onChange(t.id)}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const elig = ELIGIBILITY_RESULTS[eligChoice] || ELIGIBILITY_RESULTS['12'];
+
+  return (
+    <>
+      <canvas id="bg3d"></canvas>
+      <canvas id="zc3" aria-hidden="true"></canvas>
+      <div className="vg"></div>
+      <div id="sp"></div>
+
+      <header className="nv" id="nv">
+        <a className="logo" href="#top" aria-label="AdmissionQuest home">
+          <img className="lg-mark" src="/logo.png" alt="AdmissionQuest" width={83} height={42} />
+          <span>
+            Admission<b>Quest</b>
+          </span>
+        </a>
+        <nav className="nl" id="nl">
+          <a href="#top">Home</a>
+          <a href="#paths">Choose a path</a>
+          <a href="#journey">Admission journey</a>
+          <a href="#exams">Exams</a>
+          <a href="#browse">Browse</a>
+          <a href="#blogs">Blogs</a>
+          <a className="mx" href="#eligibility">Eligibility</a>
+          <a className="mx" href="#featured">Featured</a>
+          <a className="mx" href="#why">Why us</a>
+          <a className="mx" href="#budget">Budget</a>
+          <a className="mx" href="#rankings">Rankings</a>
+          <a className="mx" href="#help">Counselling</a>
+          <a className="mx" href="#faq">FAQ</a>
+          <div className="mx mxb">
+            <a className="mx-lg" href="http://127.0.0.1:5174/super-admin/login">
+              Super Admin
+            </a>
+            <a className="mx-gs" href="#help">
+              Get started
+            </a>
+          </div>
+        </nav>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <a className="lg hl header-login" href="http://127.0.0.1:5174/super-admin">
+            <span className="av">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
+              </svg>
+            </span>
+            Super Admin
+          </a>
+          <a className="gs" href="#help">
+            <span>Get started</span>
+            <b className="ar">
+              <svg viewBox="0 0 24 24">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </b>
+          </a>
+          <button className="mb" id="mb" aria-label="Menu" aria-expanded="false" aria-controls="nl">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </header>
+
+      <div className="jt">
+        <div className="w">
+          <a href="#top">Home</a>
+          <a href="#paths">Choose a path</a>
+          <a href="#browse">Browse</a>
+          <a href="#journey">Journey</a>
+          <a href="#eligibility">Eligibility</a>
+          <a href="#featured">Featured</a>
+          <a href="#rankings">Rankings</a>
+          <a href="#packages">Packages</a>
+          <a href="#places">Locations</a>
+          <a href="#courses">Courses</a>
+          <a href="#exams">Exams</a>
+          <a href="#scholarships">Scholarships</a>
+          <a href="#why">Why us</a>
+          <a href="#budget">Budget</a>
+          <a href="#blogs">Blogs</a>
+          <a href="#help">Counselling</a>
+          <a href="#faq">FAQ</a>
+        </div>
+      </div>
+
+      <div className="hero14" id="top">
+        <div className="w hw14">
+          <div className="hc14">
+            <span className="tag14">{content.hero_tag || 'Admissions open 2027–28'}</span>
+            <h1>
+              {content.hero_title || 'Choose the campus that shapes your'}{' '}
+              <em>{content.hero_title_em || 'future.'}</em>
+            </h1>
+            <p>
+              {content.hero_subtitle ||
+                'Compare verified fees, admission dates and rankings across 6,000+ management and engineering colleges in 620 cities — then talk to a free counsellor.'}
+            </p>
+            <form className="hs14" id="hs" role="search" onSubmit={handleHeroSearch}>
+              <svg className="sb-ic" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input
+                id="hq"
+                type="search"
+                value={searchQ}
+                onChange={(e) => setSearchQ(e.target.value)}
+                placeholder="Search college, course, exam or city"
+                aria-label="Search"
+                autoComplete="off"
+              />
+              <span className="sb-sep"></span>
+              <div className="sb-chips">
+                <div className={`sb-dd ${ddOpen === 'hc' ? 'open' : ''}`} data-dd="hc">
+                  <button
+                    type="button"
+                    className={`sb-b ${searchSec ? 'set' : ''}`}
+                    onClick={() => setDdOpen(ddOpen === 'hc' ? null : 'hc')}
+                  >
+                    <span>
+                      {searchSec === 'management'
+                        ? 'Management'
+                        : searchSec === 'engineering'
+                          ? 'Engineering'
+                          : 'Boarding'}
+                    </span>
+                    <svg viewBox="0 0 12 12" aria-hidden="true">
+                      <path d="M2 4.2l4 4 4-4" />
+                    </svg>
+                  </button>
+                  <div className="sb-p" role="listbox">
+                    <button
+                      type="button"
+                      className={`sb-o ${searchSec === 'management' ? 'on' : ''}`}
+                      onClick={() => {
+                        setSearchSec('management');
+                        setDdOpen(null);
+                      }}
+                    >
+                      Management
+                    </button>
+                    <button
+                      type="button"
+                      className={`sb-o ${searchSec === 'engineering' ? 'on' : ''}`}
+                      onClick={() => {
+                        setSearchSec('engineering');
+                        setDdOpen(null);
+                      }}
+                    >
+                      Engineering
+                    </button>
+                    <button
+                      type="button"
+                      className={`sb-o ${searchSec === 'boarding_school' ? 'on' : ''}`}
+                      onClick={() => {
+                        setSearchSec('boarding_school');
+                        setDdOpen(null);
+                      }}
+                    >
+                      Boarding Schools
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <button className="sb-go" id="hgo" type="submit">
+                <span>Search</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+              </button>
+            </form>
+          </div>
+          <div className="hart14" aria-hidden="true">
+            <canvas id="hc2"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <section id="paths" style={{ padding: 0, minHeight: 0 }}></section>
+
+      <article className="pn" id="p-b">
+        <div className="w pn-in">
+          <div className="pn-n" data-px="-.12">
+            01
+          </div>
+          <div className="rv pn-hd" style={{ gridColumn: '1/-1', alignSelf: 'end' }}>
+            <span className="eb">{content.paths_eyebrow || 'Choose your path'}</span>
+            <h2>{content.paths_heading || 'Three routes. One clear way to compare.'}</h2>
+          </div>
+          <div className="pn-t rl">
+            <span className="eb">{content.mgmt_eyebrow || 'Management Colleges'}</span>
+            <h3>{content.mgmt_title || 'Programmes built around your career plan.'}</h3>
+            <p>
+              {content.mgmt_desc ||
+                'BBA, MBA and PGDM programmes — compare accreditation, specialisations, fees and the entrance exams each college accepts.'}
+            </p>
+            <ul className="chk">
+              {(content.mgmt_bullets?.length
+                ? content.mgmt_bullets
+                : [
+                    'Course and specialisation filters',
+                    'Entrance exams accepted: CAT, CMAT, XAT, MAT',
+                    'Placement information, where shared by the institute',
+                  ]
+              ).map((b: string, i: number) => (
+                <li key={i}>{b}</li>
+              ))}
+            </ul>
+            <div className="pn-a">
+              <Link className="btn" href="/colleges?section=management">
+                Browse management <i>→</i>
+              </Link>
+              <small>
+                {stats.management_count > 0 ? `${stats.management_count} colleges listed` : 'Colleges coming soon'}
+              </small>
+            </div>
+          </div>
+          <div className="pn-v rr">
+            <div className="win" role="img" aria-label="Chess queen with connected strategy icons">
+              <div className="im im-chess" data-px=".12"></div>
+              <svg className="nw" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" style={{ inset: 0, height: '100%' }} data-px=".05">
+                <g>
+                  <path className="l" d="M200 150L96 205M200 150L132 96M200 150L270 92M200 150L318 168M200 150L312 252M96 205L132 96M270 92L318 168M318 168L312 252" />
+                  <circle className="pulse" cx="200" cy="150" r="30" />
+                  <circle className="spin" cx="200" cy="150" r="44" />
+                  <circle className="spin b" cx="200" cy="150" r="54" />
+                  <circle className="c" cx="200" cy="150" r="30" />
+                  <path className="e" d="M184 162h32M188 162v-14M200 162v-14M212 162v-14M182 148h36l-18-12z" />
+                  <circle className="c" cx="96" cy="205" r="17" />
+                  <path className="e" d="M88 213v-8M96 213v-14M104 213v-5" />
+                  <circle className="c" cx="132" cy="96" r="17" />
+                  <circle className="e" cx="132" cy="96" r="7" />
+                  <circle className="e" cx="132" cy="96" r="2" />
+                  <circle className="c" cx="270" cy="92" r="17" />
+                  <path className="e" d="M262 100l6-8 5 4 6-9" />
+                  <circle className="c" cx="318" cy="168" r="17" />
+                  <circle className="e" cx="313" cy="166" r="4" />
+                  <circle className="e" cx="324" cy="166" r="3" />
+                  <path className="e" d="M306 176q7-9 14 0M321 175q4-5 8 0" />
+                  <circle className="c" cx="312" cy="252" r="17" />
+                  <path className="e" d="M303 256l9-14 9 14zM307 262h10" />
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article className="pn" id="p-e">
+        <div className="w pn-in">
+          <div className="pn-n" data-px="-.12">
+            02
+          </div>
+          <div className="pn-t rl">
+            <span className="eb">{content.eng_eyebrow || 'Engineering Colleges'}</span>
+            <h3>{content.eng_title || 'From entrance exam to the right branch.'}</h3>
+            <p>
+              {content.eng_desc ||
+                'B.Tech, B.E. and diploma programmes with entrance-exam requirements, branch options and approvals in one place.'}
+            </p>
+            <ul className="chk">
+              {(content.eng_bullets?.length
+                ? content.eng_bullets
+                : [
+                    'JEE Main and state CET requirements',
+                    'Branch-wise course information',
+                    'Fees, location and campus facilities side by side',
+                  ]
+              ).map((b: string, i: number) => (
+                <li key={i}>{b}</li>
+              ))}
+            </ul>
+            <div className="pn-a">
+              <Link className="btn" href="/colleges?section=engineering">
+                Browse engineering <i>→</i>
+              </Link>
+              <small>
+                {stats.engineering_count > 0 ? `${stats.engineering_count} colleges listed` : 'Colleges coming soon'}
+              </small>
+            </div>
+          </div>
+          <div className="pn-v rr">
+            <div className="win eng" role="img" aria-label="Engineering illustration">
+              <div className="ly eg-st" data-px=".05">
+                <img className="eg-img" src="/images/eng-panel.jpg" alt="" draggable={false} />
+                <div className="eg-glow"></div>
+                <div className="eg-ringw">
+                  <svg viewBox="0 0 100 100" aria-hidden="true">
+                    <circle className="r1" cx="50" cy="50" r="48" />
+                    <circle className="r2" cx="50" cy="50" r="41" />
+                  </svg>
+                </div>
+                <div className="eg-scan"></div>
+                <i className="eg-p" style={{ '--x': '14%', '--s': '3px', '--d': '0s', '--t': '6.5s' } as React.CSSProperties}></i>
+                <i className="eg-p" style={{ '--x': '26%', '--s': '2px', '--d': '1.8s', '--t': '7.5s' } as React.CSSProperties}></i>
+                <i className="eg-p" style={{ '--x': '38%', '--s': '3px', '--d': '3.1s', '--t': '6s' } as React.CSSProperties}></i>
+                <i className="eg-p" style={{ '--x': '52%', '--s': '2px', '--d': '0.8s', '--t': '8s' } as React.CSSProperties}></i>
+                <i className="eg-p" style={{ '--x': '63%', '--s': '3px', '--d': '2.4s', '--t': '6.8s' } as React.CSSProperties}></i>
+                <i className="eg-p" style={{ '--x': '75%', '--s': '2px', '--d': '4.2s', '--t': '7.2s' } as React.CSSProperties}></i>
+                <i className="eg-p" style={{ '--x': '86%', '--s': '3px', '--d': '1.2s', '--t': '6.4s' } as React.CSSProperties}></i>
+                <i className="eg-p" style={{ '--x': '45%', '--s': '2px', '--d': '5s', '--t': '7.8s' } as React.CSSProperties}></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article className="pn" id="p-bs">
+        <div className="w pn-in">
+          <div className="pn-n" data-px="-.12">
+            03
+          </div>
+          <div className="pn-t rl">
+            <span className="eb">{content.bs_eyebrow || 'Boarding Schools'}</span>
+            <h3>{content.bs_title || 'A safe, structured campus away from home.'}</h3>
+            <p>
+              {content.bs_desc ||
+                'CBSE, ICSE and IB residential schools — compare boarding types, grades offered, annual fees and campus facilities.'}
+            </p>
+            <ul className="chk">
+              {(content.bs_bullets?.length
+                ? content.bs_bullets
+                : [
+                    'CBSE, ICSE, IB & IGCSE board filters',
+                    'Full, weekly and day boarding options',
+                    'Annual fees, campus area and student-teacher ratio',
+                  ]
+              ).map((b: string, i: number) => (
+                <li key={i}>{b}</li>
+              ))}
+            </ul>
+            <div className="pn-a">
+              <Link className="btn" href="/boarding-schools">
+                Browse boarding schools <i>→</i>
+              </Link>
+              <small>
+                {stats.boarding_school_count > 0 ? `${stats.boarding_school_count} schools listed` : 'Schools coming soon'}
+              </small>
+            </div>
+          </div>
+          <div className="pn-v rr">
+            <div className="win bsc" role="img" aria-label="Boarding school campus">
+              <div className="ly" data-px=".05">
+                <img className="bs-img" src="/images/bs-panel.jpg" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable={false} />
+                <div className="bs-tint" style={{ position: 'absolute', inset: 0 }}></div>
+                <div className="bs-glow"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <section id="browse" style={{ paddingTop: '50px' }}>
+        <div className="w">
+          <div className="hd rv">
+            <div>
+              <span className="eb">Browse</span>
+              <h2>Explore verified institutions</h2>
+            </div>
+            <Link className="btn o" href={browseTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${browseTab}`}>
+              View all →
+            </Link>
+          </div>
+          {renderTabBar(browseTab, setBrowseTab)}
+          <div className="gr">
+            {browseItems.length > 0 ? (
+              browseItems.map((item: any) =>
+                browseTab === 'boarding_school' ? (
+                  <TicketCard
+                    key={item.id}
+                    id={item.id}
+                    slug={item.slug}
+                    name={item.name}
+                    city={item.city}
+                    state={item.state}
+                    badge={item.boarding_type || 'Boarding'}
+                    chips={item.boards?.length ? item.boards : [item.gender_type || 'Co-ed']}
+                    feeText={item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
+                    href={`/boarding-school/${item.slug}`}
+                    imageUrl={item.cover_image || item.cover_image_url}
+                  />
+                ) : (
+                  <TicketCard
+                    key={item.id}
+                    id={item.id}
+                    slug={item.slug}
+                    name={item.name}
+                    city={item.city}
+                    state={item.state}
+                    badge={item.ownership || 'College'}
+                    chips={item.top_courses?.length ? item.top_courses : item.streams || ['Degree']}
+                    feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+                    href={`/college/${item.slug}`}
+                    imageUrl={item.cover_image || item.cover_image_url}
+                  />
+                )
+              )
+            ) : (
+              <div className="empty" style={{ gridColumn: '1 / -1' }}>
+                No institutions in this section yet. Add them via{' '}
+                <a href="http://127.0.0.1:5174/super-admin" style={{ color: '#35d0c0', textDecoration: 'underline' }}>
+                  Super Admin
+                </a>
+                .
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section id="journey" className="pin alt" data-pin>
+        <div className="stick">
+          <div className="w jr">
+            <div>
+              <span className="eb">Your admission journey</span>
+              <h2>From first search to first day.</h2>
+              <p className="sub">Five clear steps from exploring options to joining your chosen campus.</p>
+              <div className="rail"><i id="railf"></i></div>
+              <ol className="dots"><li className="on">Discover</li><li>Compare</li><li>Shortlist</li><li>Apply</li><li>Join</li></ol>
+            </div>
+            <div className="jr-r">
+              <div className="bn" id="jrn">
+                01
+              </div>
+              <article className="st on">
+                <small>Step 1</small>
+                <h3>Discover</h3>
+                <p>Choose a category, then a state and city. Read verified overviews, facilities and photos.</p>
+              </article>
+              <article className="st">
+                <small>Step 2</small>
+                <h3>Compare</h3>
+                <p>Place institutions side by side on fees, location, accreditation and entrance exams.</p>
+              </article>
+              <article className="st">
+                <small>Step 3</small>
+                <h3>Shortlist</h3>
+                <p>Narrow down to a few that suit your budget and goals. Save favourites with a click.</p>
+              </article>
+              <article className="st">
+                <small>Step 4</small>
+                <h3>Apply</h3>
+                <p>Send enquiries from one place. Keep documents ready for counselling and admission rounds.</p>
+              </article>
+              <article className="st">
+                <small>Step 5</small>
+                <h3>Join</h3>
+                <p>Confirm the fee structure and key dates directly with the institution and begin term.</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="eligibility">
+        <div className="w el">
+          <div className="rv">
+            <span className="eb">Find your path</span>
+            <h2>Where are you starting from?</h2>
+            <p className="sub">Pick your current stage to jump straight to relevant listings.</p>
+            <div className="ch">
+              {[
+                { id: '10', label: 'Class 10 / Foundation', sub: 'Boarding & junior' },
+                { id: '12', label: 'Class 12 / Diploma', sub: 'B.Tech, B.E., BBA' },
+                { id: 'grad', label: 'Graduate', sub: 'MBA & PGDM' },
+                { id: 'bs', label: 'Residential School', sub: 'Grades 1–12' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={eligChoice === opt.id ? 'on' : ''}
+                  onClick={() => setEligChoice(opt.id)}
+                >
+                  {opt.label}
+                  <span>{opt.sub}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="res rv">
+            <span className="eb">{elig.badge}</span>
+            <h3>{elig.title}</h3>
+            <p>{elig.desc}</p>
+            <div className="pl">
+              {elig.pills.map((p) => (
+                <span key={p}>{p}</span>
+              ))}
+            </div>
+            <Link className="btn" href={elig.to}>
+              Explore matching options <i>→</i>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section id="featured" data-hx="featured">
+        <div className="w">
+          <div className="hd rv">
+            <div>
+              <span className="eb">Featured</span>
+              <h2>Featured campuses</h2>
+              <p className="sub">Curated institutions managed directly from the Super Admin panel.</p>
+            </div>
+            <a className="btn o" href="http://127.0.0.1:5174/super-admin">
+              Manage Featured →
+            </a>
+          </div>
+          {renderTabBar(featTab, setFeatTab)}
+          <div className="gr">
+            {featuredItems.length > 0 ? (
+              featuredItems.map((item) => renderSectionEntryCard(item))
+            ) : (
+              <div className="empty" style={{ gridColumn: '1 / -1' }}>
+                No featured institutions in this tab yet. Add featured colleges or schools in{' '}
+                <a href="http://127.0.0.1:5174/super-admin" style={{ color: '#35d0c0', textDecoration: 'underline' }}>
+                  Super Admin
+                </a>
+                .
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section id="recommended" className="alt">
+        <div className="w">
+          <div className="hd rv">
+            <div>
+              <span className="eb">Recommended</span>
+              <h2>Recommended for you</h2>
+              <p className="sub">Top-rated institutions taking admissions right now.</p>
+            </div>
+            <Link className="btn o" href="/colleges">
+              See more
+            </Link>
+          </div>
+          {renderTabBar(recTab, setRecTab)}
+          <div className="gr">
+            {recommendedItems.length > 0 ? (
+              recommendedItems.map((item) => renderSectionEntryCard(item))
+            ) : (
+              <div className="empty" style={{ gridColumn: '1 / -1' }}>
+                No recommended listings in this category yet.
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section id="rankings" className="alt" data-hx="rankings">
+        <div className="w">
+          <div className="hd rv">
+            <div>
+              <span className="eb">Rankings</span>
+              <h2>Top ranked colleges</h2>
+              <p className="sub">Ranked by profile completeness, verified rating, results and popularity.</p>
+            </div>
+            <Link className="btn o" href="/colleges">
+              ★ Top lists →
+            </Link>
+          </div>
+          {renderTabBar(rankTab, setRankTab)}
+          <div className="gr">
+            {rankingItems.length > 0 ? (
+              rankingItems.map((item, idx) => renderSectionEntryCard(item, `#${idx + 1}`))
+            ) : (
+              <div className="empty" style={{ gridColumn: '1 / -1' }}>
+                No ranked listings published for this category yet.
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section id="packages" data-hx="packages" className="hxs alt">
+        <canvas className="hx-net" data-m="rise" aria-hidden="true"></canvas>
+        <div className="w">
+          <div className="hd rv">
+            <div>
+              <span className="eb">Placements</span>
+              <h2 id="hx-pk">Highest packages</h2>
+              <p className="sub">From placement data shared by institutions.</p>
+            </div>
+          </div>
+          <div className="hx-list" id="hx-packages">
+            {(homepage?.top_packages || []).length > 0 ? (
+              homepage.top_packages.map((p: any, idx: number) => (
+                <Link key={p.id} className="hx-row" href={`/college/${p.slug}`}>
+                  <span className="hx-rk">#{idx + 1}</span>
+                  <div>
+                    <strong>{p.name}</strong>
+                    <small>
+                      {p.city}, {p.state}
+                    </small>
+                  </div>
+                  <span className="hx-val">₹{p.highest_package_lpa} LPA</span>
+                </Link>
+              ))
+            ) : (
+              <div className="empty">Placement package data will appear here once institutions are added.</div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section id="places" data-hx="places" className="hxs">
+        <div className="w">
+          <div className="hd rv">
+            <div>
+              <span className="eb">Explore</span>
+              <h2 id="hx-pt">Colleges by location</h2>
+              <p className="sub">Pick a city or state. Each group reflects live database counts.</p>
+            </div>
+          </div>
+          <div className="hx-grp" data-g="city">
+            <h3>Popular cities</h3>
+            <div className="hx-ch" id="hx-city">
+              {(homepage?.places?.cities || []).map((c: any) => (
+                <Link key={c.city} className="hx-chip" href={`/colleges?city=${encodeURIComponent(c.city)}`}>
+                  {c.city} <span>({c.total})</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div className="hx-grp" data-g="state" style={{ marginTop: '20px' }}>
+            <h3>States</h3>
+            <div className="hx-ch" id="hx-state">
+              {(homepage?.places?.states || []).map((s: any) => (
+                <Link key={s.state} className="hx-chip" href={`/colleges?state=${encodeURIComponent(s.state)}`}>
+                  {s.state} <span>({s.total})</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="courses" data-hx="courses" className="hxs alt">
+        <canvas className="hx-net" data-m="orbs" aria-hidden="true"></canvas>
+        <div className="w">
+          <div className="hd rv">
+            <div>
+              <span className="eb">Popular</span>
+              <h2 id="hx-ct">Popular courses</h2>
+              <p className="sub">Ordered by the number of institutions offering each one.</p>
+            </div>
+          </div>
+          <div className="hx-g" id="hx-courses">
+            {(homepage?.popular_courses || []).length > 0 ? (
+              homepage.popular_courses.map((c: any, idx: number) => (
+                <Link key={idx} className="hx-card" href={`/colleges?course=${encodeURIComponent(c.degree)}`}>
+                  <small>{c.stream || 'Programme'}</small>
+                  <h4>{c.degree}</h4>
+                  <p>{c.total} institution(s) offering this degree</p>
+                  <em>Browse programmes →</em>
+                </Link>
+              ))
+            ) : (
+              <div className="empty">Popular courses will appear automatically when courses are imported.</div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section id="exams" className="hz alt" data-hz data-hx="exams">
+        <div className="stick">
+          <div className="hx-fallw" aria-hidden="true">
+            <canvas className="hx-net" data-m="water"></canvas>
+          </div>
+          <div className="w">
+            <div className="rv">
+              <span className="eb">Popular entrance exams</span>
+              <h2>Know what you are preparing for.</h2>
+            </div>
+          </div>
+          <div className="hz-vp">
+            <div className="hz-track">
+              {(homepage?.exams?.length
+                ? homepage.exams
+                : [
+                    {
+                      id: 1,
+                      stream: 'Engineering',
+                      title: 'JEE Main',
+                      description: 'A national-level exam used for admission to B.E./B.Tech programmes at NITs, IIITs and several other institutions.',
+                      footer_note: 'Confirm on the official exam site',
+                      is_highlight: false,
+                    },
+                    {
+                      id: 2,
+                      stream: 'Engineering',
+                      title: 'State CETs',
+                      description: 'Exams such as MHT-CET and KCET are used for engineering admissions within their respective states.',
+                      footer_note: 'Eligibility varies by state',
+                      is_highlight: false,
+                    },
+                    {
+                      id: 3,
+                      stream: 'Management',
+                      title: 'CAT',
+                      description: 'Conducted by the IIMs and accepted by many other business schools for MBA and PGDM admission.',
+                      footer_note: 'Postgraduate programmes',
+                      is_highlight: false,
+                    },
+                    {
+                      id: 4,
+                      stream: 'Management',
+                      title: 'CMAT · XAT · MAT',
+                      description: 'Management entrance exams accepted by a wide range of institutes, often alongside group discussion and interview rounds.',
+                      footer_note: "Check each college's accepted exams",
+                      is_highlight: false,
+                    },
+                    {
+                      id: 5,
+                      stream: 'Good to know',
+                      title: 'Dates change every year',
+                      description: 'Registration windows, eligibility and syllabi are updated regularly. Always confirm on the official exam or institution website.',
+                      footer_note: 'Need help? Talk to a counsellor →',
+                      is_highlight: true,
+                    },
+                  ]
+              ).map((ex: any) => (
+                <div key={ex.id} className={`xc ${ex.is_highlight ? 'n' : ''}`}>
+                  <small>{ex.stream}</small>
+                  <h3>{ex.title}</h3>
+                  <p>{ex.description}</p>
+                  <em>{ex.is_highlight ? <a href="#help">{ex.footer_note}</a> : ex.footer_note}</em>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="scholarships" data-hx="scholarships" className="hxs">
+        <div className="hx-fallw" aria-hidden="true">
+          <canvas className="hx-net" data-m="flow"></canvas>
+        </div>
+        <div className="w">
+          <div className="hd rv">
+            <div>
+              <span className="eb">Scholarships</span>
+              <h2 id="hx-sc">Colleges offering scholarships</h2>
+              <p className="sub">Eligibility and details as published by each institution.</p>
+            </div>
+          </div>
+          <div className="hx-g" id="hx-scholarships">
+            {(homepage?.scholarships || []).length > 0 ? (
+              homepage.scholarships.map((s: any) => (
+                <Link key={s.id} className="hx-card" href={`/college/${s.college__slug}`}>
+                  <small>{s.college__city}</small>
+                  <h4>{s.name}</h4>
+                  <p>{s.college__name}</p>
+                  <em>{s.amount_raw || 'View scholarship details →'}</em>
+                </Link>
+              ))
+            ) : (
+              <div className="empty">Scholarship details will appear once college data is added.</div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section id="why" className="zm" data-zoom>
+        <div className="stick">
+          <div className="zbg" id="zbg"></div>
+          <div className="w zc" id="zc">
+            <span className="eb">Why parents &amp; students trust us</span>
+            <h2>Clarity you can check.</h2>
+            <p className="sub">Figures are counted live from verified listings.</p>
+            <div className="sg">
+              <div>
+                <b data-n={stats.total_listed}>{stats.total_listed}</b>Listed
+              </div>
+              <div>
+                <b data-n={stats.cities_count}>{stats.cities_count}</b>Cities
+              </div>
+              <div>
+                <b data-n={stats.states_count}>{stats.states_count}</b>States
+              </div>
+              <div>
+                <b data-n={stats.categories_count}>{stats.categories_count}</b>Categories
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="budget">
+        <div className="w">
+          <div className="rv">
+            <span className="eb">Refine by attributes</span>
+            <h2>Search by budget and type</h2>
+          </div>
+          {renderTabBar(budgetTab, setBudgetTab)}
+          <div className="fl rv">
+            <select value={budgetFilter} onChange={(e) => setBudgetFilter(e.target.value)}>
+              <option value="">All yearly budgets</option>
+              <option value="under_1l">Under ₹1 lakh</option>
+              <option value="1_3l">₹1–3 lakh</option>
+              <option value="3l_plus">₹3 lakh+</option>
+            </select>
+            <Link className="btn o" href={budgetTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${budgetTab}&budget=${budgetFilter}`}>
+              Open full filter view →
+            </Link>
+          </div>
+          <div className="gr">
+            {budgetItems.length > 0 ? (
+              budgetItems.map((item: any) =>
+                budgetTab === 'boarding_school' ? (
+                  <TicketCard
+                    key={item.id}
+                    id={item.id}
+                    slug={item.slug}
+                    name={item.name}
+                    city={item.city}
+                    state={item.state}
+                    badge={item.boarding_type || 'Boarding'}
+                    chips={item.boards || ['CBSE']}
+                    feeText={item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
+                    href={`/boarding-school/${item.slug}`}
+                    imageUrl={item.cover_image || item.cover_image_url}
+                  />
+                ) : (
+                  <TicketCard
+                    key={item.id}
+                    id={item.id}
+                    slug={item.slug}
+                    name={item.name}
+                    city={item.city}
+                    state={item.state}
+                    badge={item.ownership || 'College'}
+                    chips={item.top_courses?.length ? item.top_courses : ['Degree']}
+                    feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+                    href={`/college/${item.slug}`}
+                    imageUrl={item.cover_image || item.cover_image_url}
+                  />
+                )
+              )
+            ) : (
+              <div className="empty" style={{ gridColumn: '1 / -1' }}>
+                No matching listings for the selected budget yet.
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section id="blogs" className="alt" data-hx="blogs">
+        <div className="w">
+          <div className="hd rv">
+            <div>
+              <span className="eb">Latest blogs</span>
+              <h2>Guides for students &amp; parents</h2>
+            </div>
+            <a className="btn o" href="http://127.0.0.1:5174/super-admin">
+              Manage blogs
+            </a>
+          </div>
+          <br />
+          <div className="bl">
+            {(homepage?.blogs?.length
+              ? homepage.blogs
+              : [
+                  {
+                    id: 1,
+                    category: 'Engineering',
+                    title: 'JEE Main vs state CET at a glance',
+                    snippet: 'Which exams open which doors, and how to plan your preparation.',
+                  },
+                  {
+                    id: 2,
+                    category: 'Management',
+                    title: 'MBA vs PGDM: which to choose',
+                    snippet: 'A plain comparison of recognition, fees and placements.',
+                  },
+                ]
+            ).map((b: any, i: number) => (
+              <a key={b.id} className="bc rv" href="#blogs" style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>
+                <small>{b.category}</small>
+                <h4>{b.title}</h4>
+                <p>{b.snippet}</p>
+                <span className="rm">
+                  Read article <i>→</i>
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="help">
+        <div className="w">
+          <div className="cf rv">
+            <div className="l">
+              <span className="eb">{content.counselling_eyebrow || 'Free counselling'}</span>
+              <h2>{content.counselling_title || 'Your next campus is one conversation away.'}</h2>
+              <p>{content.counselling_desc || 'Share a few details and a counsellor will reach out to guide your shortlist.'}</p>
+            </div>
+            <form className="r" id="cform" onSubmit={handleLeadSubmit} noValidate>
+              <input
+                name="n"
+                placeholder="Your name"
+                value={leadForm.name}
+                onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
+                autoComplete="name"
+              />
+              <input
+                name="p"
+                placeholder="Phone"
+                value={leadForm.phone}
+                onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
+                inputMode="tel"
+                autoComplete="tel"
+              />
+              <input
+                name="e"
+                placeholder="Email"
+                type="email"
+                value={leadForm.email}
+                onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
+                autoComplete="email"
+              />
+              <select
+                name="c"
+                value={leadForm.stream_interest}
+                onChange={(e) => setLeadForm({ ...leadForm, stream_interest: e.target.value })}
+              >
+                <option value="Management Colleges">Management Colleges</option>
+                <option value="Engineering Colleges">Engineering Colleges</option>
+                <option value="Boarding Schools">Boarding Schools</option>
+              </select>
+              <button className="btn" type="submit">
+                Get free counselling
+              </button>
+              <p className="fm" id="fm" role="status">
+                {leadStatus}
+              </p>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="about">
+        <canvas className="net" id="net" aria-hidden="true"></canvas>
+        <div className="w ab">
+          <div className="abl">
+            <div className="rl">
+              <span className="eb">{content.about_eyebrow || 'About'}</span>
+              <h2>{content.about_title || 'Simplifying admissions in India'}</h2>
+              <p className="sub">
+                {content.about_desc ||
+                  'AdmissionQuest brings school and college discovery, comparison and admissions guidance together. Explore by category, state and city, compare options side by side and send enquiries from one place.'}
+              </p>
+              <a className="btn o" href="#help">
+                Talk to our team <i>→</i>
+              </a>
+            </div>
+          </div>
+          <div id="faq" style={{ scrollMarginTop: '110px' }}>
+            <span className="eb">FAQ</span>
+            <h2 className="rv" style={{ marginTop: '6px' }}>
+              Frequently asked questions
+            </h2>
+            {(homepage?.faqs?.length
+              ? homepage.faqs
+              : [
+                  {
+                    id: 1,
+                    question: 'Why can’t I see every institution at once?',
+                    answer: 'To keep search fast and relevant, you choose a state and city first, then browse 20 results per page.',
+                  },
+                  {
+                    id: 2,
+                    question: 'Are details verified?',
+                    answer: 'Profiles are checked before going live. Always confirm fees and dates with the institution.',
+                  },
+                  {
+                    id: 3,
+                    question: 'Does the platform help with shortlisting?',
+                    answer: 'Yes. Filter, compare and talk to a free counsellor for a personalised shortlist.',
+                  },
+                  {
+                    id: 4,
+                    question: 'Are entrance-exam dates listed here?',
+                    answer: 'Dates and eligibility change every year, so please confirm on the official exam or institution website.',
+                  },
+                ]
+            ).map((f: any) => (
+              <details key={f.id} className="rv">
+                <summary>{f.question}</summary>
+                <p>{f.answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <div className="w">
+          <div className="fg">
+            <div>
+              <div className="logo">
+                <img className="lg-mark" src="/logo.png" alt="" width={83} height={42} />
+                <span>
+                  Admission<b>Quest</b>
+                </span>
+              </div>
+              <p>{content.footer_tagline || 'Better choices. Brighter futures.'}</p>
+            </div>
+            <div>
+              <h5>Explore</h5>
+              <Link href="/colleges?section=management">Management Colleges</Link>
+              <Link href="/colleges?section=engineering">Engineering Colleges</Link>
+              <Link href="/boarding-schools">Boarding Schools</Link>
+              <a href="http://127.0.0.1:5174/super-admin">Super Admin Panel</a>
+            </div>
+            <div>
+              <h5>For parents &amp; students</h5>
+              <a href="#journey">Admission guide</a>
+              <a href="#exams">Important exams</a>
+              <a href="#blogs">Blogs</a>
+              <a href="#faq">FAQs</a>
+            </div>
+            <div>
+              <h5>For institutions</h5>
+              <a href="http://127.0.0.1:5174/super-admin">Add School / College</a>
+              <a href="#help">Claim your profile</a>
+              <a href="#help">Counselling</a>
+            </div>
+          </div>
+          <div className="cp">© 2026 AdmissionQuest · Privacy · Terms · Refund</div>
+        </div>
+      </footer>
+    </>
+  );
+};

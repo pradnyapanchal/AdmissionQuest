@@ -5,7 +5,8 @@ from .views import (
     MeView,
     DashboardStatsView,
     ExportCollegesCSVView,
-    BulkJSONImportView,
+    UniversalImportView,
+    BrokenLinkCheckView,
 )
 
 urlpatterns = [
@@ -14,5 +15,7 @@ urlpatterns = [
     path('me/', MeView.as_view(), name='auth_me'),
     path('dashboard-stats/', DashboardStatsView.as_view(), name='dashboard_stats'),
     path('export-csv/', ExportCollegesCSVView.as_view(), name='export_csv'),
-    path('bulk-import/', BulkJSONImportView.as_view(), name='bulk_import'),
+    path('bulk-import/', UniversalImportView.as_view(), name='bulk_import'),
+    path('universal-import/', UniversalImportView.as_view(), name='universal_import'),
+    path('check-broken-links/', BrokenLinkCheckView.as_view(), name='check_broken_links'),
 ]

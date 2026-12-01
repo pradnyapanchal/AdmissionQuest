@@ -1,302 +1,365 @@
-from django.db.models import Q
-from rest_framework import viewsets, filters, status, permissions
-from rest_framework.decorators import action
-from rest_framework.response import Response
+from django.core.cache import cache
+from django.db.models import Exists, OuterRef, Q
+from rest_framework import viewsets, filters
 from rest_framework.pagination import PageNumberPagination
-
+from rest_framework.permissions import AllowAny
+from accounts.permissions import IsSuperAdminOrReadOnly, IsSuperUserOnly
 from .models import (
-    College, Contact, Location, Course, Fee, Placement, Cutoff,
-    Faculty, Scholarship, GalleryImage, SocialLink, PDFDocument, FAQ, Review, CounsellingLead
+    College, CollegeSource, CollegeCourse, CourseFee, CollegePlacement,
+    CollegeRecruiter, CollegeCutoff, CollegeRanking, CollegeScholarship,
+    CollegeFacility, CollegeHighlight, CollegeContact, CollegeImportantDate,
+    CollegeEntranceExam, CollegeFAQ, CollegeSocialLink, CollegeDocument, CollegeImage,
+    BoardingSchool, BoardingSchoolFee, BoardingSchoolFacility,
+    BoardingSchoolContact, BoardingSchoolSocialLink, BoardingSchoolFAQ,
+    BoardingSchoolImage, CounsellingLead,
 )
 from .serializers import (
-    CollegeListSerializer,
-    CollegeDetailSerializer,
-    CollegeCreateUpdateSerializer,
-    ContactSerializer,
-    LocationSerializer,
-    CourseSerializer,
-    FeeSerializer,
-    PlacementSerializer,
-    CutoffSerializer,
-    FacultySerializer,
-    ScholarshipSerializer,
-    GalleryImageSerializer,
-    SocialLinkSerializer,
-    PDFDocumentSerializer,
-    FAQSerializer,
-    ReviewSerializer,
+    CollegeListSerializer, CollegeDetailSerializer,
+    CollegeSourceSerializer, CollegeCourseSerializer, CourseFeeSerializer,
+    CollegePlacementSerializer, CollegeRecruiterSerializer, CollegeCutoffSerializer,
+    CollegeRankingSerializer, CollegeScholarshipSerializer, CollegeFacilitySerializer,
+    CollegeHighlightSerializer, CollegeContactSerializer, CollegeImportantDateSerializer,
+    CollegeEntranceExamSerializer,
+    CollegeFAQSerializer, CollegeSocialLinkSerializer, CollegeDocumentSerializer,
+    CollegeImageSerializer,
+    BoardingSchoolListSerializer, BoardingSchoolDetailSerializer,
+    BoardingSchoolFeeSerializer, BoardingSchoolFacilitySerializer,
+    BoardingSchoolContactSerializer, BoardingSchoolSocialLinkSerializer,
+    BoardingSchoolFAQSerializer, BoardingSchoolImageSerializer,
     CounsellingLeadSerializer,
 )
-from accounts.permissions import IsSuperUserOrReadOnly
 
 
-class StandardResultsSetPagination(PageNumberPagination):
-    page_size = 12
+class StandardPagination(PageNumberPagination):
+    page_size = 20
     page_size_query_param = 'page_size'
-    max_page_size = 100
+    max_page_size = 200
 
 
-class CollegeViewSet(viewsets.ModelViewSet):
-    queryset = College.objects.all().select_related('contact', 'location').prefetch_related('courses', 'placements')
-    lookup_field = 'slug'
-    permission_classes = [IsSuperUserOrReadOnly]
-    pagination_class = StandardResultsSetPagination
+class BaseAdminOrReadViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsSuperAdminOrReadOnly]
+    pagination_class = StandardPagination
+
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        cache.delete('aq_homepage_aggregate')
+
+    def perform_update(self, serializer):
+        super().perform_update(serializer)
+        cache.delete('aq_homepage_aggregate')
+
+    def perform_destroy(self, instance):
+        super().perform_destroy(instance)
+        cache.delete('aq_homepage_aggregate')
+
+
+class CollegeViewSet(BaseAdminOrReadViewSet):
+    queryset = College.objects.all()
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ['name', 'popular_name', 'city', 'state', 'locality', 'affiliation']
+    ordering_fields = ['name', 'rating', 'established_year', 'highest_package_lpa', 'average_package_lpa', 'created_at']
+    ordering = ['name']
+
+    def get_object(self):
+        lookup = self.kwargs.get(self.lookup_field)
+        qs = self.filter_queryset(self.get_queryset())
+        if lookup and str(lookup).isdigit():
+            obj = qs.filter(pk=int(lookup)).first()
+            if obj:
+                self.check_object_permissions(self.request, obj)
+                return obj
+        obj = qs.filter(slug=lookup).first()
+        if obj is None:
+            from rest_framework.exceptions import NotFound
+            raise NotFound('College not found.')
+        self.check_object_permissions(self.request, obj)
+        return obj
 
     def get_serializer_class(self):
         if self.action == 'list':
             return CollegeListSerializer
-        elif self.action == 'retrieve':
-            return CollegeDetailSerializer
-        return CollegeCreateUpdateSerializer
+        return CollegeDetailSerializer
 
     def get_queryset(self):
-        qs = College.objects.all().select_related('contact', 'location').prefetch_related('courses', 'placements')
+        qs = super().get_queryset()
+        if self.action == 'list':
+            qs = qs.prefetch_related('courses', 'fees')
+        else:
+            qs = qs.prefetch_related(
+                'courses', 'fees', 'placements', 'recruiters', 'cutoffs',
+                'rankings', 'scholarships', 'important_dates', 'entrance_exams',
+                'faqs', 'highlights', 'facilities', 'contacts', 'social_links',
+                'documents', 'images',
+            )
         params = self.request.query_params
+        section = params.get('section')
+        if section:
+            sec_norm = section.lower().strip()
+            if sec_norm in ('m', 'management'):
+                sec_norm = 'management'
+            elif sec_norm in ('e', 'engineering'):
+                sec_norm = 'engineering'
+            qs = qs.filter(sections__contains=[sec_norm])
 
-        # Stream filter
         stream = params.get('stream')
-        if stream and stream.lower() != 'all':
-            qs = qs.filter(Q(stream__icontains=stream) | Q(streams_offered__icontains=stream))
+        if stream:
+            qs = qs.filter(Q(streams__contains=[stream]) | Q(courses__stream__iexact=stream)).distinct()
 
-        # Institution type filter
-        inst_type = params.get('institution_type')
-        if inst_type:
-            qs = qs.filter(institution_type__iexact=inst_type)
-
-        # State filter
         state = params.get('state')
         if state:
             qs = qs.filter(state__iexact=state)
 
-        # City filter
         city = params.get('city')
         if city:
             qs = qs.filter(city__iexact=city)
 
-        # Ownership filter (Public/Govt, Private, etc.)
         ownership = params.get('ownership')
         if ownership:
-            qs = qs.filter(ownership__icontains=ownership)
+            qs = qs.filter(ownership__iexact=ownership)
 
-        # Min rating filter
-        min_rating = params.get('min_rating')
-        if min_rating:
-            try:
-                qs = qs.filter(rating__gte=float(min_rating))
-            except ValueError:
-                pass
+        inst_type = params.get('institution_type')
+        if inst_type:
+            qs = qs.filter(institution_type__iexact=inst_type)
 
-        # Hostel filter
-        hostel = params.get('hostel')
-        if hostel in ['true', 'True', '1']:
-            qs = qs.filter(hostel=True)
-
-        # Search query
-        search = params.get('search')
-        if search:
+        course = params.get('course')
+        if course:
             qs = qs.filter(
-                Q(name__icontains=search) |
-                Q(short_name__icontains=search) |
-                Q(city__icontains=search) |
-                Q(state__icontains=search) |
-                Q(about__icontains=search)
-            )
+                Q(courses__degree__icontains=course) | Q(courses__specialization__icontains=course)
+            ).distinct()
 
-        # Ordering
-        ordering = params.get('ordering', '-rating')
-        if ordering:
-            if ordering == 'rating_desc':
-                qs = qs.order_by('-rating')
-            elif ordering == 'rating_asc':
-                qs = qs.order_by('rating')
-            elif ordering == 'name_asc':
-                qs = qs.order_by('name')
-            elif ordering == 'name_desc':
-                qs = qs.order_by('-name')
-            elif ordering == 'newest':
-                qs = qs.order_by('-created_at')
-            else:
-                qs = qs.order_by(ordering)
+        exam = params.get('exam')
+        if exam:
+            qs = qs.filter(
+                Q(entrance_exams__exam__icontains=exam) | Q(courses__exams_accepted__contains=[exam])
+            ).distinct()
+
+        budget = params.get('budget')
+        if budget == 'under_1l':
+            qs = qs.filter(fees__annual_fee_min_inr__lt=100000).distinct()
+        elif budget == '1_3l':
+            qs = qs.filter(fees__annual_fee_min_inr__gte=100000, fees__annual_fee_min_inr__lte=300000).distinct()
+        elif budget == '3l_plus':
+            qs = qs.filter(fees__annual_fee_min_inr__gt=300000).distinct()
+
+        max_fee = params.get('max_fee')
+        if max_fee and str(max_fee).isdigit():
+            qs = qs.filter(fees__annual_fee_min_inr__lte=int(max_fee)).distinct()
+
+        accreditation = params.get('accreditation')
+        if accreditation:
+            qs = qs.filter(accreditation__contains=[accreditation])
+
+        specialty = params.get('specialty')
+        if specialty:
+            qs = qs.filter(Q(specialties__contains=[specialty]) | Q(courses__specialization__icontains=specialty)).distinct()
+
+        status_val = params.get('status')
+        if status_val:
+            qs = qs.filter(status__iexact=status_val)
+
+        if params.get('is_verified') in ('true', '1'):
+            qs = qs.filter(is_verified=True)
+
+        if params.get('has_warnings') in ('true', '1'):
+            qs = qs.exclude(data_warnings=[]).exclude(data_warnings__isnull=True)
+
+        if self.action == 'list' and not params.get('ordering'):
+            qs = qs.annotate(
+                _has_courses=Exists(CollegeCourse.objects.filter(college=OuterRef('pk'))),
+                _has_fees=Exists(CourseFee.objects.filter(college=OuterRef('pk'))),
+            ).order_by('-_has_courses', '-_has_fees', '-rating', 'name')
 
         return qs
 
-    @action(detail=False, methods=['get'])
-    def filter_options(self, request):
-        """Returns distinct filter options for Frontend Listing UI"""
-        states = list(College.objects.values_list('state', flat=True).distinct().order_by('state'))
-        cities = list(College.objects.values_list('city', flat=True).distinct().order_by('city'))
-        streams = list(College.objects.values_list('stream', flat=True).distinct().order_by('stream'))
-        ownerships = list(College.objects.values_list('ownership', flat=True).distinct().order_by('ownership'))
 
-        return Response({
-            'states': [s for s in states if s],
-            'cities': [c for c in cities if c],
-            'streams': [st for st in streams if st],
-            'ownerships': [o for o in ownerships if o],
-        })
+class CollegeSourceViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeSource.objects.all()
+    serializer_class = CollegeSourceSerializer
 
 
-class ContactViewSet(viewsets.ModelViewSet):
-    queryset = Contact.objects.all()
-    serializer_class = ContactSerializer
-    permission_classes = [IsSuperUserOrReadOnly]
-
-
-class LocationViewSet(viewsets.ModelViewSet):
-    queryset = Location.objects.all()
-    serializer_class = LocationSerializer
-    permission_classes = [IsSuperUserOrReadOnly]
-
-
-class CourseViewSet(viewsets.ModelViewSet):
-    queryset = Course.objects.all()
-    serializer_class = CourseSerializer
-    permission_classes = [IsSuperUserOrReadOnly]
+class CollegeCourseViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeCourse.objects.select_related('college').all()
+    serializer_class = CollegeCourseSerializer
+    filter_backends = [filters.SearchFilter]
+    search_fields = ['degree', 'specialization', 'display_name', 'college__name']
 
     def get_queryset(self):
         qs = super().get_queryset()
-        college_id = self.request.query_params.get('college')
-        if college_id:
-            qs = qs.filter(college_id=college_id)
-        return qs
+        cid = self.request.query_params.get('college')
+        return qs.filter(college_id=cid) if cid else qs
 
 
-class FeeViewSet(viewsets.ModelViewSet):
-    queryset = Fee.objects.all()
-    serializer_class = FeeSerializer
-    permission_classes = [IsSuperUserOrReadOnly]
+class CourseFeeViewSet(BaseAdminOrReadViewSet):
+    queryset = CourseFee.objects.select_related('college').all()
+    serializer_class = CourseFeeSerializer
 
     def get_queryset(self):
         qs = super().get_queryset()
-        college_id = self.request.query_params.get('college')
-        if college_id:
-            qs = qs.filter(college_id=college_id)
-        return qs
+        cid = self.request.query_params.get('college')
+        return qs.filter(college_id=cid) if cid else qs
 
 
-class PlacementViewSet(viewsets.ModelViewSet):
-    queryset = Placement.objects.all()
-    serializer_class = PlacementSerializer
-    permission_classes = [IsSuperUserOrReadOnly]
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        college_id = self.request.query_params.get('college')
-        if college_id:
-            qs = qs.filter(college_id=college_id)
-        return qs
+class CollegePlacementViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegePlacement.objects.select_related('college').all()
+    serializer_class = CollegePlacementSerializer
 
 
-class CutoffViewSet(viewsets.ModelViewSet):
-    queryset = Cutoff.objects.all()
-    serializer_class = CutoffSerializer
-    permission_classes = [IsSuperUserOrReadOnly]
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        college_id = self.request.query_params.get('college')
-        if college_id:
-            qs = qs.filter(college_id=college_id)
-        return qs
+class CollegeRecruiterViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeRecruiter.objects.select_related('college').all()
+    serializer_class = CollegeRecruiterSerializer
 
 
-class FacultyViewSet(viewsets.ModelViewSet):
-    queryset = Faculty.objects.all()
-    serializer_class = FacultySerializer
-    permission_classes = [IsSuperUserOrReadOnly]
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        college_id = self.request.query_params.get('college')
-        if college_id:
-            qs = qs.filter(college_id=college_id)
-        return qs
+class CollegeCutoffViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeCutoff.objects.select_related('college').all()
+    serializer_class = CollegeCutoffSerializer
 
 
-class ScholarshipViewSet(viewsets.ModelViewSet):
-    queryset = Scholarship.objects.all()
-    serializer_class = ScholarshipSerializer
-    permission_classes = [IsSuperUserOrReadOnly]
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        college_id = self.request.query_params.get('college')
-        if college_id:
-            qs = qs.filter(college_id=college_id)
-        return qs
+class CollegeRankingViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeRanking.objects.select_related('college').all()
+    serializer_class = CollegeRankingSerializer
 
 
-class GalleryImageViewSet(viewsets.ModelViewSet):
-    queryset = GalleryImage.objects.all()
-    serializer_class = GalleryImageSerializer
-    permission_classes = [IsSuperUserOrReadOnly]
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        college_id = self.request.query_params.get('college')
-        if college_id:
-            qs = qs.filter(college_id=college_id)
-        return qs
+class CollegeScholarshipViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeScholarship.objects.select_related('college').all()
+    serializer_class = CollegeScholarshipSerializer
 
 
-class SocialLinkViewSet(viewsets.ModelViewSet):
-    queryset = SocialLink.objects.all()
-    serializer_class = SocialLinkSerializer
-    permission_classes = [IsSuperUserOrReadOnly]
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        college_id = self.request.query_params.get('college')
-        if college_id:
-            qs = qs.filter(college_id=college_id)
-        return qs
+class CollegeFacilityViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeFacility.objects.select_related('college').all()
+    serializer_class = CollegeFacilitySerializer
 
 
-class PDFDocumentViewSet(viewsets.ModelViewSet):
-    queryset = PDFDocument.objects.all()
-    serializer_class = PDFDocumentSerializer
-    permission_classes = [IsSuperUserOrReadOnly]
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        college_id = self.request.query_params.get('college')
-        if college_id:
-            qs = qs.filter(college_id=college_id)
-        return qs
+class CollegeHighlightViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeHighlight.objects.select_related('college').all()
+    serializer_class = CollegeHighlightSerializer
 
 
-class FAQViewSet(viewsets.ModelViewSet):
-    queryset = FAQ.objects.all()
-    serializer_class = FAQSerializer
-    permission_classes = [IsSuperUserOrReadOnly]
-
-    def get_queryset(self):
-        qs = super().get_queryset()
-        college_id = self.request.query_params.get('college')
-        if college_id:
-            qs = qs.filter(college_id=college_id)
-        return qs
+class CollegeContactViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeContact.objects.select_related('college').all()
+    serializer_class = CollegeContactSerializer
 
 
-class ReviewViewSet(viewsets.ModelViewSet):
-    queryset = Review.objects.all()
-    serializer_class = ReviewSerializer
-    permission_classes = [IsSuperUserOrReadOnly]
+class CollegeImportantDateViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeImportantDate.objects.select_related('college').all()
+    serializer_class = CollegeImportantDateSerializer
+
+
+class CollegeEntranceExamViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeEntranceExam.objects.select_related('college').all()
+    serializer_class = CollegeEntranceExamSerializer
+
+
+class CollegeFAQViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeFAQ.objects.select_related('college').all()
+    serializer_class = CollegeFAQSerializer
+
+
+class CollegeSocialLinkViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeSocialLink.objects.select_related('college').all()
+    serializer_class = CollegeSocialLinkSerializer
+
+
+class CollegeDocumentViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeDocument.objects.select_related('college').all()
+    serializer_class = CollegeDocumentSerializer
+
+
+class CollegeImageViewSet(BaseAdminOrReadViewSet):
+    queryset = CollegeImage.objects.select_related('college').all()
+    serializer_class = CollegeImageSerializer
+
+
+class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
+    queryset = BoardingSchool.objects.all()
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ['name', 'popular_name', 'city', 'state', 'locality', 'boarding_type']
+    ordering_fields = ['name', 'rating', 'annual_fee_min_inr', 'established_year', 'created_at']
+    ordering = ['name']
+
+    def get_object(self):
+        lookup = self.kwargs.get(self.lookup_field)
+        qs = self.filter_queryset(self.get_queryset())
+        if lookup and str(lookup).isdigit():
+            obj = qs.filter(pk=int(lookup)).first()
+            if obj:
+                self.check_object_permissions(self.request, obj)
+                return obj
+        obj = qs.filter(slug=lookup).first()
+        if obj is None:
+            from rest_framework.exceptions import NotFound
+            raise NotFound('Boarding school not found.')
+        self.check_object_permissions(self.request, obj)
+        return obj
+
+    def get_serializer_class(self):
+        if self.action == 'list':
+            return BoardingSchoolListSerializer
+        return BoardingSchoolDetailSerializer
 
     def get_queryset(self):
         qs = super().get_queryset()
-        college_id = self.request.query_params.get('college')
-        if college_id:
-            qs = qs.filter(college_id=college_id)
+        params = self.request.query_params
+        state = params.get('state')
+        if state:
+            qs = qs.filter(state__iexact=state)
+        city = params.get('city')
+        if city:
+            qs = qs.filter(city__iexact=city)
+        board = params.get('board')
+        if board:
+            qs = qs.filter(boards__contains=[board])
+        gender = params.get('gender_type')
+        if gender:
+            qs = qs.filter(gender_type__iexact=gender)
+        btype = params.get('boarding_type')
+        if btype:
+            qs = qs.filter(boarding_type__iexact=btype)
+        budget = params.get('budget')
+        if budget == 'under_1l':
+            qs = qs.filter(annual_fee_min_inr__lt=100000)
+        elif budget == '1_3l':
+            qs = qs.filter(annual_fee_min_inr__gte=100000, annual_fee_min_inr__lte=300000)
+        elif budget == '3l_plus':
+            qs = qs.filter(annual_fee_min_inr__gt=300000)
         return qs
+
+
+class BoardingSchoolFeeViewSet(BaseAdminOrReadViewSet):
+    queryset = BoardingSchoolFee.objects.select_related('school').all()
+    serializer_class = BoardingSchoolFeeSerializer
+
+
+class BoardingSchoolFacilityViewSet(BaseAdminOrReadViewSet):
+    queryset = BoardingSchoolFacility.objects.select_related('school').all()
+    serializer_class = BoardingSchoolFacilitySerializer
+
+
+class BoardingSchoolContactViewSet(BaseAdminOrReadViewSet):
+    queryset = BoardingSchoolContact.objects.select_related('school').all()
+    serializer_class = BoardingSchoolContactSerializer
+
+
+class BoardingSchoolSocialLinkViewSet(BaseAdminOrReadViewSet):
+    queryset = BoardingSchoolSocialLink.objects.select_related('school').all()
+    serializer_class = BoardingSchoolSocialLinkSerializer
+
+
+class BoardingSchoolFAQViewSet(BaseAdminOrReadViewSet):
+    queryset = BoardingSchoolFAQ.objects.select_related('school').all()
+    serializer_class = BoardingSchoolFAQSerializer
+
+
+class BoardingSchoolImageViewSet(BaseAdminOrReadViewSet):
+    queryset = BoardingSchoolImage.objects.select_related('school').all()
+    serializer_class = BoardingSchoolImageSerializer
 
 
 class CounsellingLeadViewSet(viewsets.ModelViewSet):
-    queryset = CounsellingLead.objects.all().order_by('-created_at')
+    queryset = CounsellingLead.objects.all()
     serializer_class = CounsellingLeadSerializer
+    pagination_class = StandardPagination
 
     def get_permissions(self):
-        # Allow anyone to submit a lead, but only super admin can list/edit/delete
         if self.action == 'create':
-            return [permissions.AllowAny()]
-        return [IsSuperUserOrReadOnly()]
+            return [AllowAny()]
+        return [IsSuperUserOnly()]

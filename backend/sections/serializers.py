@@ -1,49 +1,86 @@
 from rest_framework import serializers
-from .models import FeaturedCollege, TransparentRanking, TopColleges, Trending, Testimonial, NewsBlog
-from colleges.serializers import CollegeListSerializer
+from colleges.serializers import CollegeListSerializer, BoardingSchoolListSerializer
+from .models import (
+    HomepageContent,
+    FeaturedInstitution,
+    RecommendedInstitution,
+    TransparentRanking,
+    EntranceExamItem,
+    NewsBlog,
+    HomepageQnA,
+    HomepageFAQ,
+    Testimonial,
+    ListingPageSEO,
+)
 
 
-class FeaturedCollegeSerializer(serializers.ModelSerializer):
-    college_detail = CollegeListSerializer(source='college', read_only=True)
+class HomepageContentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HomepageContent
+        fields = '__all__'
+
+
+class FeaturedInstitutionSerializer(serializers.ModelSerializer):
+    college_data = CollegeListSerializer(source='college', read_only=True)
+    boarding_school_data = BoardingSchoolListSerializer(source='boarding_school', read_only=True)
 
     class Meta:
-        model = FeaturedCollege
-        fields = ['id', 'college', 'college_detail', 'badge', 'highlight_text', 'order', 'is_active', 'created_at', 'updated_at']
+        model = FeaturedInstitution
+        fields = '__all__'
+
+
+class RecommendedInstitutionSerializer(serializers.ModelSerializer):
+    college_data = CollegeListSerializer(source='college', read_only=True)
+    boarding_school_data = BoardingSchoolListSerializer(source='boarding_school', read_only=True)
+
+    class Meta:
+        model = RecommendedInstitution
+        fields = '__all__'
 
 
 class TransparentRankingSerializer(serializers.ModelSerializer):
-    college_detail = CollegeListSerializer(source='college', read_only=True)
+    college_data = CollegeListSerializer(source='college', read_only=True)
+    boarding_school_data = BoardingSchoolListSerializer(source='boarding_school', read_only=True)
 
     class Meta:
         model = TransparentRanking
-        fields = ['id', 'college', 'college_detail', 'rank_display', 'metric_label', 'metric_value', 'badge', 'order', 'is_active', 'created_at', 'updated_at']
+        fields = '__all__'
 
 
-class TopCollegesSerializer(serializers.ModelSerializer):
-    college_detail = CollegeListSerializer(source='college', read_only=True)
-
+class EntranceExamItemSerializer(serializers.ModelSerializer):
     class Meta:
-        model = TopColleges
-        fields = ['id', 'college', 'college_detail', 'stream', 'badge', 'order', 'is_active', 'created_at', 'updated_at']
-
-
-class TrendingSerializer(serializers.ModelSerializer):
-    college_detail = CollegeListSerializer(source='college', read_only=True)
-
-    class Meta:
-        model = Trending
-        fields = ['id', 'college', 'college_detail', 'badge', 'views_or_applicants', 'order', 'is_active', 'created_at', 'updated_at']
-
-
-class TestimonialSerializer(serializers.ModelSerializer):
-    college_detail = CollegeListSerializer(source='college', read_only=True)
-
-    class Meta:
-        model = Testimonial
-        fields = ['id', 'student_name', 'college', 'college_detail', 'course_or_role', 'stream', 'quote', 'rating', 'avatar', 'order', 'is_active', 'created_at', 'updated_at']
+        model = EntranceExamItem
+        fields = '__all__'
 
 
 class NewsBlogSerializer(serializers.ModelSerializer):
     class Meta:
         model = NewsBlog
-        fields = ['id', 'title', 'slug', 'category', 'snippet', 'content', 'image', 'image_url', 'author', 'read_time', 'published_at', 'order', 'is_active', 'created_at', 'updated_at']
+        fields = '__all__'
+
+
+class HomepageQnASerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HomepageQnA
+        fields = '__all__'
+
+
+class HomepageFAQSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HomepageFAQ
+        fields = '__all__'
+
+
+class TestimonialSerializer(serializers.ModelSerializer):
+    college_name = serializers.CharField(source='college.name', read_only=True)
+    boarding_school_name = serializers.CharField(source='boarding_school.name', read_only=True)
+
+    class Meta:
+        model = Testimonial
+        fields = '__all__'
+
+
+class ListingPageSEOSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ListingPageSEO
+        fields = '__all__'

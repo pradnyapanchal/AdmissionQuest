@@ -117,8 +117,11 @@ CREATE DATABASE admissionquest_db;
 2. Create and activate a Python virtual environment:
    ```bash
    # Windows PowerShell:
-   python -m venv venv
-   .\venv\Scripts\activate
+   
+python -m venv venv
+.\venv\Scripts\activate
+python manage.py migrate
+python manage.py runserver 8000
 
    # macOS / Linux:
    python3 -m venv venv
@@ -152,8 +155,8 @@ CREATE DATABASE admissionquest_db;
 
 
 python manage.py migrate
-python manage.py import_colleges data.json
 python manage.py runserver 8000
+python manage.py import_colleges data.json
 
 
 npm install
