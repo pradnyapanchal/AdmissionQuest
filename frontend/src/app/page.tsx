@@ -22,6 +22,36 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function Page() {
-  return <HomeClient />;
+export const revalidate = 60;
+
+async function fetchInitialHomeData() {
+  const origin = process.env.NEXT_PUBLIC_API_ORIGIN || 'http://127.0.0.1:8000';
+  try {
+    const [hpRes, colRes, bsRes] = await Promise.allSettled([
+      fetch(`${origin}/api/sections/homepage/`, { next: { revalidate: 60 } }),
+      fetch(`${origin}/api/colleges/?page_size=24`, { next: { revalidate: 60 } }),
+      fetch(`${origin}/api/boarding-schools/?page_size=12`, { next: { revalidate: 60 } }),
+    ]);
+    const homepage = hpRes.status === 'fulfilled' && hpRes.value.ok ? await hpRes.value.json() : null;
+    const colJson = colRes.status === 'fulfilled' && colRes.value.ok ? await colRes.value.json() : null;
+    const bsJson = bsRes.status === 'fulfilled' && bsRes.value.ok ? await bsRes.value.json() : null;
+    return {
+      homepage,
+      colleges: colJson?.results || (Array.isArray(colJson) ? colJson : []),
+      schools: bsJson?.results || (Array.isArray(bsJson) ? bsJson : []),
+    };
+  } catch {
+    return { homepage: null, colleges: [], schools: [] };
+  }
+}
+
+export default async function Page() {
+  const initial = await fetchInitialHomeData();
+  return (
+    <HomeClient
+      initialHomepage={initial.homepage}
+      initialColleges={initial.colleges}
+      initialSchools={initial.schools}
+    />
+  );
 }

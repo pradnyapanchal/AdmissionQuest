@@ -399,7 +399,7 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
   const backLabel = kind === 'boarding_school' ? 'Back to boarding schools' : 'Back to colleges';
 
   return (
-    <div className="min-h-screen bg-[#071326] text-[#e8f0fb] text-sm leading-relaxed pb-16 font-sans">
+    <div className="min-h-screen bg-[#071326] text-[#e8f0fb] text-sm leading-relaxed pb-8 font-sans">
       {/* TOP BAR */}
       <div className="w-full border-b border-[rgba(140,175,235,0.14)] bg-[#040d1a]/95 sticky top-0 z-40 backdrop-blur">
         <div className="w-full px-4 md:px-8">
@@ -431,8 +431,8 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
 
       {/* HALF-AND-HALF HERO: CONTENT LEFT + CLEAR COVER IMAGE RIGHT */}
       <section className="w-full border-b border-[rgba(140,175,235,0.2)] bg-gradient-to-br from-[#0b1d38] via-[#0e2444] to-[#08162a]">
-        <div className="w-full px-4 md:px-8 py-5 md:py-6">
-          <div className="max-w-[1440px] mx-auto space-y-4">
+        <div className="w-full px-4 md:px-8 py-4">
+          <div className="max-w-[1440px] mx-auto space-y-3">
             <div className={`grid grid-cols-1 ${coverImg ? 'lg:grid-cols-[1.3fr_1fr]' : ''} gap-5 items-center`}>
               {/* LEFT: IDENTITY + STATS */}
               <div className="space-y-4 min-w-0">
@@ -567,9 +567,9 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
       </nav>
 
       {/* FULL-WIDTH 2-COLUMN CONTENT AREA (100% FLUID UP TO 1440px) */}
-      <div className="w-full px-4 md:px-8 mt-6">
-        <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
-          <main role="tabpanel" className="min-w-0 space-y-5">
+      <div className="w-full px-4 md:px-8 mt-4">
+        <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-[1fr_310px] gap-4 items-start">
+          <main role="tabpanel" className="min-w-0 space-y-3.5">
             {/* TAB 1: OVERVIEW — DISTINCT ABOUT / HIGHLIGHTS / SPECIALTIES CARDS */}
             {currentTab === 'overview' && (
               <>

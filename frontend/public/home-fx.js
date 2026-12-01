@@ -197,7 +197,7 @@ let last=0;
 function frame(now){
  const t=RM?3.4:Math.max(0,(now-T0)/1000),dt=Math.max(0,Math.min(.05,t-last));last=t;
  sx+=(mx-sx)*.06;sy+=(my-sy)*.06;
- const ent=RM?1:Math.min(1,t/1.2);
+ const ent=RM?1:Math.min(1,t/0.45);
  /* overlay: pulses, hub, ripples, motes */
  ox2.clearRect(0,0,W,H);ox2.globalCompositeOperation='lighter';
  const FL=[];let hubF=0;

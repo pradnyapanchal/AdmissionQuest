@@ -180,15 +180,20 @@ class HomepageAggregateView(views.APIView):
 
         content_obj = _ensure_default_homepage_content()
 
-        featured_qs = FeaturedInstitution.objects.filter(is_active=True).select_related(
-            'college', 'boarding_school'
-        ).prefetch_related('college__courses', 'college__fees')
-        recommended_qs = RecommendedInstitution.objects.filter(is_active=True).select_related(
-            'college', 'boarding_school'
-        ).prefetch_related('college__courses', 'college__fees')
-        rankings_qs = TransparentRanking.objects.filter(is_active=True).select_related(
-            'college', 'boarding_school'
-        ).prefetch_related('college__courses', 'college__fees')
+        def _top_per_section(model_cls, limit=6):
+            items = []
+            for sec in ('management', 'engineering', 'boarding_school'):
+                qs = (
+                    model_cls.objects.filter(is_active=True, section=sec)
+                    .select_related('college', 'boarding_school')
+                    .prefetch_related('college__courses', 'college__fees')[:limit]
+                )
+                items.extend(list(qs))
+            return items
+
+        featured_qs = _top_per_section(FeaturedInstitution, 6)
+        recommended_qs = _top_per_section(RecommendedInstitution, 6)
+        rankings_qs = _top_per_section(TransparentRanking, 6)
         exams_qs = EntranceExamItem.objects.filter(is_active=True)
         blogs_qs = NewsBlog.objects.filter(is_active=True)
         qna_qs = HomepageQnA.objects.filter(is_published=True)

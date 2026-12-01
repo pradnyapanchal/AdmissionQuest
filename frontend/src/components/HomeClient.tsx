@@ -51,11 +51,16 @@ const ELIGIBILITY_RESULTS: Record<string, { badge: string; title: string; desc: 
   },
 };
 
-export const HomeClient: React.FC = () => {
+export const HomeClient: React.FC<{
+  initialHomepage?: any;
+  initialColleges?: CollegeItem[];
+  initialSchools?: BoardingSchoolItem[];
+}> = ({ initialHomepage = null, initialColleges = [], initialSchools = [] }) => {
   const router = useRouter();
-  const [homepage, setHomepage] = useState<any>(null);
-  const [colleges, setColleges] = useState<CollegeItem[]>([]);
-  const [schools, setSchools] = useState<BoardingSchoolItem[]>([]);
+  const [homepage, setHomepage] = useState<any>(initialHomepage);
+  const [colleges, setColleges] = useState<CollegeItem[]>(initialColleges);
+  const [schools, setSchools] = useState<BoardingSchoolItem[]>(initialSchools);
+  const [coursePage, setCoursePage] = useState(0);
   const [browseTab, setBrowseTab] = useState<SectionTab>('management');
   const [featTab, setFeatTab] = useState<SectionTab>('management');
   const [recTab, setRecTab] = useState<SectionTab>('management');
@@ -70,6 +75,7 @@ export const HomeClient: React.FC = () => {
   const [ddOpen, setDdOpen] = useState<string | null>(null);
 
   useEffect(() => {
+    if (initialHomepage && initialColleges.length > 0) return;
     Promise.all([
       api.get('/sections/homepage/').catch(() => ({ data: null })),
       api.get('/colleges/?page_size=24').catch(() => ({ data: { results: [] } })),
@@ -159,13 +165,13 @@ export const HomeClient: React.FC = () => {
   };
 
   const browseItems = useMemo(() => {
-    if (browseTab === 'boarding_school') return schools.slice(0, 6);
-    return colleges.filter((c) => (c.sections || []).includes(browseTab)).slice(0, 6);
+    if (browseTab === 'boarding_school') return schools.slice(0, 3);
+    return colleges.filter((c) => (c.sections || []).includes(browseTab)).slice(0, 3);
   }, [browseTab, colleges, schools]);
 
   const featuredItems = useMemo(() => {
     const raw = (homepage?.featured || []) as any[];
-    return raw.filter((item) => item.section === featTab).slice(0, 6);
+    return raw.filter((item) => item.section === featTab).slice(0, 3);
   }, [homepage, featTab]);
 
   const recommendedItems = useMemo(() => {
@@ -786,9 +792,9 @@ export const HomeClient: React.FC = () => {
               <h2>Featured campuses</h2>
               <p className="sub">Curated institutions managed directly from the Super Admin panel.</p>
             </div>
-            <a className="btn o" href="/super-admin">
-              Manage Featured →
-            </a>
+            <Link className="btn o" href={featTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${featTab}`}>
+              View all {featTab === 'boarding_school' ? 'Boarding Schools' : featTab === 'engineering' ? 'Engineering' : 'Management'} →
+            </Link>
           </div>
           {renderTabBar(featTab, setFeatTab)}
           <div className="gr">
@@ -815,8 +821,8 @@ export const HomeClient: React.FC = () => {
               <h2>Recommended for you</h2>
               <p className="sub">Top-rated institutions taking admissions right now.</p>
             </div>
-            <Link className="btn o" href="/colleges">
-              See more
+            <Link className="btn o" href={recTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${recTab}`}>
+              View all {recTab === 'boarding_school' ? 'Boarding Schools' : recTab === 'engineering' ? 'Engineering' : 'Management'} →
             </Link>
           </div>
           {renderTabBar(recTab, setRecTab)}
@@ -840,8 +846,8 @@ export const HomeClient: React.FC = () => {
               <h2>Top ranked colleges</h2>
               <p className="sub">Ranked by profile completeness, verified rating, results and popularity.</p>
             </div>
-            <Link className="btn o" href="/colleges">
-              ★ Top lists →
+            <Link className="btn o" href={rankTab === 'boarding_school' ? '/boarding-schools?ordering=-rating' : `/colleges?section=${rankTab}&ordering=-rating`}>
+              ★ Top {rankTab === 'boarding_school' ? 'Boarding Schools' : rankTab === 'engineering' ? 'Engineering' : 'Management'} →
             </Link>
           </div>
           {renderTabBar(rankTab, setRankTab)}
@@ -929,21 +935,49 @@ export const HomeClient: React.FC = () => {
               <h2 id="hx-ct">Popular courses</h2>
               <p className="sub">Ordered by the number of institutions offering each one.</p>
             </div>
+            <Link className="btn o" href="/colleges">
+              View all courses →
+            </Link>
           </div>
           <div className="hx-g" id="hx-courses">
             {(homepage?.popular_courses || []).length > 0 ? (
-              homepage.popular_courses.map((c: any, idx: number) => (
-                <Link key={idx} className="hx-card" href={`/colleges?course=${encodeURIComponent(c.degree)}`}>
-                  <small>{c.stream || 'Programme'}</small>
-                  <h4>{c.degree}</h4>
-                  <p>{c.total} institution(s) offering this degree</p>
-                  <em>Browse programmes →</em>
-                </Link>
-              ))
+              (homepage.popular_courses as any[])
+                .slice(coursePage * 3, coursePage * 3 + 3)
+                .map((c: any, idx: number) => (
+                  <Link key={idx} className="hx-card" href={`/colleges?course=${encodeURIComponent(c.degree)}`}>
+                    <small>{c.stream || 'Programme'}</small>
+                    <h4>{c.degree}</h4>
+                    <p>{c.total} institution(s) offering this degree</p>
+                    <em>Browse programmes →</em>
+                  </Link>
+                ))
             ) : (
               <div className="empty">Popular courses will appear automatically when courses are imported.</div>
             )}
           </div>
+          {(homepage?.popular_courses || []).length > 3 && (
+            <div className="flex items-center justify-center gap-3 mt-6">
+              <button
+                type="button"
+                className="btn o"
+                disabled={coursePage === 0}
+                onClick={() => setCoursePage((p) => Math.max(0, p - 1))}
+              >
+                ← Prev
+              </button>
+              <span className="text-xs text-[#9db0ca]">
+                Page {coursePage + 1} of {Math.ceil((homepage?.popular_courses || []).length / 3)}
+              </span>
+              <button
+                type="button"
+                className="btn o"
+                disabled={(coursePage + 1) * 3 >= (homepage?.popular_courses || []).length}
+                onClick={() => setCoursePage((p) => p + 1)}
+              >
+                Next →
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
