@@ -1,8 +1,10 @@
 from django.core.cache import cache
 from django.db.models import Exists, OuterRef, Q
 from rest_framework import viewsets, filters
+from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 from accounts.permissions import IsSuperAdminOrReadOnly, IsSuperUserOnly
 from .models import (
     College, CollegeSource, CollegeCourse, CourseFee, CollegePlacement,
@@ -33,7 +35,7 @@ from .serializers import (
 class StandardPagination(PageNumberPagination):
     page_size = 20
     page_size_query_param = 'page_size'
-    max_page_size = 200
+    max_page_size = 1000
 
 
 class BaseAdminOrReadViewSet(viewsets.ModelViewSet):
@@ -170,6 +172,23 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
             ).order_by('-_has_courses', '-_has_fees', '-rating', 'name')
 
         return qs
+
+    @action(detail=False, methods=['post'], url_path='bulk-delete', permission_classes=[IsSuperUserOnly])
+    def bulk_delete(self, request):
+        ids = request.data.get('ids') or []
+        delete_all = bool(request.data.get('delete_all'))
+        section = (request.data.get('section') or '').lower().strip()
+        qs = College.objects.all()
+        if delete_all:
+            if section in ('engineering', 'management'):
+                qs = qs.filter(sections__contains=[section])
+            deleted_count, _ = qs.delete()
+        elif ids:
+            deleted_count, _ = qs.filter(id__in=ids).delete()
+        else:
+            deleted_count = 0
+        cache.delete('aq_homepage_aggregate')
+        return Response({'deleted': deleted_count})
 
 
 class CollegeSourceViewSet(BaseAdminOrReadViewSet):
@@ -322,6 +341,20 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         elif budget == '3l_plus':
             qs = qs.filter(annual_fee_min_inr__gt=300000)
         return qs
+
+    @action(detail=False, methods=['post'], url_path='bulk-delete', permission_classes=[IsSuperUserOnly])
+    def bulk_delete(self, request):
+        ids = request.data.get('ids') or []
+        delete_all = bool(request.data.get('delete_all'))
+        qs = BoardingSchool.objects.all()
+        if delete_all:
+            deleted_count, _ = qs.delete()
+        elif ids:
+            deleted_count, _ = qs.filter(id__in=ids).delete()
+        else:
+            deleted_count = 0
+        cache.delete('aq_homepage_aggregate')
+        return Response({'deleted': deleted_count})
 
 
 class BoardingSchoolFeeViewSet(BaseAdminOrReadViewSet):

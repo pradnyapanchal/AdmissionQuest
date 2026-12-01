@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import React, { useState } from 'react';
 import { api } from '@/lib/api';
 
@@ -106,7 +106,7 @@ const ChildRepeater: React.FC<{
                 <tr key={r.id} className={editingId === r.id ? 'bg-blue-50/70' : 'hover:bg-slate-50/70'}>
                   {fields.slice(0, 6).map((f) => (
                     <td key={f.key} className="py-1.5 px-2.5 text-slate-900 max-w-[200px] truncate">
-                      {Array.isArray(r[f.key]) ? r[f.key].join(', ') : String(r[f.key] ?? 'â€”')}
+                      {Array.isArray(r[f.key]) ? r[f.key].join(', ') : String(r[f.key] ?? '—')}
                     </td>
                   ))}
                   <td className="py-1.5 px-2.5 text-right whitespace-nowrap space-x-2">
@@ -208,10 +208,10 @@ export const InstitutionRepeaterEditor: React.FC<{
     if (/^EPGP\b/.test(upper)) return 'EPGP';
     if (/^PGP\b/.test(upper)) return 'PGP';
     if (/^PH\.?\s*D\b|^DOCTOR OF PHILOSOPHY/.test(upper)) return 'Ph.D';
-    return s.split(/[(:â€“-]/)[0].trim() || s;
+    return s.split(/[(:–-]/)[0].trim() || s;
   };
 
-  const inr = (v: any) => (v !== null && v !== undefined && v !== '' ? `â‚¹${Number(v).toLocaleString('en-IN')}` : 'â€”');
+  const inr = (v: any) => (v !== null && v !== undefined && v !== '' ? `₹${Number(v).toLocaleString('en-IN')}` : '—');
 
   const collegeTabs = [
     ['basic', '1. Basic & Location'],
@@ -261,7 +261,7 @@ export const InstitutionRepeaterEditor: React.FC<{
             {tab === 'show-data' ? 'Back to Editor' : 'Show Data (Tables)'}
           </button>
           <a href={previewUrl} target="_blank" rel="noreferrer" className="btn o text-xs py-1.5 px-3">
-            Preview Public Profile â†—
+            Preview Public Profile ↗
           </a>
           <button
             type="button"
@@ -439,7 +439,7 @@ export const InstitutionRepeaterEditor: React.FC<{
             { key: 'fee_min_inr', label: 'Fee Min (INR)', type: 'number' },
             { key: 'fee_max_inr', label: 'Fee Max (INR)', type: 'number' },
             { key: 'fee_period', label: 'Fee Period', type: 'select', options: ['per_year', 'total', 'per_semester'] },
-            { key: 'fee_raw_text', label: 'Fee Text (e.g. â‚¹1.31L/yr)' },
+            { key: 'fee_raw_text', label: 'Fee Text (e.g. ₹1.31L/yr)' },
             { key: 'eligibility', label: 'Eligibility Criteria', type: 'textarea' },
           ]}
         />
@@ -803,7 +803,7 @@ export const InstitutionRepeaterEditor: React.FC<{
           <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded-xl p-4">
             <div>
               <h4 className="text-sm font-semibold text-blue-900">
-                Structured Public Tables Preview â€” {item.popular_name || item.name}
+                Structured Public Tables Preview — {item.popular_name || item.name}
               </h4>
               <p className="text-xs text-blue-700 mt-0.5">
                 Each degree, hostel &amp; mess room type, and additional cost is separated into its own table exactly as shown on the public profile.
@@ -834,7 +834,7 @@ export const InstitutionRepeaterEditor: React.FC<{
                 <div className="flex items-center justify-between">
                   <h5 className="text-sm font-semibold text-slate-900">{deg} Programmes ({rows.length})</h5>
                   <button type="button" onClick={() => setTab('courses')} className="text-xs text-blue-600 hover:underline">
-                    Manage in Courses Tab â†’
+                    Manage in Courses Tab →
                   </button>
                 </div>
                 <div className="overflow-x-auto border border-slate-200 rounded-lg">
@@ -853,10 +853,10 @@ export const InstitutionRepeaterEditor: React.FC<{
                       {rows.map((c: any) => (
                         <tr key={c.id}>
                           <td className="py-2 px-3 font-medium text-slate-900">{c.display_name || c.degree}</td>
-                          <td className="py-2 px-3 text-slate-600">{c.level || 'â€”'}</td>
-                          <td className="py-2 px-3 text-slate-600">{c.duration || 'â€”'}</td>
-                          <td className="py-2 px-3 text-slate-600">{c.seats || 'â€”'}</td>
-                          <td className="py-2 px-3 text-slate-600">{Array.isArray(c.exams_accepted) ? c.exams_accepted.join(', ') : (c.exams_accepted || 'â€”')}</td>
+                          <td className="py-2 px-3 text-slate-600">{c.level || '—'}</td>
+                          <td className="py-2 px-3 text-slate-600">{c.duration || '—'}</td>
+                          <td className="py-2 px-3 text-slate-600">{c.seats || '—'}</td>
+                          <td className="py-2 px-3 text-slate-600">{Array.isArray(c.exams_accepted) ? c.exams_accepted.join(', ') : (c.exams_accepted || '—')}</td>
                           <td className="py-2 px-3 text-right font-semibold text-blue-700">{c.fee_raw_text || inr(c.fee_min_inr)}</td>
                         </tr>
                       ))}
@@ -927,7 +927,7 @@ export const InstitutionRepeaterEditor: React.FC<{
                         {item.popular_name || item.name} {deg} Fee Structure ({rows.length})
                       </h5>
                       <button type="button" onClick={() => setTab('fees')} className="text-xs text-blue-600 hover:underline">
-                        Edit / Add in Fees Tab â†’
+                        Edit / Add in Fees Tab →
                       </button>
                     </div>
                     <div className="overflow-x-auto border border-slate-200 rounded-lg">
@@ -947,7 +947,7 @@ export const InstitutionRepeaterEditor: React.FC<{
                               <td className="py-2 px-3 font-medium text-slate-900">{f.label || f.grade_group}</td>
                               <td className="py-2 px-3 text-slate-600">{f.category || 'All'}</td>
                               <td className="py-2 px-3 text-slate-600">
-                                {[f.duration_years ? `${f.duration_years} yrs` : null, f.period?.replace(/_/g, ' ')].filter(Boolean).join(' Â· ') || 'â€”'}
+                                {[f.duration_years ? `${f.duration_years} yrs` : null, f.period?.replace(/_/g, ' ')].filter(Boolean).join(' · ') || '—'}
                               </td>
                               <td className="py-2 px-3 text-right text-slate-900">{inr(f.annual_fee_min_inr || f.amount_min_inr)}</td>
                               <td className="py-2 px-3 text-right font-semibold text-blue-700">{f.raw_text || inr(f.total_fee_min_inr || f.amount_max_inr)}</td>
@@ -963,10 +963,10 @@ export const InstitutionRepeaterEditor: React.FC<{
                   <div className="bg-white border border-blue-200 rounded-xl p-4 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <h5 className="text-sm font-semibold text-slate-900">
-                        {item.popular_name || item.name} Fee Structure â€” Hostel &amp; Mess Fees
+                        {item.popular_name || item.name} Fee Structure — Hostel &amp; Mess Fees
                       </h5>
                       <button type="button" onClick={() => setTab('fees')} className="text-xs text-blue-600 hover:underline">
-                        Edit / Add in Fees Tab â†’
+                        Edit / Add in Fees Tab →
                       </button>
                     </div>
                     {roomSharingRows.length > 0 && (
@@ -984,8 +984,8 @@ export const InstitutionRepeaterEditor: React.FC<{
                             {roomSharingRows.map((r) => (
                               <tr key={r.roomType}>
                                 <td className="py-2 px-3 font-medium text-slate-900">{r.roomType}</td>
-                                <td className="py-2 px-3 text-right text-slate-700">{r.hostelRaw || 'â€”'}</td>
-                                <td className="py-2 px-3 text-right text-slate-700">{r.messRaw || 'â€”'}</td>
+                                <td className="py-2 px-3 text-right text-slate-700">{r.hostelRaw || '—'}</td>
+                                <td className="py-2 px-3 text-right text-slate-700">{r.messRaw || '—'}</td>
                                 <td className="py-2 px-3 text-right font-semibold text-blue-700">
                                   {r.hostelMin && r.messMin ? inr(r.hostelMin + r.messMin) : inr(r.hostelMin || r.messMin)}
                                 </td>
@@ -1024,10 +1024,10 @@ export const InstitutionRepeaterEditor: React.FC<{
                   <div className="bg-white border border-blue-200 rounded-xl p-4 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <h5 className="text-sm font-semibold text-slate-900">
-                        {item.popular_name || item.name} Fee Structure â€” Additional Costs
+                        {item.popular_name || item.name} Fee Structure — Additional Costs
                       </h5>
                       <button type="button" onClick={() => setTab('fees')} className="text-xs text-blue-600 hover:underline">
-                        Edit / Add in Fees Tab â†’
+                        Edit / Add in Fees Tab →
                       </button>
                     </div>
                     <div className="overflow-x-auto border border-slate-200 rounded-lg">
@@ -1044,7 +1044,7 @@ export const InstitutionRepeaterEditor: React.FC<{
                             <tr key={f.id}>
                               <td className="py-2 px-3 font-medium text-slate-900">{f.label || f.fee_type}</td>
                               <td className="py-2 px-3 text-slate-600">
-                                {[f.category && f.category !== 'All' ? f.category : null, f.period?.replace(/_/g, ' ')].filter(Boolean).join(' Â· ') || 'Standard'}
+                                {[f.category && f.category !== 'All' ? f.category : null, f.period?.replace(/_/g, ' ')].filter(Boolean).join(' · ') || 'Standard'}
                               </td>
                               <td className="py-2 px-3 text-right font-semibold text-blue-700">{f.raw_text || inr(f.amount_min_inr)}</td>
                             </tr>

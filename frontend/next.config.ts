@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   skipTrailingSlashRedirect: true,
   images: { unoptimized: true },
   async rewrites() {

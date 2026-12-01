@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import React, { useState } from 'react';
 import { api } from '@/lib/api';
 
@@ -19,6 +19,8 @@ export const AddInstitutionWizard: React.FC<{
   const [saving, setSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState<number>(0);
   const [saveStage, setSaveStage] = useState<string>('');
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewRows, setPreviewRows] = useState<any[]>([]);
   const [err, setErr] = useState('');
 
   // Basic + Location + KPIs + SEO
@@ -243,19 +245,64 @@ export const AddInstitutionWizard: React.FC<{
         setSaveProgress(100);
         setSaveStage('Saved to PostgreSQL (100%)');
         await onSaved(res.data.message || 'Institution saved!', slugify(basic.slug || `${basic.name}-${basic.city}`), instMode);
-      } else if (importMode === 'json' && !uploadFile) {
-        startProcessingTimer(15, 92, 'Importing JSON records to PostgreSQL...');
-        const res = await api.post('/auth/universal-import/', {
-          section: targetSec,
-          add_to_featured: addToFeatured,
-          featured_badge: featuredBadge,
-          data: jsonText,
-        });
-        if (progressTimer) clearInterval(progressTimer);
-        setSaveProgress(100);
-        setSaveStage('Imported to PostgreSQL (100%)');
-        await onSaved(res.data.message || 'JSON imported!');
-        setJsonText('');
+      } else if (importMode === 'json') {
+        let rawText = jsonText.trim();
+        if (uploadFile) {
+          setSaveStage(`Reading ${uploadFile.name}...`);
+          rawText = await uploadFile.text();
+        }
+        if (!rawText) {
+          setErr('Please choose a JSON file or paste JSON data.');
+          setSaving(false);
+          setSaveProgress(0);
+          return;
+        }
+        const parsed = JSON.parse(rawText);
+        const allRows: any[] = Array.isArray(parsed)
+          ? parsed
+          : parsed?.colleges || parsed?.rows || [parsed];
+
+        if (allRows.length > 25) {
+          const batchSize = 25;
+          let importedCol = 0;
+          let importedSch = 0;
+          for (let i = 0; i < allRows.length; i += batchSize) {
+            const batch = allRows.slice(i, i + batchSize);
+            const doneBefore = i;
+            setSaveStage(`Saving ${doneBefore} / ${allRows.length} institutions to PostgreSQL...`);
+            const res = await api.post('/auth/universal-import/', {
+              section: targetSec,
+              add_to_featured: addToFeatured,
+              featured_badge: featuredBadge,
+              data: batch,
+            });
+            importedCol += res.data?.colleges_count || 0;
+            importedSch += res.data?.boarding_schools_count || 0;
+            const doneNow = Math.min(allRows.length, i + batch.length);
+            setSaveProgress(Math.round((doneNow / allRows.length) * 100));
+            setSaveStage(`Saved ${doneNow} / ${allRows.length} institutions (${Math.round((doneNow / allRows.length) * 100)}%)`);
+          }
+          setSaveProgress(100);
+          await onSaved(`Imported ${importedCol} college(s) and ${importedSch} boarding school(s).`);
+          setJsonText('');
+          setUploadFile(null);
+          setPreviewRows([]);
+        } else {
+          startProcessingTimer(15, 92, `Importing ${allRows.length} JSON record(s) to PostgreSQL...`);
+          const res = await api.post('/auth/universal-import/', {
+            section: targetSec,
+            add_to_featured: addToFeatured,
+            featured_badge: featuredBadge,
+            data: allRows,
+          });
+          if (progressTimer) clearInterval(progressTimer);
+          setSaveProgress(100);
+          setSaveStage('Imported to PostgreSQL (100%)');
+          await onSaved(res.data.message || 'JSON imported!');
+          setJsonText('');
+          setUploadFile(null);
+          setPreviewRows([]);
+        }
       } else {
         if (!uploadFile) {
           setErr('Please choose a file to upload.');
@@ -339,7 +386,7 @@ export const AddInstitutionWizard: React.FC<{
       {/* STEP 0: TOP SELECTOR */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-blue-50/60 border border-blue-200 rounded-xl p-4">
         <div className="space-y-1.5">
-          <div className="text-xs font-semibold uppercase text-blue-900">Step 0 â€” Institution Type</div>
+          <div className="text-xs font-semibold uppercase text-blue-900">Step 0 — Institution Type</div>
           <div className="flex flex-wrap gap-4 text-sm">
             <label className="flex items-center gap-1.5 cursor-pointer font-medium">
               <input
@@ -526,13 +573,13 @@ export const AddInstitutionWizard: React.FC<{
                   <input placeholder="Duration (4 Years)" value={cDraft.duration} onChange={(e) => setCDraft({ ...cDraft, duration: e.target.value })} className={inp} />
                   <input placeholder="Seats" value={cDraft.seats} onChange={(e) => setCDraft({ ...cDraft, seats: e.target.value })} className={inp} />
                   <input placeholder="Exams Accepted (JEE Main, CAT)" value={cDraft.exams_accepted} onChange={(e) => setCDraft({ ...cDraft, exams_accepted: e.target.value })} className={inp} />
-                  <input placeholder="Fee Raw Text (â‚¹1.31L/yr)" value={cDraft.fee_raw_text} onChange={(e) => setCDraft({ ...cDraft, fee_raw_text: e.target.value })} className={inp} />
+                  <input placeholder="Fee Raw Text (₹1.31L/yr)" value={cDraft.fee_raw_text} onChange={(e) => setCDraft({ ...cDraft, fee_raw_text: e.target.value })} className={inp} />
                   <textarea placeholder="Admission Eligibility Criteria" value={cDraft.eligibility} onChange={(e) => setCDraft({ ...cDraft, eligibility: e.target.value })} className={`md:col-span-2 h-16 ${inp}`} />
                   <button type="button" onClick={() => { if (cDraft.degree) { setCourses([...courses, cDraft]); setCDraft({ ...cDraft, degree: '', specialization: '', display_name: '', eligibility: '', fee_raw_text: '' }); } }} className="btn o h-fit w-fit">+ Add Course Row</button>
                 </div>
                 {courses.map((c, i) => (
                   <div key={i} className="flex justify-between p-2.5 bg-blue-50/50 border border-blue-100 rounded-lg text-xs">
-                    <span><strong>{c.display_name || c.degree}</strong> ({c.level} Â· {c.duration})</span>
+                    <span><strong>{c.display_name || c.degree}</strong> ({c.level} · {c.duration})</span>
                     <button type="button" onClick={() => setCourses(courses.filter((_, k) => k !== i))} className="text-red-600">Remove</button>
                   </div>
                 ))}
@@ -554,7 +601,7 @@ export const AddInstitutionWizard: React.FC<{
                 </div>
                 {fees.map((f, i) => (
                   <div key={i} className="flex justify-between p-2.5 bg-blue-50/50 border border-blue-100 rounded-lg text-xs">
-                    <span><strong>{f.label}</strong> ({f.fee_type}) â€” {f.raw_text || f.annual_fee_min_inr}</span>
+                    <span><strong>{f.label}</strong> ({f.fee_type}) — {f.raw_text || f.annual_fee_min_inr}</span>
                     <button type="button" onClick={() => setFees(fees.filter((_, k) => k !== i))} className="text-red-600">Remove</button>
                   </div>
                 ))}
@@ -594,7 +641,7 @@ export const AddInstitutionWizard: React.FC<{
                 </div>
                 {cutoffs.map((c, i) => (
                   <div key={i} className="flex justify-between p-2.5 bg-blue-50/50 border border-blue-100 rounded-lg text-xs">
-                    <span>{c.exam} {c.year} Â· {c.course} ({c.category}) â€” {c.closing_rank}</span>
+                    <span>{c.exam} {c.year} · {c.course} ({c.category}) — {c.closing_rank}</span>
                     <button type="button" onClick={() => setCutoffs(cutoffs.filter((_, k) => k !== i))} className="text-red-600">Remove</button>
                   </div>
                 ))}
@@ -699,8 +746,107 @@ export const AddInstitutionWizard: React.FC<{
 
         {importMode === 'json' && (
           <div className="space-y-3">
-            <input type="file" accept=".json" onChange={(e) => setUploadFile(e.target.files?.[0] || null)} className="text-sm" />
-            <textarea value={jsonText} onChange={(e) => setJsonText(e.target.value)} placeholder='[{"name": "Example", "city": "Pune", "state": "Maharashtra"}]' className={`w-full h-36 font-mono text-xs ${inp}`} />
+            <input
+              type="file"
+              accept=".json"
+              onChange={async (e) => {
+                const file = e.target.files?.[0] || null;
+                setUploadFile(file);
+                if (file) {
+                  try {
+                    const parsed = JSON.parse(await file.text());
+                    const arr = Array.isArray(parsed) ? parsed : parsed?.colleges || parsed?.rows || [parsed];
+                    setPreviewRows(arr);
+                  } catch {
+                    setPreviewRows([]);
+                  }
+                } else {
+                  setPreviewRows([]);
+                }
+              }}
+              className="text-sm"
+            />
+            <textarea
+              value={jsonText}
+              onChange={(e) => {
+                const val = e.target.value;
+                setJsonText(val);
+                try {
+                  const parsed = JSON.parse(val);
+                  const arr = Array.isArray(parsed) ? parsed : parsed?.colleges || parsed?.rows || [parsed];
+                  setPreviewRows(arr);
+                } catch {
+                  setPreviewRows([]);
+                }
+              }}
+              placeholder='[{"name": "Example", "city": "Pune", "state": "Maharashtra"}]'
+              className={`w-full h-36 font-mono text-xs ${inp}`}
+            />
+          </div>
+        )}
+
+        {showPreview && (
+          <div className="bg-slate-50 border border-blue-200 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-semibold text-blue-900">
+                Preview Before Saving ({importMode === 'form' ? 1 : previewRows.length || (uploadFile ? 1 : 0)} record(s))
+              </h4>
+              <button type="button" onClick={() => setShowPreview(false)} className="text-xs text-slate-500 hover:underline">
+                Close Preview
+              </button>
+            </div>
+            {importMode === 'form' ? (
+              <div className="bg-white border border-slate-200 rounded-lg p-3 text-xs space-y-1">
+                <div className="font-semibold text-sm text-slate-900">{basic.name || 'Untitled Institution'}</div>
+                <div className="text-slate-500">
+                  {[basic.city, basic.state, basic.country].filter(Boolean).join(', ') || 'Location not set'} ·{' '}
+                  {instMode === 'boarding_school' ? 'Boarding School' : sections.join(', ')}
+                </div>
+                <div className="text-slate-600 pt-1">
+                  Highlights: {highlights.length} · Courses: {courses.length} · Fees: {fees.length} · Cutoffs: {cutoffs.length} · Placements: {placements.length} · Facilities: {facilities.length}
+                </div>
+              </div>
+            ) : previewRows.length > 0 ? (
+              <div className="overflow-x-auto max-h-60 border border-slate-200 rounded-lg bg-white">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-slate-100 text-slate-600 border-b border-slate-200">
+                    <tr>
+                      <th className="py-2 px-3">Name</th>
+                      <th className="py-2 px-3">Location</th>
+                      <th className="py-2 px-3">Courses</th>
+                      <th className="py-2 px-3">Fees</th>
+                      <th className="py-2 px-3">Cutoffs</th>
+                      <th className="py-2 px-3">Facilities</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {previewRows.slice(0, 10).map((r, i) => (
+                      <tr key={i}>
+                        <td className="py-1.5 px-3 font-medium text-slate-900">{r.name || r.Name || '—'}</td>
+                        <td className="py-1.5 px-3 text-slate-600">
+                          {[r.city || r.City, r.state || r.State].filter(Boolean).join(', ') || '—'}
+                        </td>
+                        <td className="py-1.5 px-3 text-slate-600">{Array.isArray(r.courses) ? r.courses.length : '—'}</td>
+                        <td className="py-1.5 px-3 text-slate-600">{Array.isArray(r.fees) ? r.fees.length : '—'}</td>
+                        <td className="py-1.5 px-3 text-slate-600">{Array.isArray(r.cutoffs) ? r.cutoffs.length : '—'}</td>
+                        <td className="py-1.5 px-3 text-slate-600">{Array.isArray(r.facilities) ? r.facilities.length : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {previewRows.length > 10 && (
+                  <div className="p-2 text-[11px] text-slate-500 text-center bg-slate-50">
+                    Showing first 10 of {previewRows.length} institutions ready for batched import.
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-600">
+                {uploadFile
+                  ? `File "${uploadFile.name}" (${Math.round(uploadFile.size / 1024)} KB) is ready to upload.`
+                  : 'Enter form fields or upload a JSON/CSV/Excel file to preview.'}
+              </p>
+            )}
           </div>
         )}
 
@@ -719,9 +865,16 @@ export const AddInstitutionWizard: React.FC<{
           </div>
         )}
 
-        <div className="flex justify-end pt-2 border-t border-slate-200">
+        <div className="flex flex-wrap justify-between items-center gap-3 pt-2 border-t border-slate-200">
+          <button
+            type="button"
+            onClick={() => setShowPreview((v) => !v)}
+            className="btn o text-xs"
+          >
+            {showPreview ? 'Hide Preview' : 'Preview Before Saving'}
+          </button>
           <button type="submit" disabled={saving} className="btn">
-            {saving ? `Saving to PostgreSQL... ${saveProgress}%` : 'Save & Publish to PostgreSQL â†’'}
+            {saving ? `Saving to PostgreSQL... ${saveProgress}%` : 'Save & Publish to PostgreSQL →'}
           </button>
         </div>
       </form>

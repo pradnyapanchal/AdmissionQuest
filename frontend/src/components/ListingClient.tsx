@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -118,7 +118,7 @@ export const ListingClient: React.FC<{
     ['board', board],
     ['gender', gender],
     ['boarding_type', boardingType],
-    ['max_fee', maxFee ? `Up to â‚¹${Math.round(Number(maxFee) / 100000)}L/yr` : ''],
+    ['max_fee', maxFee ? `Up to ₹${Math.round(Number(maxFee) / 100000)}L/yr` : ''],
     ['budget', budget],
   ].filter(([, v]) => Boolean(v)) as [string, string][];
 
@@ -159,7 +159,7 @@ export const ListingClient: React.FC<{
         name: enquiryForm.name,
         phone: enquiryForm.phone,
         email: enquiryForm.email,
-        category: `${mode === 'boarding_school' ? 'Boarding School' : section || 'College'} â€” ${enquiryTarget}`,
+        category: `${mode === 'boarding_school' ? 'Boarding School' : section || 'College'} — ${enquiryTarget}`,
         message: enquiryForm.message || `Enquiry for ${enquiryTarget}`,
       });
       setEnquiryStatus('Thank you! Our counsellor will reach out shortly.');
@@ -209,7 +209,7 @@ export const ListingClient: React.FC<{
               </p>
             </div>
             <span className="text-sm text-[#9db0ca] tabular-nums">
-              Showing {items.length} of {count.toLocaleString('en-IN')} Â· Page {page} of {totalPages}
+              Showing {items.length} of {count.toLocaleString('en-IN')} · Page {page} of {totalPages}
             </span>
           </div>
 
@@ -296,7 +296,7 @@ export const ListingClient: React.FC<{
                 className="bg-[#040d1a] border border-[#8cafeb]/25 rounded-lg px-3 py-2 text-sm text-white outline-none"
               >
                 <option value="">Sort: Recommended</option>
-                <option value="name">Sort: Name (Aâ€“Z)</option>
+                <option value="name">Sort: Name (A–Z)</option>
                 <option value="-rating">Sort: Highest Rated</option>
                 {mode !== 'boarding_school' && (
                   <>
@@ -319,7 +319,7 @@ export const ListingClient: React.FC<{
                       onClick={() => updateParam(k, '')}
                       className="px-2.5 py-1 rounded-full bg-[#3d7bff]/20 border border-[#3d7bff]/40 text-[#cfe0ff] hover:bg-[#3d7bff]/35"
                     >
-                      {v} Ã—
+                      {v} ×
                     </button>
                   ))}
                 </div>
@@ -403,7 +403,7 @@ export const ListingClient: React.FC<{
                 <>
                   <div>
                     <label className="block text-xs uppercase tracking-wider text-[#9db0ca] mb-2">
-                      Max Annual Fee: {maxFee ? `â‚¹${(Number(maxFee) / 100000).toFixed(1)}L` : 'Any'}
+                      Max Annual Fee: {maxFee ? `₹${(Number(maxFee) / 100000).toFixed(1)}L` : 'Any'}
                     </label>
                     <input
                       type="range"
@@ -415,9 +415,9 @@ export const ListingClient: React.FC<{
                       className="w-full accent-[#35d0c0]"
                     />
                     <div className="flex justify-between text-[11px] text-[#9db0ca] mt-1">
-                      <span>â‚¹50K</span>
-                      <span>â‚¹5L</span>
-                      <span>â‚¹10L+</span>
+                      <span>₹50K</span>
+                      <span>₹5L</span>
+                      <span>₹10L+</span>
                     </div>
                   </div>
 
@@ -451,9 +451,9 @@ export const ListingClient: React.FC<{
                   className="w-full bg-[#040d1a] border border-[#8cafeb]/25 rounded-lg px-3 py-2 text-sm text-white"
                 >
                   <option value="">All Budgets</option>
-                  <option value="under_1l">Under â‚¹1 Lakh / yr</option>
-                  <option value="1_3l">â‚¹1L â€“ â‚¹3L / yr</option>
-                  <option value="3l_plus">â‚¹3L+ / yr</option>
+                  <option value="under_1l">Under ₹1 Lakh / yr</option>
+                  <option value="1_3l">₹1L – ₹3L / yr</option>
+                  <option value="3l_plus">₹3L+ / yr</option>
                 </select>
               </div>
             </aside>
@@ -507,7 +507,7 @@ export const ListingClient: React.FC<{
                       badge={item.boarding_type || 'Boarding'}
                       chips={item.boards?.length ? item.boards : [item.gender_type || 'Co-ed']}
                       feeText={
-                        item.annual_fee_min_inr ? `â‚¹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined
+                        item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined
                       }
                       href={`/boarding-school/${item.slug}`}
                       imageUrl={item.cover_image || item.cover_image_url}
@@ -523,7 +523,7 @@ export const ListingClient: React.FC<{
                       state={item.state}
                       badge={item.ownership || 'College'}
                       chips={item.top_courses?.length ? item.top_courses : item.sections || ['College']}
-                      feeText={item.min_fee_inr ? `â‚¹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+                      feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
                       href={`/college/${item.slug}`}
                       imageUrl={item.cover_image || item.cover_image_url}
                       imageAlt={item.image_alt_text}
@@ -560,7 +560,7 @@ export const ListingClient: React.FC<{
                   onClick={() => updateParam('page', String(page + 1))}
                   className="btn o disabled:opacity-40"
                 >
-                  Next â†’
+                  Next →
                 </button>
               </nav>
             </div>
@@ -578,7 +578,7 @@ export const ListingClient: React.FC<{
                 <p className="text-xs text-[#35d0c0]">{enquiryTarget}</p>
               </div>
               <button type="button" onClick={() => setEnquiryTarget(null)} className="text-[#9db0ca] hover:text-white">
-                âœ•
+                ✕
               </button>
             </div>
             <form onSubmit={handleEnquirySubmit} className="space-y-3">
@@ -611,7 +611,7 @@ export const ListingClient: React.FC<{
               />
               {enquiryStatus && <p className="text-xs text-[#35d0c0]">{enquiryStatus}</p>}
               <button type="submit" className="btn w-full justify-center">
-                Submit Enquiry â†’
+                Submit Enquiry →
               </button>
             </form>
           </div>

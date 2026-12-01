@@ -1,12 +1,25 @@
-﻿'use client';
+'use client';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import {
+  LayoutDashboard,
+  Home,
+  Building2,
+  PlusCircle,
+  AlertTriangle,
+  SearchCheck,
+  MessageSquare,
+  LogOut,
+  ExternalLink,
+  Trash2,
+  ArrowLeft,
+} from 'lucide-react';
 import { api } from '@/lib/api';
 import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
 import { AddInstitutionWizard } from './AddInstitutionWizard';
 
-type TabId = 'overview' | 'cms' | 'colleges' | 'schools' | 'review-queue' | 'seo' | 'add-new' | 'leads';
+type TabId = 'overview' | 'cms' | 'colleges' | 'edit-institution' | 'review-queue' | 'seo' | 'add-new' | 'leads';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
 export const SuperAdminDashboard: React.FC = () => {
@@ -28,13 +41,16 @@ export const SuperAdminDashboard: React.FC = () => {
   const [brokenReport, setBrokenReport] = useState<any>(null);
   const [checkingLinks, setCheckingLinks] = useState(false);
 
-  // Full-width Colleges Manager & Tabbed Editor
+  // Full-width Institutions Manager & Dedicated Editor
   const [instSearch, setInstSearch] = useState('');
   const [instSectionFilter, setInstSectionFilter] = useState('');
   const [instStatusFilter, setInstStatusFilter] = useState('');
+  const [instPage, setInstPage] = useState(1);
+  const [instTotal, setInstTotal] = useState(0);
   const [editingCollege, setEditingCollege] = useState<any>(null);
   const [editingSchool, setEditingSchool] = useState<any>(null);
   const [selectedCollegeIds, setSelectedCollegeIds] = useState<number[]>([]);
+  const [selectedSchoolIds, setSelectedSchoolIds] = useState<number[]>([]);
   const [lastCreatedLink, setLastCreatedLink] = useState<string>('');
   const [editTab, setEditTab] = useState<'basic' | 'packages' | 'seo' | 'warnings'>('basic');
 
@@ -128,14 +144,14 @@ export const SuperAdminDashboard: React.FC = () => {
     image_alt_text: '',
   });
 
-  const loadAll = async () => {
+  const loadAll = async (pageNum = instPage) => {
     try {
       const [sRes, hpRes, cRes, fRes, bRes, lRes, seoRes] = await Promise.all([
         api.get('/auth/dashboard-stats/'),
         api.get('/sections/homepage/'),
-        api.get('/colleges/?page_size=50'),
+        api.get(`/colleges/?page=${pageNum}&page_size=50${instSearch ? `&search=${encodeURIComponent(instSearch)}` : ''}${instSectionFilter && instSectionFilter !== 'boarding_school' ? `&section=${instSectionFilter}` : ''}${instStatusFilter ? `&status=${instStatusFilter}` : ''}`),
         api.get('/colleges/?has_warnings=true&page_size=50'),
-        api.get('/boarding-schools/?page_size=50'),
+        api.get(`/boarding-schools/?page=${pageNum}&page_size=50${instSearch ? `&search=${encodeURIComponent(instSearch)}` : ''}`),
         api.get('/leads/?page_size=100'),
         api.get('/sections/seo-pages/'),
       ]);
@@ -145,6 +161,7 @@ export const SuperAdminDashboard: React.FC = () => {
       setRecommended(hpRes.data?.recommended || []);
       setRankings(hpRes.data?.rankings || []);
       setColleges(cRes.data?.results || cRes.data || []);
+      setInstTotal(cRes.data?.count ?? (cRes.data?.results || cRes.data || []).length);
       setFlaggedColleges(fRes.data?.results || fRes.data || []);
       setSchools(bRes.data?.results || bRes.data || []);
       setLeads(lRes.data?.results || lRes.data || []);
@@ -410,7 +427,7 @@ export const SuperAdminDashboard: React.FC = () => {
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/60 bg-blue-800/60 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
           >
-            View Next.js Site â†—
+            View Next.js Site ↗
           </a>
           <button
             type="button"
@@ -423,7 +440,7 @@ export const SuperAdminDashboard: React.FC = () => {
       </header>
 
       <div className="flex min-h-[calc(100vh-57px)] w-full">
-        {/* LEFT COLLAPSIBLE RAIL (240px) â€” ROYAL BLUE */}
+        {/* LEFT COLLAPSIBLE RAIL (240px) — ROYAL BLUE */}
         <aside
           className={`shrink-0 bg-[#1e3a8a] text-white flex flex-col justify-between transition-all shadow-lg ${
             railCollapsed ? 'w-[68px]' : 'w-[240px]'
@@ -436,18 +453,21 @@ export const SuperAdminDashboard: React.FC = () => {
               className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs text-blue-100 hover:bg-blue-800/70 border border-blue-700/60 mb-2"
             >
               {!railCollapsed && <span>Workspace Menu</span>}
-              <span>{railCollapsed ? 'Â»' : 'Â«'}</span>
+              <span>{railCollapsed ? '»' : '«'}</span>
             </button>
 
             {[
-              { id: 'overview', icon: 'ðŸ“Š', label: 'Dashboard' },
-              { id: 'cms', icon: 'ðŸ ', label: 'Homepage Control (CMS)' },
-              { id: 'colleges', icon: 'ðŸŽ“', label: `Colleges (${colleges.length})` },
-              { id: 'schools', icon: 'ðŸ«', label: `Boarding Schools (${schools.length})` },
-              { id: 'review-queue', icon: 'âš ï¸', label: `Review Queue (${flaggedColleges.length})` },
-              { id: 'seo', icon: 'ðŸ”', label: 'SEO & URLs Manager' },
-              { id: 'add-new', icon: 'ðŸ“¥', label: 'Bulk Import / Add New' },
-              { id: 'leads', icon: 'ðŸ“©', label: `Leads (${leads.length})` },
+              { id: 'overview', icon: <LayoutDashboard className="w-4 h-4" />, label: 'Dashboard' },
+              { id: 'cms', icon: <Home className="w-4 h-4" />, label: 'Homepage Control (CMS)' },
+              {
+                id: 'colleges',
+                icon: <Building2 className="w-4 h-4" />,
+                label: `All Institutions (${(stats?.colleges_count ?? colleges.length) + (stats?.boarding_schools_count ?? schools.length)})`,
+              },
+              { id: 'add-new', icon: <PlusCircle className="w-4 h-4" />, label: 'Add New School / College' },
+              { id: 'review-queue', icon: <AlertTriangle className="w-4 h-4" />, label: `Review Queue (${flaggedColleges.length})` },
+              { id: 'seo', icon: <SearchCheck className="w-4 h-4" />, label: 'SEO & URLs Manager' },
+              { id: 'leads', icon: <MessageSquare className="w-4 h-4" />, label: `Leads (${leads.length})` },
             ].map((t) => (
               <button
                 key={t.id}
@@ -467,7 +487,7 @@ export const SuperAdminDashboard: React.FC = () => {
           </div>
           {!railCollapsed && (
             <div className="p-4 border-t border-blue-800 text-[11px] text-blue-200">
-              Full-Width Super Admin Â· PostgreSQL
+              Full-Width Super Admin · PostgreSQL
             </div>
           )}
         </aside>
@@ -505,14 +525,14 @@ export const SuperAdminDashboard: React.FC = () => {
           <div className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
-                ['Total Colleges', stats?.colleges_count ?? 'â€¦'],
-                ['Management Colleges', stats?.management_colleges ?? 'â€¦'],
-                ['Engineering Colleges', stats?.engineering_colleges ?? 'â€¦'],
-                ['Boarding Schools', stats?.boarding_schools_count ?? 'â€¦'],
-                ['Featured Showcase', stats?.featured_count ?? 'â€¦'],
-                ['Top Ranked Showcase', stats?.rankings_count ?? 'â€¦'],
-                ['Recommended Showcase', stats?.recommended_count ?? 'â€¦'],
-                ['Counselling Leads', stats?.leads_count ?? 'â€¦'],
+                ['Total Colleges', stats?.colleges_count ?? '…'],
+                ['Management Colleges', stats?.management_colleges ?? '…'],
+                ['Engineering Colleges', stats?.engineering_colleges ?? '…'],
+                ['Boarding Schools', stats?.boarding_schools_count ?? '…'],
+                ['Featured Showcase', stats?.featured_count ?? '…'],
+                ['Top Ranked Showcase', stats?.rankings_count ?? '…'],
+                ['Recommended Showcase', stats?.recommended_count ?? '…'],
+                ['Counselling Leads', stats?.leads_count ?? '…'],
               ].map(([label, val]) => (
                 <div key={String(label)} className="bg-white shadow-sm border border-blue-100 rounded-xl p-5">
                   <div className="text-xs text-slate-500 uppercase tracking-wider">{label}</div>
@@ -524,13 +544,10 @@ export const SuperAdminDashboard: React.FC = () => {
               <h2 className="text-lg font-bold text-slate-900">Quick Actions</h2>
               <div className="flex flex-wrap gap-3">
                 <button type="button" onClick={() => setTab('add-new')} className="btn">
-                  + Add New College / School (10-Tab Form Â· Excel Â· CSV Â· JSON)
+                  + Add New College / School (10-Tab Form · Excel · CSV · JSON)
                 </button>
-                <button type="button" onClick={() => setTab('colleges')} className="btn o">
-                  Edit / Delete Colleges ({colleges.length})
-                </button>
-                <button type="button" onClick={() => setTab('schools')} className="btn o">
-                  Edit / Delete Boarding Schools ({schools.length})
+                <button type="button" onClick={() => { setInstSectionFilter(''); setTab('colleges'); }} className="btn o">
+                  All Institutions ({(stats?.colleges_count ?? colleges.length) + (stats?.boarding_schools_count ?? schools.length)})
                 </button>
                 <button type="button" onClick={() => setTab('cms')} className="btn o">
                   Homepage Control (CMS)
@@ -549,7 +566,7 @@ export const SuperAdminDashboard: React.FC = () => {
               <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex justify-between items-center">
                 <span>Saved &amp; live in PostgreSQL!</span>
                 <a href={lastCreatedLink} target="_blank" rel="noreferrer" className="btn text-xs py-1.5 px-3">
-                  View Public Profile â†—
+                  View Public Profile ↗
                 </a>
               </div>
             )}
@@ -568,7 +585,7 @@ export const SuperAdminDashboard: React.FC = () => {
         {tab === 'cms' && (
           <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <h2 className="text-xl font-semibold">Homepage Showcase Manager (Featured Â· Top Ranked Â· Recommended)</h2>
+              <h2 className="text-xl font-semibold">Homepage Showcase Manager (Featured · Top Ranked · Recommended)</h2>
               <div className="flex gap-2">
                 {(['featured', 'rankings', 'recommended'] as const).map((t) => (
                   <button
@@ -614,7 +631,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 <div key={item.id} className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200 text-sm">
                   <div>
                     <strong>{item.college_data?.name || item.boarding_school_data?.name}</strong>{' '}
-                    <span className="text-xs text-blue-600">({item.section} Â· {item.rank_display || item.badge})</span>
+                    <span className="text-xs text-blue-600">({item.section} · {item.rank_display || item.badge})</span>
                   </div>
                   <button
                     type="button"
@@ -750,7 +767,7 @@ export const SuperAdminDashboard: React.FC = () => {
               </div>
               {brokenReport && (
                 <div className="text-sm space-y-2">
-                  <p>Checked {brokenReport.checked} link(s) Â· Broken: <strong className="text-red-600">{brokenReport.broken_count}</strong></p>
+                  <p>Checked {brokenReport.checked} link(s) · Broken: <strong className="text-red-600">{brokenReport.broken_count}</strong></p>
                   {brokenReport.results.map((r: any, i: number) => (
                     <div key={i} className="flex justify-between bg-white p-2.5 rounded-lg border border-slate-200 text-xs">
                       <span>{r.owner} ({r.kind}): {r.url}</span>
@@ -777,172 +794,38 @@ export const SuperAdminDashboard: React.FC = () => {
           </form>
         )}
 
-        {tab === 'colleges' && (
-          <div className="space-y-6">
-            <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl font-semibold">Edit / Manage Colleges (Engineering &amp; Management)</h2>
-                <div className="flex gap-2">
-                  {selectedCollegeIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!window.confirm(`Delete ${selectedCollegeIds.length} selected college(s)?`)) return;
-                        await Promise.all(selectedCollegeIds.map((id) => api.delete(`/colleges/${id}/`)));
-                        setSelectedCollegeIds([]);
-                        setMsg(`Deleted ${selectedCollegeIds.length} college(s).`);
-                        await loadAll();
-                      }}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white"
-                    >
-                      Delete Selected ({selectedCollegeIds.length})
-                    </button>
-                  )}
-                  <button type="button" onClick={() => setTab('add-new')} className="btn text-xs">
-                    + Add New College
-                  </button>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input
-                  value={instSearch}
-                  onChange={(e) => setInstSearch(e.target.value)}
-                  placeholder="Filter by name, city, state..."
-                  className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                />
-                <select
-                  value={instSectionFilter}
-                  onChange={(e) => setInstSectionFilter(e.target.value)}
-                  className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                >
-                  <option value="">All Sections</option>
-                  <option value="engineering">Engineering</option>
-                  <option value="management">Management</option>
-                </select>
-                <select
-                  value={instStatusFilter}
-                  onChange={(e) => setInstStatusFilter(e.target.value)}
-                  className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                >
-                  <option value="">All Statuses</option>
-                  <option value="published">Published</option>
-                  <option value="draft">Draft</option>
-                  <option value="archived">Archived</option>
-                </select>
-              </div>
-
-              {/* 10-TAB FULL-WIDTH REPEATER EDITOR */}
-              {editingCollege && (
-                <InstitutionRepeaterEditor
-                  kind="college"
-                  item={editingCollege}
-                  onChange={setEditingCollege}
-                  onRefresh={async () => {
-                    const res = await api.get(`/colleges/${editingCollege.id}/`);
-                    setEditingCollege(res.data);
-                    await loadAll();
-                  }}
-                  onSaveBasic={handleSaveCollegeEdit}
-                  onClose={() => setEditingCollege(null)}
-                />
-              )}
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead className="text-xs text-slate-500 border-b border-blue-100">
-                    <tr>
-                      <th className="py-2 pr-2 w-8">
-                        <input
-                          type="checkbox"
-                          checked={colleges.length > 0 && selectedCollegeIds.length === colleges.length}
-                          onChange={(e) => setSelectedCollegeIds(e.target.checked ? colleges.map((c) => c.id) : [])}
-                        />
-                      </th>
-                      <th className="py-2 pr-4">College</th>
-                      <th className="py-2 pr-4">Location</th>
-                      <th className="py-2 pr-4">Sections</th>
-                      <th className="py-2 pr-4">Status</th>
-                      <th className="py-2 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {colleges
-                      .filter((c) => {
-                        const q = instSearch.toLowerCase();
-                        if (q && !`${c.name} ${c.city} ${c.state}`.toLowerCase().includes(q)) return false;
-                        if (instSectionFilter && !(c.sections || []).includes(instSectionFilter)) return false;
-                        if (instStatusFilter && c.status !== instStatusFilter) return false;
-                        return true;
-                      })
-                      .map((c) => (
-                        <tr key={c.id}>
-                          <td className="py-2.5 pr-2">
-                            <input
-                              type="checkbox"
-                              checked={selectedCollegeIds.includes(c.id)}
-                              onChange={(e) =>
-                                setSelectedCollegeIds((prev) =>
-                                  e.target.checked ? [...prev, c.id] : prev.filter((id) => id !== c.id)
-                                )
-                              }
-                            />
-                          </td>
-                          <td className="py-2.5 pr-4 font-medium text-slate-900">
-                            {c.name} {c.is_verified && <span className="text-xs text-blue-600">âœ“</span>}
-                          </td>
-                          <td className="py-2.5 pr-4 text-slate-500">{c.city}, {c.state}</td>
-                          <td className="py-2.5 pr-4 text-xs text-slate-500">{(c.sections || []).join(', ')}</td>
-                          <td className="py-2.5 pr-4 text-xs capitalize">{c.status || 'published'}</td>
-                          <td className="py-2.5 text-right space-x-3">
-                            <a
-                              href={`/college/${c.slug}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-xs text-slate-500 hover:text-blue-600"
-                            >
-                              Preview â†—
-                            </a>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                const res = await api.get(`/colleges/${c.id}/`);
-                                setEditingCollege(res.data);
-                                setEditTab('basic');
-                              }}
-                              className="text-xs text-blue-600 hover:underline font-medium"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                if (!window.confirm(`Delete "${c.name}"?`)) return;
-                                await api.delete(`/colleges/${c.id}/`);
-                                setMsg(`Deleted ${c.name}.`);
-                                loadAll();
-                              }}
-                              className="text-xs text-red-600 hover:underline"
-                            >
-                              Delete
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {tab === 'schools' && (
-          <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
-            <div className="flex justify-between items-center">
-              <h2 className="text-xl font-semibold">Boarding Schools ({schools.length})</h2>
-              <button type="button" onClick={() => { setTargetSection('boarding_school'); setTab('add-new'); }} className="btn text-xs">
-                + Add Boarding School
+        {tab === 'edit-institution' && (editingCollege || editingSchool) && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingCollege(null);
+                  setEditingSchool(null);
+                  setTab('colleges');
+                }}
+                className="btn o text-xs"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back to All Institutions
               </button>
             </div>
+            {editingCollege && (
+              <InstitutionRepeaterEditor
+                kind="college"
+                item={editingCollege}
+                onChange={setEditingCollege}
+                onRefresh={async () => {
+                  const res = await api.get(`/colleges/${editingCollege.id}/`);
+                  setEditingCollege(res.data);
+                  await loadAll();
+                }}
+                onSaveBasic={handleSaveCollegeEdit}
+                onClose={() => {
+                  setEditingCollege(null);
+                  setTab('colleges');
+                }}
+              />
+            )}
             {editingSchool && (
               <InstitutionRepeaterEditor
                 kind="boarding_school"
@@ -981,29 +864,300 @@ export const SuperAdminDashboard: React.FC = () => {
                   setMsg(`Saved changes for ${editingSchool.name}!`);
                   await loadAll();
                 }}
-                onClose={() => setEditingSchool(null)}
+                onClose={() => {
+                  setEditingSchool(null);
+                  setTab('colleges');
+                }}
               />
             )}
-            {schools.map((b) => (
-              <div key={`b-${b.id}`} className="flex justify-between items-center bg-white p-3.5 rounded-xl border border-slate-200 text-sm">
+          </div>
+        )}
+
+        {tab === 'colleges' && (
+          <div className="space-y-6">
+            <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <strong>{b.name}</strong> <span className="text-slate-500">({b.city}, {b.state} Â· {(b.boards || []).join(', ')})</span>
+                  <h2 className="text-xl font-semibold text-slate-900">
+                    All Institutions ({instSectionFilter === 'boarding_school' ? schools.length : instTotal})
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Unified Engineering, Management &amp; Boarding Schools manager.
+                  </p>
                 </div>
-                <div className="space-x-3">
+                <div className="flex flex-wrap gap-2">
+                  {(selectedCollegeIds.length > 0 || selectedSchoolIds.length > 0) && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const totalSel = selectedCollegeIds.length + selectedSchoolIds.length;
+                        if (!window.confirm(`Delete ${totalSel} selected institution(s)?`)) return;
+                        if (selectedCollegeIds.length > 0) {
+                          await api.post('/colleges/bulk-delete/', { ids: selectedCollegeIds });
+                        }
+                        if (selectedSchoolIds.length > 0) {
+                          await api.post('/boarding-schools/bulk-delete/', { ids: selectedSchoolIds });
+                        }
+                        setSelectedCollegeIds([]);
+                        setSelectedSchoolIds([]);
+                        setMsg(`Deleted ${totalSel} selected institution(s).`);
+                        await loadAll(1);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete Selected ({selectedCollegeIds.length + selectedSchoolIds.length})
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={async () => {
-                      const res = await api.get(`/boarding-schools/${b.id}/`);
-                      setEditingSchool(res.data);
+                      const scopeLabel = instSectionFilter ? instSectionFilter.replace('_', ' ') : 'ALL';
+                      if (!window.confirm(`WARNING: Permanently delete ALL ${scopeLabel} institutions? This cannot be undone.`)) return;
+                      let deleted = 0;
+                      if (instSectionFilter === 'boarding_school') {
+                        const r = await api.post('/boarding-schools/bulk-delete/', { delete_all: true });
+                        deleted += r.data?.deleted || 0;
+                      } else if (instSectionFilter === 'engineering' || instSectionFilter === 'management') {
+                        const r = await api.post('/colleges/bulk-delete/', { delete_all: true, section: instSectionFilter });
+                        deleted += r.data?.deleted || 0;
+                      } else {
+                        const [r1, r2] = await Promise.all([
+                          api.post('/colleges/bulk-delete/', { delete_all: true }),
+                          api.post('/boarding-schools/bulk-delete/', { delete_all: true }),
+                        ]);
+                        deleted += (r1.data?.deleted || 0) + (r2.data?.deleted || 0);
+                      }
+                      setSelectedCollegeIds([]);
+                      setSelectedSchoolIds([]);
+                      setMsg(`Bulk deleted ${deleted} institution(s).`);
+                      setInstPage(1);
+                      await loadAll(1);
                     }}
-                    className="text-xs text-blue-600 hover:underline"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 border border-red-200 text-red-700 hover:bg-red-100"
                   >
-                    Edit
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete All {instSectionFilter ? `(${instSectionFilter.replace('_', ' ')})` : ''}
                   </button>
-                  <button type="button" onClick={async () => { await api.delete(`/boarding-schools/${b.id}/`); loadAll(); }} className="text-xs text-red-600">Delete</button>
+                  <button type="button" onClick={() => setTab('add-new')} className="btn text-xs">
+                    <PlusCircle className="w-3.5 h-3.5" /> Add New School / College
+                  </button>
                 </div>
               </div>
-            ))}
+
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <input
+                  value={instSearch}
+                  onChange={(e) => setInstSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      setInstPage(1);
+                      loadAll(1);
+                    }
+                  }}
+                  placeholder="Search name, city, state (Enter)..."
+                  className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                />
+                <select
+                  value={instSectionFilter}
+                  onChange={(e) => {
+                    setInstSectionFilter(e.target.value);
+                    setInstPage(1);
+                  }}
+                  className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                >
+                  <option value="">All Categories (Eng / Mgmt / Boarding)</option>
+                  <option value="engineering">Engineering</option>
+                  <option value="management">Management</option>
+                  <option value="boarding_school">Boarding School</option>
+                </select>
+                <div className="flex gap-2">
+                  <select
+                    value={instStatusFilter}
+                    onChange={(e) => setInstStatusFilter(e.target.value)}
+                    className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                  >
+                    <option value="">All Statuses</option>
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInstPage(1);
+                      loadAll(1);
+                    }}
+                    className="btn o text-xs px-3"
+                  >
+                    Apply
+                  </button>
+                </div>
+              </div>
+
+              {instSectionFilter !== 'boarding_school' ? (
+                <div className="space-y-3">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead className="text-xs text-slate-500 border-b border-blue-100">
+                        <tr>
+                          <th className="py-2 pr-2 w-8">
+                            <input
+                              type="checkbox"
+                              checked={colleges.length > 0 && selectedCollegeIds.length === colleges.length}
+                              onChange={(e) => setSelectedCollegeIds(e.target.checked ? colleges.map((c) => c.id) : [])}
+                            />
+                          </th>
+                          <th className="py-2 pr-4">Institution</th>
+                          <th className="py-2 pr-4">Location</th>
+                          <th className="py-2 pr-4">Category</th>
+                          <th className="py-2 pr-4">Status</th>
+                          <th className="py-2 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200">
+                        {colleges.map((c) => (
+                          <tr key={c.id} className="hover:bg-slate-50">
+                            <td className="py-2.5 pr-2">
+                              <input
+                                type="checkbox"
+                                checked={selectedCollegeIds.includes(c.id)}
+                                onChange={(e) =>
+                                  setSelectedCollegeIds(
+                                    e.target.checked ? [...selectedCollegeIds, c.id] : selectedCollegeIds.filter((x) => x !== c.id)
+                                  )
+                                }
+                              />
+                            </td>
+                            <td className="py-2.5 pr-4 font-medium text-slate-900">{c.name}</td>
+                            <td className="py-2.5 pr-4 text-slate-600">{c.city}, {c.state}</td>
+                            <td className="py-2.5 pr-4 text-xs text-blue-700 capitalize">{(c.sections || []).join(', ') || 'college'}</td>
+                            <td className="py-2.5 pr-4 text-xs uppercase text-slate-500">{c.status || 'published'}</td>
+                            <td className="py-2.5 text-right space-x-3 whitespace-nowrap">
+                              <a
+                                href={`/college/${c.slug}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-xs text-slate-500 hover:text-blue-600"
+                              >
+                                Preview ↗
+                              </a>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await api.get(`/colleges/${c.id}/`);
+                                  setEditingSchool(null);
+                                  setEditingCollege(res.data);
+                                  setTab('edit-institution');
+                                }}
+                                className="text-xs text-blue-600 hover:underline font-medium"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (!window.confirm(`Delete "${c.name}"?`)) return;
+                                  await api.delete(`/colleges/${c.id}/`);
+                                  setMsg(`Deleted ${c.name}.`);
+                                  loadAll(instPage);
+                                }}
+                                className="text-xs text-red-600 hover:underline"
+                              >
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-600">
+                    <span>
+                      Page {instPage} · Showing {colleges.length} of {instTotal} institutions
+                    </span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={instPage <= 1}
+                        onClick={() => {
+                          const next = Math.max(1, instPage - 1);
+                          setInstPage(next);
+                          loadAll(next);
+                        }}
+                        className="btn o text-xs py-1 px-3 disabled:opacity-40"
+                      >
+                        ← Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={instPage * 50 >= instTotal}
+                        onClick={() => {
+                          const next = instPage + 1;
+                          setInstPage(next);
+                          loadAll(next);
+                        }}
+                        className="btn o text-xs py-1 px-3 disabled:opacity-40"
+                      >
+                        Next →
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {schools.length === 0 ? (
+                    <p className="text-sm text-slate-500 py-4">No boarding schools added yet.</p>
+                  ) : (
+                    schools.map((b) => (
+                      <div key={`b-${b.id}`} className="flex justify-between items-center bg-white p-3.5 rounded-xl border border-slate-200 text-sm">
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="checkbox"
+                            checked={selectedSchoolIds.includes(b.id)}
+                            onChange={(e) =>
+                              setSelectedSchoolIds(
+                                e.target.checked ? [...selectedSchoolIds, b.id] : selectedSchoolIds.filter((x) => x !== b.id)
+                              )
+                            }
+                          />
+                          <div>
+                            <strong>{b.name}</strong>{' '}
+                            <span className="text-slate-500">({b.city}, {b.state} · {(b.boards || []).join(', ')})</span>
+                          </div>
+                        </div>
+                        <div className="space-x-3">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await api.get(`/boarding-schools/${b.id}/`);
+                              setEditingCollege(null);
+                              setEditingSchool(res.data);
+                              setTab('edit-institution');
+                            }}
+                            className="text-xs text-blue-600 hover:underline font-medium"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!window.confirm(`Delete "${b.name}"?`)) return;
+                              await api.delete(`/boarding-schools/${b.id}/`);
+                              loadAll(instPage);
+                            }}
+                            className="text-xs text-red-600 hover:underline"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -1061,7 +1215,7 @@ export const SuperAdminDashboard: React.FC = () => {
             <h2 className="text-xl font-semibold mb-3">Counselling Leads ({leads.length})</h2>
             {leads.map((l) => (
               <div key={l.id} className="bg-white p-3 rounded-xl border border-slate-200 text-sm flex justify-between">
-                <span><strong>{l.name}</strong> Â· {l.phone} Â· {l.email} ({l.stream_interest})</span>
+                <span><strong>{l.name}</strong> · {l.phone} · {l.email} ({l.stream_interest})</span>
                 <span className="text-xs text-slate-500">{new Date(l.created_at).toLocaleDateString()}</span>
               </div>
             ))}
