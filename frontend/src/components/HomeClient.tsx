@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -46,7 +46,7 @@ const ELIGIBILITY_RESULTS: Record<string, { badge: string; title: string; desc: 
     badge: 'Residential Schools',
     title: 'All-India Boarding Campuses',
     desc: 'Explore verified hill-station and metro residential schools by grade range, gender type and annual fee.',
-    pills: ['Grades 1–12', 'Co-ed / Girls / Boys', 'Sports & Hostels'],
+    pills: ['Grades 1â€“12', 'Co-ed / Girls / Boys', 'Sports & Hostels'],
     to: '/boarding-schools',
   },
 };
@@ -242,7 +242,7 @@ export const HomeClient: React.FC = () => {
           isFeatured
           rankLabel={entry.rank_display || rankFallback}
           chips={bs.boards?.length ? bs.boards : [bs.boarding_type || 'Full Boarding']}
-          feeText={bs.annual_fee_min_inr ? `₹${(bs.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
+          feeText={bs.annual_fee_min_inr ? `â‚¹${(bs.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
           href={`/boarding-school/${bs.slug}`}
           imageUrl={bs.cover_image || bs.cover_image_url}
         />
@@ -261,7 +261,7 @@ export const HomeClient: React.FC = () => {
           isFeatured
           rankLabel={entry.rank_display || rankFallback}
           chips={col.top_courses?.length ? col.top_courses : col.sections || ['College']}
-          feeText={col.min_fee_inr ? `₹${(col.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+          feeText={col.min_fee_inr ? `â‚¹${(col.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
           href={`/college/${col.slug}`}
           imageUrl={col.cover_image || col.cover_image_url}
         />
@@ -311,7 +311,7 @@ export const HomeClient: React.FC = () => {
           <a className="mx" href="#help">Counselling</a>
           <a className="mx" href="#faq">FAQ</a>
           <div className="mx mxb">
-            <a className="mx-lg" href="http://127.0.0.1:5174/super-admin/login">
+            <a className="mx-lg" href="/super-admin/login">
               Super Admin
             </a>
             <a className="mx-gs" href="#help">
@@ -320,7 +320,7 @@ export const HomeClient: React.FC = () => {
           </div>
         </nav>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <a className="lg hl header-login" href="http://127.0.0.1:5174/super-admin">
+          <a className="lg hl header-login" href="/super-admin">
             <span className="av">
               <svg viewBox="0 0 24 24">
                 <circle cx="12" cy="8" r="4" />
@@ -370,14 +370,14 @@ export const HomeClient: React.FC = () => {
       <div className="hero14" id="top">
         <div className="w hw14">
           <div className="hc14">
-            <span className="tag14">{content.hero_tag || 'Admissions open 2027–28'}</span>
+            <span className="tag14">{content.hero_tag || 'Admissions open 2027â€“28'}</span>
             <h1>
               {content.hero_title || 'Choose the campus that shapes your'}{' '}
               <em>{content.hero_title_em || 'future.'}</em>
             </h1>
             <p>
               {content.hero_subtitle ||
-                'Compare verified fees, admission dates and rankings across 6,000+ management and engineering colleges in 620 cities — then talk to a free counsellor.'}
+                'Compare verified fees, admission dates and rankings across 6,000+ management and engineering colleges in 620 cities â€” then talk to a free counsellor.'}
             </p>
             <form className="hs14" id="hs" role="search" onSubmit={handleHeroSearch}>
               <svg className="sb-ic" viewBox="0 0 24 24" aria-hidden="true">
@@ -477,7 +477,7 @@ export const HomeClient: React.FC = () => {
             <h3>{content.mgmt_title || 'Programmes built around your career plan.'}</h3>
             <p>
               {content.mgmt_desc ||
-                'BBA, MBA and PGDM programmes — compare accreditation, specialisations, fees and the entrance exams each college accepts.'}
+                'BBA, MBA and PGDM programmes â€” compare accreditation, specialisations, fees and the entrance exams each college accepts.'}
             </p>
             <ul className="chk">
               {(content.mgmt_bullets?.length
@@ -493,7 +493,7 @@ export const HomeClient: React.FC = () => {
             </ul>
             <div className="pn-a">
               <Link className="btn" href="/colleges?section=management">
-                Browse management <i>→</i>
+                Browse management <i>â†’</i>
               </Link>
               <small>
                 {stats.management_count > 0 ? `${stats.management_count} colleges listed` : 'Colleges coming soon'}
@@ -557,7 +557,7 @@ export const HomeClient: React.FC = () => {
             </ul>
             <div className="pn-a">
               <Link className="btn" href="/colleges?section=engineering">
-                Browse engineering <i>→</i>
+                Browse engineering <i>â†’</i>
               </Link>
               <small>
                 {stats.engineering_count > 0 ? `${stats.engineering_count} colleges listed` : 'Colleges coming soon'}
@@ -600,7 +600,7 @@ export const HomeClient: React.FC = () => {
             <h3>{content.bs_title || 'A safe, structured campus away from home.'}</h3>
             <p>
               {content.bs_desc ||
-                'CBSE, ICSE and IB residential schools — compare boarding types, grades offered, annual fees and campus facilities.'}
+                'CBSE, ICSE and IB residential schools â€” compare boarding types, grades offered, annual fees and campus facilities.'}
             </p>
             <ul className="chk">
               {(content.bs_bullets?.length
@@ -616,7 +616,7 @@ export const HomeClient: React.FC = () => {
             </ul>
             <div className="pn-a">
               <Link className="btn" href="/boarding-schools">
-                Browse boarding schools <i>→</i>
+                Browse boarding schools <i>â†’</i>
               </Link>
               <small>
                 {stats.boarding_school_count > 0 ? `${stats.boarding_school_count} schools listed` : 'Schools coming soon'}
@@ -643,7 +643,7 @@ export const HomeClient: React.FC = () => {
               <h2>Explore verified institutions</h2>
             </div>
             <Link className="btn o" href={browseTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${browseTab}`}>
-              View all →
+              View all â†’
             </Link>
           </div>
           {renderTabBar(browseTab, setBrowseTab)}
@@ -660,7 +660,7 @@ export const HomeClient: React.FC = () => {
                     state={item.state}
                     badge={item.boarding_type || 'Boarding'}
                     chips={item.boards?.length ? item.boards : [item.gender_type || 'Co-ed']}
-                    feeText={item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
+                    feeText={item.annual_fee_min_inr ? `â‚¹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
                     href={`/boarding-school/${item.slug}`}
                     imageUrl={item.cover_image || item.cover_image_url}
                   />
@@ -674,7 +674,7 @@ export const HomeClient: React.FC = () => {
                     state={item.state}
                     badge={item.ownership || 'College'}
                     chips={item.top_courses?.length ? item.top_courses : item.streams || ['Degree']}
-                    feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+                    feeText={item.min_fee_inr ? `â‚¹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
                     href={`/college/${item.slug}`}
                     imageUrl={item.cover_image || item.cover_image_url}
                   />
@@ -683,7 +683,7 @@ export const HomeClient: React.FC = () => {
             ) : (
               <div className="empty" style={{ gridColumn: '1 / -1' }}>
                 No institutions in this section yet. Add them via{' '}
-                <a href="http://127.0.0.1:5174/super-admin" style={{ color: '#35d0c0', textDecoration: 'underline' }}>
+                <a href="/super-admin" style={{ color: '#35d0c0', textDecoration: 'underline' }}>
                   Super Admin
                 </a>
                 .
@@ -748,7 +748,7 @@ export const HomeClient: React.FC = () => {
                 { id: '10', label: 'Class 10 / Foundation', sub: 'Boarding & junior' },
                 { id: '12', label: 'Class 12 / Diploma', sub: 'B.Tech, B.E., BBA' },
                 { id: 'grad', label: 'Graduate', sub: 'MBA & PGDM' },
-                { id: 'bs', label: 'Residential School', sub: 'Grades 1–12' },
+                { id: 'bs', label: 'Residential School', sub: 'Grades 1â€“12' },
               ].map((opt) => (
                 <button
                   key={opt.id}
@@ -772,7 +772,7 @@ export const HomeClient: React.FC = () => {
               ))}
             </div>
             <Link className="btn" href={elig.to}>
-              Explore matching options <i>→</i>
+              Explore matching options <i>â†’</i>
             </Link>
           </div>
         </div>
@@ -786,8 +786,8 @@ export const HomeClient: React.FC = () => {
               <h2>Featured campuses</h2>
               <p className="sub">Curated institutions managed directly from the Super Admin panel.</p>
             </div>
-            <a className="btn o" href="http://127.0.0.1:5174/super-admin">
-              Manage Featured →
+            <a className="btn o" href="/super-admin">
+              Manage Featured â†’
             </a>
           </div>
           {renderTabBar(featTab, setFeatTab)}
@@ -797,7 +797,7 @@ export const HomeClient: React.FC = () => {
             ) : (
               <div className="empty" style={{ gridColumn: '1 / -1' }}>
                 No featured institutions in this tab yet. Add featured colleges or schools in{' '}
-                <a href="http://127.0.0.1:5174/super-admin" style={{ color: '#35d0c0', textDecoration: 'underline' }}>
+                <a href="/super-admin" style={{ color: '#35d0c0', textDecoration: 'underline' }}>
                   Super Admin
                 </a>
                 .
@@ -841,7 +841,7 @@ export const HomeClient: React.FC = () => {
               <p className="sub">Ranked by profile completeness, verified rating, results and popularity.</p>
             </div>
             <Link className="btn o" href="/colleges">
-              ★ Top lists →
+              â˜… Top lists â†’
             </Link>
           </div>
           {renderTabBar(rankTab, setRankTab)}
@@ -878,7 +878,7 @@ export const HomeClient: React.FC = () => {
                       {p.city}, {p.state}
                     </small>
                   </div>
-                  <span className="hx-val">₹{p.highest_package_lpa} LPA</span>
+                  <span className="hx-val">â‚¹{p.highest_package_lpa} LPA</span>
                 </Link>
               ))
             ) : (
@@ -937,7 +937,7 @@ export const HomeClient: React.FC = () => {
                   <small>{c.stream || 'Programme'}</small>
                   <h4>{c.degree}</h4>
                   <p>{c.total} institution(s) offering this degree</p>
-                  <em>Browse programmes →</em>
+                  <em>Browse programmes â†’</em>
                 </Link>
               ))
             ) : (
@@ -990,7 +990,7 @@ export const HomeClient: React.FC = () => {
                     {
                       id: 4,
                       stream: 'Management',
-                      title: 'CMAT · XAT · MAT',
+                      title: 'CMAT Â· XAT Â· MAT',
                       description: 'Management entrance exams accepted by a wide range of institutes, often alongside group discussion and interview rounds.',
                       footer_note: "Check each college's accepted exams",
                       is_highlight: false,
@@ -1000,7 +1000,7 @@ export const HomeClient: React.FC = () => {
                       stream: 'Good to know',
                       title: 'Dates change every year',
                       description: 'Registration windows, eligibility and syllabi are updated regularly. Always confirm on the official exam or institution website.',
-                      footer_note: 'Need help? Talk to a counsellor →',
+                      footer_note: 'Need help? Talk to a counsellor â†’',
                       is_highlight: true,
                     },
                   ]
@@ -1036,7 +1036,7 @@ export const HomeClient: React.FC = () => {
                   <small>{s.college__city}</small>
                   <h4>{s.name}</h4>
                   <p>{s.college__name}</p>
-                  <em>{s.amount_raw || 'View scholarship details →'}</em>
+                  <em>{s.amount_raw || 'View scholarship details â†’'}</em>
                 </Link>
               ))
             ) : (
@@ -1081,12 +1081,12 @@ export const HomeClient: React.FC = () => {
           <div className="fl rv">
             <select value={budgetFilter} onChange={(e) => setBudgetFilter(e.target.value)}>
               <option value="">All yearly budgets</option>
-              <option value="under_1l">Under ₹1 lakh</option>
-              <option value="1_3l">₹1–3 lakh</option>
-              <option value="3l_plus">₹3 lakh+</option>
+              <option value="under_1l">Under â‚¹1 lakh</option>
+              <option value="1_3l">â‚¹1â€“3 lakh</option>
+              <option value="3l_plus">â‚¹3 lakh+</option>
             </select>
             <Link className="btn o" href={budgetTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${budgetTab}&budget=${budgetFilter}`}>
-              Open full filter view →
+              Open full filter view â†’
             </Link>
           </div>
           <div className="gr">
@@ -1102,7 +1102,7 @@ export const HomeClient: React.FC = () => {
                     state={item.state}
                     badge={item.boarding_type || 'Boarding'}
                     chips={item.boards || ['CBSE']}
-                    feeText={item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
+                    feeText={item.annual_fee_min_inr ? `â‚¹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
                     href={`/boarding-school/${item.slug}`}
                     imageUrl={item.cover_image || item.cover_image_url}
                   />
@@ -1116,7 +1116,7 @@ export const HomeClient: React.FC = () => {
                     state={item.state}
                     badge={item.ownership || 'College'}
                     chips={item.top_courses?.length ? item.top_courses : ['Degree']}
-                    feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+                    feeText={item.min_fee_inr ? `â‚¹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
                     href={`/college/${item.slug}`}
                     imageUrl={item.cover_image || item.cover_image_url}
                   />
@@ -1138,7 +1138,7 @@ export const HomeClient: React.FC = () => {
               <span className="eb">Latest blogs</span>
               <h2>Guides for students &amp; parents</h2>
             </div>
-            <a className="btn o" href="http://127.0.0.1:5174/super-admin">
+            <a className="btn o" href="/super-admin">
               Manage blogs
             </a>
           </div>
@@ -1166,7 +1166,7 @@ export const HomeClient: React.FC = () => {
                 <h4>{b.title}</h4>
                 <p>{b.snippet}</p>
                 <span className="rm">
-                  Read article <i>→</i>
+                  Read article <i>â†’</i>
                 </span>
               </a>
             ))}
@@ -1238,7 +1238,7 @@ export const HomeClient: React.FC = () => {
                   'AdmissionQuest brings school and college discovery, comparison and admissions guidance together. Explore by category, state and city, compare options side by side and send enquiries from one place.'}
               </p>
               <a className="btn o" href="#help">
-                Talk to our team <i>→</i>
+                Talk to our team <i>â†’</i>
               </a>
             </div>
           </div>
@@ -1252,7 +1252,7 @@ export const HomeClient: React.FC = () => {
               : [
                   {
                     id: 1,
-                    question: 'Why can’t I see every institution at once?',
+                    question: 'Why canâ€™t I see every institution at once?',
                     answer: 'To keep search fast and relevant, you choose a state and city first, then browse 20 results per page.',
                   },
                   {
@@ -1298,7 +1298,7 @@ export const HomeClient: React.FC = () => {
               <Link href="/colleges?section=management">Management Colleges</Link>
               <Link href="/colleges?section=engineering">Engineering Colleges</Link>
               <Link href="/boarding-schools">Boarding Schools</Link>
-              <a href="http://127.0.0.1:5174/super-admin">Super Admin Panel</a>
+              <a href="/super-admin">Super Admin Panel</a>
             </div>
             <div>
               <h5>For parents &amp; students</h5>
@@ -1309,14 +1309,15 @@ export const HomeClient: React.FC = () => {
             </div>
             <div>
               <h5>For institutions</h5>
-              <a href="http://127.0.0.1:5174/super-admin">Add School / College</a>
+              <a href="/super-admin">Add School / College</a>
               <a href="#help">Claim your profile</a>
               <a href="#help">Counselling</a>
             </div>
           </div>
-          <div className="cp">© 2026 AdmissionQuest · Privacy · Terms · Refund</div>
+          <div className="cp">Â© 2026 AdmissionQuest Â· Privacy Â· Terms Â· Refund</div>
         </div>
       </footer>
     </>
   );
 };
+
