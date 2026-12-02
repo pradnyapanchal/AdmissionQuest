@@ -196,7 +196,16 @@ export const ListingClient: React.FC<{
 
       <main className="w-full px-4 md:px-8 py-8">
         <div className="max-w-[1440px] mx-auto space-y-6">
-          <Breadcrumbs items={breadcrumbItems} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Breadcrumbs items={breadcrumbItems} />
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#8cafeb]/25 bg-[#08162a] text-xs font-semibold text-[#dbe7ff] hover:border-[#3d7bff] transition cursor-pointer"
+            >
+              &larr; Previous
+            </button>
+          </div>
 
           {/* PAGE HEADER */}
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -540,7 +549,7 @@ export const ListingClient: React.FC<{
                   onClick={() => updateParam('page', String(page - 1))}
                   className="btn o disabled:opacity-40"
                 >
-                  â† Previous
+                  &larr; Previous
                 </button>
                 {Array.from({ length: Math.min(7, totalPages) }, (_, i) => i + 1).map((p) => (
                   <button

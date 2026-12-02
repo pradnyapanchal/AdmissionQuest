@@ -132,6 +132,27 @@
     transform: none;
   }
 }
+.pf-ribbon .pf-prev {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(16, 28, 50, 0.72);
+  color: #dbe7ff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+.pf-ribbon .pf-prev:hover {
+  border-color: var(--ac2);
+  background: rgba(61, 123, 255, 0.18);
+  color: #fff;
+}
 
 .pf-ribbon .eyebrow {
   margin: 0;

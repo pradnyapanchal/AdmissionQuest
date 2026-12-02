@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, Check } from 'lucide-react';
 import { api } from '@/lib/api';
 import '@/styles/profile-ribbon.css';
 
@@ -19,6 +20,7 @@ export const ProfileClient: React.FC<{
   initialData,
   initialTab = 'overview',
 }) => {
+  const router = useRouter();
   const [data, setData] = useState<any>(initialData || null);
   const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState('');
@@ -354,7 +356,7 @@ export const ProfileClient: React.FC<{
     return (
       <div className="min-h-screen bg-[#040d1a] text-[#e8f0fb] flex flex-col items-center justify-center gap-4">
         <p className="text-red-400">{error || 'Profile not found'}</p>
-        <Link href="/" className="btn">â† Back Home</Link>
+        <Link href="/" className="btn">&larr; Back Home</Link>
       </div>
     );
   }
@@ -543,6 +545,15 @@ export const ProfileClient: React.FC<{
       <section className="hero" ref={heroRef}>
         <div className="w">
           <div className="info" ref={infoRef}>
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="pf-prev rv"
+              style={{ '--i': 0 } as React.CSSProperties}
+            >
+              <ArrowLeft className="w-3 h-3" />
+              <span>Previous</span>
+            </button>
             {eyebrowText && (
               <p className="eyebrow rv" style={{ '--i': 0 } as React.CSSProperties}>
                 {eyebrowText}
