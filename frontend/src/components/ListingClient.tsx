@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { api, CollegeItem, BoardingSchoolItem } from '@/lib/api';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { TicketCard } from '@/components/TicketCard';
+import { SiteFooter } from '@/components/SiteFooter';
 import { buildListingSEO } from '@/lib/seo';
 
 export const ListingClient: React.FC<{
@@ -201,18 +202,18 @@ export const ListingClient: React.FC<{
 
   return (
     <div
-      className="min-h-screen bg-[#0b264e] text-[#e8f0fb]"
+      className="min-h-screen bg-[#061329] text-[#e8f0fb]"
       style={{
         fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
-        backgroundColor: '#0b264e',
+        backgroundColor: '#061329',
         backgroundImage: [
-          'radial-gradient(640px 460px at 8% 42%, rgba(56, 189, 248, 0.28), transparent 65%)',
-          'radial-gradient(620px 440px at 88% 18%, rgba(37, 99, 235, 0.26), transparent 65%)',
-          'radial-gradient(540px 420px at 55% 88%, rgba(20, 184, 166, 0.16), transparent 65%)',
-          'linear-gradient(to right, rgba(96, 165, 250, 0.16) 1px, transparent 1px)',
-          'linear-gradient(to bottom, rgba(96, 165, 250, 0.16) 1px, transparent 1px)',
-          `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%237dd3fc' fill-opacity='0.45'%3E%3Ccircle cx='18' cy='28' r='1.3'/%3E%3Ccircle cx='74' cy='52' r='1'/%3E%3Ccircle cx='138' cy='24' r='1.5'/%3E%3Ccircle cx='192' cy='68' r='1.1'/%3E%3Ccircle cx='44' cy='112' r='1.6'/%3E%3Ccircle cx='108' cy='96' r='1'/%3E%3Ccircle cx='164' cy='128' r='1.4'/%3E%3Ccircle cx='206' cy='154' r='1.2'/%3E%3Ccircle cx='28' cy='178' r='1.1'/%3E%3Ccircle cx='88' cy='196' r='1.5'/%3E%3Ccircle cx='148' cy='182' r='1'/%3E%3Ccircle cx='198' cy='208' r='1.3'/%3E%3C/g%3E%3C/svg%3E")`,
-          'linear-gradient(180deg, #0d2f5e 0%, #0b264e 52%, #081e40 100%)',
+          'radial-gradient(640px 460px at 8% 42%, rgba(56, 189, 248, 0.2), transparent 65%)',
+          'radial-gradient(620px 440px at 88% 18%, rgba(37, 99, 235, 0.18), transparent 65%)',
+          'radial-gradient(540px 420px at 55% 88%, rgba(20, 184, 166, 0.12), transparent 65%)',
+          'linear-gradient(to right, rgba(96, 165, 250, 0.13) 1px, transparent 1px)',
+          'linear-gradient(to bottom, rgba(96, 165, 250, 0.13) 1px, transparent 1px)',
+          `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%237dd3fc' fill-opacity='0.38'%3E%3Ccircle cx='18' cy='28' r='1.3'/%3E%3Ccircle cx='74' cy='52' r='1'/%3E%3Ccircle cx='138' cy='24' r='1.5'/%3E%3Ccircle cx='192' cy='68' r='1.1'/%3E%3Ccircle cx='44' cy='112' r='1.6'/%3E%3Ccircle cx='108' cy='96' r='1'/%3E%3Ccircle cx='164' cy='128' r='1.4'/%3E%3Ccircle cx='206' cy='154' r='1.2'/%3E%3Ccircle cx='28' cy='178' r='1.1'/%3E%3Ccircle cx='88' cy='196' r='1.5'/%3E%3Ccircle cx='148' cy='182' r='1'/%3E%3Ccircle cx='198' cy='208' r='1.3'/%3E%3C/g%3E%3C/svg%3E")`,
+          'linear-gradient(180deg, #071936 0%, #061329 52%, #040d1c 100%)',
         ].join(', '),
         backgroundSize: 'auto, auto, auto, 44px 44px, 44px 44px, 220px 220px, auto',
         backgroundAttachment: 'fixed',
@@ -363,14 +364,14 @@ export const ListingClient: React.FC<{
                 )
               )}
 
-              {/* Quick DB-backed dropdown pills with clean overflow truncation */}
-              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:flex-1">
+              {/* Quick DB-backed dropdown pills — clean 2-col grid on mobile, inline on sm+ */}
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto sm:flex-1">
                 {mode !== 'boarding_school' && facets.degrees && facets.degrees.length > 0 && (
                   <select
                     value={course}
                     onChange={(e) => updateParam('course', e.target.value)}
                     aria-label="Filter by Degree"
-                    className="max-w-[155px] sm:max-w-[180px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
+                    className="w-full sm:w-auto sm:max-w-[180px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
                   >
                     <option value="" className="bg-[#08162a] text-white">Degree: All</option>
                     {facets.degrees.map((d) => (
@@ -386,7 +387,7 @@ export const ListingClient: React.FC<{
                     value={exam}
                     onChange={(e) => updateParam('exam', e.target.value)}
                     aria-label="Filter by Entrance Exam"
-                    className="max-w-[150px] sm:max-w-[175px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
+                    className="w-full sm:w-auto sm:max-w-[175px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
                   >
                     <option value="" className="bg-[#08162a] text-white">Exam: All</option>
                     {facets.exams.map((ex) => (
@@ -402,7 +403,7 @@ export const ListingClient: React.FC<{
                     value={gender}
                     onChange={(e) => updateParam('gender_type', e.target.value)}
                     aria-label="Filter by Gender"
-                    className="max-w-[145px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
+                    className="w-full sm:w-auto sm:max-w-[155px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
                   >
                     <option value="" className="bg-[#08162a] text-white">Gender: All</option>
                     {facets.gender_types.map((g) => (
@@ -418,7 +419,7 @@ export const ListingClient: React.FC<{
                   value={ordering}
                   onChange={(e) => updateParam('ordering', e.target.value)}
                   aria-label="Sort institutions"
-                  className="sm:ml-auto max-w-[165px] sm:max-w-[190px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
+                  className="col-span-2 sm:col-span-1 sm:ml-auto w-full sm:w-auto sm:max-w-[190px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
                 >
                   <option value="" className="bg-[#08162a] text-white">Sort: Recommended</option>
                   <option value="name" className="bg-[#08162a] text-white">Sort: Name (A–Z)</option>
@@ -462,11 +463,11 @@ export const ListingClient: React.FC<{
 
           {/* 12-COLUMN GRID: 3-COL LEFT RAIL + 9-COL FULL-WIDTH RESULTS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* LEFT FILTER RAIL — BORDERLESS, SLIDING STICKY, DATABASE-DRIVEN FACETS */}
+            {/* LEFT FILTER RAIL — CLEARLY VISIBLE, SLIDING STICKY, DATABASE-DRIVEN FACETS */}
             <aside
               className={`${
                 mobileFiltersOpen ? 'block' : 'hidden'
-              } lg:block lg:col-span-3 lg:border-r lg:border-[#3d7bff]/25 lg:pr-6 py-2 space-y-4 bg-transparent lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto`}
+              } lg:block lg:col-span-3 bg-[#06152d]/88 backdrop-blur-md border border-[#3d7bff]/35 rounded-xl p-4 lg:rounded-xl lg:px-5 lg:py-4 space-y-4 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto shadow-[0_8px_28px_rgba(4,13,26,0.45)]`}
             >
               <div className="flex items-center justify-between pb-2 border-b border-[#3d7bff]/20">
                 <h2 className="text-[17px] font-semibold border-l-4 border-[#35d0c0] pl-3">Filters</h2>
@@ -837,6 +838,8 @@ export const ListingClient: React.FC<{
           </div>
         </div>
       )}
+
+      <SiteFooter />
     </div>
   );
 };

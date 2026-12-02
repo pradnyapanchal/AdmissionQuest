@@ -138,7 +138,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           )}
           {shortDescription && (
             <p
-              className={`text-[11px] leading-snug text-[#9fb8dc] mb-1 ${
+              className={`hidden sm:block text-[11px] leading-snug text-[#9fb8dc] mb-1 ${
                 compact ? 'line-clamp-1' : 'line-clamp-2'
               }`}
             >

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Eye, Globe, Home, Mail, MapPin, Phone, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { TicketCard } from './TicketCard';
+import { SiteFooter } from './SiteFooter';
 import '@/styles/profile-ribbon.css';
 
 type TabKey = 'overview' | 'courses' | 'fees' | 'admission' | 'cutoffs' | 'placements' | 'rankings' | 'campus';
@@ -2025,6 +2026,8 @@ export const ProfileClient: React.FC<{
           </div>
         );
       })()}
+
+      <SiteFooter />
 
       {/* FLOATING HOME BUTTON */}
       <Link
