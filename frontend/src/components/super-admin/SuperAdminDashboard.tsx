@@ -791,13 +791,69 @@ export const SuperAdminDashboard: React.FC = () => {
         )}
 
         {tab === 'cms' && cms && (
-          <form onSubmit={handleSaveCms} className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
+          <form onSubmit={handleSaveCms} className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-6">
             <h2 className="text-xl font-semibold">Edit Homepage Content</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <input value={cms.hero_tag || ''} onChange={(e) => setCms({ ...cms, hero_tag: e.target.value })} placeholder="Hero Tag" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
               <input value={cms.hero_title || ''} onChange={(e) => setCms({ ...cms, hero_title: e.target.value })} placeholder="Hero Title" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
               <textarea value={cms.hero_subtitle || ''} onChange={(e) => setCms({ ...cms, hero_subtitle: e.target.value })} placeholder="Hero Subtitle" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </div>
+
+            {/* Popular Cities Custom Image URLs */}
+            <div className="border-t border-slate-200 pt-5 space-y-3">
+              <h3 className="text-base font-semibold text-slate-900">Popular Cities — Card Images</h3>
+              <p className="text-xs text-slate-500">Set custom image URLs (or /cities/name.jpg) for any city card on the homepage.</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {Array.from(new Set([
+                  'Bengaluru', 'Hyderabad', 'Indore', 'Bhopal', 'Lucknow',
+                  'Greater Noida', 'Ghaziabad', 'Meerut', 'Mumbai', 'Delhi',
+                  ...Object.keys(cms.city_images || {}),
+                ])).map((city) => (
+                  <div key={city} className="flex items-center gap-2">
+                    <span className="w-32 text-xs font-medium text-slate-700 shrink-0">{city}</span>
+                    <input
+                      value={(cms.city_images || {})[city] || ''}
+                      onChange={(e) =>
+                        setCms({
+                          ...cms,
+                          city_images: { ...(cms.city_images || {}), [city]: e.target.value },
+                        })
+                      }
+                      placeholder="Image URL (optional override)"
+                      className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Popular Courses Custom Image URLs */}
+            <div className="border-t border-slate-200 pt-5 space-y-3">
+              <h3 className="text-base font-semibold text-slate-900">Popular Courses — Card Images</h3>
+              <p className="text-xs text-slate-500">Add optional thumbnail/banner image URLs for Popular Course cards on the homepage.</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {Array.from(new Set([
+                  'B.Tech', 'BBA', 'M.Tech', 'PGDM', 'MBA', 'B.E.', 'BCA', 'MCA', 'B.Com',
+                  ...Object.keys(cms.course_images || {}),
+                ])).map((course) => (
+                  <div key={course} className="flex items-center gap-2">
+                    <span className="w-32 text-xs font-medium text-slate-700 shrink-0">{course}</span>
+                    <input
+                      value={(cms.course_images || {})[course] || ''}
+                      onChange={(e) =>
+                        setCms({
+                          ...cms,
+                          course_images: { ...(cms.course_images || {}), [course]: e.target.value },
+                        })
+                      }
+                      placeholder="Image URL (optional)"
+                      className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <button type="submit" className="btn">Save Homepage Content</button>
           </form>
         )}

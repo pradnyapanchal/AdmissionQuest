@@ -829,7 +829,8 @@ html{scroll-padding-top:calc(var(--nvh,60px) + var(--jh,46px))}
 
 
 /* Disable background chip/orb canvas animations & all top-to-bottom scroll/entrance animations everywhere */
-.hx-net,.hx-fallw{display:none!important}
+.hx-net,.hx-fallw,#zc3{display:none!important}
+#scholarships{background:#061224!important;position:relative;z-index:2}
 .rv,.rl,.rr,.rz,.fi,.gr .tw,.ln>span,#exams:not(.aq-in) .xc,#exams.aq-in .xc,#journey:not(.aq-in) .jr>div:first-child>*,#journey:not(.aq-in) .jr-r,#journey.aq-in .jr>div:first-child>*,#journey.aq-in .jr-r,#journey.aq-in .dots li{
   opacity:1!important;transform:none!important;translate:none!important;scale:1!important;animation:none!important;
 }
@@ -934,7 +935,7 @@ html{scroll-padding-top:calc(var(--nvh,60px) + var(--jh,46px))}
   .aq-course-shadow h4{font-size:.84rem}
   .aq-course-shadow p{font-size:.64rem}
   #scholarships .hx-g{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
-  #scholarships .hx-g>:nth-child(n+4){display:none!important}
+  #scholarships .hx-g:not(.show-all)>:nth-child(n+4){display:none!important}
   #scholarships .hx-card{padding:10px 9px!important;border-radius:10px!important}
   #scholarships .hx-card small{font-size:.5rem!important}
   #scholarships .hx-card h4{font-size:.7rem!important;line-height:1.25!important;margin:4px 0!important}
@@ -996,41 +997,66 @@ html{scroll-padding-top:calc(var(--nvh,60px) + var(--jh,46px))}
   white-space:nowrap;
 }
 .aq-course-shadow{
-  width:240px;
+  width:255px;
   flex-shrink:0;
-  padding:18px 20px;
-  border-radius:14px;
+  border-radius:16px;
+  overflow:hidden;
   border:0;
-  background:linear-gradient(145deg,rgba(20,44,86,.86),rgba(10,24,48,.92));
-  box-shadow:0 14px 32px -10px rgba(0,0,0,.72),0 0 22px rgba(61,123,255,.16);
+  border-top:3px solid var(--ac);
+  background:linear-gradient(155deg,#173264 0%,#0f2246 55%,#0a1731 100%);
+  box-shadow:0 16px 34px -10px rgba(0,0,0,.78),0 0 24px rgba(61,123,255,.18);
   display:flex;
   flex-direction:column;
-  gap:6px;
-  transition:box-shadow .25s,background .25s;
+  transition:box-shadow .25s,background .25s,border-color .25s;
 }
 .aq-course-shadow:hover{
-  background:linear-gradient(145deg,rgba(26,56,106,.95),rgba(12,30,60,.96));
-  box-shadow:0 18px 36px -10px rgba(0,0,0,.8),0 0 28px rgba(53,208,192,.28);
+  border-top-color:var(--teal);
+  background:linear-gradient(155deg,#1d3d78 0%,#122952 55%,#0c1c3b 100%);
+  box-shadow:0 20px 40px -10px rgba(0,0,0,.85),0 0 30px rgba(53,208,192,.28);
 }
-.aq-course-shadow small{
+.aq-course-img{width:100%;height:96px;overflow:hidden;background:#09162d}
+.aq-course-img img{width:100%;height:100%;object-fit:cover;display:block}
+.aq-course-body{padding:16px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.aq-course-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.aq-course-top small{
   color:var(--teal);
-  font-size:.66rem;
+  font-size:.62rem;
   font-weight:700;
   letter-spacing:.1em;
   text-transform:uppercase;
 }
+.aq-course-cnt{
+  font-size:.66rem;
+  font-weight:700;
+  color:#dbeafe;
+  background:rgba(61,123,255,.26);
+  padding:2px 8px;
+  border-radius:99px;
+}
 .aq-course-shadow h4{
-  margin:0;
+  margin:2px 0 0;
   color:#fff;
-  font-size:1.05rem;
+  font-size:1.12rem;
   font-family:var(--serif);
-  font-weight:600;
+  font-weight:700;
 }
 .aq-course-shadow p{
   margin:0;
   color:var(--mut);
   font-size:.76rem;
 }
+.aq-course-foot{
+  margin-top:auto;
+  padding-top:10px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:.74rem;
+  font-weight:600;
+  color:#8db3ff;
+}
+.aq-course-foot i{font-style:normal;transition:transform .2s}
+.aq-course-shadow:hover .aq-course-foot i{transform:translateX(4px)}
 @media(min-width:860px){#p-e .pn-t{text-align:right;margin-left:auto}#p-e .pn-t .chk li{justify-content:flex-end}#p-e .pn-t .pn-a{justify-content:flex-end}}
 #p-bs .win.bsc{border:1px solid rgba(53,208,192,.35);box-shadow:0 24px 60px rgba(4,13,26,.78),0 0 36px rgba(61,123,255,.2)}
 #p-bs .win.bsc .bs-img{filter:brightness(1.08) contrast(1.06) saturate(1.16)}

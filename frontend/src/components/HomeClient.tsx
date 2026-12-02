@@ -61,6 +61,7 @@ export const HomeClient: React.FC<{
   const [colleges, setColleges] = useState<CollegeItem[]>(initialColleges);
   const [schools, setSchools] = useState<BoardingSchoolItem[]>(initialSchools);
   const [coursePage, setCoursePage] = useState(0);
+  const [showAllScholarships, setShowAllScholarships] = useState(false);
   const [browseTab, setBrowseTab] = useState<SectionTab>('management');
   const [featTab, setFeatTab] = useState<SectionTab>('management');
   const [recTab, setRecTab] = useState<SectionTab>('management');
@@ -894,6 +895,7 @@ export const HomeClient: React.FC<{
           <div className="hx-grp" data-g="city">
             <h3>Popular cities</h3>
             {(() => {
+              const customCityImages: Record<string, string> = homepage?.content?.city_images || {};
               const cityPhotos: Record<string, string> = {
                 mumbai: '/cities/mumbai.jpg',
                 bengaluru: '/cities/bengaluru.jpg',
@@ -910,8 +912,14 @@ export const HomeClient: React.FC<{
                 jaipur: '/cities/jaipur.jpg',
                 kolkata: '/cities/kolkata.jpg',
                 noida: '/cities/noida.jpg',
-                'greater noida': '/cities/noida.jpg',
-                ghaziabad: '/cities/noida.jpg',
+                'greater noida': '/cities/greater-noida.jpg',
+                ghaziabad: '/cities/ghaziabad.jpg',
+                meerut: '/cities/meerut.jpg',
+                visakhapatnam: '/states/andhra-pradesh.jpg',
+                guntur: '/cities/guntur.jpg',
+                mangaluru: '/cities/mangaluru.jpg',
+                prayagraj: '/cities/prayagraj.jpg',
+                gwalior: '/cities/gwalior.jpg',
                 kanpur: '/cities/kanpur.jpg',
               };
               const fallbackPool = [
@@ -929,7 +937,12 @@ export const HomeClient: React.FC<{
                 <div className="aq-marquee" id="hx-city">
                   <div className="aq-marquee-track-left">
                     {loopCities.map((c: any, idx: number) => {
-                      const img = cityPhotos[String(c.city || '').toLowerCase()] || fallbackPool[idx % fallbackPool.length];
+                      const cName = String(c.city || '');
+                      const img =
+                        customCityImages[cName] ||
+                        customCityImages[cName.toLowerCase()] ||
+                        cityPhotos[cName.toLowerCase()] ||
+                        fallbackPool[idx % fallbackPool.length];
                       return (
                         <Link
                           key={`${c.city}-${idx}`}
@@ -1015,17 +1028,36 @@ export const HomeClient: React.FC<{
           {(homepage?.popular_courses || []).length > 0 ? (
             <div className="aq-marquee" id="hx-courses">
               <div className="aq-marquee-track-right">
-                {[...(homepage.popular_courses as any[]), ...(homepage.popular_courses as any[])].map((c: any, idx: number) => (
-                  <Link
-                    key={`${c.degree}-${idx}`}
-                    className="aq-course-shadow"
-                    href={`/colleges?course=${encodeURIComponent(c.degree)}`}
-                  >
-                    <small>{c.stream || 'Programme'}</small>
-                    <h4>{c.degree}</h4>
-                    <p>{c.total} institutions offering</p>
-                  </Link>
-                ))}
+                {[...(homepage.popular_courses as any[]), ...(homepage.popular_courses as any[])].map((c: any, idx: number) => {
+                  const customCourseImages: Record<string, string> = homepage?.content?.course_images || {};
+                  const deg = String(c.degree || '');
+                  const courseImg = customCourseImages[deg] || customCourseImages[deg.toLowerCase()];
+                  return (
+                    <Link
+                      key={`${c.degree}-${idx}`}
+                      className="aq-course-shadow"
+                      href={`/colleges?course=${encodeURIComponent(c.degree)}`}
+                    >
+                      {courseImg && (
+                        <div className="aq-course-img">
+                          <img src={courseImg} alt={c.degree} />
+                        </div>
+                      )}
+                      <div className="aq-course-body">
+                        <div className="aq-course-top">
+                          <small>{c.stream || 'Programme'}</small>
+                          <span className="aq-course-cnt">{c.total}+</span>
+                        </div>
+                        <h4>{c.degree}</h4>
+                        <p>{c.total} verified colleges</p>
+                        <div className="aq-course-foot">
+                          <span>Explore programmes</span>
+                          <i>&rarr;</i>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
           ) : (
@@ -1112,17 +1144,30 @@ export const HomeClient: React.FC<{
               <h2 id="hx-sc">Colleges offering scholarships</h2>
               <p className="sub">Eligibility and details as published by each institution.</p>
             </div>
+            {(homepage?.scholarships || []).length > 3 && (
+              <button
+                type="button"
+                className="btn o"
+                onClick={() => setShowAllScholarships((v) => !v)}
+              >
+                {showAllScholarships
+                  ? 'Show less ▴'
+                  : `Show all scholarships (${(homepage?.scholarships || []).length}) →`}
+              </button>
+            )}
           </div>
-          <div className="hx-g" id="hx-scholarships">
+          <div className={`hx-g ${showAllScholarships ? 'show-all' : ''}`} id="hx-scholarships">
             {(homepage?.scholarships || []).length > 0 ? (
-              (homepage.scholarships as any[]).slice(0, 6).map((s: any) => (
-                <Link key={s.id} className="hx-card" href={`/college/${s.college__slug}`}>
-                  <small>{s.college__city}</small>
-                  <h4>{s.name}</h4>
-                  <p>{s.college__name}</p>
-                  <em>{s.amount_raw || 'View scholarship details →'}</em>
-                </Link>
-              ))
+              (homepage.scholarships as any[])
+                .slice(0, showAllScholarships ? undefined : 6)
+                .map((s: any) => (
+                  <Link key={s.id} className="hx-card" href={`/college/${s.college__slug}`}>
+                    <small>{s.college__city}</small>
+                    <h4>{s.name}</h4>
+                    <p>{s.college__name}</p>
+                    <em>{s.amount_raw || 'View scholarship details →'}</em>
+                  </Link>
+                ))
             ) : (
               <div className="empty">Scholarship details will appear once college data is added.</div>
             )}

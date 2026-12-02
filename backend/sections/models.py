@@ -52,6 +52,8 @@ class HomepageContent(models.Model):
         default='Share a few details and a counsellor will reach out to guide your shortlist.'
     )
     footer_tagline = models.CharField(max_length=255, default='Better choices. Brighter futures.')
+    city_images = models.JSONField(default=dict, blank=True)
+    course_images = models.JSONField(default=dict, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
