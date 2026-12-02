@@ -17,7 +17,7 @@
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
   min-height: 100vh;
 }
 .pf-ribbon *,
@@ -587,9 +587,9 @@
 }
 .pf-ribbon .pg-wrap {
   width: 100%;
-  background: linear-gradient(180deg, #d8e6ff 0%, #eaf1ff 100%);
+  background: linear-gradient(118deg, #2185a8 0%, #1d7597 46%, #175d7d 46.4%, #124863 100%);
   color: #1e293b;
-  border-top: 2px solid #93b4f5;
+  border-top: 2px solid #38bdf8;
 }
 .pf-ribbon .pg {
   width: 100%;

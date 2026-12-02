@@ -23,6 +23,8 @@ export const ListingClient: React.FC<{
   const [enquiryForm, setEnquiryForm] = useState({ name: '', phone: '', email: '', message: '' });
   const [enquiryStatus, setEnquiryStatus] = useState('');
   const [showFullDesc, setShowFullDesc] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const shortOpt = (s: string, max = 28) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
   const [facets, setFacets] = useState<{
     sections?: string[];
     states?: string[];
@@ -142,7 +144,6 @@ export const ListingClient: React.FC<{
     ['course', course],
     ['specialty', specialty],
     ['exam', exam],
-    ['accreditation', accreditation],
     ['board', board],
     ['gender_type', gender],
     ['boarding_type', boardingType],
@@ -202,65 +203,69 @@ export const ListingClient: React.FC<{
     <div
       className="min-h-screen bg-[#040d1a] text-[#e8f0fb]"
       style={{
-        backgroundImage:
-          'linear-gradient(180deg, rgba(4, 13, 26, 0.22) 0%, rgba(7, 20, 44, 0.38) 55%, rgba(4, 13, 26, 0.54) 100%), url(/listing-bg.jpg)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center top',
-        backgroundAttachment: 'fixed',
+        fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
+        background:
+          'radial-gradient(920px 520px at 14% 0%, rgba(37, 99, 235, 0.25), transparent 64%), radial-gradient(760px 460px at 88% 10%, rgba(20, 184, 166, 0.16), transparent 58%), radial-gradient(880px 580px at 50% 100%, rgba(29, 78, 216, 0.18), transparent 68%), #040d1a',
       }}
     >
       <header className="nv" style={{ position: 'sticky', top: 0, zIndex: 40 }}>
-        <Link className="logo" href="/">
+        <Link className="logo shrink-0" href="/">
           <img className="lg-mark" src="/logo.png" alt="AdmissionQuest" width={83} height={42} />
           <span>
             Admission<b>Quest</b>
           </span>
         </Link>
-        <div className="flex items-center gap-4">
-          <Link href="/colleges?section=management" className="text-sm text-[#9db0ca] hover:text-[#35d0c0]">
+        <div className="hidden sm:flex items-center gap-4">
+          <Link href="/colleges?section=management" className="text-sm text-[#9db0ca] hover:text-[#35d0c0] whitespace-nowrap">
             Management
           </Link>
-          <Link href="/colleges?section=engineering" className="text-sm text-[#9db0ca] hover:text-[#35d0c0]">
+          <Link href="/colleges?section=engineering" className="text-sm text-[#9db0ca] hover:text-[#35d0c0] whitespace-nowrap">
             Engineering
           </Link>
-          <Link href="/boarding-schools" className="text-sm text-[#9db0ca] hover:text-[#35d0c0]">
+          <Link href="/boarding-schools" className="text-sm text-[#9db0ca] hover:text-[#35d0c0] whitespace-nowrap">
             Boarding Schools
           </Link>
         </div>
+        <Link href="/boarding-schools" className="sm:hidden text-xs font-medium text-[#35d0c0] whitespace-nowrap">
+          Schools &rarr;
+        </Link>
       </header>
 
-      <main className="w-full px-4 md:px-8 py-8">
-        <div className="max-w-[1440px] mx-auto space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+      <main className="w-full px-3 sm:px-4 md:px-8 py-4 sm:py-6 md:py-8">
+        <div className="max-w-[1440px] mx-auto space-y-4 sm:space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs">
             <Breadcrumbs items={breadcrumbItems} />
             <button
               type="button"
               onClick={() => router.back()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#8cafeb]/25 bg-[#08162a] text-xs font-semibold text-[#dbe7ff] hover:border-[#3d7bff] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#8cafeb]/25 bg-[#08162a] text-[11px] sm:text-xs font-semibold text-[#dbe7ff] hover:border-[#3d7bff] transition cursor-pointer"
             >
               &larr; Back
             </button>
           </div>
 
           {/* PAGE HEADER WITH EXPANDABLE "MORE" DESCRIPTION */}
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-1.5 flex-1 min-w-0">
-              <h1 className="text-xl md:text-2xl font-bold text-left leading-tight text-white xl:whitespace-nowrap xl:truncate">
+          <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-4">
+            <div className="space-y-1 flex-1 min-w-0">
+              <h1
+                className="text-base sm:text-xl md:text-2xl font-bold text-left leading-snug text-white xl:whitespace-nowrap xl:truncate"
+                style={{ fontFamily: '"Plus Jakarta Sans", "Inter", system-ui, sans-serif' }}
+              >
                 {dynamicSeo.title} ({count.toLocaleString('en-IN')})
               </h1>
               {(() => {
                 const descText = initialSeo?.seo_description || dynamicSeo.description || '';
                 const isLong = descText.length > 75;
                 return (
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <p className="text-sm leading-relaxed text-[#cfe0ff]/90">
+                  <div className="flex flex-wrap items-baseline gap-1.5">
+                    <p className="text-xs sm:text-sm leading-relaxed text-[#cfe0ff]/90">
                       {showFullDesc || !isLong ? descText : `${descText.slice(0, 75).trim()}…`}
                     </p>
                     {isLong && (
                       <button
                         type="button"
                         onClick={() => setShowFullDesc((v) => !v)}
-                        className="text-xs font-semibold text-[#35d0c0] hover:text-white transition cursor-pointer shrink-0"
+                        className="text-[11px] sm:text-xs font-semibold text-[#35d0c0] hover:text-white transition cursor-pointer shrink-0"
                       >
                         {showFullDesc ? 'Less ▴' : 'More ▾'}
                       </button>
@@ -269,28 +274,37 @@ export const ListingClient: React.FC<{
                 );
               })()}
             </div>
-            <span className="text-xs md:text-sm text-[#cfe0ff]/80 tabular-nums shrink-0">
+            <span className="text-[11px] sm:text-xs text-[#cfe0ff]/80 tabular-nums shrink-0">
               Showing {items.length} of {count.toLocaleString('en-IN')} · Page {page} of {totalPages}
             </span>
           </div>
 
-          {/* STICKY UPPER FILTER BAR — PILL & SEGMENTED BUTTON LAYOUT */}
-          <div className="sticky top-[62px] z-30 bg-[#061329]/78 backdrop-blur-md border-y border-[#3d7bff]/30 py-3 space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2.5">
+          {/* STICKY UPPER FILTER BAR — USER-FRIENDLY, MOBILE-RESPONSIVE PILL LAYOUT */}
+          <div className="sticky top-[58px] sm:top-[62px] z-30 bg-[#061329]/88 backdrop-blur-md border-y border-[#3d7bff]/30 py-2.5 sm:py-3 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
               {/* Search pill */}
-              <div className="relative flex-1 min-w-[200px] max-w-xs">
+              <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[190px] sm:max-w-[260px]">
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => updateParam('search', e.target.value)}
-                  placeholder="Search by name..."
-                  className="w-full bg-[#0a1d3d]/80 border-b border-[#3d7bff]/45 rounded-full px-4 py-1.5 text-sm text-white placeholder-[#8cafeb]/70 outline-none focus:border-[#35d0c0]"
+                  placeholder="Search college or school..."
+                  className="w-full bg-[#0a1d3d]/90 border border-[#3d7bff]/35 rounded-full px-3.5 py-1.5 text-xs sm:text-sm text-white placeholder-[#8cafeb]/70 outline-none focus:border-[#35d0c0]"
                 />
               </div>
 
+              {/* Mobile Filters Toggle Button */}
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((v) => !v)}
+                className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0e2247] border border-[#3d7bff]/40 text-xs font-medium text-[#dbeafe] cursor-pointer"
+              >
+                <span>{mobileFiltersOpen ? 'Hide Filters ▴' : 'Filters ▾'}</span>
+              </button>
+
               {/* Segmented Stream / Board pill buttons */}
               {mode !== 'boarding_school' ? (
-                <div className="inline-flex items-center rounded-full bg-[#081733]/85 p-0.5 border border-[#3d7bff]/25">
+                <div className="inline-flex items-center rounded-full bg-[#081733]/90 p-0.5 border border-[#3d7bff]/25">
                   {[
                     ['', 'All'],
                     ['engineering', 'Engineering'],
@@ -300,7 +314,7 @@ export const ListingClient: React.FC<{
                       key={val}
                       type="button"
                       onClick={() => updateParam('section', val)}
-                      className={`px-3.5 py-1 rounded-full text-xs font-medium transition cursor-pointer ${
+                      className={`px-2.5 sm:px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-medium transition cursor-pointer whitespace-nowrap ${
                         section === val
                           ? 'bg-[#2563eb] text-white shadow-sm'
                           : 'text-[#b7ccf0] hover:text-white'
@@ -313,11 +327,11 @@ export const ListingClient: React.FC<{
               ) : (
                 facets.boards &&
                 facets.boards.length > 0 && (
-                  <div className="inline-flex flex-wrap items-center rounded-full bg-[#081733]/85 p-0.5 border border-[#3d7bff]/25">
+                  <div className="inline-flex flex-wrap items-center rounded-full bg-[#081733]/90 p-0.5 border border-[#3d7bff]/25">
                     <button
                       type="button"
                       onClick={() => updateParam('board', '')}
-                      className={`px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-medium transition cursor-pointer ${
                         !board ? 'bg-[#2563eb] text-white' : 'text-[#b7ccf0] hover:text-white'
                       }`}
                     >
@@ -328,7 +342,7 @@ export const ListingClient: React.FC<{
                         key={b}
                         type="button"
                         onClick={() => updateParam('board', board === b ? '' : b)}
-                        className={`px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-medium transition cursor-pointer ${
                           board === b ? 'bg-[#2563eb] text-white' : 'text-[#b7ccf0] hover:text-white'
                         }`}
                       >
@@ -339,69 +353,75 @@ export const ListingClient: React.FC<{
                 )
               )}
 
-              {/* Quick DB-backed dropdown pills */}
-              {mode !== 'boarding_school' && facets.degrees && facets.degrees.length > 0 && (
-                <select
-                  value={course}
-                  onChange={(e) => updateParam('course', e.target.value)}
-                  className="bg-[#0a1d3d]/80 border border-[#3d7bff]/25 rounded-full px-3 py-1.5 text-xs text-white outline-none cursor-pointer"
-                >
-                  <option value="">All Degrees</option>
-                  {facets.degrees.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              )}
-
-              {mode !== 'boarding_school' && facets.exams && facets.exams.length > 0 && (
-                <select
-                  value={exam}
-                  onChange={(e) => updateParam('exam', e.target.value)}
-                  className="bg-[#0a1d3d]/80 border border-[#3d7bff]/25 rounded-full px-3 py-1.5 text-xs text-white outline-none cursor-pointer"
-                >
-                  <option value="">All Exams</option>
-                  {facets.exams.map((ex) => (
-                    <option key={ex} value={ex}>
-                      {ex}
-                    </option>
-                  ))}
-                </select>
-              )}
-
-              {mode === 'boarding_school' && facets.gender_types && facets.gender_types.length > 0 && (
-                <select
-                  value={gender}
-                  onChange={(e) => updateParam('gender_type', e.target.value)}
-                  className="bg-[#0a1d3d]/80 border border-[#3d7bff]/25 rounded-full px-3 py-1.5 text-xs text-white outline-none cursor-pointer"
-                >
-                  <option value="">All Genders</option>
-                  {facets.gender_types.map((g) => (
-                    <option key={g} value={g}>
-                      {g}
-                    </option>
-                  ))}
-                </select>
-              )}
-
-              {/* Sort selector pushed right */}
-              <select
-                value={ordering}
-                onChange={(e) => updateParam('ordering', e.target.value)}
-                className="ml-auto bg-[#0a1d3d]/80 border border-[#3d7bff]/25 rounded-full px-3.5 py-1.5 text-xs text-white outline-none cursor-pointer"
-              >
-                <option value="">Sort: Recommended</option>
-                <option value="name">Sort: Name (A–Z)</option>
-                <option value="-rating">Sort: Highest Rated</option>
-                {mode !== 'boarding_school' && (
-                  <>
-                    <option value="-highest_package_lpa">Sort: Highest Package</option>
-                    <option value="-average_package_lpa">Sort: Average Package</option>
-                  </>
+              {/* Quick DB-backed dropdown pills with clean overflow truncation */}
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:flex-1">
+                {mode !== 'boarding_school' && facets.degrees && facets.degrees.length > 0 && (
+                  <select
+                    value={course}
+                    onChange={(e) => updateParam('course', e.target.value)}
+                    aria-label="Filter by Degree"
+                    className="max-w-[155px] sm:max-w-[180px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
+                  >
+                    <option value="" className="bg-[#08162a] text-white">Degree: All</option>
+                    {facets.degrees.map((d) => (
+                      <option key={d} value={d} title={d} className="bg-[#08162a] text-white">
+                        {shortOpt(d, 28)}
+                      </option>
+                    ))}
+                  </select>
                 )}
-                <option value="-established_year">Sort: Newest Est.</option>
-              </select>
+
+                {mode !== 'boarding_school' && facets.exams && facets.exams.length > 0 && (
+                  <select
+                    value={exam}
+                    onChange={(e) => updateParam('exam', e.target.value)}
+                    aria-label="Filter by Entrance Exam"
+                    className="max-w-[150px] sm:max-w-[175px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
+                  >
+                    <option value="" className="bg-[#08162a] text-white">Exam: All</option>
+                    {facets.exams.map((ex) => (
+                      <option key={ex} value={ex} title={ex} className="bg-[#08162a] text-white">
+                        {shortOpt(ex, 26)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                {mode === 'boarding_school' && facets.gender_types && facets.gender_types.length > 0 && (
+                  <select
+                    value={gender}
+                    onChange={(e) => updateParam('gender_type', e.target.value)}
+                    aria-label="Filter by Gender"
+                    className="max-w-[145px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
+                  >
+                    <option value="" className="bg-[#08162a] text-white">Gender: All</option>
+                    {facets.gender_types.map((g) => (
+                      <option key={g} value={g} className="bg-[#08162a] text-white">
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                {/* Sort selector pushed right on desktop */}
+                <select
+                  value={ordering}
+                  onChange={(e) => updateParam('ordering', e.target.value)}
+                  aria-label="Sort institutions"
+                  className="sm:ml-auto max-w-[165px] sm:max-w-[190px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
+                >
+                  <option value="" className="bg-[#08162a] text-white">Sort: Recommended</option>
+                  <option value="name" className="bg-[#08162a] text-white">Sort: Name (A–Z)</option>
+                  <option value="-rating" className="bg-[#08162a] text-white">Sort: Highest Rated</option>
+                  {mode !== 'boarding_school' && (
+                    <>
+                      <option value="-highest_package_lpa" className="bg-[#08162a] text-white">Sort: Highest Package</option>
+                      <option value="-average_package_lpa" className="bg-[#08162a] text-white">Sort: Average Package</option>
+                    </>
+                  )}
+                  <option value="-established_year" className="bg-[#08162a] text-white">Sort: Newest Est.</option>
+                </select>
+              </div>
             </div>
 
             {activeFilters.length > 0 && (
@@ -433,7 +453,11 @@ export const ListingClient: React.FC<{
           {/* 12-COLUMN GRID: 3-COL LEFT RAIL + 9-COL FULL-WIDTH RESULTS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* LEFT FILTER RAIL — BORDERLESS, DATABASE-DRIVEN FACETS */}
-            <aside className="lg:col-span-3 lg:border-r lg:border-[#3d7bff]/22 lg:pr-6 py-2 space-y-4 bg-transparent lg:sticky lg:top-[150px]">
+            <aside
+              className={`${
+                mobileFiltersOpen ? 'block' : 'hidden'
+              } lg:block lg:col-span-3 lg:border-r lg:border-[#3d7bff]/22 lg:pr-6 py-2 space-y-4 bg-transparent lg:sticky lg:top-[150px]`}
+            >
               <div className="flex items-center justify-between pb-2 border-b border-[#3d7bff]/20">
                 <h2 className="text-[17px] font-semibold border-l-4 border-[#35d0c0] pl-3">Filters</h2>
                 {activeFilters.length > 0 && (
@@ -583,31 +607,9 @@ export const ListingClient: React.FC<{
                 </>
               )}
 
-              {/* COLLEGE DB-DRIVEN FILTERS: ACCREDITATION, SPECIALIZATION, MAX FEE */}
+              {/* COLLEGE DB-DRIVEN FILTERS: SPECIALIZATION, MAX FEE (Accreditation removed) */}
               {mode !== 'boarding_school' && (
                 <>
-                  {facets.accreditations && facets.accreditations.length > 0 && (
-                    <div className="border-b border-[#3d7bff]/15 pb-3">
-                      <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-2">Accreditation</label>
-                      <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-xs">
-                        {facets.accreditations.map((acc) => (
-                          <button
-                            key={acc}
-                            type="button"
-                            onClick={() => updateParam('accreditation', accreditation === acc ? '' : acc)}
-                            className={`py-0.5 border-b-2 transition cursor-pointer ${
-                              accreditation === acc
-                                ? 'border-[#35d0c0] text-[#35d0c0] font-semibold'
-                                : 'border-transparent text-[#b7ccf0] hover:text-white'
-                            }`}
-                          >
-                            {acc}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
                   <div className="border-b border-[#3d7bff]/15 pb-3">
                     <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-1.5">Specialization</label>
                     <input

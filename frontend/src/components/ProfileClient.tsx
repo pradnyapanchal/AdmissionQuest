@@ -1272,46 +1272,77 @@ export const ProfileClient: React.FC<{
                       className="w-full h-10 px-3.5 text-sm text-[#0f1f3d] bg-[#e8f0fe] border border-[#c7d8f5] rounded-xl outline-none focus:border-[#35d0c0]"
                     />
                   </div>
-                  {Object.entries(byExamYear).map(([groupTitle, rows]) => (
-                    <section key={groupTitle} className="py-5 last:pb-0 space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-base md:text-lg font-semibold text-[#0f1f3d]">{groupTitle} Cutoffs ({rows.length})</h3>
-                        <span className="text-xs px-2.5 py-0.5 rounded-full bg-teal-50 text-[#0f766e] border border-teal-200/70">{groupTitle}</span>
-                      </div>
-                      <div className="overflow-x-auto max-h-[420px] overflow-y-auto border border-[#c7d8f5] rounded-xl">
-                        <table className="w-full border-collapse text-sm">
-                          <thead className="sticky top-0 bg-[#e8f0fe]">
-                            <tr className="text-slate-500 text-[11px] uppercase tracking-wider">
-                              <th className="py-2.5 px-3.5 text-left">Programme / Branch</th>
-                              <th className="py-2.5 px-3.5 text-left">Round</th>
-                              <th className="py-2.5 px-3.5 text-left">Category / Quota</th>
-                              <th className="py-2.5 px-3.5 text-right">Opening</th>
-                              <th className="py-2.5 px-3.5 text-right">Closing</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[#dbeafe]">
-                            {rows.slice(0, 100).map((ct: any) => {
-                              const prog =
-                                ct.course && ct.course !== ct.category
-                                  ? ct.course
-                                  : ct.source_table || ct.metric_label || 'Overall';
-                              return (
-                                <tr key={ct.id} className="hover:bg-[#e8f0fe]/70">
-                                  <td className="py-2.5 px-3.5 text-[#0f1f3d] font-medium">{prog}</td>
-                                  <td className="py-2.5 px-3.5 text-slate-500">{ct.round || '—'}</td>
-                                  <td className="py-2.5 px-3.5 text-slate-700">{[ct.category, ct.quota].filter(Boolean).join(' · ') || '—'}</td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums">{ct.opening_rank ?? '—'}</td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f766e] font-semibold">
-                                    {ct.closing_rank ?? '—'}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    </section>
-                  ))}
+                  {Object.entries(byExamYear).map(([groupTitle, rows]) => {
+                    const isScholarship =
+                      groupTitle.toLowerCase().includes('scholarship') ||
+                      rows.every((r: any) => /^\d+%/.test(String(r.course || '').trim()));
+                    const hasRound = !isScholarship && rows.some((r: any) => r.round && String(r.round).trim() !== '—');
+                    const hasOpening = !isScholarship && rows.some((r: any) => r.opening_rank != null);
+                    const hasCategory = rows.some((r: any) => r.category || r.quota);
+
+                    return (
+                      <section key={groupTitle} className="py-5 last:pb-0 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="text-base md:text-lg font-semibold text-[#0f1f3d]">
+                            {groupTitle} {isScholarship ? '' : 'Cutoffs '}({rows.length})
+                          </h3>
+                          <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1d4ed8] border border-blue-200/70">
+                            {isScholarship ? 'Scholarship Criteria' : groupTitle}
+                          </span>
+                        </div>
+                        <div className="overflow-x-auto max-h-[420px] overflow-y-auto border border-[#c7d8f5] rounded-xl">
+                          <table className="w-full border-collapse text-sm">
+                            <thead className="sticky top-0 bg-[#1e3a8a] text-white">
+                              <tr className="text-white text-[11px] uppercase tracking-wider">
+                                <th className="py-2.5 px-3.5 text-left">
+                                  {isScholarship ? 'Scholarship Waiver' : 'Programme / Branch'}
+                                </th>
+                                {hasRound && <th className="py-2.5 px-3.5 text-left">Round</th>}
+                                {hasCategory && (
+                                  <th className="py-2.5 px-3.5 text-left">
+                                    {isScholarship ? 'Eligibility / Category' : 'Category / Quota'}
+                                  </th>
+                                )}
+                                {hasOpening && <th className="py-2.5 px-3.5 text-right">Opening</th>}
+                                <th className="py-2.5 px-3.5 text-right">
+                                  {isScholarship ? 'Min. Score / %' : 'Closing'}
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#dbeafe]">
+                              {rows.slice(0, 100).map((ct: any) => {
+                                const prog =
+                                  ct.course && ct.course !== ct.category
+                                    ? ct.course
+                                    : ct.source_table || ct.metric_label || 'General';
+                                return (
+                                  <tr key={ct.id} className="hover:bg-[#e8f0fe]/70">
+                                    <td className="py-2.5 px-3.5 text-[#0f1f3d] font-medium">{prog}</td>
+                                    {hasRound && <td className="py-2.5 px-3.5 text-slate-500">{ct.round || '—'}</td>}
+                                    {hasCategory && (
+                                      <td className="py-2.5 px-3.5 text-slate-700">
+                                        {[ct.category, ct.quota].filter(Boolean).join(' · ') || '—'}
+                                      </td>
+                                    )}
+                                    {hasOpening && (
+                                      <td className="py-2.5 px-3.5 text-right tabular-nums">{ct.opening_rank ?? '—'}</td>
+                                    )}
+                                    <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f766e] font-semibold">
+                                      {ct.closing_rank != null
+                                        ? isScholarship
+                                          ? `${ct.closing_rank}%`
+                                          : ct.closing_rank
+                                        : '—'}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+                    );
+                  })}
                 </div>
               );
             })()}
@@ -1708,6 +1739,69 @@ export const ProfileClient: React.FC<{
                 )}
               </div>
             )}
+
+            {/* SIMILAR & RECOMMENDED COLLEGES — INSIDE MAIN SO ZERO BLANK SPACE */}
+            {(similarItems.length > 0 || recommendedItems.length > 0) && (
+              <div className="space-y-4">
+                {similarItems.length > 0 && (
+                  <section className="space-y-3">
+                    <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#1d4ed8] pl-3">
+                      Similar {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'} in {data.city || data.state}
+                    </h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {similarItems.map((item: any) => (
+                        <TicketCard
+                          key={item.id}
+                          id={item.id}
+                          slug={item.slug}
+                          name={item.name}
+                          city={item.city}
+                          state={item.state}
+                          badge={item.ownership || item.boarding_type || 'College'}
+                          chips={item.top_courses?.length ? item.top_courses : item.boards || ['Degree']}
+                          feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+                          href={kind === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`}
+                          imageUrl={item.cover_image || item.cover_image_url}
+                          rating={item.rating}
+                          establishedYear={item.established_year}
+                          coursesCount={item.courses_count}
+                          shortDescription={item.short_description}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {recommendedItems.length > 0 && (
+                  <section className="space-y-3">
+                    <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#0f766e] pl-3">
+                      Recommended {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'}
+                    </h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {recommendedItems.map((item: any) => (
+                        <TicketCard
+                          key={item.id}
+                          id={item.id}
+                          slug={item.slug}
+                          name={item.name}
+                          city={item.city}
+                          state={item.state}
+                          badge={item.ownership || item.boarding_type || 'Recommended'}
+                          chips={item.top_courses?.length ? item.top_courses : item.boards || ['Degree']}
+                          feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+                          href={kind === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`}
+                          imageUrl={item.cover_image || item.cover_image_url}
+                          rating={item.rating}
+                          establishedYear={item.established_year}
+                          coursesCount={item.courses_count}
+                          shortDescription={item.short_description}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
           </main>
 
           {/* STICKY RIGHT SIDEBAR */}
@@ -1846,63 +1940,6 @@ export const ProfileClient: React.FC<{
             </div>
           </aside>
         </div>
-
-        {/* SIMILAR & RECOMMENDED COLLEGES */}
-        {(similarItems.length > 0 || recommendedItems.length > 0) && (
-          <div className="mt-8 pt-6 border-t border-[#c7d8f5] space-y-6">
-            {similarItems.length > 0 && (
-              <section className="space-y-3">
-                <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
-                  Similar {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'} in {data.city || data.state}
-                </h2>
-                <div className="gr">
-                  {similarItems.map((item: any) => (
-                    <TicketCard
-                      key={item.id}
-                      id={item.id}
-                      slug={item.slug}
-                      name={item.name}
-                      city={item.city}
-                      state={item.state}
-                      badge={item.ownership || item.boarding_type || 'College'}
-                      chips={item.top_courses?.length ? item.top_courses : item.boards || ['Degree']}
-                      feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
-                      href={kind === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`}
-                      imageUrl={item.cover_image || item.cover_image_url}
-                      rating={item.rating}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {recommendedItems.length > 0 && (
-              <section className="space-y-3">
-                <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#0f766e] pl-3">
-                  Recommended {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'}
-                </h2>
-                <div className="gr">
-                  {recommendedItems.map((item: any) => (
-                    <TicketCard
-                      key={item.id}
-                      id={item.id}
-                      slug={item.slug}
-                      name={item.name}
-                      city={item.city}
-                      state={item.state}
-                      badge={item.ownership || item.boarding_type || 'Recommended'}
-                      chips={item.top_courses?.length ? item.top_courses : item.boards || ['Degree']}
-                      feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
-                      href={kind === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`}
-                      imageUrl={item.cover_image || item.cover_image_url}
-                      rating={item.rating}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-        )}
       </div>
       </div>
 
