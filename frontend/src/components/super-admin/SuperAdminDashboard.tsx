@@ -427,7 +427,7 @@ export const SuperAdminDashboard: React.FC = () => {
             className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/60 bg-blue-800/60 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Previous
+            Back
           </button>
           <a
             href="/"

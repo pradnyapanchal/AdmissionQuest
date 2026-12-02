@@ -200,7 +200,7 @@ export const ListingClient: React.FC<{
               onClick={() => router.back()}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#8cafeb]/25 bg-[#08162a] text-xs font-semibold text-[#dbe7ff] hover:border-[#3d7bff] transition cursor-pointer"
             >
-              &larr; Previous
+              &larr; Back
             </button>
           </div>
 

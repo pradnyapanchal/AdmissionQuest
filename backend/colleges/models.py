@@ -48,6 +48,7 @@ class College(models.Model):
 
     # Portal operational fields
     rating = models.FloatField(default=4.5)
+    view_count = models.PositiveIntegerField(default=0)
     is_verified = models.BooleanField(default=False)
     status = models.CharField(max_length=32, default='published')
 
@@ -390,6 +391,7 @@ class BoardingSchool(models.Model):
     cover_image_url = models.TextField(blank=True, null=True)
 
     rating = models.FloatField(default=4.5)
+    view_count = models.PositiveIntegerField(default=0)
     is_verified = models.BooleanField(default=False)
     status = models.CharField(max_length=32, default='published')
 

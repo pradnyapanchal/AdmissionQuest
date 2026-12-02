@@ -1,5 +1,5 @@
 from django.core.cache import cache
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, F, OuterRef, Q
 from rest_framework import viewsets, filters
 from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
@@ -173,6 +173,13 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
 
         return qs
 
+    @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny])
+    def record_view(self, request, *args, **kwargs):
+        obj = self.get_object()
+        College.objects.filter(pk=obj.pk).update(view_count=F('view_count') + 1)
+        obj.refresh_from_db(fields=['view_count'])
+        return Response({'view_count': obj.view_count})
+
     @action(detail=False, methods=['post'], url_path='bulk-delete', permission_classes=[IsSuperUserOnly])
     def bulk_delete(self, request):
         ids = request.data.get('ids') or []
@@ -341,6 +348,20 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         elif budget == '3l_plus':
             qs = qs.filter(annual_fee_min_inr__gt=300000)
         return qs
+
+    @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny])
+    def record_view(self, request, *args, **kwargs):
+        obj = self.get_object()
+        College.objects.filter(pk=obj.pk).update(view_count=F('view_count') + 1)
+        obj.refresh_from_db(fields=['view_count'])
+        return Response({'view_count': obj.view_count})
+
+    @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny])
+    def record_view(self, request, *args, **kwargs):
+        obj = self.get_object()
+        BoardingSchool.objects.filter(pk=obj.pk).update(view_count=F('view_count') + 1)
+        obj.refresh_from_db(fields=['view_count'])
+        return Response({'view_count': obj.view_count})
 
     @action(detail=False, methods=['post'], url_path='bulk-delete', permission_classes=[IsSuperUserOnly])
     def bulk_delete(self, request):
