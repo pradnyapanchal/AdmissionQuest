@@ -1645,71 +1645,75 @@ export const ProfileClient: React.FC<{
                             </div>
                           </div>
                         )}
-                        {data.website && (
-                          <div className="py-3 flex items-start gap-3">
-                            <span className="w-8 h-8 rounded-lg bg-[#d8b36a]/15 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
-                              <Globe className="w-4 h-4" />
-                            </span>
-                            <div>
-                              <small className="block text-[10px] uppercase tracking-wider text-slate-500">Official Website</small>
-                              <a href={data.website} target="_blank" rel="noreferrer" className="text-xs sm:text-sm font-medium text-[#1d4ed8] hover:underline break-all">
-                                {data.website.replace(/^https?:\/\//, '')} ↗
-                              </a>
-                            </div>
-                          </div>
-                        )}
-                        {data.social_links?.length > 0 && (
-                          <div className="pt-3 flex flex-wrap items-center gap-2.5">
-                            {data.social_links.map((sl: any) => {
-                              const p = String(sl.platform || '').toLowerCase();
-                              const iconColor = p.includes('insta')
-                                ? 'text-pink-600 hover:border-pink-400 hover:bg-pink-50'
-                                : p.includes('link')
-                                  ? 'text-blue-700 hover:border-blue-400 hover:bg-blue-50'
-                                  : p.includes('you')
-                                    ? 'text-red-600 hover:border-red-400 hover:bg-red-50'
-                                    : p.includes('face')
-                                      ? 'text-blue-600 hover:border-blue-400 hover:bg-blue-50'
-                                      : 'text-[#11213d] hover:border-[#3d7bff] hover:bg-blue-50';
-                              return (
-                                <a
-                                  key={sl.id}
-                                  href={sl.url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  aria-label={sl.platform}
-                                  title={sl.platform}
-                                  className={`w-9 h-9 rounded-full border border-[#c7d8f5] bg-[#ffffff] flex items-center justify-center transition ${iconColor}`}
-                                >
-                                  {p.includes('insta') ? (
-                                    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                                    </svg>
-                                  ) : p.includes('link') ? (
-                                    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
-                                      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z" />
-                                      <circle cx="4" cy="4" r="2" />
-                                    </svg>
-                                  ) : p.includes('you') ? (
-                                    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
-                                      <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z" />
-                                    </svg>
-                                  ) : p.includes('face') ? (
-                                    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
-                                      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-                                    </svg>
-                                  ) : p.includes('twit') || p === 'x' ? (
-                                    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
-                                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                                    </svg>
-                                  ) : (
-                                    <Globe className="w-4 h-4" />
-                                  )}
-                                </a>
-                              );
-                            })}
+                        {(data.website || data.social_links?.length > 0) && (
+                          <div className="pt-3 flex flex-wrap items-center justify-between gap-4">
+                            {data.website && (
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="w-8 h-8 rounded-lg bg-[#d8b36a]/15 text-amber-700 flex items-center justify-center shrink-0">
+                                  <Globe className="w-4 h-4" />
+                                </span>
+                                <div className="min-w-0">
+                                  <small className="block text-[10px] uppercase tracking-wider text-slate-500">Official Website</small>
+                                  <a href={data.website} target="_blank" rel="noreferrer" className="text-xs sm:text-sm font-medium text-[#1d4ed8] hover:underline break-all">
+                                    {data.website.replace(/^https?:\/\//, '')} ↗
+                                  </a>
+                                </div>
+                              </div>
+                            )}
+                            {data.social_links?.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-2">
+                                {data.social_links.map((sl: any) => {
+                                  const p = String(sl.platform || '').toLowerCase();
+                                  const iconColor = p.includes('insta')
+                                    ? 'text-pink-600 hover:border-pink-400 hover:bg-pink-50'
+                                    : p.includes('link')
+                                      ? 'text-blue-700 hover:border-blue-400 hover:bg-blue-50'
+                                      : p.includes('you')
+                                        ? 'text-red-600 hover:border-red-400 hover:bg-red-50'
+                                        : p.includes('face')
+                                          ? 'text-blue-600 hover:border-blue-400 hover:bg-blue-50'
+                                          : 'text-[#11213d] hover:border-[#3d7bff] hover:bg-blue-50';
+                                  return (
+                                    <a
+                                      key={sl.id}
+                                      href={sl.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      aria-label={sl.platform}
+                                      title={sl.platform}
+                                      className={`w-9 h-9 rounded-full border border-[#c7d8f5] bg-[#ffffff] flex items-center justify-center transition ${iconColor}`}
+                                    >
+                                      {p.includes('insta') ? (
+                                        <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                          <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                                          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                                          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                                        </svg>
+                                      ) : p.includes('link') ? (
+                                        <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
+                                          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z" />
+                                          <circle cx="4" cy="4" r="2" />
+                                        </svg>
+                                      ) : p.includes('you') ? (
+                                        <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
+                                          <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z" />
+                                        </svg>
+                                      ) : p.includes('face') ? (
+                                        <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
+                                          <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                                        </svg>
+                                      ) : p.includes('twit') || p === 'x' ? (
+                                        <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
+                                          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                                        </svg>
+                                      ) : (
+                                        <Globe className="w-4 h-4" />
+                                      )}
+                                    </a>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -1827,8 +1831,8 @@ export const ProfileClient: React.FC<{
               className="bg-[#ffffff] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm"
             >
               <div
-                className="px-5 py-3.5 text-white shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_4px_14px_rgba(8,17,34,0.28)]"
-                style={{ background: 'linear-gradient(125deg, #0e1b33 0%, #172f56 38%, #214a85 52%, #152b4f 68%, #0e1b33 100%)' }}
+                className="px-5 py-3.5 text-white shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_4px_14px_rgba(8,17,34,0.24)]"
+                style={{ background: 'linear-gradient(125deg, #142749 0%, #1c3a6b 38%, #275394 52%, #1a3561 68%, #142749 100%)' }}
               >
                 <div className="text-[10px] font-bold tracking-[0.12em] uppercase text-[#93c5fd]">
                   <span>FREE COUNSELLING</span>
@@ -1933,8 +1937,8 @@ export const ProfileClient: React.FC<{
 
             <div className="bg-[#ffffff] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm">
               <div
-                className="px-5 py-3 flex items-center justify-between shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_4px_14px_rgba(8,17,34,0.28)]"
-                style={{ background: 'linear-gradient(125deg, #0e1b33 0%, #172f56 38%, #214a85 52%, #152b4f 68%, #0e1b33 100%)' }}
+                className="px-5 py-3 flex items-center justify-between shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_4px_14px_rgba(8,17,34,0.24)]"
+                style={{ background: 'linear-gradient(125deg, #142749 0%, #1c3a6b 38%, #275394 52%, #1a3561 68%, #142749 100%)' }}
               >
                 <h2 className="text-base font-semibold text-white">Quick facts</h2>
                 <span className="w-2 h-2 rounded-full bg-[#35d0c0]" />

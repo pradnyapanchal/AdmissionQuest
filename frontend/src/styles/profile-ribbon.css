@@ -106,8 +106,11 @@
   position: relative;
   overflow: hidden;
   border-bottom: 1px solid var(--line);
-  background: radial-gradient(600px 300px at 82% 45%, rgba(56, 196, 216, 0.18), transparent 65%),
-    linear-gradient(135deg, #18233a 0%, #121c30 55%, #0b1426 100%);
+  background:
+    radial-gradient(520px 340px at 8% 18%, rgba(59, 130, 246, 0.30), transparent 68%),
+    radial-gradient(420px 280px at 22% 72%, rgba(56, 189, 248, 0.18), transparent 65%),
+    radial-gradient(600px 300px at 82% 45%, rgba(56, 196, 216, 0.18), transparent 65%),
+    linear-gradient(135deg, #1d3664 0%, #162b52 48%, #0e1d38 100%);
 }
 .pf-ribbon .hero .w {
   position: relative;
@@ -590,7 +593,7 @@
 }
 .pf-ribbon .pg-wrap {
   width: 100%;
-  background: #053154;
+  background: #042642;
   color: #1e293b;
   border-top: 2px solid #38bdf8;
 }
@@ -621,9 +624,9 @@
   align-items: stretch !important;
 }
 .pf-ribbon .pg table thead tr {
-  background: linear-gradient(125deg, #0e1b33 0%, #172f56 38%, #214a85 52%, #152b4f 68%, #0e1b33 100%) !important;
+  background: linear-gradient(125deg, #142749 0%, #1c3a6b 38%, #275394 52%, #1a3561 68%, #142749 100%) !important;
   color: #ffffff !important;
-  box-shadow: inset 0 1px 0 rgba(147, 197, 253, 0.35), 0 4px 14px rgba(8, 17, 34, 0.28);
+  box-shadow: inset 0 1px 0 rgba(147, 197, 253, 0.35), 0 4px 14px rgba(8, 17, 34, 0.24);
 }
 .pf-ribbon .pg table thead th {
   color: #ffffff !important;
