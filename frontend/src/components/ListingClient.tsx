@@ -170,7 +170,16 @@ export const ListingClient: React.FC<{
   };
 
   return (
-    <div className="min-h-screen bg-[#040d1a] text-[#e8f0fb]">
+    <div
+      className="min-h-screen bg-[#040d1a] text-[#e8f0fb]"
+      style={{
+        backgroundImage:
+          'linear-gradient(180deg, rgba(4, 13, 26, 0.72) 0%, rgba(7, 20, 44, 0.86) 55%, rgba(4, 13, 26, 0.94) 100%), url(/listing-bg.jpg)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center top',
+        backgroundAttachment: 'fixed',
+      }}
+    >
       <header className="nv" style={{ position: 'sticky', top: 0, zIndex: 40 }}>
         <Link className="logo" href="/">
           <img className="lg-mark" src="/logo.png" alt="AdmissionQuest" width={83} height={42} />
@@ -220,7 +229,7 @@ export const ListingClient: React.FC<{
           </div>
 
           {/* STICKY FULL-WIDTH TOP FILTER BAR */}
-          <div className="sticky top-[62px] z-30 bg-gradient-to-r from-[#0e2142]/95 via-[#0c1c39]/95 to-[#0e2142]/95 backdrop-blur border border-[#3d7bff]/30 rounded-2xl p-4 shadow-[0_12px_32px_rgba(4,13,26,0.5)] space-y-3">
+          <div className="sticky top-[62px] z-30 bg-[#07152e]/82 backdrop-blur-md border-y border-[#3d7bff]/28 py-3 space-y-3">
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
               <input
                 type="search"
@@ -343,7 +352,7 @@ export const ListingClient: React.FC<{
           {/* 12-COLUMN GRID: 3-COL LEFT RAIL + 9-COL FULL-WIDTH RESULTS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* LEFT FILTER RAIL */}
-            <aside className="lg:col-span-3 bg-gradient-to-b from-[#0e2142] to-[#0a1730] border border-[#3d7bff]/28 rounded-2xl p-6 space-y-5 shadow-lg lg:sticky lg:top-[175px]">
+            <aside className="lg:col-span-3 lg:border-r lg:border-[#3d7bff]/22 lg:pr-6 py-2 space-y-5 bg-transparent lg:sticky lg:top-[160px]">
               <div className="flex items-center justify-between">
                 <h2 className="text-[18px] font-semibold border-l-4 border-[#35d0c0] pl-3">Filters</h2>
                 {activeFilters.length > 0 && (

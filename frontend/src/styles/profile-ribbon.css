@@ -531,6 +531,7 @@
 .pf-ribbon .tabtrack {
   position: relative;
   display: inline-flex;
+  justify-content: center;
   gap: 6px;
   min-width: 100%;
 }
@@ -586,9 +587,9 @@
 }
 .pf-ribbon .pg-wrap {
   width: 100%;
-  background: #faf5ea;
+  background: linear-gradient(180deg, #eef4ff 0%, #f6f9ff 100%);
   color: #1e293b;
-  border-top: 1px solid #e7decb;
+  border-top: 1px solid #c7d8f5;
 }
 .pf-ribbon .pg {
   width: 100%;
@@ -718,6 +719,7 @@
   .pf-ribbon .b-cp { padding: 0 6px; }
   .pf-ribbon .meta2 { width: 100%; justify-content: space-between; font-size: clamp(0.64rem, 2.5vw, 0.74rem); gap: 6px; }
   .pf-ribbon .thumbs i { width: 20px; height: 20px; margin-left: -6px; }
+  .pf-ribbon .tabtrack { justify-content: flex-start; }
   .pf-ribbon .tabtrack button { padding: 8px 11px; font-size: 0.68rem; }
 }
 @media (max-width: 480px) {

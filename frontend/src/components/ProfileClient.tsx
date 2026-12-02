@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -85,19 +85,33 @@ export const ProfileClient: React.FC<{
       .catch(() => {});
   }, [kind, slug]);
 
-  // Fetch Similar Colleges (same city/state) and Recommended Colleges
+  // Fetch Similar Colleges/Schools (strictly 6 from the same region: city first, then same state) and Recommended
   useEffect(() => {
     if (!data) return;
-    const listEp =
-      kind === 'boarding_school'
-        ? `/boarding-schools/?state=${encodeURIComponent(data.state || '')}&page_size=6`
-        : `/colleges/?city=${encodeURIComponent(data.city || '')}&page_size=6`;
+    const basePath = kind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
+    const cityEp = data.city
+      ? `${basePath}?city=${encodeURIComponent(data.city)}&page_size=8`
+      : null;
+    const stateEp = data.state
+      ? `${basePath}?state=${encodeURIComponent(data.state)}&page_size=8`
+      : null;
+
     Promise.all([
-      api.get(listEp).catch(() => ({ data: { results: [] } })),
+      cityEp ? api.get(cityEp).catch(() => ({ data: { results: [] } })) : Promise.resolve({ data: { results: [] } }),
+      stateEp ? api.get(stateEp).catch(() => ({ data: { results: [] } })) : Promise.resolve({ data: { results: [] } }),
       api.get('/sections/homepage/').catch(() => ({ data: null })),
-    ]).then(([simRes, hpRes]) => {
-      const simList = (simRes.data?.results || simRes.data || []).filter((x: any) => x.slug !== slug);
-      setSimilarItems(simList.slice(0, 3));
+    ]).then(([cityRes, stateRes, hpRes]) => {
+      const cityList = (cityRes.data?.results || cityRes.data || []).filter((x: any) => x.slug !== slug);
+      const stateList = (stateRes.data?.results || stateRes.data || []).filter((x: any) => x.slug !== slug);
+      const seen = new Set<string>();
+      const regional: any[] = [];
+      for (const item of [...cityList, ...stateList]) {
+        if (!item?.slug || seen.has(item.slug)) continue;
+        seen.add(item.slug);
+        regional.push(item);
+        if (regional.length >= 6) break;
+      }
+      setSimilarItems(regional);
 
       const recEntries = (hpRes.data?.recommended || [])
         .map((r: any) => (kind === 'boarding_school' ? r.boarding_school_data : r.college_data))
@@ -856,7 +870,7 @@ export const ProfileClient: React.FC<{
           <main role="tabpanel" className="min-w-0 space-y-4">
             {/* TAB 1: OVERVIEW — CLEAN BORDERLESS EDITORIAL SECTIONS */}
             {currentTab === 'overview' && (
-              <div className="divide-y divide-[#e3d9c3]">
+              <div className="divide-y divide-[#c7d8f5]">
                 {data.description && (
                   <section className="py-5 first:pt-0 space-y-2.5">
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
@@ -910,7 +924,7 @@ export const ProfileClient: React.FC<{
                       {data.highlights.map((h: any) => (
                         <div
                           key={h.id}
-                          className="pb-2.5 border-b border-[#e7decb]"
+                          className="pb-2.5 border-b border-[#dbeafe]"
                         >
                           <small className="block text-[10px] uppercase tracking-wider text-slate-500 truncate">
                             {h.label.replace(/_/g, ' ')}
@@ -961,7 +975,7 @@ export const ProfileClient: React.FC<{
 
             {/* TAB 2: COURSES — SEPARATE TABLE PER DEGREE */}
             {currentTab === 'courses' && coursesByDegree.length > 0 && (
-              <div className="divide-y divide-[#e3d9c3]">
+              <div className="divide-y divide-[#c7d8f5]">
                 <div className="pb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
@@ -981,7 +995,7 @@ export const ProfileClient: React.FC<{
                           className={`px-3 py-1 text-xs rounded-full border transition cursor-pointer ${
                             courseLevel === lvl
                               ? 'bg-[#2563eb] border-[#2563eb] text-white'
-                              : 'bg-[#f4ede0] border-[#e3d9c3] text-slate-500'
+                              : 'bg-[#e8f0fe] border-[#c7d8f5] text-slate-500'
                           }`}
                         >
                           {lvl}
@@ -1001,10 +1015,10 @@ export const ProfileClient: React.FC<{
                         {degreeName}
                       </span>
                     </div>
-                    <div className="overflow-x-auto border border-[#e3d9c3] rounded-xl bg-[#fdfaf2]">
+                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#ffffff]">
                       <table className="w-full border-collapse text-sm">
                         <thead>
-                          <tr className="bg-[#f4ede0] text-slate-600 text-[11px] uppercase tracking-wider border-b border-[#e3d9c3]">
+                          <tr className="bg-[#e8f0fe] text-slate-600 text-[11px] uppercase tracking-wider border-b border-[#c7d8f5]">
                             <th className="py-2.5 px-3.5 text-left">Programme / Specialization</th>
                             <th className="py-2.5 px-3.5 text-left">Level</th>
                             <th className="py-2.5 px-3.5 text-left">Duration</th>
@@ -1013,7 +1027,7 @@ export const ProfileClient: React.FC<{
                             <th className="py-2.5 px-3.5 text-right">Tuition Fee</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#e7decb]">
+                        <tbody className="divide-y divide-[#dbeafe]">
                           {degreeRows.map((c: any) => (
                             <React.Fragment key={c.id}>
                               <tr className="hover:bg-[#14284c]/70">
@@ -1056,7 +1070,7 @@ export const ProfileClient: React.FC<{
 
             {/* TAB 3: FEES — STRICT SEPARATE TABLES FOR EVERY FEE FIELD (NO MIXING) */}
             {currentTab === 'fees' && feeSections.hasAny && (
-              <div className="divide-y divide-[#e3d9c3]">
+              <div className="divide-y divide-[#c7d8f5]">
                 {feeSections.degreeTuitionGroups.map(([degreeName, rows]) => (
                   <section key={degreeName} className="py-5 first:pt-0 last:pb-0 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1072,10 +1086,10 @@ export const ProfileClient: React.FC<{
                         {degreeName}
                       </span>
                     </div>
-                    <div className="overflow-x-auto border border-[#e3d9c3] rounded-xl bg-[#fdfaf2]">
+                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#ffffff]">
                       <table className="w-full border-collapse text-sm">
                         <thead>
-                          <tr className="bg-[#f4ede0] text-slate-500 text-[11px] uppercase tracking-wider">
+                          <tr className="bg-[#e8f0fe] text-slate-500 text-[11px] uppercase tracking-wider">
                             <th className="py-2.5 px-3.5 text-left">Programme / Specialization</th>
                             <th className="py-2.5 px-3.5 text-left">Category</th>
                             <th className="py-2.5 px-3.5 text-left">Duration / Period</th>
@@ -1083,9 +1097,9 @@ export const ProfileClient: React.FC<{
                             <th className="py-2.5 px-3.5 text-right">Total / Published Fee (INR)</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#e7decb]">
+                        <tbody className="divide-y divide-[#dbeafe]">
                           {rows.map((f: any) => (
-                            <tr key={f.id} className="hover:bg-[#f4ede0]/70">
+                            <tr key={f.id} className="hover:bg-[#e8f0fe]/70">
                               <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">{f.label || f.grade_group}</td>
                               <td className="py-2.5 px-3.5 text-slate-500">{f.category || 'All'}</td>
                               <td className="py-2.5 px-3.5 text-slate-500">
@@ -1120,19 +1134,19 @@ export const ProfileClient: React.FC<{
                         {tbl.rows.length} {tbl.rows.length === 1 ? 'item' : 'items'}
                       </span>
                     </div>
-                    <div className="overflow-x-auto border border-[#e3d9c3] rounded-xl bg-[#fdfaf2]">
+                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#ffffff]">
                       <table className="w-full border-collapse text-sm">
                         <thead>
-                          <tr className="bg-[#f4ede0] text-slate-500 text-[11px] uppercase tracking-wider">
+                          <tr className="bg-[#e8f0fe] text-slate-500 text-[11px] uppercase tracking-wider">
                             <th className="py-2.5 px-3.5 text-left">Fee Component</th>
                             <th className="py-2.5 px-3.5 text-left">Category</th>
                             <th className="py-2.5 px-3.5 text-left">Period / Frequency</th>
                             <th className="py-2.5 px-3.5 text-right">Amount (INR)</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#e7decb]">
+                        <tbody className="divide-y divide-[#dbeafe]">
                           {tbl.rows.map((f: any) => (
-                            <tr key={f.id} className="hover:bg-[#f4ede0]/70">
+                            <tr key={f.id} className="hover:bg-[#e8f0fe]/70">
                               <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">
                                 {f.label || f.grade_group || tbl.title}
                               </td>
@@ -1159,24 +1173,24 @@ export const ProfileClient: React.FC<{
 
             {/* TAB 4: ADMISSIONS — CLEAN EDITORIAL TABLES */}
             {currentTab === 'admission' && (
-              <div className="divide-y divide-[#e3d9c3]">
+              <div className="divide-y divide-[#c7d8f5]">
                 {data.entrance_exams?.length > 0 && (
                   <section className="py-5 first:pt-0 last:pb-0 space-y-3">
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
                       {data.popular_name || data.name} — Entrance Exams Accepted ({data.entrance_exams.length})
                     </h2>
-                    <div className="overflow-x-auto border border-[#e3d9c3] rounded-xl bg-[#fdfaf2]">
+                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#ffffff]">
                       <table className="w-full border-collapse text-sm">
                         <thead>
-                          <tr className="bg-[#f4ede0] text-slate-500 text-[11px] uppercase tracking-wider">
+                          <tr className="bg-[#e8f0fe] text-slate-500 text-[11px] uppercase tracking-wider">
                             <th className="py-2.5 px-3.5 text-left">Entrance Exam</th>
                             <th className="py-2.5 px-3.5 text-left">Event / Stage</th>
                             <th className="py-2.5 px-3.5 text-right">Schedule / Date</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#e7decb]">
+                        <tbody className="divide-y divide-[#dbeafe]">
                           {data.entrance_exams.map((ex: any) => (
-                            <tr key={ex.id} className="hover:bg-[#f4ede0]/70">
+                            <tr key={ex.id} className="hover:bg-[#e8f0fe]/70">
                               <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{ex.exam}</td>
                               <td className="py-2.5 px-3.5 text-slate-500">{ex.event || 'Admission / Selection'}</td>
                               <td className="py-2.5 px-3.5 text-right font-medium text-[#0f766e]">{ex.date_text || '—'}</td>
@@ -1193,24 +1207,24 @@ export const ProfileClient: React.FC<{
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">
                       {data.popular_name || data.name} — Important Admission Dates ({data.important_dates.length})
                     </h2>
-                    <div className="overflow-x-auto border border-[#e3d9c3] rounded-xl bg-[#fdfaf2]">
+                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#ffffff]">
                       <table className="w-full border-collapse text-sm">
                         <thead>
-                          <tr className="bg-[#f4ede0] text-slate-500 text-[11px] uppercase tracking-wider">
+                          <tr className="bg-[#e8f0fe] text-slate-500 text-[11px] uppercase tracking-wider">
                             <th className="py-2.5 px-3.5 text-left">Event</th>
                             <th className="py-2.5 px-3.5 text-left">Course / Exam</th>
                             <th className="py-2.5 px-3.5 text-left">Date</th>
                             <th className="py-2.5 px-3.5 text-right">Status</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#e7decb]">
+                        <tbody className="divide-y divide-[#dbeafe]">
                           {data.important_dates.map((dt: any) => (
-                            <tr key={dt.id} className="hover:bg-[#f4ede0]/70">
+                            <tr key={dt.id} className="hover:bg-[#e8f0fe]/70">
                               <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">{dt.event}</td>
                               <td className="py-2.5 px-3.5 text-slate-500">{[dt.course, dt.exam].filter(Boolean).join(' · ') || 'All Programmes'}</td>
                               <td className="py-2.5 px-3.5 text-[#0f1f3d]">{dt.date_text || '—'}</td>
                               <td className="py-2.5 px-3.5 text-right">
-                                <span className="px-2.5 py-0.5 text-[11px] rounded-full border border-[#d8ccb5] text-[#1e3a8a] capitalize">
+                                <span className="px-2.5 py-0.5 text-[11px] rounded-full border border-[#bfdbfe] text-[#1e3a8a] capitalize">
                                   {dt.status || 'upcoming'}
                                 </span>
                               </td>
@@ -1242,7 +1256,7 @@ export const ProfileClient: React.FC<{
                 byExamYear[groupKey].push(ct);
               }
               return (
-                <div className="divide-y divide-[#e3d9c3]">
+                <div className="divide-y divide-[#c7d8f5]">
                   <div className="pb-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
@@ -1255,7 +1269,7 @@ export const ProfileClient: React.FC<{
                       onChange={(e) => setCutoffQuery(e.target.value)}
                       placeholder="Search a branch, exam, or category"
                       aria-label="Search cutoff"
-                      className="w-full h-10 px-3.5 text-sm text-[#0f1f3d] bg-[#f4ede0] border border-[#e3d9c3] rounded-xl outline-none focus:border-[#35d0c0]"
+                      className="w-full h-10 px-3.5 text-sm text-[#0f1f3d] bg-[#e8f0fe] border border-[#c7d8f5] rounded-xl outline-none focus:border-[#35d0c0]"
                     />
                   </div>
                   {Object.entries(byExamYear).map(([groupTitle, rows]) => (
@@ -1264,9 +1278,9 @@ export const ProfileClient: React.FC<{
                         <h3 className="text-base md:text-lg font-semibold text-[#0f1f3d]">{groupTitle} Cutoffs ({rows.length})</h3>
                         <span className="text-xs px-2.5 py-0.5 rounded-full bg-teal-50 text-[#0f766e] border border-teal-200/70">{groupTitle}</span>
                       </div>
-                      <div className="overflow-x-auto max-h-[420px] overflow-y-auto border border-[#e3d9c3] rounded-xl">
+                      <div className="overflow-x-auto max-h-[420px] overflow-y-auto border border-[#c7d8f5] rounded-xl">
                         <table className="w-full border-collapse text-sm">
-                          <thead className="sticky top-0 bg-[#f4ede0]">
+                          <thead className="sticky top-0 bg-[#e8f0fe]">
                             <tr className="text-slate-500 text-[11px] uppercase tracking-wider">
                               <th className="py-2.5 px-3.5 text-left">Programme / Branch</th>
                               <th className="py-2.5 px-3.5 text-left">Round</th>
@@ -1275,14 +1289,14 @@ export const ProfileClient: React.FC<{
                               <th className="py-2.5 px-3.5 text-right">Closing</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#e7decb]">
+                          <tbody className="divide-y divide-[#dbeafe]">
                             {rows.slice(0, 100).map((ct: any) => {
                               const prog =
                                 ct.course && ct.course !== ct.category
                                   ? ct.course
                                   : ct.source_table || ct.metric_label || 'Overall';
                               return (
-                                <tr key={ct.id} className="hover:bg-[#f4ede0]/70">
+                                <tr key={ct.id} className="hover:bg-[#e8f0fe]/70">
                                   <td className="py-2.5 px-3.5 text-[#0f1f3d] font-medium">{prog}</td>
                                   <td className="py-2.5 px-3.5 text-slate-500">{ct.round || '—'}</td>
                                   <td className="py-2.5 px-3.5 text-slate-700">{[ct.category, ct.quota].filter(Boolean).join(' · ') || '—'}</td>
@@ -1304,7 +1318,7 @@ export const ProfileClient: React.FC<{
 
             {/* TAB 6: PLACEMENTS */}
             {currentTab === 'placements' && (
-              <div className="divide-y divide-[#e3d9c3]">
+              <div className="divide-y divide-[#c7d8f5]">
                 {(data.highest_package_lpa ||
                   data.average_package_lpa ||
                   data.median_package_lpa ||
@@ -1314,7 +1328,7 @@ export const ProfileClient: React.FC<{
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">
                       Placement Report
                     </h2>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#e3d9c3] border-y border-[#e7decb] py-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#c7d8f5] border-y border-[#dbeafe] py-3">
                       {data.highest_package_lpa && (
                         <div className="px-4 py-1 first:pl-0">
                           <small className="block text-[11px] uppercase text-slate-500">Highest package</small>
@@ -1342,10 +1356,10 @@ export const ProfileClient: React.FC<{
                     </div>
 
                     {data.placements?.length > 0 && (
-                      <div className="overflow-x-auto border border-[#e3d9c3] rounded-xl">
+                      <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl">
                         <table className="w-full border-collapse text-sm">
                           <thead>
-                            <tr className="bg-[#f4ede0] text-slate-500 text-[11px] uppercase tracking-wider">
+                            <tr className="bg-[#e8f0fe] text-slate-500 text-[11px] uppercase tracking-wider">
                               <th className="py-2.5 px-3.5 text-left">Year</th>
                               <th className="py-2.5 px-3.5 text-left">Course</th>
                               <th className="py-2.5 px-3.5 text-right">Highest</th>
@@ -1354,7 +1368,7 @@ export const ProfileClient: React.FC<{
                               <th className="py-2.5 px-3.5 text-right">Placed %</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#e7decb]">
+                          <tbody className="divide-y divide-[#dbeafe]">
                             {data.placements.map((p: any) => (
                               <tr key={p.id}>
                                 <td className="py-2.5 px-3.5 tabular-nums">{p.year || '–'}</td>
@@ -1387,7 +1401,7 @@ export const ProfileClient: React.FC<{
                       {data.recruiters.map((r: any) => (
                         <span
                           key={r.id}
-                          className="inline-flex items-center gap-2 py-1 text-xs font-medium border-b border-[#e7decb]"
+                          className="inline-flex items-center gap-2 py-1 text-xs font-medium border-b border-[#dbeafe]"
                         >
                           <span className="w-1.5 h-1.5 rounded-full bg-[#35d0c0] shrink-0" />
                           <span>{r.company_name}</span>
@@ -1401,11 +1415,11 @@ export const ProfileClient: React.FC<{
 
             {/* TAB 7: RANKINGS, SCHOLARSHIPS & FAQS */}
             {currentTab === 'rankings' && (
-              <div className="divide-y divide-[#e3d9c3]">
+              <div className="divide-y divide-[#c7d8f5]">
                 {data.rankings?.length > 0 && (
                   <section className="py-5 first:pt-0 last:pb-0 space-y-3">
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#d8b36a] pl-3">Rankings</h2>
-                    <div className="divide-y divide-[#e7decb]">
+                    <div className="divide-y divide-[#dbeafe]">
                       {data.rankings.map((rk: any) => (
                         <div
                           key={rk.id}
@@ -1425,7 +1439,7 @@ export const ProfileClient: React.FC<{
                 {data.scholarships?.length > 0 && (
                   <section className="py-5 first:pt-0 last:pb-0 space-y-3">
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">Scholarships</h2>
-                    <div className="divide-y divide-[#e7decb]">
+                    <div className="divide-y divide-[#dbeafe]">
                       {data.scholarships.map((sc: any) => (
                         <div
                           key={sc.id}
@@ -1447,7 +1461,7 @@ export const ProfileClient: React.FC<{
                   <section className="py-5 first:pt-0 last:pb-0 space-y-2">
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3 mb-2">Frequently Asked Questions</h2>
                     {data.faqs.map((fq: any) => (
-                      <details key={fq.id} className="border-b border-[#e3d9c3] py-3 last:border-0">
+                      <details key={fq.id} className="border-b border-[#c7d8f5] py-3 last:border-0">
                         <summary className="cursor-pointer font-semibold text-sm text-[#0f1f3d]">{fq.question}</summary>
                         <p className="text-sm text-slate-700 mt-2 leading-relaxed">{fq.answer}</p>
                       </details>
@@ -1459,7 +1473,7 @@ export const ProfileClient: React.FC<{
 
             {/* TAB 8: CAMPUS & CONTACT — CLEAN EDITORIAL SECTIONS */}
             {currentTab === 'campus' && (
-              <div className="divide-y divide-[#e3d9c3]">
+              <div className="divide-y divide-[#c7d8f5]">
                 {data.facilities?.length > 0 && (() => {
                   const seen = new Set<string>();
                   const uniqueFacs = data.facilities.filter((fac: any) => {
@@ -1500,7 +1514,7 @@ export const ProfileClient: React.FC<{
                           <button
                             type="button"
                             onClick={() => setShowFacilityDetails((v) => !v)}
-                            className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#f4ede0] border border-[#e3d9c3] hover:border-[#35d0c0]/60 text-sm font-medium text-[#0f1f3d] transition cursor-pointer"
+                            className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#e8f0fe] border border-[#c7d8f5] hover:border-[#35d0c0]/60 text-sm font-medium text-[#0f1f3d] transition cursor-pointer"
                           >
                             <span>View Detailed Facility Descriptions ({detailNotes.length})</span>
                             <span className="text-[#0f766e] text-xs font-semibold">
@@ -1508,16 +1522,16 @@ export const ProfileClient: React.FC<{
                             </span>
                           </button>
                           {showFacilityDetails && (
-                            <div className="divide-y divide-[#e7decb] mt-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-2 mt-3 bg-white border border-[#c7d8f5] rounded-xl p-3.5">
                               {detailNotes.map((fac: any) => {
                                 const raw = String(fac.facility || '').trim();
                                 const firstSpace = raw.indexOf(' ');
                                 const title = raw.length > 45 && firstSpace > 0 ? raw.slice(0, firstSpace) : raw;
                                 const body = raw.length > 45 && firstSpace > 0 ? raw.slice(firstSpace + 1) : fac.description;
                                 return (
-                                  <div key={`note-${fac.id}`} className="py-2.5 space-y-0.5">
-                                    <b className="text-sm text-[#0f766e] block">{title}</b>
-                                    <p className="text-xs text-slate-700 leading-relaxed">{body}</p>
+                                  <div key={`note-${fac.id}`} className="py-1.5 border-b border-[#dbeafe] space-y-0.5">
+                                    <b className="text-xs font-semibold text-[#1d4ed8] block">{title}</b>
+                                    <p className="text-[11px] text-slate-700 leading-snug">{body}</p>
                                   </div>
                                 );
                               })}
@@ -1543,7 +1557,7 @@ export const ProfileClient: React.FC<{
                             key={img.id || idx}
                             type="button"
                             onClick={() => setLightboxIdx(idx)}
-                            className="group aspect-[4/3] rounded-xl border border-[#e3d9c3] overflow-hidden bg-[#f4ede0] hover:border-[#35d0c0] transition cursor-pointer relative"
+                            className="group aspect-[4/3] rounded-xl border border-[#c7d8f5] overflow-hidden bg-[#e8f0fe] hover:border-[#35d0c0] transition cursor-pointer relative"
                           >
                             <img
                               src={src}
@@ -1567,7 +1581,7 @@ export const ProfileClient: React.FC<{
                           href={doc.file || doc.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-4 py-2 rounded-xl border border-[rgba(53,208,192,0.4)] bg-[#f4ede0] text-xs font-medium text-[#0f766e]"
+                          className="px-4 py-2 rounded-xl border border-[rgba(53,208,192,0.4)] bg-[#e8f0fe] text-xs font-medium text-[#0f766e]"
                         >
                           {doc.title || 'Download PDF'} ↗
                         </a>
@@ -1585,7 +1599,7 @@ export const ProfileClient: React.FC<{
                       </span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-                      <div className="bg-[#fdfaf2] border border-[#e3d9c3] rounded-xl p-4 divide-y divide-[#e7decb] flex flex-col justify-center">
+                      <div className="bg-[#ffffff] border border-[#c7d8f5] rounded-xl p-4 divide-y divide-[#dbeafe] flex flex-col justify-center">
                         {data.address && (
                           <div className="py-3 first:pt-0 flex items-start gap-3">
                             <span className="w-8 h-8 rounded-lg bg-blue-50 text-[#1d4ed8] border border-blue-200/70 flex items-center justify-center shrink-0 mt-0.5">
@@ -1646,7 +1660,7 @@ export const ProfileClient: React.FC<{
                                 href={sl.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="px-3 py-1 text-xs rounded-full border border-[#e3d9c3] bg-[#fdfaf2] text-[#0f766e] hover:border-[#35d0c0] capitalize transition"
+                                className="px-3 py-1 text-xs rounded-full border border-[#c7d8f5] bg-[#ffffff] text-[#0f766e] hover:border-[#35d0c0] capitalize transition"
                               >
                                 {sl.platform} ↗
                               </a>
@@ -1655,7 +1669,7 @@ export const ProfileClient: React.FC<{
                         )}
                       </div>
 
-                      <div className="rounded-xl border border-[#e3d9c3] overflow-hidden bg-[#f4ede0] min-h-[240px] flex flex-col">
+                      <div className="rounded-xl border border-[#c7d8f5] overflow-hidden bg-[#e8f0fe] min-h-[240px] flex flex-col">
                         {data.latitude && data.longitude ? (
                           <>
                             <iframe
@@ -1664,7 +1678,7 @@ export const ProfileClient: React.FC<{
                               loading="lazy"
                               src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(data.longitude) - 0.02}%2C${Number(data.latitude) - 0.02}%2C${Number(data.longitude) + 0.02}%2C${Number(data.latitude) + 0.02}&layer=mapnik&marker=${data.latitude}%2C${data.longitude}`}
                             />
-                            <div className="px-3 py-2 border-t border-[#e3d9c3] flex justify-between text-xs">
+                            <div className="px-3 py-2 border-t border-[#c7d8f5] flex justify-between text-xs">
                               <span className="text-slate-500 tabular-nums">{data.latitude}, {data.longitude}</span>
                               <a
                                 href={`https://www.google.com/maps/search/?api=1&query=${data.latitude},${data.longitude}`}
@@ -1700,7 +1714,7 @@ export const ProfileClient: React.FC<{
           <aside className="lg:sticky lg:top-[116px] space-y-4">
             <form
               onSubmit={handleLeadSubmit}
-              className="bg-[#fdfaf2] border border-[#e3d9c3] rounded-2xl p-5 space-y-3 shadow-sm"
+              className="bg-[#ffffff] border border-[#c7d8f5] rounded-2xl p-5 space-y-3 shadow-sm"
             >
               <div>
                 <div className="text-[10px] font-bold tracking-[0.12em] uppercase text-[#0f766e]">
@@ -1726,7 +1740,7 @@ export const ProfileClient: React.FC<{
                     onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
                     placeholder="Full name"
                     aria-label="Full name"
-                    className="w-full h-9 px-3 text-xs text-[#0f1f3d] bg-[#f4ede0] border border-[#d8ccb5] rounded-lg outline-none focus:border-[#3d7bff]"
+                    className="w-full h-9 px-3 text-xs text-[#0f1f3d] bg-[#e8f0fe] border border-[#bfdbfe] rounded-lg outline-none focus:border-[#3d7bff]"
                   />
                 </div>
 
@@ -1739,7 +1753,7 @@ export const ProfileClient: React.FC<{
                       placeholder="+91"
                       aria-label="Phone"
                       inputMode="tel"
-                      className="w-full h-9 px-3 text-xs text-[#0f1f3d] bg-[#f4ede0] border border-[#d8ccb5] rounded-lg outline-none focus:border-[#3d7bff]"
+                      className="w-full h-9 px-3 text-xs text-[#0f1f3d] bg-[#e8f0fe] border border-[#bfdbfe] rounded-lg outline-none focus:border-[#3d7bff]"
                     />
                   </div>
                   <div>
@@ -1750,7 +1764,7 @@ export const ProfileClient: React.FC<{
                       onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
                       placeholder="you@email.com"
                       aria-label="Email"
-                      className="w-full h-9 px-3 text-xs text-[#0f1f3d] bg-[#f4ede0] border border-[#d8ccb5] rounded-lg outline-none focus:border-[#3d7bff]"
+                      className="w-full h-9 px-3 text-xs text-[#0f1f3d] bg-[#e8f0fe] border border-[#bfdbfe] rounded-lg outline-none focus:border-[#3d7bff]"
                     />
                   </div>
                 </div>
@@ -1763,7 +1777,7 @@ export const ProfileClient: React.FC<{
                     value={leadForm.interest}
                     onChange={(e) => setLeadForm({ ...leadForm, interest: e.target.value })}
                     aria-label={kind === 'boarding_school' ? 'Select class' : 'Select course'}
-                    className="w-full h-9 px-3 text-xs text-[#0f1f3d] bg-[#f4ede0] border border-[#d8ccb5] rounded-lg outline-none focus:border-[#3d7bff]"
+                    className="w-full h-9 px-3 text-xs text-[#0f1f3d] bg-[#e8f0fe] border border-[#bfdbfe] rounded-lg outline-none focus:border-[#3d7bff]"
                   >
                     <option value="">{kind === 'boarding_school' ? 'Select class' : 'Select course'}</option>
                     {kind === 'boarding_school' ? (
@@ -1802,12 +1816,12 @@ export const ProfileClient: React.FC<{
               {leadStatus && <p className="text-xs text-[#0f766e] mt-1">{leadStatus}</p>}
             </form>
 
-            <div className="bg-[#fdfaf2] border border-[#e3d9c3] rounded-2xl p-5 shadow-sm">
+            <div className="bg-[#ffffff] border border-[#c7d8f5] rounded-2xl p-5 shadow-sm">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-base font-semibold text-[#0f1f3d]">Quick facts</h2>
                 <span className="w-2 h-2 rounded-full bg-[#35d0c0]" />
               </div>
-              <div className="text-xs text-slate-500 divide-y divide-[#e7decb]">
+              <div className="text-xs text-slate-500 divide-y divide-[#dbeafe]">
                 {[
                   ['Location', [data.city, data.state].filter(Boolean).join(', ')],
                   ['Type', data.ownership],
@@ -1833,7 +1847,7 @@ export const ProfileClient: React.FC<{
 
         {/* SIMILAR & RECOMMENDED COLLEGES */}
         {(similarItems.length > 0 || recommendedItems.length > 0) && (
-          <div className="mt-8 pt-6 border-t border-[#e3d9c3] space-y-6">
+          <div className="mt-8 pt-6 border-t border-[#c7d8f5] space-y-6">
             {similarItems.length > 0 && (
               <section className="space-y-3">
                 <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
