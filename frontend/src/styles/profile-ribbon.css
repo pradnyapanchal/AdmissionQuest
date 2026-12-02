@@ -594,6 +594,14 @@
   font-size: 0.8125rem;
   color: #cbd5e1;
 }
+.pf-ribbon .pg section {
+  display: block !important;
+  min-height: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+}
 .pf-ribbon .pg h2,
 .pf-ribbon .pg h3 {
   font-size: 1rem;

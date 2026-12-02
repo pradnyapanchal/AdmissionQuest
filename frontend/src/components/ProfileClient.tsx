@@ -206,76 +206,66 @@ export const ProfileClient: React.FC<{
     return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
   }, [effectiveCourses, courseLevel]);
 
-  // Separate fees into Degree-wise Tuition tables, Hostel & Mess table, and Additional Costs table
+  // Separate fees strictly by fee_type (and per Degree for tuition) so no fee fields ever mix
   const feeSections = useMemo(() => {
     const raw = data?.fees || [];
     const degreeTuition: Record<string, any[]> = {};
+    const boardingRows: any[] = [];
     const hostelRows: any[] = [];
     const messRows: any[] = [];
-    const additionalCosts: any[] = [];
+    const applicationRows: any[] = [];
+    const examRows: any[] = [];
+    const securityRows: any[] = [];
+    const registrationRows: any[] = [];
+    const otherRows: any[] = [];
 
     for (const f of raw) {
-      const ft = String(f.fee_type || 'other').toLowerCase();
-      if (ft === 'tuition' || ft === 'boarding') {
+      const ft = String(f.fee_type || 'other').toLowerCase().trim();
+      if (ft === 'tuition') {
         const key = extractDegreeKey(f.label || f.grade_group || 'Other Programmes');
         if (!degreeTuition[key]) degreeTuition[key] = [];
         degreeTuition[key].push(f);
+      } else if (ft === 'boarding') {
+        boardingRows.push(f);
       } else if (ft === 'hostel') {
         hostelRows.push(f);
       } else if (ft === 'mess') {
         messRows.push(f);
+      } else if (ft === 'application') {
+        applicationRows.push(f);
+      } else if (ft === 'exam') {
+        examRows.push(f);
+      } else if (ft === 'security_deposit') {
+        securityRows.push(f);
+      } else if (ft === 'registration') {
+        registrationRows.push(f);
       } else {
-        additionalCosts.push(f);
+        otherRows.push(f);
       }
     }
+
+    const sortByLabel = (arr: any[]) =>
+      [...arr].sort((a, b) => String(a.label || a.grade_group || '').localeCompare(String(b.label || b.grade_group || '')));
 
     const degreeTuitionGroups = Object.entries(degreeTuition)
-      .map(([deg, rows]) => [deg, [...rows].sort((a, b) => String(a.label || '').localeCompare(String(b.label || '')))] as [string, any[]])
+      .map(([deg, rows]) => [deg, sortByLabel(rows)] as [string, any[]])
       .sort(([a], [b]) => a.localeCompare(b));
 
-    // Merge room-sharing rows (Single Sharing, Double Sharing, Triple Sharing, etc.)
-    const roomRegex = /\b(single|double|triple|four|shared|sharing|dorm|ac|non-ac)\b/i;
-    const roomMap: Record<string, { roomType: string; hostelMin: number | null; hostelRaw: string; messMin: number | null; messRaw: string }> = {};
-    const generalHostelMess: any[] = [];
-
-    for (const r of hostelRows) {
-      const label = String(r.label || '').trim();
-      if (roomRegex.test(label)) {
-        const k = label.toLowerCase();
-        if (!roomMap[k]) roomMap[k] = { roomType: label, hostelMin: null, hostelRaw: '', messMin: null, messRaw: '' };
-        roomMap[k].hostelMin = r.annual_fee_min_inr || r.amount_min_inr || null;
-        roomMap[k].hostelRaw = r.raw_text || inr(r.annual_fee_min_inr || r.amount_min_inr);
-      } else {
-        generalHostelMess.push(r);
-      }
-    }
-    for (const r of messRows) {
-      const label = String(r.label || '').trim();
-      if (roomRegex.test(label)) {
-        const k = label.toLowerCase();
-        if (!roomMap[k]) roomMap[k] = { roomType: label, hostelMin: null, hostelRaw: '', messMin: null, messRaw: '' };
-        roomMap[k].messMin = r.annual_fee_min_inr || r.amount_min_inr || null;
-        roomMap[k].messRaw = r.raw_text || inr(r.annual_fee_min_inr || r.amount_min_inr);
-      } else {
-        generalHostelMess.push(r);
-      }
-    }
-
-    const roomOrder = ['single', 'double', 'triple', 'four'];
-    const roomSharingRows = Object.values(roomMap).sort((a, b) => {
-      const ia = roomOrder.findIndex((w) => a.roomType.toLowerCase().includes(w));
-      const ib = roomOrder.findIndex((w) => b.roomType.toLowerCase().includes(w));
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    });
-
-    additionalCosts.sort((a, b) => String(a.label || a.fee_type || '').localeCompare(String(b.label || b.fee_type || '')));
+    const extraFeeTables: { key: string; title: string; subtitle: string; rows: any[] }[] = [
+      { key: 'boarding', title: 'Boarding & Residential Fees', subtitle: 'Grade-wise or annual residential boarding fee breakdown.', rows: sortByLabel(boardingRows) },
+      { key: 'hostel', title: 'Hostel Fees', subtitle: 'Room-wise and annual hostel accommodation charges.', rows: sortByLabel(hostelRows) },
+      { key: 'mess', title: 'Mess & Dining Fees', subtitle: 'Annual or semester mess and dining charges.', rows: sortByLabel(messRows) },
+      { key: 'application', title: 'Application Fees', subtitle: 'One-time admission and application processing charges.', rows: sortByLabel(applicationRows) },
+      { key: 'registration', title: 'Registration Fees', subtitle: 'Enrolment and registration charges.', rows: sortByLabel(registrationRows) },
+      { key: 'exam', title: 'Examination Fees', subtitle: 'Semester / annual examination fees.', rows: sortByLabel(examRows) },
+      { key: 'security_deposit', title: 'Security & Caution Deposit', subtitle: 'Refundable caution / security deposit amounts.', rows: sortByLabel(securityRows) },
+      { key: 'other', title: 'Other & Miscellaneous Fees', subtitle: 'Library, laboratory, development, and other institutional fees.', rows: sortByLabel(otherRows) },
+    ].filter((t) => t.rows.length > 0);
 
     return {
       degreeTuitionGroups,
-      roomSharingRows,
-      generalHostelMess,
-      additionalCosts,
-      hasAny: degreeTuitionGroups.length > 0 || roomSharingRows.length > 0 || generalHostelMess.length > 0 || additionalCosts.length > 0,
+      extraFeeTables,
+      hasAny: degreeTuitionGroups.length > 0 || extraFeeTables.length > 0,
     };
   }, [data?.fees]);
 
@@ -823,60 +813,63 @@ export const ProfileClient: React.FC<{
       <div className="pg">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 items-start">
           <main role="tabpanel" className="min-w-0 space-y-4">
-            {/* TAB 1: OVERVIEW — DISTINCT ABOUT / HIGHLIGHTS / SPECIALTIES CARDS */}
+            {/* TAB 1: OVERVIEW — CLEAN BORDERLESS EDITORIAL SECTIONS */}
             {currentTab === 'overview' && (
-              <>
-                {(data.description || data.campus_description) && (
-                  <div className="grid grid-cols-1 gap-4">
-                    {data.description && (
-                      <div className="bg-[#10203d] shadow-lg border border-[rgba(140,175,235,0.18)] border-l-4 border-l-[#3d7bff] rounded-2xl p-6 space-y-2.5">
-                        <h2 className="text-lg font-semibold text-white">About {data.popular_name || data.name}</h2>
-                        <p className="text-[#cbd5e1] text-[15px] leading-relaxed whitespace-pre-line">
-                          {showFullAbout || data.description.length <= 340
-                            ? data.description
-                            : `${data.description.slice(0, 340).trim()}…`}
-                        </p>
-                        {data.description.length > 340 && (
-                          <button
-                            type="button"
-                            onClick={() => setShowFullAbout((v) => !v)}
-                            className="text-xs font-semibold text-[#35d0c0] hover:underline cursor-pointer"
-                          >
-                            {showFullAbout ? 'Show Less ▴' : 'Read Full Description ▾'}
-                          </button>
-                        )}
-                      </div>
+              <div className="divide-y divide-[rgba(140,175,235,0.16)]">
+                {data.description && (
+                  <section className="py-5 first:pt-0 space-y-2.5">
+                    <h2 className="text-lg font-semibold text-white border-l-2 border-[#3d7bff] pl-3">
+                      About {data.popular_name || data.name}
+                    </h2>
+                    <p className="text-[#cbd5e1] text-[15px] leading-relaxed whitespace-pre-line">
+                      {showFullAbout || data.description.length <= 340
+                        ? data.description
+                        : `${data.description.slice(0, 340).trim()}…`}
+                    </p>
+                    {data.description.length > 340 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowFullAbout((v) => !v)}
+                        className="text-xs font-semibold text-[#35d0c0] hover:underline cursor-pointer"
+                      >
+                        {showFullAbout ? 'Show Less ▴' : 'Read Full Description ▾'}
+                      </button>
                     )}
-                    {data.campus_description && (
-                      <div className="bg-[#10203d] shadow-lg border border-[rgba(140,175,235,0.18)] border-l-4 border-l-[#35d0c0] rounded-2xl p-6 space-y-2.5">
-                        <h2 className="text-lg font-semibold text-[#35d0c0]">Campus &amp; Environment</h2>
-                        <p className="text-[#cbd5e1] text-[15px] leading-relaxed whitespace-pre-line">
-                          {showFullCampusDesc || data.campus_description.length <= 340
-                            ? data.campus_description
-                            : `${data.campus_description.slice(0, 340).trim()}…`}
-                        </p>
-                        {data.campus_description.length > 340 && (
-                          <button
-                            type="button"
-                            onClick={() => setShowFullCampusDesc((v) => !v)}
-                            className="text-xs font-semibold text-[#35d0c0] hover:underline cursor-pointer"
-                          >
-                            {showFullCampusDesc ? 'Show Less ▴' : 'Read Full Description ▾'}
-                          </button>
-                        )}
-                      </div>
+                  </section>
+                )}
+
+                {data.campus_description && (
+                  <section className="py-5 first:pt-0 space-y-2.5">
+                    <h2 className="text-lg font-semibold text-[#35d0c0] border-l-2 border-[#35d0c0] pl-3">
+                      Campus &amp; Environment
+                    </h2>
+                    <p className="text-[#cbd5e1] text-[15px] leading-relaxed whitespace-pre-line">
+                      {showFullCampusDesc || data.campus_description.length <= 340
+                        ? data.campus_description
+                        : `${data.campus_description.slice(0, 340).trim()}…`}
+                    </p>
+                    {data.campus_description.length > 340 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowFullCampusDesc((v) => !v)}
+                        className="text-xs font-semibold text-[#35d0c0] hover:underline cursor-pointer"
+                      >
+                        {showFullCampusDesc ? 'Show Less ▴' : 'Read Full Description ▾'}
+                      </button>
                     )}
-                  </div>
+                  </section>
                 )}
 
                 {data.highlights?.length > 0 && (
-                  <div className="bg-gradient-to-br from-[#142a52] via-[#102142] to-[#0c1833] border border-[#3d7bff]/35 rounded-2xl p-5 space-y-3 shadow-xl">
-                    <h2 className="text-base font-semibold text-white">Key Highlights</h2>
+                  <section className="py-5 first:pt-0 space-y-3">
+                    <h2 className="text-base font-semibold text-white border-l-2 border-[#d8b36a] pl-3">
+                      Key Highlights
+                    </h2>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-3">
                       {data.highlights.map((h: any) => (
                         <div
                           key={h.id}
-                          className="pb-2.5 border-b border-[rgba(140,175,235,0.18)]"
+                          className="pb-2.5 border-b border-[rgba(140,175,235,0.14)]"
                         >
                           <small className="block text-[10px] uppercase tracking-wider text-[#8ea4c8] truncate">
                             {h.label.replace(/_/g, ' ')}
@@ -885,13 +878,15 @@ export const ProfileClient: React.FC<{
                         </div>
                       ))}
                     </div>
-                  </div>
+                  </section>
                 )}
 
                 {data.specialties?.length > 0 && (
-                  <div className="bg-gradient-to-br from-[#142a52] via-[#102142] to-[#0c1833] border border-[#3d7bff]/35 rounded-2xl p-5 space-y-3 shadow-xl">
+                  <section className="py-5 first:pt-0 last:pb-0 space-y-3">
                     <div className="flex items-center justify-between gap-3">
-                      <h2 className="text-base font-semibold text-white">Specialties &amp; Key Strengths</h2>
+                      <h2 className="text-base font-semibold text-white border-l-2 border-[#35d0c0] pl-3">
+                        Specialties &amp; Key Strengths
+                      </h2>
                       <span className="text-[11px] text-[#8ea4c8]">{data.specialties.length} highlights</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-2">
@@ -918,20 +913,20 @@ export const ProfileClient: React.FC<{
                         </button>
                       </div>
                     )}
-                  </div>
+                  </section>
                 )}
-              </>
+              </div>
             )}
 
             {/* TAB 2: COURSES — SEPARATE TABLE PER DEGREE */}
             {currentTab === 'courses' && coursesByDegree.length > 0 && (
-              <div className="space-y-4">
-                <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="divide-y divide-[rgba(140,175,235,0.16)]">
+                <div className="pb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-semibold text-white">
+                    <h2 className="text-lg font-semibold text-white border-l-2 border-[#3d7bff] pl-3">
                       {data.popular_name || data.name} Courses &amp; Eligibility ({filteredCourses.length})
                     </h2>
-                    <p className="text-xs text-[#8ea4c8] mt-0.5">
+                    <p className="text-xs text-[#8ea4c8] mt-0.5 pl-3.5">
                       Each degree programme is listed in its own table with intake, eligibility, entrance exams, and tuition fee.
                     </p>
                   </div>
@@ -956,10 +951,7 @@ export const ProfileClient: React.FC<{
                 </div>
 
                 {coursesByDegree.map(([degreeName, degreeRows]) => (
-                  <div
-                    key={degreeName}
-                    className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-3"
-                  >
+                  <section key={degreeName} className="py-5 last:pb-0 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-base md:text-lg font-semibold text-white">
                         {degreeName} Programmes ({degreeRows.length})
@@ -968,7 +960,7 @@ export const ProfileClient: React.FC<{
                         {degreeName}
                       </span>
                     </div>
-                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.2)] rounded-xl bg-[#0d1a33]/80">
                       <table className="w-full border-collapse text-sm">
                         <thead>
                           <tr className="bg-[#0c1a34] text-[#9db3d3] text-[11px] uppercase tracking-wider border-b border-[rgba(140,175,235,0.18)]">
@@ -1016,25 +1008,22 @@ export const ProfileClient: React.FC<{
                         </tbody>
                       </table>
                     </div>
-                  </div>
+                  </section>
                 ))}
               </div>
             )}
 
-            {/* TAB 3: FEES — SEPARATE TABLES BY DEGREE, HOSTEL & MESS, AND ADDITIONAL COSTS */}
+            {/* TAB 3: FEES — STRICT SEPARATE TABLES FOR EVERY FEE FIELD (NO MIXING) */}
             {currentTab === 'fees' && feeSections.hasAny && (
-              <div className="space-y-4">
+              <div className="divide-y divide-[rgba(140,175,235,0.16)]">
                 {feeSections.degreeTuitionGroups.map(([degreeName, rows]) => (
-                  <div
-                    key={degreeName}
-                    className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-3"
-                  >
+                  <section key={degreeName} className="py-5 first:pt-0 last:pb-0 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h2 className="text-lg font-semibold text-white">
-                          {data.popular_name || data.name} {degreeName} Fee Structure
+                        <h2 className="text-lg font-semibold text-white border-l-2 border-[#3d7bff] pl-3">
+                          {data.popular_name || data.name} {degreeName} Tuition Fee Structure
                         </h2>
-                        <p className="text-xs text-[#8ea4c8] mt-0.5">
+                        <p className="text-xs text-[#8ea4c8] mt-0.5 pl-3.5">
                           Tuition and programme fee breakdown for {degreeName} ({rows.length} {rows.length === 1 ? 'entry' : 'entries'}).
                         </p>
                       </div>
@@ -1042,7 +1031,7 @@ export const ProfileClient: React.FC<{
                         {degreeName}
                       </span>
                     </div>
-                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.2)] rounded-xl bg-[#0d1a33]/80">
                       <table className="w-full border-collapse text-sm">
                         <thead>
                           <tr className="bg-[#0c1a34] text-[#8ea4c8] text-[11px] uppercase tracking-wider">
@@ -1074,136 +1063,68 @@ export const ProfileClient: React.FC<{
                         </tbody>
                       </table>
                     </div>
-                  </div>
+                  </section>
                 ))}
 
-                {(feeSections.roomSharingRows.length > 0 || feeSections.generalHostelMess.length > 0) && (
-                  <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-4">
-                    <div>
-                      <h2 className="text-lg font-semibold text-white">
-                        {data.popular_name || data.name} Fee Structure — Hostel &amp; Mess Fees
-                      </h2>
-                      <p className="text-xs text-[#8ea4c8] mt-0.5">
-                        Residential room sharing, hostel accommodation, and mess charges:
-                      </p>
-                    </div>
-
-                    {feeSections.roomSharingRows.length > 0 && (
-                      <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
-                        <table className="w-full border-collapse text-sm">
-                          <thead>
-                            <tr className="bg-[#0c1a34] text-[#8ea4c8] text-[11px] uppercase tracking-wider">
-                              <th className="py-2.5 px-3.5 text-left">Room Type</th>
-                              <th className="py-2.5 px-3.5 text-right">Hostel Fees (INR)</th>
-                              <th className="py-2.5 px-3.5 text-right">Mess Fees (INR)</th>
-                              <th className="py-2.5 px-3.5 text-right">Total Annual Cost (INR)</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[rgba(140,175,235,0.14)]">
-                            {feeSections.roomSharingRows.map((row) => {
-                              const total =
-                                row.hostelMin && row.messMin
-                                  ? inr(row.hostelMin + row.messMin)
-                                  : inr(row.hostelMin || row.messMin);
-                              return (
-                                <tr key={row.roomType} className="hover:bg-[#0e1d38]/60">
-                                  <td className="py-2.5 px-3.5 font-medium text-white">{row.roomType}</td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#f1f5f9]">
-                                    {row.hostelRaw || '—'}
-                                  </td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#f1f5f9]">
-                                    {row.messRaw || '—'}
-                                  </td>
-                                  <td className="py-2.5 px-3.5 text-right font-semibold text-[#35d0c0] tabular-nums">
-                                    {total}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
+                {feeSections.extraFeeTables.map((tbl) => (
+                  <section key={tbl.key} className="py-5 first:pt-0 last:pb-0 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-lg font-semibold text-white border-l-2 border-[#35d0c0] pl-3">
+                          {data.popular_name || data.name} — {tbl.title}
+                        </h2>
+                        <p className="text-xs text-[#8ea4c8] mt-0.5 pl-3.5">{tbl.subtitle}</p>
                       </div>
-                    )}
-
-                    {feeSections.generalHostelMess.length > 0 && (
-                      <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
-                        <table className="w-full border-collapse text-sm">
-                          <thead>
-                            <tr className="bg-[#0c1a34] text-[#8ea4c8] text-[11px] uppercase tracking-wider">
-                              <th className="py-2.5 px-3.5 text-left">Hostel / Mess Component</th>
-                              <th className="py-2.5 px-3.5 text-left">Type</th>
-                              <th className="py-2.5 px-3.5 text-left">Period</th>
-                              <th className="py-2.5 px-3.5 text-right">Estimated Amount (INR)</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[rgba(140,175,235,0.14)]">
-                            {feeSections.generalHostelMess.map((f: any) => (
-                              <tr key={f.id} className="hover:bg-[#0e1d38]/60">
-                                <td className="py-2.5 px-3.5 font-medium text-white">{f.label}</td>
-                                <td className="py-2.5 px-3.5 text-[#8ea4c8] capitalize">{f.fee_type}</td>
-                                <td className="py-2.5 px-3.5 text-[#8ea4c8] capitalize">{f.period?.replace(/_/g, ' ') || '—'}</td>
-                                <td className="py-2.5 px-3.5 text-right font-semibold text-[#35d0c0] tabular-nums">
-                                  {f.raw_text || inr(f.amount_min_inr)}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {feeSections.additionalCosts.length > 0 && (
-                  <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-3">
-                    <div>
-                      <h2 className="text-lg font-semibold text-white">
-                        {data.popular_name || data.name} Fee Structure — Additional Costs
-                      </h2>
-                      <p className="text-xs text-[#8ea4c8] mt-0.5">
-                        In addition to the tuition fees, students should consider the following additional costs:
-                      </p>
+                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#35d0c0]/15 text-[#35d0c0]">
+                        {tbl.rows.length} {tbl.rows.length === 1 ? 'item' : 'items'}
+                      </span>
                     </div>
-                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.2)] rounded-xl bg-[#0d1a33]/80">
                       <table className="w-full border-collapse text-sm">
                         <thead>
                           <tr className="bg-[#0c1a34] text-[#8ea4c8] text-[11px] uppercase tracking-wider">
-                            <th className="py-2.5 px-3.5 text-left">Cost Type</th>
-                            <th className="py-2.5 px-3.5 text-left">Category / Period</th>
-                            <th className="py-2.5 px-3.5 text-right">Estimated Amount (INR)</th>
+                            <th className="py-2.5 px-3.5 text-left">Fee Component</th>
+                            <th className="py-2.5 px-3.5 text-left">Category</th>
+                            <th className="py-2.5 px-3.5 text-left">Period / Frequency</th>
+                            <th className="py-2.5 px-3.5 text-right">Amount (INR)</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[rgba(140,175,235,0.14)]">
-                          {feeSections.additionalCosts.map((f: any) => (
+                          {tbl.rows.map((f: any) => (
                             <tr key={f.id} className="hover:bg-[#0e1d38]/60">
-                              <td className="py-2.5 px-3.5 font-medium text-white">{f.label || f.fee_type?.replace(/_/g, ' ')}</td>
+                              <td className="py-2.5 px-3.5 font-medium text-white">
+                                {f.label || f.grade_group || tbl.title}
+                              </td>
                               <td className="py-2.5 px-3.5 text-[#8ea4c8]">
-                                {[f.category && f.category !== 'All' ? f.category : null, f.period?.replace(/_/g, ' ')]
+                                {f.category || 'All'}
+                              </td>
+                              <td className="py-2.5 px-3.5 text-[#8ea4c8] capitalize">
+                                {[f.duration_years ? `${f.duration_years} yrs` : null, f.period?.replace(/_/g, ' ')]
                                   .filter(Boolean)
-                                  .join(' · ') || 'Standard'}
+                                  .join(' · ') || '—'}
                               </td>
                               <td className="py-2.5 px-3.5 text-right font-semibold text-[#35d0c0] tabular-nums">
-                                {f.raw_text || inr(f.amount_min_inr)}
+                                {f.raw_text || inr(f.annual_fee_min_inr || f.amount_min_inr || f.total_fee_min_inr)}
                               </td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
-                  </div>
-                )}
+                  </section>
+                ))}
               </div>
             )}
 
-            {/* TAB 4: ADMISSIONS — STRUCTURED TABLES */}
+            {/* TAB 4: ADMISSIONS — CLEAN EDITORIAL TABLES */}
             {currentTab === 'admission' && (
-              <div className="space-y-4">
+              <div className="divide-y divide-[rgba(140,175,235,0.16)]">
                 {data.entrance_exams?.length > 0 && (
-                  <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">
+                  <section className="py-5 first:pt-0 last:pb-0 space-y-3">
+                    <h2 className="text-lg font-semibold text-white border-l-2 border-[#3d7bff] pl-3">
                       {data.popular_name || data.name} — Entrance Exams Accepted ({data.entrance_exams.length})
                     </h2>
-                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.2)] rounded-xl bg-[#0d1a33]/80">
                       <table className="w-full border-collapse text-sm">
                         <thead>
                           <tr className="bg-[#0c1a34] text-[#8ea4c8] text-[11px] uppercase tracking-wider">
@@ -1223,15 +1144,15 @@ export const ProfileClient: React.FC<{
                         </tbody>
                       </table>
                     </div>
-                  </div>
+                  </section>
                 )}
 
                 {data.important_dates?.length > 0 && (
-                  <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">
+                  <section className="py-5 first:pt-0 last:pb-0 space-y-3">
+                    <h2 className="text-lg font-semibold text-white border-l-2 border-[#35d0c0] pl-3">
                       {data.popular_name || data.name} — Important Admission Dates ({data.important_dates.length})
                     </h2>
-                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.2)] rounded-xl bg-[#0d1a33]/80">
                       <table className="w-full border-collapse text-sm">
                         <thead>
                           <tr className="bg-[#0c1a34] text-[#8ea4c8] text-[11px] uppercase tracking-wider">
@@ -1257,7 +1178,7 @@ export const ProfileClient: React.FC<{
                         </tbody>
                       </table>
                     </div>
-                  </div>
+                  </section>
                 )}
               </div>
             )}
@@ -1280,10 +1201,12 @@ export const ProfileClient: React.FC<{
                 byExamYear[groupKey].push(ct);
               }
               return (
-                <div className="space-y-4">
-                  <div className="bg-gradient-to-br from-[#142a52] via-[#102142] to-[#0c1833] border border-[#3d7bff]/35 rounded-2xl p-5 space-y-3 shadow-xl">
+                <div className="divide-y divide-[rgba(140,175,235,0.16)]">
+                  <div className="pb-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="text-lg font-semibold text-white">Cutoffs ({deduped.length})</h2>
+                      <h2 className="text-lg font-semibold text-white border-l-2 border-[#3d7bff] pl-3">
+                        Cutoffs ({deduped.length})
+                      </h2>
                       <span className="text-xs text-[#8ea4c8]">Grouped by Exam &amp; Year</span>
                     </div>
                     <input
@@ -1291,11 +1214,11 @@ export const ProfileClient: React.FC<{
                       onChange={(e) => setCutoffQuery(e.target.value)}
                       placeholder="Search a branch, exam, or category"
                       aria-label="Search cutoff"
-                      className="w-full h-10 px-3.5 text-sm text-[#f1f5f9] bg-[#0c1a34] border border-[rgba(140,175,235,0.18)] rounded-xl outline-none focus:border-[#35d0c0]"
+                      className="w-full h-10 px-3.5 text-sm text-[#f1f5f9] bg-[#0c1a34] border border-[rgba(140,175,235,0.22)] rounded-xl outline-none focus:border-[#35d0c0]"
                     />
                   </div>
                   {Object.entries(byExamYear).map(([groupTitle, rows]) => (
-                    <div key={groupTitle} className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-3">
+                    <section key={groupTitle} className="py-5 last:pb-0 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="text-base md:text-lg font-semibold text-white">{groupTitle} Cutoffs ({rows.length})</h3>
                         <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#35d0c0]/15 text-[#35d0c0]">{groupTitle}</span>
@@ -1332,7 +1255,7 @@ export const ProfileClient: React.FC<{
                           </tbody>
                         </table>
                       </div>
-                    </div>
+                    </section>
                   ))}
                 </div>
               );
@@ -1340,35 +1263,37 @@ export const ProfileClient: React.FC<{
 
             {/* TAB 6: PLACEMENTS */}
             {currentTab === 'placements' && (
-              <div className="space-y-5">
+              <div className="divide-y divide-[rgba(140,175,235,0.16)]">
                 {(data.highest_package_lpa ||
                   data.average_package_lpa ||
                   data.median_package_lpa ||
                   data.placement_percent ||
                   data.placements?.length > 0) && (
-                  <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-4">
-                    <h2 className="text-lg font-semibold text-white">Placement Report</h2>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <section className="py-5 first:pt-0 last:pb-0 space-y-4">
+                    <h2 className="text-lg font-semibold text-white border-l-2 border-[#35d0c0] pl-3">
+                      Placement Report
+                    </h2>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[rgba(140,175,235,0.16)] border-y border-[rgba(140,175,235,0.16)] py-3">
                       {data.highest_package_lpa && (
-                        <div className="p-4 rounded-xl border border-[rgba(53,208,192,0.3)] bg-[#0c1a34]">
+                        <div className="px-4 py-1 first:pl-0">
                           <small className="block text-[11px] uppercase text-[#8ea4c8]">Highest package</small>
                           <b className="text-lg font-bold text-[#35d0c0] tabular-nums">₹{data.highest_package_lpa} LPA</b>
                         </div>
                       )}
                       {data.average_package_lpa && (
-                        <div className="p-4 rounded-xl border border-[rgba(140,175,235,0.18)] bg-[#0c1a34]">
+                        <div className="px-4 py-1">
                           <small className="block text-[11px] uppercase text-[#8ea4c8]">Average package</small>
                           <b className="text-lg font-bold text-white tabular-nums">₹{data.average_package_lpa} LPA</b>
                         </div>
                       )}
                       {data.median_package_lpa && (
-                        <div className="p-4 rounded-xl border border-[rgba(140,175,235,0.18)] bg-[#0c1a34]">
+                        <div className="px-4 py-1">
                           <small className="block text-[11px] uppercase text-[#8ea4c8]">Median package</small>
                           <b className="text-lg font-bold text-white tabular-nums">₹{data.median_package_lpa} LPA</b>
                         </div>
                       )}
                       {data.placement_percent && (
-                        <div className="p-4 rounded-xl border border-[rgba(53,208,192,0.3)] bg-[#0c1a34]">
+                        <div className="px-4 py-1">
                           <small className="block text-[11px] uppercase text-[#8ea4c8]">Placement rate</small>
                           <b className="text-lg font-bold text-[#35d0c0] tabular-nums">{data.placement_percent}%</b>
                         </div>
@@ -1411,34 +1336,34 @@ export const ProfileClient: React.FC<{
                         </table>
                       </div>
                     )}
-                  </div>
+                  </section>
                 )}
 
                 {data.recruiters?.length > 0 && (
-                  <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">Top Recruiters</h2>
+                  <section className="py-5 first:pt-0 last:pb-0 space-y-3">
+                    <h2 className="text-lg font-semibold text-white border-l-2 border-[#3d7bff] pl-3">Top Recruiters</h2>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-5 gap-y-2 text-[#cbd5e1]">
                       {data.recruiters.map((r: any) => (
                         <span
                           key={r.id}
-                          className="inline-flex items-center gap-2 py-1 text-xs font-medium border-b border-[rgba(140,175,235,0.18)]"
+                          className="inline-flex items-center gap-2 py-1 text-xs font-medium border-b border-[rgba(140,175,235,0.12)]"
                         >
                           <span className="w-1.5 h-1.5 rounded-full bg-[#35d0c0] shrink-0" />
                           <span>{r.company_name}</span>
                         </span>
                       ))}
                     </div>
-                  </div>
+                  </section>
                 )}
               </div>
             )}
 
             {/* TAB 7: RANKINGS, SCHOLARSHIPS & FAQS */}
             {currentTab === 'rankings' && (
-              <div className="space-y-5">
+              <div className="divide-y divide-[rgba(140,175,235,0.16)]">
                 {data.rankings?.length > 0 && (
-                  <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">Rankings</h2>
+                  <section className="py-5 first:pt-0 last:pb-0 space-y-3">
+                    <h2 className="text-lg font-semibold text-white border-l-2 border-[#d8b36a] pl-3">Rankings</h2>
                     <div className="divide-y divide-[rgba(140,175,235,0.14)]">
                       {data.rankings.map((rk: any) => (
                         <div
@@ -1453,12 +1378,12 @@ export const ProfileClient: React.FC<{
                         </div>
                       ))}
                     </div>
-                  </div>
+                  </section>
                 )}
 
                 {data.scholarships?.length > 0 && (
-                  <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">Scholarships</h2>
+                  <section className="py-5 first:pt-0 last:pb-0 space-y-3">
+                    <h2 className="text-lg font-semibold text-white border-l-2 border-[#35d0c0] pl-3">Scholarships</h2>
                     <div className="divide-y divide-[rgba(140,175,235,0.14)]">
                       {data.scholarships.map((sc: any) => (
                         <div
@@ -1474,26 +1399,26 @@ export const ProfileClient: React.FC<{
                         </div>
                       ))}
                     </div>
-                  </div>
+                  </section>
                 )}
 
                 {data.faqs?.length > 0 && (
-                  <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-2">
-                    <h2 className="text-lg font-semibold text-white mb-2">Frequently Asked Questions</h2>
+                  <section className="py-5 first:pt-0 last:pb-0 space-y-2">
+                    <h2 className="text-lg font-semibold text-white border-l-2 border-[#3d7bff] pl-3 mb-2">Frequently Asked Questions</h2>
                     {data.faqs.map((fq: any) => (
                       <details key={fq.id} className="border-b border-[rgba(140,175,235,0.18)] py-3 last:border-0">
                         <summary className="cursor-pointer font-semibold text-sm text-white">{fq.question}</summary>
                         <p className="text-sm text-[#cbd5e1] mt-2 leading-relaxed">{fq.answer}</p>
                       </details>
                     ))}
-                  </div>
+                  </section>
                 )}
               </div>
             )}
 
-            {/* TAB 8: CAMPUS & CONTACT — ALIGNED GRID CARDS */}
+            {/* TAB 8: CAMPUS & CONTACT — CLEAN EDITORIAL SECTIONS */}
             {currentTab === 'campus' && (
-              <div className="space-y-5">
+              <div className="divide-y divide-[rgba(140,175,235,0.16)]">
                 {data.facilities?.length > 0 && (() => {
                   const seen = new Set<string>();
                   const uniqueFacs = data.facilities.filter((fac: any) => {
@@ -1509,9 +1434,9 @@ export const ProfileClient: React.FC<{
                       (fac.description && fac.description.trim().toLowerCase() !== String(fac.facility || '').trim().toLowerCase())
                   );
                   return (
-                    <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-4">
+                    <section className="py-5 first:pt-0 last:pb-0 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-lg font-semibold text-white">Campus Facilities</h2>
+                        <h2 className="text-lg font-semibold text-white border-l-2 border-[#35d0c0] pl-3">Campus Facilities</h2>
                         {shortTags.length > 0 && (
                           <span className="text-xs text-[#8ea4c8]">{shortTags.length} facilities available</span>
                         )}
@@ -1530,7 +1455,7 @@ export const ProfileClient: React.FC<{
                         </div>
                       )}
                       {detailNotes.length > 0 && (
-                        <div className="pt-2 border-t border-[rgba(140,175,235,0.18)]">
+                        <div className="pt-2">
                           <button
                             type="button"
                             onClick={() => setShowFacilityDetails((v) => !v)}
@@ -1542,17 +1467,14 @@ export const ProfileClient: React.FC<{
                             </span>
                           </button>
                           {showFacilityDetails && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                            <div className="divide-y divide-[rgba(140,175,235,0.14)] mt-3">
                               {detailNotes.map((fac: any) => {
                                 const raw = String(fac.facility || '').trim();
                                 const firstSpace = raw.indexOf(' ');
                                 const title = raw.length > 45 && firstSpace > 0 ? raw.slice(0, firstSpace) : raw;
                                 const body = raw.length > 45 && firstSpace > 0 ? raw.slice(firstSpace + 1) : fac.description;
                                 return (
-                                  <div
-                                    key={`note-${fac.id}`}
-                                    className="p-3.5 rounded-xl border border-[rgba(140,175,235,0.16)] bg-[#0c1a34] space-y-1"
-                                  >
+                                  <div key={`note-${fac.id}`} className="py-2.5 space-y-0.5">
                                     <b className="text-sm text-[#35d0c0] block">{title}</b>
                                     <p className="text-xs text-[#cbd5e1] leading-relaxed">{body}</p>
                                   </div>
@@ -1562,14 +1484,14 @@ export const ProfileClient: React.FC<{
                           )}
                         </div>
                       )}
-                    </div>
+                    </section>
                   );
                 })()}
 
                 {data.images?.length > 0 && (
-                  <div id="gallery-section" className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] border-l-4 border-l-[#35d0c0] rounded-2xl p-6 space-y-3">
+                  <section id="gallery-section" className="py-5 first:pt-0 last:pb-0 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-lg font-semibold text-white">Photo Gallery</h2>
+                      <h2 className="text-lg font-semibold text-white border-l-2 border-[#35d0c0] pl-3">Photo Gallery</h2>
                       <span className="text-xs text-[#9db0ca]">Click any photo to view full screen ({data.images.length})</span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -1591,12 +1513,12 @@ export const ProfileClient: React.FC<{
                         );
                       })}
                     </div>
-                  </div>
+                  </section>
                 )}
 
                 {data.documents?.length > 0 && (
-                  <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] rounded-2xl shadow-lg p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">Documents &amp; Brochures</h2>
+                  <section className="py-5 first:pt-0 last:pb-0 space-y-3">
+                    <h2 className="text-lg font-semibold text-white border-l-2 border-[#3d7bff] pl-3">Documents &amp; Brochures</h2>
                     <div className="flex flex-wrap gap-2.5">
                       {data.documents.map((doc: any) => (
                         <a
@@ -1610,13 +1532,13 @@ export const ProfileClient: React.FC<{
                         </a>
                       ))}
                     </div>
-                  </div>
+                  </section>
                 )}
 
                 {(data.address || phoneVal || emailVal || data.website || data.social_links?.length > 0) && (
-                  <div className="bg-[#10203d] border border-[rgba(140,175,235,0.22)] border-l-4 border-l-[#3d7bff] rounded-2xl p-6 space-y-4">
+                  <section className="py-5 first:pt-0 last:pb-0 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="text-lg font-semibold text-white">Contact &amp; Location</h2>
+                      <h2 className="text-lg font-semibold text-white border-l-2 border-[#3d7bff] pl-3">Contact &amp; Location</h2>
                       <span className="text-xs text-[#35d0c0] font-medium">
                         {[data.city, data.state].filter(Boolean).join(', ')}
                       </span>
@@ -1727,7 +1649,7 @@ export const ProfileClient: React.FC<{
                         )}
                       </div>
                     </div>
-                  </div>
+                  </section>
                 )}
               </div>
             )}
