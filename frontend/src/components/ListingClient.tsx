@@ -201,12 +201,20 @@ export const ListingClient: React.FC<{
 
   return (
     <div
-      className="min-h-screen bg-[#040d1a] text-[#e8f0fb]"
+      className="min-h-screen bg-[#0b264e] text-[#e8f0fb]"
       style={{
         fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
-        backgroundImage: 'url(/listing-bg.jpg)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center center',
+        backgroundColor: '#0b264e',
+        backgroundImage: [
+          'radial-gradient(640px 460px at 8% 42%, rgba(56, 189, 248, 0.28), transparent 65%)',
+          'radial-gradient(620px 440px at 88% 18%, rgba(37, 99, 235, 0.26), transparent 65%)',
+          'radial-gradient(540px 420px at 55% 88%, rgba(20, 184, 166, 0.16), transparent 65%)',
+          'linear-gradient(to right, rgba(96, 165, 250, 0.16) 1px, transparent 1px)',
+          'linear-gradient(to bottom, rgba(96, 165, 250, 0.16) 1px, transparent 1px)',
+          `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%237dd3fc' fill-opacity='0.45'%3E%3Ccircle cx='18' cy='28' r='1.3'/%3E%3Ccircle cx='74' cy='52' r='1'/%3E%3Ccircle cx='138' cy='24' r='1.5'/%3E%3Ccircle cx='192' cy='68' r='1.1'/%3E%3Ccircle cx='44' cy='112' r='1.6'/%3E%3Ccircle cx='108' cy='96' r='1'/%3E%3Ccircle cx='164' cy='128' r='1.4'/%3E%3Ccircle cx='206' cy='154' r='1.2'/%3E%3Ccircle cx='28' cy='178' r='1.1'/%3E%3Ccircle cx='88' cy='196' r='1.5'/%3E%3Ccircle cx='148' cy='182' r='1'/%3E%3Ccircle cx='198' cy='208' r='1.3'/%3E%3C/g%3E%3C/svg%3E")`,
+          'linear-gradient(180deg, #0d2f5e 0%, #0b264e 52%, #081e40 100%)',
+        ].join(', '),
+        backgroundSize: 'auto, auto, auto, 44px 44px, 44px 44px, 220px 220px, auto',
         backgroundAttachment: 'fixed',
       }}
     >
