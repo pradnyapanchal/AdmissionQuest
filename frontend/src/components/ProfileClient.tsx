@@ -1766,6 +1766,7 @@ export const ProfileClient: React.FC<{
                           establishedYear={item.established_year}
                           coursesCount={item.courses_count}
                           shortDescription={item.short_description}
+                          compact
                         />
                       ))}
                     </div>
@@ -1795,6 +1796,7 @@ export const ProfileClient: React.FC<{
                           establishedYear={item.established_year}
                           coursesCount={item.courses_count}
                           shortDescription={item.short_description}
+                          compact
                         />
                       ))}
                     </div>
@@ -1810,7 +1812,10 @@ export const ProfileClient: React.FC<{
               onSubmit={handleLeadSubmit}
               className="bg-[#ffffff] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm"
             >
-              <div className="bg-gradient-to-r from-[#1e3a8a] to-[#2563eb] px-5 py-3.5 text-white">
+              <div
+                className="px-5 py-3.5 text-white shadow-[0_4px_12px_rgba(27,59,117,0.24)]"
+                style={{ background: 'linear-gradient(135deg, #1b3b75 0%, #2563eb 58%, #163366 100%)' }}
+              >
                 <div className="text-[10px] font-bold tracking-[0.12em] uppercase text-[#93c5fd]">
                   <span>FREE COUNSELLING</span>
                 </div>
@@ -1913,7 +1918,10 @@ export const ProfileClient: React.FC<{
             </form>
 
             <div className="bg-[#ffffff] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm">
-              <div className="bg-gradient-to-r from-[#1e3a8a] to-[#2563eb] px-5 py-3 flex items-center justify-between">
+              <div
+                className="px-5 py-3 flex items-center justify-between shadow-[0_4px_12px_rgba(27,59,117,0.24)]"
+                style={{ background: 'linear-gradient(135deg, #1b3b75 0%, #2563eb 58%, #163366 100%)' }}
+              >
                 <h2 className="text-base font-semibold text-white">Quick facts</h2>
                 <span className="w-2 h-2 rounded-full bg-[#35d0c0]" />
               </div>

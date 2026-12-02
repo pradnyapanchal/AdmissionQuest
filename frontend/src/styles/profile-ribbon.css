@@ -142,20 +142,21 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  background: rgba(16, 28, 50, 0.72);
-  color: #dbe7ff;
-  font-size: 0.68rem;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: 1px solid rgba(147, 197, 253, 0.7);
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  font-size: 0.7rem;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.2s, background 0.2s, color 0.2s;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+  transition: filter 0.2s, transform 0.2s, box-shadow 0.2s;
 }
 .pf-ribbon .pf-prev:hover {
-  border-color: var(--ac2);
-  background: rgba(61, 123, 255, 0.18);
+  filter: brightness(1.12);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.55);
   color: #fff;
 }
 
@@ -449,7 +450,9 @@
   height: 100%;
   display: block;
   object-fit: cover;
-  object-position: 28% center;
+  object-position: 10% center;
+  opacity: 1;
+  filter: contrast(1.06) saturate(1.08) brightness(1.03);
 }
 .pf-ribbon .tw { animation: pfTwk 3s ease-in-out infinite; }
 @keyframes pfTwk { 50% { opacity: 0.25; } }
@@ -587,9 +590,12 @@
 }
 .pf-ribbon .pg-wrap {
   width: 100%;
-  background: linear-gradient(118deg, #2185a8 0%, #1d7597 46%, #175d7d 46.4%, #124863 100%);
+  background:
+    radial-gradient(900px 520px at 12% 0%, rgba(37, 99, 235, 0.2), transparent 62%),
+    radial-gradient(760px 480px at 88% 15%, rgba(20, 184, 166, 0.14), transparent 58%),
+    linear-gradient(180deg, #c6d7f5 0%, #d8e5fa 50%, #c4d5f3 100%);
   color: #1e293b;
-  border-top: 2px solid #38bdf8;
+  border-top: 2px solid #60a5fa;
 }
 .pf-ribbon .pg {
   width: 100%;
@@ -613,13 +619,14 @@
   border-top: 3px solid #1d4ed8;
   border-radius: 12px;
   padding: 18px 22px !important;
-  box-shadow: 0 3px 12px rgba(29, 78, 216, 0.07);
+  box-shadow: 0 3px 12px rgba(29, 78, 216, 0.08);
   justify-content: flex-start !important;
   align-items: stretch !important;
 }
 .pf-ribbon .pg table thead tr {
-  background: linear-gradient(90deg, #1e3a8a, #2563eb) !important;
+  background: linear-gradient(135deg, #1b3b75 0%, #2563eb 58%, #163366 100%) !important;
   color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(27, 59, 117, 0.24);
 }
 .pf-ribbon .pg table thead th {
   color: #ffffff !important;
@@ -627,6 +634,54 @@
 }
 .pf-ribbon .pg table tbody tr:nth-child(even) {
   background-color: #f0f6ff;
+}
+/* Disable hover/move animations and prevent text overlap inside Similar/Recommended cards */
+.pf-ribbon .pg .tw,
+.pf-ribbon .pg .tw:hover {
+  transform: none !important;
+  transition: none !important;
+}
+.pf-ribbon .pg .tw:hover .tk-p svg,
+.pf-ribbon .pg .tk-f .v:hover {
+  transform: none !important;
+}
+.pf-ribbon .pg .tk {
+  --ps: 35%;
+  height: 214px;
+  min-height: 214px;
+  max-height: 214px;
+}
+.pf-ribbon .pg .tk-i {
+  padding: 11px 13px 10px;
+}
+.pf-ribbon .pg .tk-i h4 {
+  font-size: 0.84rem !important;
+  line-height: 1.24 !important;
+  margin: 0 0 2px;
+  padding-right: 30px;
+}
+.pf-ribbon .pg .tk-i .lc {
+  font-size: 0.7rem !important;
+  line-height: 1.25 !important;
+}
+.pf-ribbon .pg .tk-c {
+  margin: 5px 0 !important;
+  gap: 4px;
+}
+.pf-ribbon .pg .tk-c span {
+  font-size: 0.61rem !important;
+  padding: 2px 8px;
+}
+.pf-ribbon .pg .tk-f {
+  padding-top: 8px;
+}
+.pf-ribbon .pg .tk-f .v {
+  font-size: 0.7rem !important;
+}
+.pf-ribbon .pg .tk-f .btn {
+  min-height: 28px;
+  padding: 4px 11px;
+  font-size: 0.7rem !important;
 }
 .pf-ribbon .pg h2,
 .pf-ribbon .pg h3 {

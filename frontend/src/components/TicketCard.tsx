@@ -29,6 +29,7 @@ export interface TicketCardProps {
   gradesOffered?: string | null;
   genderType?: string | null;
   medium?: string | null;
+  compact?: boolean;
 }
 
 export const TicketCard: React.FC<TicketCardProps> = ({
@@ -55,6 +56,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
   gradesOffered,
   genderType,
   medium,
+  compact = false,
 }) => {
   const [saved, setSaved] = useState(false);
   const metaParts: string[] = [];
@@ -125,12 +127,21 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             )}
           </div>
           {metaParts.length > 0 && (
-            <p className="text-[11.5px] font-medium text-[#c8dcfb] mb-1 truncate">
-              {metaParts.join('  •  ')}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-[#cfe0ff] mb-1.5">
+              {(compact ? metaParts.slice(0, 2) : metaParts).map((part, idx) => (
+                <span key={idx} className="inline-flex items-center gap-1 whitespace-nowrap">
+                  {idx > 0 && <span className="text-[#60a5fa]/70">•</span>}
+                  <span>{part}</span>
+                </span>
+              ))}
+            </div>
           )}
           {shortDescription && (
-            <p className="text-[11px] leading-snug text-[#9ab3d8] line-clamp-2 mb-1">
+            <p
+              className={`text-[11px] leading-snug text-[#9fb8dc] mb-1 ${
+                compact ? 'line-clamp-1' : 'line-clamp-2'
+              }`}
+            >
               {shortDescription}
             </p>
           )}

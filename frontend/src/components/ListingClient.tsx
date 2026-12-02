@@ -204,8 +204,11 @@ export const ListingClient: React.FC<{
       className="min-h-screen bg-[#040d1a] text-[#e8f0fb]"
       style={{
         fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
-        background:
-          'radial-gradient(920px 520px at 14% 0%, rgba(37, 99, 235, 0.25), transparent 64%), radial-gradient(760px 460px at 88% 10%, rgba(20, 184, 166, 0.16), transparent 58%), radial-gradient(880px 580px at 50% 100%, rgba(29, 78, 216, 0.18), transparent 68%), #040d1a',
+        backgroundImage:
+          'linear-gradient(180deg, rgba(4, 13, 26, 0.28) 0%, rgba(7, 20, 44, 0.38) 55%, rgba(4, 13, 26, 0.52) 100%), url(/listing-bg.jpg)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center center',
+        backgroundAttachment: 'fixed',
       }}
     >
       <header className="nv" style={{ position: 'sticky', top: 0, zIndex: 40 }}>
@@ -238,7 +241,7 @@ export const ListingClient: React.FC<{
             <button
               type="button"
               onClick={() => router.back()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#8cafeb]/25 bg-[#08162a] text-[11px] sm:text-xs font-semibold text-[#dbe7ff] hover:border-[#3d7bff] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#93c5fd]/75 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-xs font-semibold text-white shadow-[0_4px_14px_rgba(37,99,235,0.45)] hover:brightness-110 transition cursor-pointer"
             >
               &larr; Back
             </button>
@@ -452,11 +455,11 @@ export const ListingClient: React.FC<{
 
           {/* 12-COLUMN GRID: 3-COL LEFT RAIL + 9-COL FULL-WIDTH RESULTS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* LEFT FILTER RAIL — BORDERLESS, DATABASE-DRIVEN FACETS */}
+            {/* LEFT FILTER RAIL — BORDERLESS, SLIDING STICKY, DATABASE-DRIVEN FACETS */}
             <aside
               className={`${
                 mobileFiltersOpen ? 'block' : 'hidden'
-              } lg:block lg:col-span-3 lg:border-r lg:border-[#3d7bff]/22 lg:pr-6 py-2 space-y-4 bg-transparent lg:sticky lg:top-[150px]`}
+              } lg:block lg:col-span-3 lg:border-r lg:border-[#3d7bff]/25 lg:pr-6 py-2 space-y-4 bg-transparent lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto`}
             >
               <div className="flex items-center justify-between pb-2 border-b border-[#3d7bff]/20">
                 <h2 className="text-[17px] font-semibold border-l-4 border-[#35d0c0] pl-3">Filters</h2>
@@ -512,33 +515,23 @@ export const ListingClient: React.FC<{
                 </div>
               )}
 
-              {/* OWNERSHIP FROM DB */}
+              {/* OWNERSHIP DROPDOWN FROM DB */}
               {facets.ownerships && facets.ownerships.length > 0 && (
                 <div className="border-b border-[#3d7bff]/15 pb-3">
-                  <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-2">Ownership</label>
-                  <div className="flex flex-col gap-1 text-sm">
-                    <button
-                      type="button"
-                      onClick={() => updateParam('ownership', '')}
-                      className={`text-left py-1 pl-2 border-l-2 transition cursor-pointer ${
-                        !ownership ? 'border-[#35d0c0] text-white font-medium' : 'border-transparent text-[#9db0ca] hover:text-white'
-                      }`}
-                    >
-                      All
-                    </button>
+                  <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-1.5">Ownership</label>
+                  <select
+                    value={ownership}
+                    onChange={(e) => updateParam('ownership', e.target.value)}
+                    aria-label="Filter by Ownership"
+                    className="w-full bg-transparent border-b border-[#8cafeb]/30 py-1.5 text-sm text-white outline-none focus:border-[#35d0c0] cursor-pointer"
+                  >
+                    <option value="" className="bg-[#08162a]">All Ownerships ({facets.ownerships.length})</option>
                     {facets.ownerships.map((own) => (
-                      <button
-                        key={own}
-                        type="button"
-                        onClick={() => updateParam('ownership', ownership === own ? '' : own)}
-                        className={`text-left py-1 pl-2 border-l-2 transition cursor-pointer ${
-                          ownership === own ? 'border-[#35d0c0] text-white font-medium' : 'border-transparent text-[#9db0ca] hover:text-white'
-                        }`}
-                      >
+                      <option key={own} value={own} className="bg-[#08162a]">
                         {own}
-                      </button>
+                      </option>
                     ))}
-                  </div>
+                  </select>
                 </div>
               )}
 
