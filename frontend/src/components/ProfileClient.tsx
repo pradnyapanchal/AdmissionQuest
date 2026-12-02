@@ -1016,7 +1016,7 @@ export const ProfileClient: React.FC<{
                         {degreeName}
                       </span>
                     </div>
-                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#ffffff]">
+                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
                       <table className="w-full border-collapse text-sm">
                         <thead>
                           <tr className="bg-[#e8f0fe] text-slate-600 text-[11px] uppercase tracking-wider border-b border-[#c7d8f5]">
@@ -1087,7 +1087,7 @@ export const ProfileClient: React.FC<{
                         {degreeName}
                       </span>
                     </div>
-                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#ffffff]">
+                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
                       <table className="w-full border-collapse text-sm">
                         <thead>
                           <tr className="bg-[#e8f0fe] text-slate-500 text-[11px] uppercase tracking-wider">
@@ -1135,7 +1135,7 @@ export const ProfileClient: React.FC<{
                         {tbl.rows.length} {tbl.rows.length === 1 ? 'item' : 'items'}
                       </span>
                     </div>
-                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#ffffff]">
+                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
                       <table className="w-full border-collapse text-sm">
                         <thead>
                           <tr className="bg-[#e8f0fe] text-slate-500 text-[11px] uppercase tracking-wider">
@@ -1180,7 +1180,7 @@ export const ProfileClient: React.FC<{
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
                       {data.popular_name || data.name} — Entrance Exams Accepted ({data.entrance_exams.length})
                     </h2>
-                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#ffffff]">
+                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
                       <table className="w-full border-collapse text-sm">
                         <thead>
                           <tr className="bg-[#e8f0fe] text-slate-500 text-[11px] uppercase tracking-wider">
@@ -1208,7 +1208,7 @@ export const ProfileClient: React.FC<{
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">
                       {data.popular_name || data.name} — Important Admission Dates ({data.important_dates.length})
                     </h2>
-                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#ffffff]">
+                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
                       <table className="w-full border-collapse text-sm">
                         <thead>
                           <tr className="bg-[#e8f0fe] text-slate-500 text-[11px] uppercase tracking-wider">
@@ -1554,7 +1554,7 @@ export const ProfileClient: React.FC<{
                             </span>
                           </button>
                           {showFacilityDetails && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-2 mt-3 bg-white border border-[#c7d8f5] rounded-xl p-3.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-2 mt-3 bg-[#fbf7ef] border border-[#c7d8f5] rounded-xl p-3.5">
                               {detailNotes.map((fac: any) => {
                                 const raw = String(fac.facility || '').trim();
                                 const firstSpace = raw.indexOf(' ');
@@ -1631,7 +1631,7 @@ export const ProfileClient: React.FC<{
                       </span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-                      <div className="bg-[#ffffff] border border-[#c7d8f5] rounded-xl p-4 divide-y divide-[#dbeafe] flex flex-col justify-center">
+                      <div className="bg-[#fbf7ef] border border-[#c7d8f5] rounded-xl p-4 divide-y divide-[#dbeafe] flex flex-col justify-center">
                         {data.address && (
                           <div className="py-3 first:pt-0 flex items-start gap-3">
                             <span className="w-8 h-8 rounded-lg bg-blue-50 text-[#1d4ed8] border border-blue-200/70 flex items-center justify-center shrink-0 mt-0.5">
@@ -1681,7 +1681,7 @@ export const ProfileClient: React.FC<{
                                       rel="noreferrer"
                                       aria-label={sl.platform}
                                       title={sl.platform}
-                                      className={`w-9 h-9 rounded-full border border-[#c7d8f5] bg-[#ffffff] flex items-center justify-center transition ${iconColor}`}
+                                      className={`w-9 h-9 rounded-full border border-[#c7d8f5] bg-[#fbf7ef] flex items-center justify-center transition ${iconColor}`}
                                     >
                                       {p.includes('insta') ? (
                                         <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1828,7 +1828,7 @@ export const ProfileClient: React.FC<{
           <aside className="lg:sticky lg:top-[116px] space-y-4">
             <form
               onSubmit={handleLeadSubmit}
-              className="bg-[#ffffff] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm"
+              className="bg-[#fbf7ef] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm"
             >
               <div
                 className="px-5 py-3.5 text-white shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_4px_14px_rgba(8,17,34,0.24)]"
@@ -1935,7 +1935,7 @@ export const ProfileClient: React.FC<{
               </div>
             </form>
 
-            <div className="bg-[#ffffff] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm">
+            <div className="bg-[#fbf7ef] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm">
               <div
                 className="px-5 py-3 flex items-center justify-between shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_4px_14px_rgba(8,17,34,0.24)]"
                 style={{ background: 'linear-gradient(125deg, #142749 0%, #1c3a6b 38%, #275394 52%, #1a3561 68%, #142749 100%)' }}

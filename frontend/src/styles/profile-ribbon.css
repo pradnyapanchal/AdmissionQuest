@@ -107,10 +107,10 @@
   overflow: hidden;
   border-bottom: 1px solid var(--line);
   background:
-    radial-gradient(520px 340px at 8% 18%, rgba(59, 130, 246, 0.30), transparent 68%),
-    radial-gradient(420px 280px at 22% 72%, rgba(56, 189, 248, 0.18), transparent 65%),
-    radial-gradient(600px 300px at 82% 45%, rgba(56, 196, 216, 0.18), transparent 65%),
-    linear-gradient(135deg, #1d3664 0%, #162b52 48%, #0e1d38 100%);
+    radial-gradient(520px 340px at 8% 18%, rgba(59, 130, 246, 0.2), transparent 68%),
+    radial-gradient(420px 280px at 22% 72%, rgba(56, 189, 248, 0.12), transparent 65%),
+    radial-gradient(600px 300px at 82% 45%, rgba(56, 196, 216, 0.16), transparent 65%),
+    linear-gradient(135deg, #172b52 0%, #122344 48%, #0c1830 100%);
 }
 .pf-ribbon .hero .w {
   position: relative;
@@ -614,8 +614,8 @@
 .pf-ribbon .pg main > div > section {
   display: block !important;
   min-height: 0 !important;
-  background: #ffffff;
-  border: 1px solid #bfd4ff;
+  background: #fbf7ef;
+  border: 1px solid #e5dcc8;
   border-top: 3px solid #1d4ed8;
   border-radius: 12px;
   padding: 18px 22px !important;
@@ -636,10 +636,10 @@
   transition: background-color 0.18s ease, transform 0.18s ease;
 }
 .pf-ribbon .pg table tbody tr:nth-child(even) {
-  background-color: #f8fbff;
+  background-color: #f3ecde;
 }
 .pf-ribbon .pg table tbody tr:hover {
-  background-color: #eef5ff !important;
+  background-color: #efe5d3 !important;
 }
 /* Disable hover/pulse/twinkle animations and prevent text overlap inside Similar/Recommended cards */
 .pf-ribbon .pg .tw,
