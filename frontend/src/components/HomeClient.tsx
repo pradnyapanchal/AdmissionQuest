@@ -844,7 +844,6 @@ export const HomeClient: React.FC<{
       </section>
 
       <section id="packages" data-hx="packages" className="hxs alt">
-        <canvas className="hx-net" data-m="rise" aria-hidden="true"></canvas>
         <div className="w">
           <div className="hd">
             <div>
@@ -950,21 +949,30 @@ export const HomeClient: React.FC<{
               );
             })()}
           </div>
-          <div className="hx-grp" data-g="state" style={{ marginTop: '20px' }}>
+          <div className="hx-grp" data-g="state" style={{ marginTop: '24px' }}>
             <h3>States</h3>
-            <div className="hx-ch" id="hx-state">
-              {(homepage?.places?.states || []).map((s: any) => (
-                <Link key={s.state} className="hx-chip" href={`/colleges?state=${encodeURIComponent(s.state)}`}>
-                  {s.state} <span>({s.total})</span>
-                </Link>
-              ))}
-            </div>
+            {(homepage?.places?.states || []).length > 0 && (
+              <div className="aq-marquee" id="hx-state">
+                <div className="aq-marquee-track-right">
+                  {[...(homepage.places.states as any[]), ...(homepage.places.states as any[])].map((s: any, idx: number) => (
+                    <Link
+                      key={`${s.state}-${idx}`}
+                      className="aq-state-card"
+                      href={`/colleges?state=${encodeURIComponent(s.state)}`}
+                    >
+                      <small>State</small>
+                      <h4>{s.state}</h4>
+                      <span>{s.total} colleges &rarr;</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       <section id="courses" data-hx="courses" className="hxs alt">
-        <canvas className="hx-net" data-m="orbs" aria-hidden="true"></canvas>
         <div className="w">
           <div className="hd">
             <div>
@@ -1069,11 +1077,8 @@ export const HomeClient: React.FC<{
       </section>
 
       <section id="scholarships" data-hx="scholarships" className="hxs">
-        <div className="hx-fallw" aria-hidden="true">
-          <canvas className="hx-net" data-m="flow"></canvas>
-        </div>
         <div className="w">
-          <div className="hd rv">
+          <div className="hd">
             <div>
               <span className="eb">Scholarships</span>
               <h2 id="hx-sc">Colleges offering scholarships</h2>
@@ -1082,7 +1087,7 @@ export const HomeClient: React.FC<{
           </div>
           <div className="hx-g" id="hx-scholarships">
             {(homepage?.scholarships || []).length > 0 ? (
-              homepage.scholarships.map((s: any) => (
+              (homepage.scholarships as any[]).slice(0, 6).map((s: any) => (
                 <Link key={s.id} className="hx-card" href={`/college/${s.college__slug}`}>
                   <small>{s.college__city}</small>
                   <h4>{s.name}</h4>
