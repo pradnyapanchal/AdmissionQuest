@@ -127,9 +127,12 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             )}
           </div>
           {metaParts.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-[#cfe0ff] mb-1.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] sm:text-[11px] font-medium text-[#cfe0ff] mb-1">
               {(compact ? metaParts.slice(0, 2) : metaParts).map((part, idx) => (
-                <span key={idx} className="inline-flex items-center gap-1 whitespace-nowrap">
+                <span
+                  key={idx}
+                  className={`${idx >= 2 ? 'hidden sm:inline-flex' : 'inline-flex'} items-center gap-1 whitespace-nowrap`}
+                >
                   {idx > 0 && <span className="text-[#60a5fa]/70">•</span>}
                   <span>{part}</span>
                 </span>
