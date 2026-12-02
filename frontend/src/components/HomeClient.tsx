@@ -951,23 +951,51 @@ export const HomeClient: React.FC<{
           </div>
           <div className="hx-grp" data-g="state" style={{ marginTop: '24px' }}>
             <h3>States</h3>
-            {(homepage?.places?.states || []).length > 0 && (
-              <div className="aq-marquee" id="hx-state">
-                <div className="aq-marquee-track-right">
-                  {[...(homepage.places.states as any[]), ...(homepage.places.states as any[])].map((s: any, idx: number) => (
-                    <Link
-                      key={`${s.state}-${idx}`}
-                      className="aq-state-card"
-                      href={`/colleges?state=${encodeURIComponent(s.state)}`}
-                    >
-                      <small>State</small>
-                      <h4>{s.state}</h4>
-                      <span>{s.total} colleges &rarr;</span>
-                    </Link>
-                  ))}
+            {(homepage?.places?.states || []).length > 0 && (() => {
+              const statePhotos: Record<string, string> = {
+                'uttar pradesh': '/states/uttar-pradesh.jpg',
+                karnataka: '/states/karnataka.jpg',
+                telangana: '/cities/hyderabad.jpg',
+                'andhra pradesh': '/states/andhra-pradesh.jpg',
+                'madhya pradesh': '/states/madhya-pradesh.jpg',
+                maharashtra: '/cities/mumbai.jpg',
+                'tamil nadu': '/cities/chennai.jpg',
+                rajasthan: '/cities/jaipur.jpg',
+                'west bengal': '/cities/kolkata.jpg',
+                delhi: '/cities/delhi.jpg',
+              };
+              const fallbackStates = [
+                '/states/uttar-pradesh.jpg',
+                '/states/karnataka.jpg',
+                '/cities/hyderabad.jpg',
+                '/states/andhra-pradesh.jpg',
+                '/states/madhya-pradesh.jpg',
+              ];
+              const statesList: any[] = homepage.places.states;
+              const loopStates = [...statesList, ...statesList, ...statesList];
+              return (
+                <div className="aq-marquee" id="hx-state">
+                  <div className="aq-marquee-track-right">
+                    {loopStates.map((s: any, idx: number) => {
+                      const img = statePhotos[String(s.state || '').toLowerCase()] || fallbackStates[idx % fallbackStates.length];
+                      return (
+                        <Link
+                          key={`${s.state}-${idx}`}
+                          className="aq-city-card aq-state-photo-card"
+                          href={`/colleges?state=${encodeURIComponent(s.state)}`}
+                        >
+                          <img src={img} alt={`${s.state} colleges`} />
+                          <div className="aq-city-meta">
+                            <strong>{s.state}</strong>
+                            <span>{s.total} colleges</span>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         </div>
       </section>

@@ -913,6 +913,10 @@ html{scroll-padding-top:calc(var(--nvh,60px) + var(--jh,46px))}
   margin-top:2px;
 }
 
+.aq-state-photo-card{
+  width:240px;
+  height:148px;
+}
 @media(max-width:640px){
   body{font-size:12.5px}
   .hero h1,.hc h1{font-size:1.55rem!important;line-height:1.16!important}
@@ -920,7 +924,7 @@ html{scroll-padding-top:calc(var(--nvh,60px) + var(--jh,46px))}
   h2,.hd h2{font-size:1.22rem!important}
   h3{font-size:.94rem!important}
   .eb{font-size:.58rem!important}
-  .aq-city-card{width:160px;height:108px}
+  .aq-city-card,.aq-state-photo-card{width:165px;height:110px}
   .aq-city-meta strong{font-size:.76rem}
   .aq-city-meta span{font-size:.6rem}
   .aq-state-card{width:165px;padding:11px 13px}
