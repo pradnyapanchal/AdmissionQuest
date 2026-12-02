@@ -17,6 +17,10 @@ export interface TicketCardProps {
   href: string;
   imageUrl?: string;
   imageAlt?: string;
+  rating?: number | string | null;
+  establishedYear?: number | string | null;
+  accreditation?: string[];
+  exams?: string[];
 }
 
 export const TicketCard: React.FC<TicketCardProps> = ({
@@ -31,8 +35,16 @@ export const TicketCard: React.FC<TicketCardProps> = ({
   href,
   imageUrl,
   imageAlt,
+  rating,
+  establishedYear,
+  accreditation,
+  exams,
 }) => {
   const [saved, setSaved] = useState(false);
+  const metaParts: string[] = [];
+  if (establishedYear) metaParts.push(`Est. ${establishedYear}`);
+  if (accreditation?.length) metaParts.push(accreditation.slice(0, 3).join(' · '));
+  if (exams?.length) metaParts.push(`Exams: ${exams.slice(0, 3).join(', ')}`);
 
   return (
     <div className="tw">
@@ -83,7 +95,17 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             {chips.slice(0, 3).map((c, idx) => (
               <span key={idx}>{c}</span>
             ))}
+            {rating && (
+              <span style={{ background: 'rgba(216,179,106,0.18)', borderColor: 'rgba(216,179,106,0.45)', color: '#fde68a' }}>
+                ★ {Number(rating).toFixed(1)}
+              </span>
+            )}
           </div>
+          {metaParts.length > 0 && (
+            <p className="text-xs text-[#9db3d3] mb-3 truncate">
+              {metaParts.join('  •  ')}
+            </p>
+          )}
           <div className="tk-f">
             <Link href={href} className="v">
               {feeText || 'View profile →'}

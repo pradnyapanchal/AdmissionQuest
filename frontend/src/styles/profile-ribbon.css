@@ -580,8 +580,9 @@
 
 .pf-ribbon .pg-wrap {
   width: 100%;
-  background: #f4f6fa;
-  color: #1e293b;
+  background: radial-gradient(900px 420px at 85% 0%, rgba(56, 196, 216, 0.08), transparent 65%),
+    linear-gradient(180deg, #0b162c 0%, #081224 100%);
+  color: #e2e8f0;
   border-top: 1px solid rgba(140, 175, 235, 0.22);
 }
 .pf-ribbon .pg {
@@ -591,7 +592,7 @@
   min-height: 360px;
   padding: 24px clamp(16px, 2.5vw, 36px) 56px;
   font-size: 0.8125rem;
-  color: #334155;
+  color: #cbd5e1;
 }
 .pf-ribbon .pg h2,
 .pf-ribbon .pg h3 {

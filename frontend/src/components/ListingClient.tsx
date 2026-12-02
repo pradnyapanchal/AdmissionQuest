@@ -206,21 +206,21 @@ export const ListingClient: React.FC<{
 
           {/* PAGE HEADER */}
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-2 max-w-4xl">
-              <h1 className="text-[28px] md:text-[32px] font-bold text-left leading-tight text-white">
+            <div className="space-y-1.5 flex-1 min-w-0">
+              <h1 className="text-xl md:text-2xl font-bold text-left leading-tight text-white xl:whitespace-nowrap xl:truncate">
                 {dynamicSeo.title} ({count.toLocaleString('en-IN')})
               </h1>
-              <p className="text-[15px] leading-relaxed text-[#9db0ca]">
+              <p className="text-sm leading-relaxed text-[#9db0ca]">
                 {initialSeo?.seo_description || dynamicSeo.description}
               </p>
             </div>
-            <span className="text-sm text-[#9db0ca] tabular-nums">
+            <span className="text-xs md:text-sm text-[#9db0ca] tabular-nums shrink-0">
               Showing {items.length} of {count.toLocaleString('en-IN')} · Page {page} of {totalPages}
             </span>
           </div>
 
           {/* STICKY FULL-WIDTH TOP FILTER BAR */}
-          <div className="sticky top-[62px] z-30 bg-[#08162a]/95 backdrop-blur border border-[#8cafeb]/20 rounded-2xl p-4 shadow-xl space-y-3">
+          <div className="sticky top-[62px] z-30 bg-gradient-to-r from-[#0e2142]/95 via-[#0c1c39]/95 to-[#0e2142]/95 backdrop-blur border border-[#3d7bff]/30 rounded-2xl p-4 shadow-[0_12px_32px_rgba(4,13,26,0.5)] space-y-3">
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
               <input
                 type="search"
@@ -343,7 +343,7 @@ export const ListingClient: React.FC<{
           {/* 12-COLUMN GRID: 3-COL LEFT RAIL + 9-COL FULL-WIDTH RESULTS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* LEFT FILTER RAIL */}
-            <aside className="lg:col-span-3 bg-[#08162a] border border-[#8cafeb]/20 rounded-2xl p-6 space-y-5 lg:sticky lg:top-[175px]">
+            <aside className="lg:col-span-3 bg-gradient-to-b from-[#0e2142] to-[#0a1730] border border-[#3d7bff]/28 rounded-2xl p-6 space-y-5 shadow-lg lg:sticky lg:top-[175px]">
               <div className="flex items-center justify-between">
                 <h2 className="text-[18px] font-semibold border-l-4 border-[#35d0c0] pl-3">Filters</h2>
                 {activeFilters.length > 0 && (
@@ -529,6 +529,10 @@ export const ListingClient: React.FC<{
                       href={`/college/${item.slug}`}
                       imageUrl={item.cover_image || item.cover_image_url}
                       imageAlt={item.image_alt_text}
+                      rating={item.rating}
+                      establishedYear={item.established_year}
+                      accreditation={item.accreditation}
+                      exams={item.entrance_exams}
                     />
                   )
                 )}
