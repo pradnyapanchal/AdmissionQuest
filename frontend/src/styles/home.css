@@ -829,7 +829,7 @@ html{scroll-padding-top:calc(var(--nvh,60px) + var(--jh,46px))}
 
 
 /* Disable background chip/orb canvas animations & all top-to-bottom scroll/entrance animations everywhere */
-.hx-net,.hx-fallw,#zc3{display:none!important}
+.hx-net,.hx-fallw{display:none!important}
 #scholarships{background:#061224!important;position:relative;z-index:2}
 .rv,.rl,.rr,.rz,.fi,.gr .tw,.ln>span,#exams:not(.aq-in) .xc,#exams.aq-in .xc,#journey:not(.aq-in) .jr>div:first-child>*,#journey:not(.aq-in) .jr-r,#journey.aq-in .jr>div:first-child>*,#journey.aq-in .jr-r,#journey.aq-in .dots li{
   opacity:1!important;transform:none!important;translate:none!important;scale:1!important;animation:none!important;
