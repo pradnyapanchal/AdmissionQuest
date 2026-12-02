@@ -364,75 +364,22 @@ export const ListingClient: React.FC<{
                 )
               )}
 
-              {/* Quick DB-backed dropdown pills — clean 2-col grid on mobile, inline on sm+ */}
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto sm:flex-1">
-                {mode !== 'boarding_school' && facets.degrees && facets.degrees.length > 0 && (
-                  <select
-                    value={course}
-                    onChange={(e) => updateParam('course', e.target.value)}
-                    aria-label="Filter by Degree"
-                    className="w-full sm:w-auto sm:max-w-[180px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
-                  >
-                    <option value="" className="bg-[#08162a] text-white">Degree: All</option>
-                    {facets.degrees.map((d) => (
-                      <option key={d} value={d} title={d} className="bg-[#08162a] text-white">
-                        {shortOpt(d, 28)}
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                {mode !== 'boarding_school' && facets.exams && facets.exams.length > 0 && (
-                  <select
-                    value={exam}
-                    onChange={(e) => updateParam('exam', e.target.value)}
-                    aria-label="Filter by Entrance Exam"
-                    className="w-full sm:w-auto sm:max-w-[175px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
-                  >
-                    <option value="" className="bg-[#08162a] text-white">Exam: All</option>
-                    {facets.exams.map((ex) => (
-                      <option key={ex} value={ex} title={ex} className="bg-[#08162a] text-white">
-                        {shortOpt(ex, 26)}
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                {mode === 'boarding_school' && facets.gender_types && facets.gender_types.length > 0 && (
-                  <select
-                    value={gender}
-                    onChange={(e) => updateParam('gender_type', e.target.value)}
-                    aria-label="Filter by Gender"
-                    className="w-full sm:w-auto sm:max-w-[155px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
-                  >
-                    <option value="" className="bg-[#08162a] text-white">Gender: All</option>
-                    {facets.gender_types.map((g) => (
-                      <option key={g} value={g} className="bg-[#08162a] text-white">
-                        {g}
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                {/* Sort selector pushed right on desktop */}
+              {/* Gender filter pill for boarding schools only (Degree / Exam / Sort removed as requested) */}
+              {mode === 'boarding_school' && facets.gender_types && facets.gender_types.length > 0 && (
                 <select
-                  value={ordering}
-                  onChange={(e) => updateParam('ordering', e.target.value)}
-                  aria-label="Sort institutions"
-                  className="col-span-2 sm:col-span-1 sm:ml-auto w-full sm:w-auto sm:max-w-[190px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
+                  value={gender}
+                  onChange={(e) => updateParam('gender_type', e.target.value)}
+                  aria-label="Filter by Gender"
+                  className="w-full sm:w-auto sm:max-w-[155px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
                 >
-                  <option value="" className="bg-[#08162a] text-white">Sort: Recommended</option>
-                  <option value="name" className="bg-[#08162a] text-white">Sort: Name (A–Z)</option>
-                  <option value="-rating" className="bg-[#08162a] text-white">Sort: Highest Rated</option>
-                  {mode !== 'boarding_school' && (
-                    <>
-                      <option value="-highest_package_lpa" className="bg-[#08162a] text-white">Sort: Highest Package</option>
-                      <option value="-average_package_lpa" className="bg-[#08162a] text-white">Sort: Average Package</option>
-                    </>
-                  )}
-                  <option value="-established_year" className="bg-[#08162a] text-white">Sort: Newest Est.</option>
+                  <option value="" className="bg-[#08162a] text-white">Gender: All</option>
+                  {facets.gender_types.map((g) => (
+                    <option key={g} value={g} className="bg-[#08162a] text-white">
+                      {g}
+                    </option>
+                  ))}
                 </select>
-              </div>
+              )}
             </div>
 
             {activeFilters.length > 0 && (
@@ -463,11 +410,11 @@ export const ListingClient: React.FC<{
 
           {/* 12-COLUMN GRID: 3-COL LEFT RAIL + 9-COL FULL-WIDTH RESULTS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* LEFT FILTER RAIL — CLEARLY VISIBLE, SLIDING STICKY, DATABASE-DRIVEN FACETS */}
+            {/* LEFT FILTER RAIL — CLEARLY VISIBLE, SLIDING STICKY WITHOUT SCROLLBAR */}
             <aside
               className={`${
                 mobileFiltersOpen ? 'block' : 'hidden'
-              } lg:block lg:col-span-3 bg-[#06152d]/88 backdrop-blur-md border border-[#3d7bff]/35 rounded-xl p-4 lg:rounded-xl lg:px-5 lg:py-4 space-y-4 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto shadow-[0_8px_28px_rgba(4,13,26,0.45)]`}
+              } lg:block lg:col-span-3 bg-[#06152d]/88 backdrop-blur-md border border-[#3d7bff]/35 rounded-xl p-4 lg:rounded-xl lg:px-5 lg:py-4 space-y-4 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shadow-[0_8px_28px_rgba(4,13,26,0.45)]`}
             >
               <div className="flex items-center justify-between pb-2 border-b border-[#3d7bff]/20">
                 <h2 className="text-[17px] font-semibold border-l-4 border-[#35d0c0] pl-3">Filters</h2>

@@ -621,20 +621,28 @@
   align-items: stretch !important;
 }
 .pf-ribbon .pg table thead tr {
-  background: linear-gradient(135deg, #1b3b75 0%, #2563eb 58%, #163366 100%) !important;
+  background: linear-gradient(135deg, #11213d 0%, #172b4d 60%, #0e1b33 100%) !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(27, 59, 117, 0.24);
+  box-shadow: 0 4px 12px rgba(8, 17, 34, 0.24);
 }
 .pf-ribbon .pg table thead th {
   color: #ffffff !important;
   font-weight: 600;
 }
-.pf-ribbon .pg table tbody tr:nth-child(even) {
-  background-color: #f0f6ff;
+.pf-ribbon .pg table tbody tr {
+  transition: background-color 0.18s ease, transform 0.18s ease;
 }
-/* Disable hover/move animations and prevent text overlap inside Similar/Recommended cards */
+.pf-ribbon .pg table tbody tr:nth-child(even) {
+  background-color: #f8fbff;
+}
+.pf-ribbon .pg table tbody tr:hover {
+  background-color: #eef5ff !important;
+}
+/* Disable hover/pulse/twinkle animations and prevent text overlap inside Similar/Recommended cards */
 .pf-ribbon .pg .tw,
 .pf-ribbon .pg .tw:hover {
+  animation: none !important;
+  opacity: 1 !important;
   transform: none !important;
   transition: none !important;
 }
