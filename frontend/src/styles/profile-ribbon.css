@@ -128,6 +128,7 @@
 .pf-ribbon .eyebrow {
   margin: 0;
   align-self: flex-start;
+  padding-right: 76px;
   font-size: clamp(0.5rem, 0.68vw, 0.62rem);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -141,6 +142,7 @@
 }
 .pf-ribbon h1 {
   margin: 0;
+  padding-right: 76px;
   font-family: var(--serif);
   font-size: clamp(1.3rem, 2.6vw, 2.05rem);
   line-height: 1.15;
@@ -253,6 +255,8 @@
   --s: 100%;
 }
 .pf-ribbon .st {
+  opacity: 1 !important;
+  transform: none !important;
   padding: 5px 14px 6px;
   min-width: 0;
 }
@@ -656,6 +660,8 @@
   .pf-ribbon .top .w,
   .pf-ribbon .tabs .sc,
   .pf-ribbon .pg { width: 94vw; }
+  .pf-ribbon .brand span { display: none; }
+  .pf-ribbon .tl { padding: 0 9px; font-size: 0.64rem; height: 26px; }
   .pf-ribbon .hero .w { padding: 14px 12px 18px; }
   .pf-ribbon .eyebrow { padding-right: 58px; font-size: 0.43rem; letter-spacing: 0.04em; }
   .pf-ribbon h1 { padding-right: 58px; font-size: 1.12rem; }
