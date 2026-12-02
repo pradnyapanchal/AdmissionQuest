@@ -24,6 +24,7 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
   const [showFacilityDetails, setShowFacilityDetails] = useState(false);
   const [showFullAbout, setShowFullAbout] = useState(false);
   const [showFullCampusDesc, setShowFullCampusDesc] = useState(false);
+  const [showAllSpecialties, setShowAllSpecialties] = useState(false);
   const [shortlisted, setShortlisted] = useState(false);
 
   const heroRef = useRef<HTMLElement | null>(null);
@@ -781,24 +782,6 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
                   updateTabIndicator(e.currentTarget);
                 }}
               >
-                {t.id === 'overview' && (
-                  <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
-                )}
-                {t.id === 'courses' && (
-                  <svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H20v14H5.5A1.5 1.5 0 0 0 4 19.5z" /><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20" /></svg>
-                )}
-                {t.id === 'fees' && (
-                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M9 8h6M9 11h6M10 8c3.5 0 3.5 5 0 5l4 3.5" /></svg>
-                )}
-                {t.id === 'placements' && (
-                  <svg viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12" rx="2" /><path d="M9 7.5V5.5h6v2M3 13h18" /></svg>
-                )}
-                {t.id === 'campus' && (
-                  <svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11M10 20v-5h4v5" /></svg>
-                )}
-                {(t.id === 'admission' || t.id === 'cutoffs' || t.id === 'rankings') && (
-                  <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>
-                )}
                 <span>{t.label}</span>
               </button>
             ))}
@@ -877,9 +860,12 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
 
                 {data.specialties?.length > 0 && (
                   <div className="bg-[#0d1f3a] border border-[rgba(140,175,235,0.22)] rounded-2xl p-5 space-y-3">
-                    <h2 className="text-base font-semibold text-white">Specialties &amp; Key Strengths</h2>
+                    <div className="flex items-center justify-between gap-3">
+                      <h2 className="text-base font-semibold text-white">Specialties &amp; Key Strengths</h2>
+                      <span className="text-[11px] text-[#9db0ca]">{data.specialties.length} highlights</span>
+                    </div>
                     <div className="flex flex-wrap gap-2">
-                      {data.specialties.map((s: string, i: number) => (
+                      {(showAllSpecialties ? data.specialties : data.specialties.slice(0, 6)).map((s: string, i: number) => (
                         <span
                           key={i}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#08162a] border border-[rgba(140,175,235,0.2)] text-xs text-[#e2e8f0]"
@@ -888,6 +874,17 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
                           <span>{s}</span>
                         </span>
                       ))}
+                      {data.specialties.length > 6 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllSpecialties((v) => !v)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#3d7bff]/18 border border-[#3d7bff]/55 text-[#8db3ff] hover:bg-[#3d7bff]/28 hover:text-white text-xs font-semibold transition cursor-pointer"
+                        >
+                          {showAllSpecialties
+                            ? 'Show Less ▴'
+                            : `Read More (+${data.specialties.length - 6} more) ▾`}
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
