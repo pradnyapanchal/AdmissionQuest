@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { api } from '@/lib/api';
+import '@/styles/profile-ribbon.css';
 
 type TabKey = 'overview' | 'courses' | 'fees' | 'admission' | 'cutoffs' | 'placements' | 'rankings' | 'campus';
 
@@ -23,6 +24,13 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
   const [showFacilityDetails, setShowFacilityDetails] = useState(false);
   const [showFullAbout, setShowFullAbout] = useState(false);
   const [showFullCampusDesc, setShowFullCampusDesc] = useState(false);
+  const [shortlisted, setShortlisted] = useState(false);
+
+  const heroRef = useRef<HTMLElement | null>(null);
+  const rbxRef = useRef<HTMLDivElement | null>(null);
+  const infoRef = useRef<HTMLDivElement | null>(null);
+  const tabTrackRef = useRef<HTMLDivElement | null>(null);
+  const indRef = useRef<HTMLSpanElement | null>(null);
 
   const [leadForm, setLeadForm] = useState({ name: '', phone: '', email: '' });
   const [leadStatus, setLeadStatus] = useState('');
@@ -398,178 +406,410 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
   const backHref = kind === 'boarding_school' ? '/boarding-schools' : '/colleges';
   const backLabel = kind === 'boarding_school' ? 'Back to boarding schools' : 'Back to colleges';
 
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('aq_shortlisted_slugs') || '[]');
+      if (Array.isArray(saved) && saved.includes(slug)) setShortlisted(true);
+    } catch {}
+  }, [slug]);
+
+  const toggleShortlist = () => {
+    setShortlisted((prev) => {
+      const next = !prev;
+      try {
+        const saved = JSON.parse(localStorage.getItem('aq_shortlisted_slugs') || '[]');
+        const set = new Set<string>(Array.isArray(saved) ? saved : []);
+        if (next) set.add(slug);
+        else set.delete(slug);
+        localStorage.setItem('aq_shortlisted_slugs', JSON.stringify(Array.from(set)));
+      } catch {}
+      return next;
+    });
+  };
+
+  const fitRibbon = useCallback(() => {
+    const hero = heroRef.current;
+    const rbx = rbxRef.current;
+    const info = infoRef.current;
+    if (!hero || !rbx || !info) return;
+    if (window.innerWidth <= 720) {
+      rbx.style.left = '';
+      return;
+    }
+    const hr = hero.getBoundingClientRect();
+    const W = hr.width;
+    const H = hr.height;
+    if (!W || !H) return;
+    const curveX = (yn: number) => {
+      let lo = 0;
+      let hi = 1;
+      for (let i = 0; i < 14; i++) {
+        const m = (lo + hi) / 2;
+        if (3 * m * m - 2 * m * m * m < yn) lo = m;
+        else hi = m;
+      }
+      const t = (lo + hi) / 2;
+      const u = 1 - t;
+      return u * u * u * 0.5389 + 3 * u * u * t * 0.0449 + 3 * u * t * t * 0.3668;
+    };
+    let L = 0;
+    Array.from(info.children).forEach((el) => {
+      const r = el.getBoundingClientRect();
+      const er = r.right - hr.left;
+      const yn = Math.max(0, Math.min(1, (r.bottom - hr.top) / H));
+      const x = curveX(yn);
+      if (x < 0.99) L = Math.max(L, (er + 10 - x * W) / (1 - x));
+    });
+    rbx.style.left = Math.max(0, Math.round(L)) + 'px';
+  }, []);
+
+  const updateTabIndicator = useCallback((el?: HTMLElement | null) => {
+    const tt = tabTrackRef.current;
+    const ind = indRef.current;
+    if (!tt || !ind) return;
+    const target = el || (tt.querySelector('button.on') as HTMLElement | null) || (tt.querySelector('button') as HTMLElement | null);
+    if (!target) {
+      ind.style.opacity = '0';
+      return;
+    }
+    const r = target.getBoundingClientRect();
+    const t = tt.getBoundingClientRect();
+    ind.style.opacity = '1';
+    ind.style.width = `${r.width}px`;
+    ind.style.transform = `translateX(${r.left - t.left}px)`;
+  }, []);
+
+  useEffect(() => {
+    const run = () => {
+      fitRibbon();
+      updateTabIndicator();
+    };
+    run();
+    const onResize = () => run();
+    window.addEventListener('resize', onResize);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(run).catch(() => {});
+    }
+    return () => window.removeEventListener('resize', onResize);
+  }, [fitRibbon, updateTabIndicator, currentTab, data]);
+
+  const eyebrowText = [
+    data.ownership,
+    data.institution_type,
+    data.established_year ? `Est. ${data.established_year}` : null,
+    ...(data.accreditation || []).slice(0, 3),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const shortDesc = useMemo(() => {
+    const raw = String(data.description || '').replace(/\s+/g, ' ').trim();
+    if (raw) return raw.length > 185 ? `${raw.slice(0, 185).trim()}…` : raw;
+    return `${data.ownership || 'Leading'} ${data.institution_type || 'institution'} in ${[data.city, data.state].filter(Boolean).join(', ')}${data.established_year ? `, established in ${data.established_year}` : ''}.`;
+  }, [data.description, data.ownership, data.institution_type, data.city, data.state, data.established_year]);
+
+  const brochureUrl = data.documents?.[0]?.file || data.documents?.[0]?.url || '';
+
   return (
-    <div className="min-h-screen bg-[#071326] text-[#e8f0fb] text-sm leading-relaxed pb-8 font-sans">
-      {/* TOP BAR */}
-      <div className="w-full border-b border-[rgba(140,175,235,0.14)] bg-[#040d1a]/95 sticky top-0 z-40 backdrop-blur">
-        <div className="w-full px-4 md:px-8">
-          <div className="max-w-[1440px] mx-auto flex justify-between items-center gap-2 py-2.5 sm:py-3">
-            <Link href="/" className="font-semibold text-base sm:text-lg text-white no-underline flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <img src="/logo.png" alt="AdmissionQuest" width={72} height={36} className="h-7 sm:h-8 w-auto" />
-              <span className="hidden xs:inline sm:inline">
-                Admission<b className="text-[#8db3ff]">Quest</b>
-              </span>
+    <div className="pf-ribbon">
+      {/* TOP BAR (48px) */}
+      <header className="top">
+        <div className="w">
+          <Link href="/" className="brand">
+            <img src="/logo.png" alt="AdmissionQuest" width={48} height={24} className="h-6 w-auto" />
+            <span>
+              Admission<span>Quest</span>
+            </span>
+          </Link>
+          <nav>
+            <Link className="tl" href={backHref}>
+              {backLabel}
             </Link>
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-              <Link
-                href={backHref}
-                className="inline-flex items-center h-8 sm:h-9 px-2.5 sm:px-4 rounded-full border border-[rgba(140,175,235,0.25)] text-[11px] sm:text-xs font-medium text-[#e8f0fb] hover:border-[#35d0c0] whitespace-nowrap"
-              >
-                {backLabel}
-              </Link>
-              <a
-                href="/super-admin"
-                className="inline-flex items-center h-8 sm:h-9 px-2.5 sm:px-4 rounded-full text-[11px] sm:text-xs font-semibold text-white bg-gradient-to-br from-[#3d7bff] to-[#2a5fd6] whitespace-nowrap"
-              >
-                <span className="sm:hidden">Admin</span>
-                <span className="hidden sm:inline">Edit in Super Admin</span>
-              </a>
-            </div>
-          </div>
+            <Link className="tl pri" href="/super-admin">
+              Super Admin
+            </Link>
+          </nav>
         </div>
-      </div>
+      </header>
 
-      {/* HALF-AND-HALF HERO: CONTENT LEFT + CLEAR COVER IMAGE RIGHT */}
-      <section className="w-full border-b border-[rgba(140,175,235,0.2)] bg-gradient-to-br from-[#0b1d38] via-[#0e2444] to-[#08162a]">
-        <div className="w-full px-4 md:px-8 py-4">
-          <div className="max-w-[1440px] mx-auto space-y-3">
-            <div className={`grid grid-cols-1 ${coverImg ? 'lg:grid-cols-[1.3fr_1fr]' : ''} gap-5 items-center`}>
-              {/* LEFT: IDENTITY + STATS */}
-              <div className="space-y-4 min-w-0">
-                <div className="inline-flex flex-wrap gap-1.5 items-center text-xs text-[#cfe0ff] bg-[#071326]/70 px-3 py-1 rounded-full border border-white/10">
-                  <Link href="/" className="hover:text-[#35d0c0]">Home</Link>
-                  <span>/</span>
-                  <Link href={backHref} className="hover:text-[#35d0c0]">
-                    {kind === 'boarding_school' ? 'Boarding schools' : 'Colleges'}
-                  </Link>
-                  {data.city && (
-                    <>
-                      <span>/</span>
-                      <Link href={`${backHref}?city=${encodeURIComponent(data.city)}`} className="hover:text-[#35d0c0]">
-                        {data.city}
-                      </Link>
-                    </>
-                  )}
-                  <span>/</span>
-                  <span className="text-white font-medium truncate max-w-[220px]">{data.popular_name || data.name}</span>
-                </div>
-
-                <header className="flex items-start gap-4">
-                  <div
-                    className="w-[72px] h-[72px] rounded-xl grid place-items-center font-bold text-lg border border-[rgba(140,175,235,0.3)] overflow-hidden shrink-0 shadow-md"
-                    style={{ background: logoImg ? '#ffffff' : 'linear-gradient(135deg, #12376e, #0a1d3a)' }}
-                  >
-                    {logoImg ? (
-                      <img src={logoImg} alt={`${data.name} logo`} className="w-full h-full object-contain p-1.5" />
-                    ) : (
-                      <span className="text-white">{initials}</span>
-                    )}
-                  </div>
-
-                  <div className="min-w-0">
-                    <h1 className="text-xl md:text-2xl font-bold leading-snug text-white">
-                      {data.name}
-                      {data.popular_name && data.popular_name !== data.name ? ` (${data.popular_name})` : ''}
-                    </h1>
-
-                    <div className="flex flex-wrap gap-1.5 my-2">
-                      {data.is_verified && (
-                        <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-full border border-[rgba(53,208,192,0.5)] text-[#35d0c0] bg-[#071326]/80 inline-flex items-center gap-1">
-                          <Check className="w-3 h-3" /> Verified
-                        </span>
-                      )}
-                      {data.ownership && (
-                        <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-full border border-[rgba(216,179,106,0.5)] text-[#e5c47d] bg-[#071326]/80">
-                          {data.ownership}
-                        </span>
-                      )}
-                      {data.institution_type && (
-                        <span className="px-2.5 py-0.5 text-[11px] font-medium rounded-full border border-[rgba(140,175,235,0.28)] text-[#e8f0fb] bg-[#071326]/80">
-                          {data.institution_type}
-                        </span>
-                      )}
-                      {data.established_year && (
-                        <span className="px-2.5 py-0.5 text-[11px] font-medium rounded-full border border-[rgba(140,175,235,0.28)] text-[#e8f0fb] bg-[#071326]/80">
-                          Est. {data.established_year}
-                        </span>
-                      )}
-                      {(data.accreditation || []).length > 0 && (
-                        <span className="px-2.5 py-0.5 text-[11px] font-medium rounded-full border border-[rgba(140,175,235,0.28)] text-[#cfe0ff] bg-[#071326]/80">
-                          {data.accreditation.join(' · ')}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="text-xs md:text-sm text-[#cbd5e1]">
-                      {[data.locality, data.city, data.state, data.country].filter(Boolean).join(', ')}
-                      {data.rating ? `  ·  ★ ${data.rating}/5` : ''}
-                    </div>
-                  </div>
-                </header>
-
-                {topStats.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-                    {topStats.slice(0, 5).map((s) => (
-                      <div
-                        key={s.label}
-                        className="px-3 py-2 rounded-xl border border-[rgba(140,175,235,0.22)] bg-[#0b1b33]/90"
-                      >
-                        <small className="block text-[10px] uppercase tracking-wider text-[#94a3b8] truncate">{s.label}</small>
-                        <b className="text-sm md:text-base font-bold text-white mt-0.5 block tabular-nums truncate">{s.value}</b>
-                      </div>
-                    ))}
-                  </div>
-                )}
+      {/* CARD 2 RIBBON HERO — IDENTICAL SIZES & RESPONSIVENESS ACROSS ALL PROFILES */}
+      <section className="hero" ref={heroRef}>
+        <div className="w">
+          <div className="info" ref={infoRef}>
+            {eyebrowText && (
+              <p className="eyebrow rv" style={{ '--i': 0 } as React.CSSProperties}>
+                {eyebrowText}
+              </p>
+            )}
+            <h1 className="rv" style={{ '--i': 1 } as React.CSSProperties}>
+              {data.name}
+            </h1>
+            {data.rating && (
+              <div className="rate rv" style={{ '--i': 2 } as React.CSSProperties}>
+                <b>{Number(data.rating).toFixed(1)} ★</b>
               </div>
-
-              {/* RIGHT: CLEAR, BRIGHT CAMPUS COVER IMAGE */}
-              {coverImg && (
-                <div className="relative h-[190px] sm:h-[220px] lg:h-[235px] w-full rounded-2xl overflow-hidden border border-[rgba(140,175,235,0.28)] shadow-xl bg-[#0b1b33]">
-                  <img
-                    src={coverImg}
-                    alt={`${data.name} campus`}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#071326]/75 to-transparent pointer-events-none" />
-                </div>
+            )}
+            <p className="desc rv" style={{ '--i': 3 } as React.CSSProperties}>
+              {shortDesc}
+            </p>
+            {topStats.length > 0 && (
+              <div className="stats rv" style={{ '--i': 4 } as React.CSSProperties}>
+                {topStats.slice(0, 3).map((s) => (
+                  <div className="st" key={s.label}>
+                    <small>{s.label}</small>
+                    <b>{s.value}</b>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="acts rv" style={{ '--i': 5 } as React.CSSProperties}>
+              <button
+                type="button"
+                className="b b-sl"
+                aria-pressed={shortlisted}
+                onClick={toggleShortlist}
+              >
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.8a4.3 4.3 0 0 1 7.5 2.7c0 5.4-7.5 10-7.5 10z" />
+                </svg>
+                {shortlisted ? 'Shortlisted' : 'Shortlist'}
+              </button>
+              <button
+                type="button"
+                className="b b-dl"
+                onClick={() => {
+                  if (brochureUrl) {
+                    window.open(brochureUrl, '_blank', 'noopener,noreferrer');
+                  } else {
+                    selectTab(availableTabs.some((t) => t.id === 'campus') ? 'campus' : 'overview');
+                  }
+                }}
+              >
+                Brochure
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />
+                </svg>
+              </button>
+              <Link
+                href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
+                className="b b-cp"
+              >
+                <i>
+                  <svg viewBox="0 0 24 24">
+                    <path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+                  </svg>
+                </i>
+                Compare
+              </Link>
+            </div>
+            <div className="meta2 rv" style={{ '--i': 6 } as React.CSSProperties}>
+              <span style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                <svg className="pin" viewBox="0 0 24 24">
+                  <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+                  <circle cx="12" cy="9.5" r="2.5" />
+                </svg>
+                {[data.city, data.state ? `(${data.state})` : null].filter(Boolean).join(' ')}
+              </span>
+              {data.images?.length > 0 && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                  <span className="thumbs">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => selectTab('campus')}
+                    className="bg-transparent border-0 p-0 text-inherit cursor-pointer hover:text-white"
+                  >
+                    Gallery ({data.images.length})
+                  </button>
+                </span>
               )}
             </div>
           </div>
         </div>
+
+        <div className="art">
+          <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+            <defs>
+              <clipPath id="d0" clipPathUnits="objectBoundingBox">
+                <path d="M 0.5389 0 C 0.0449 0, 0.3668 1, 0 1 L 1 1 L 1 0 Z" />
+              </clipPath>
+              <clipPath id="d0-mob" clipPathUnits="objectBoundingBox">
+                <path d="M 0 0 L 1 0 L 1 0.78 C 0.78 0.96, 0.34 0.98, 0 0.82 Z" />
+              </clipPath>
+            </defs>
+          </svg>
+
+          <div className="rbx" ref={rbxRef}>
+            <div className="pic">
+              {coverImg ? (
+                <img src={coverImg} alt={data.name} className="scene" />
+              ) : (
+                <svg className="scene" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="nsk" gradientUnits="userSpaceOnUse" x1="0" y1="-300" x2="0" y2="340">
+                      <stop offset="0" stopColor="#071226" />
+                      <stop offset=".55" stopColor="#14356f" />
+                      <stop offset="1" stopColor="#2c8ba3" />
+                    </linearGradient>
+                    <linearGradient id="nwt" gradientUnits="userSpaceOnUse" x1="0" y1="340" x2="0" y2="900">
+                      <stop offset="0" stopColor="#1b5a78" />
+                      <stop offset=".35" stopColor="#0b2646" />
+                      <stop offset="1" stopColor="#040c1e" />
+                    </linearGradient>
+                    <filter id="bl" x="-5%" y="-5%" width="110%" height="110%">
+                      <feGaussianBlur stdDeviation="3 6" />
+                    </filter>
+                    <g id="skl">
+                      <rect x="405" y="239" width="64" height="101" fill="#0b1c38" />
+                      <rect x="470" y="255" width="65" height="85" fill="#0b1c38" />
+                      <rect x="539" y="169" width="65" height="171" fill="#0a1a34" />
+                      <rect x="604" y="259" width="42" height="81" fill="#0b1c38" />
+                      <rect x="650" y="196" width="36" height="144" fill="#09162e" />
+                      <rect x="689" y="132" width="37" height="208" fill="#0b1c38" />
+                      <rect x="726" y="192" width="64" height="148" fill="#0a1a34" />
+                      <rect x="794" y="244" width="39" height="96" fill="#09162e" />
+                      <rect x="837" y="222" width="64" height="118" fill="#09162e" />
+                      <rect x="903" y="130" width="34" height="210" fill="#09162e" />
+                      <rect x="942" y="126" width="32" height="214" fill="#0b1c38" />
+                      <rect x="974" y="143" width="41" height="197" fill="#0a1a34" />
+                      <polygon points="628,340 640,60 652,340" fill="#0c1f40" />
+                      <rect x="636" y="60" width="8" height="40" fill="#ffd98a" opacity=".9" className="tw" />
+                      <rect x="639" y="20" width="2" height="44" fill="#9fd8ff" />
+                      <circle cx="640" cy="18" r="4" fill="#ff7a6a" className="tw" />
+                    </g>
+                  </defs>
+                  <rect x="-800" y="-400" width="2600" height="740" fill="url(#nsk)" />
+                  <g className="stars">
+                    <circle cx="656" cy="106" r="1.3" fill="#fff" opacity="0.5" />
+                    <circle cx="732" cy="137" r="0.9" fill="#fff" opacity="0.7" />
+                    <circle cx="864" cy="111" r="1.3" fill="#fff" opacity="0.7" />
+                    <circle cx="929" cy="161" r="1.3" fill="#fff" opacity="0.9" />
+                    <circle cx="764" cy="83" r="0.8" fill="#fff" opacity="0.7" />
+                  </g>
+                  <rect x="-800" y="340" width="2600" height="900" fill="url(#nwt)" />
+                  <use href="#skl" transform="translate(0 680) scale(1 -1)" opacity=".34" filter="url(#bl)" />
+                  <g className="ripple" fill="#bfe6ff" opacity=".18">
+                    <rect x="480" y="392" width="340" height="2" />
+                    <rect x="620" y="450" width="260" height="2" />
+                  </g>
+                  <use href="#skl" />
+                </svg>
+              )}
+              <span className="shine" />
+            </div>
+
+            <svg className="edge" viewBox="0 0 1336 864" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="rbCard2Main" gradientUnits="userSpaceOnUse" x1="1049" y1="0" x2="180" y2="864">
+                  <stop offset="0.00" stopColor="#8ae9f4" stopOpacity="0.90" />
+                  <stop offset="0.25" stopColor="#48c7db" stopOpacity="0.94" />
+                  <stop offset="0.55" stopColor="#2296b4" stopOpacity="0.92" />
+                  <stop offset="0.82" stopColor="#115975" stopOpacity="0.88" />
+                  <stop offset="1.00" stopColor="#072236" stopOpacity="0.85" />
+                </linearGradient>
+                <linearGradient id="rbCard2Sub" gradientUnits="userSpaceOnUse" x1="1049" y1="0" x2="340" y2="864">
+                  <stop offset="0.00" stopColor="#5cd2e4" stopOpacity="0.55" />
+                  <stop offset="0.35" stopColor="#1e809b" stopOpacity="0.72" />
+                  <stop offset="0.70" stopColor="#11546e" stopOpacity="0.82" />
+                  <stop offset="1.00" stopColor="#072438" stopOpacity="0.80" />
+                </linearGradient>
+              </defs>
+              <path className="rb-dark" d="M 720 0 C 60 0, 490 864, 0 864 C 540 864, 110 18, 720 0 Z" />
+              <path className="rb-blade2" d="M 720 0 C 170 35, 590 864, 0 864 C 735 864, 320 95, 720 0 Z" />
+              <path className="rb-blade1" d="M 720 0 C 110 18, 540 864, 0 864 C 640 864, 220 55, 720 0 Z" />
+              <path className="rb-white" d="M 720 0 C 60 0, 490 864, 0 864 C 504 864, 74 8, 720 0 Z" />
+              <path className="ef" pathLength="1000" d="M 720 0 C 165 34, 585 864, 0 864" />
+            </svg>
+
+            <svg className="edge-mob" viewBox="0 0 800 550" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="mobTopBlue" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#38a6ea" />
+                  <stop offset="1" stopColor="#125ca8" />
+                </linearGradient>
+                <linearGradient id="mobTopDark" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#0e3c76" />
+                  <stop offset="1" stopColor="#061c3d" />
+                </linearGradient>
+                <linearGradient id="mobWaveBright" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#2ea1e8" />
+                  <stop offset="0.55" stopColor="#1467b8" />
+                  <stop offset="1" stopColor="#0c3c7a" />
+                </linearGradient>
+                <linearGradient id="mobWaveDeep" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#124b8a" />
+                  <stop offset="0.5" stopColor="#0b2f63" />
+                  <stop offset="1" stopColor="#061a3b" />
+                </linearGradient>
+                <filter id="mobSh" x="-5%" y="-15%" width="110%" height="140%">
+                  <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#000" floodOpacity="0.45" />
+                </filter>
+              </defs>
+              <path d="M 450 0 C 625 25, 760 120, 800 245 L 800 0 Z" fill="url(#mobTopBlue)" opacity="0.9" />
+              <path d="M 520 0 C 675 30, 770 115, 800 215 L 800 0 Z" fill="url(#mobTopDark)" opacity="0.96" />
+              <path d="M 0 420 C 165 495, 480 530, 800 395 L 800 465 C 510 568, 175 540, 0 485 Z" fill="url(#mobWaveBright)" />
+              <path d="M 0 468 C 195 430, 455 575, 800 370 L 800 442 C 510 592, 175 495, 0 508 Z" fill="url(#mobWaveDeep)" filter="url(#mobSh)" />
+            </svg>
+          </div>
+        </div>
       </section>
 
-      {/* STICKY FULL-WIDTH TAB BAR */}
-      <nav
-        className="sticky top-[57px] z-30 w-full border-b border-[rgba(140,175,235,0.18)] bg-[#061224]/95 backdrop-blur"
-        role="tablist"
-        aria-label="Profile sections"
-      >
-        <div className="w-full px-4 md:px-8">
-          <div className="max-w-[1440px] mx-auto flex gap-2 overflow-x-auto py-2.5">
+      {/* STICKY SLIDING TAB BAR */}
+      <nav className="tabs" role="tablist" aria-label="Profile sections">
+        <div className="sc">
+          <div
+            className="tabtrack"
+            ref={tabTrackRef}
+            onMouseLeave={() => updateTabIndicator()}
+          >
+            <span className="ind" ref={indRef} />
             {availableTabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 role="tab"
                 aria-selected={currentTab === t.id}
-                onClick={() => selectTab(t.id)}
-                className={`flex-none px-4 py-1.5 text-sm font-medium rounded-full border transition cursor-pointer ${
-                  currentTab === t.id
-                    ? 'text-white bg-[#3d7bff] border-[#3d7bff] shadow-sm'
-                    : 'text-[#9db0ca] border-transparent hover:text-white hover:bg-white/5'
-                }`}
+                className={currentTab === t.id ? 'on hot' : ''}
+                onMouseEnter={(e) => updateTabIndicator(e.currentTarget)}
+                onFocus={(e) => updateTabIndicator(e.currentTarget)}
+                onClick={(e) => {
+                  selectTab(t.id);
+                  updateTabIndicator(e.currentTarget);
+                }}
               >
-                {t.label}
+                {t.id === 'overview' && (
+                  <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
+                )}
+                {t.id === 'courses' && (
+                  <svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H20v14H5.5A1.5 1.5 0 0 0 4 19.5z" /><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20" /></svg>
+                )}
+                {t.id === 'fees' && (
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M9 8h6M9 11h6M10 8c3.5 0 3.5 5 0 5l4 3.5" /></svg>
+                )}
+                {t.id === 'placements' && (
+                  <svg viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12" rx="2" /><path d="M9 7.5V5.5h6v2M3 13h18" /></svg>
+                )}
+                {t.id === 'campus' && (
+                  <svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11M10 20v-5h4v5" /></svg>
+                )}
+                {(t.id === 'admission' || t.id === 'cutoffs' || t.id === 'rankings') && (
+                  <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>
+                )}
+                <span>{t.label}</span>
               </button>
             ))}
           </div>
         </div>
       </nav>
 
-      {/* FULL-WIDTH 2-COLUMN CONTENT AREA (100% FLUID UP TO 1440px) */}
-      <div className="w-full px-4 md:px-8 mt-4">
-        <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-[1fr_310px] gap-4 items-start">
-          <main role="tabpanel" className="min-w-0 space-y-3.5">
+      {/* UNIFORM 1200px / 92vw CONTENT AREA ACROSS ALL PROFILES */}
+      <div className="pg">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 items-start">
+          <main role="tabpanel" className="min-w-0 space-y-4">
             {/* TAB 1: OVERVIEW — DISTINCT ABOUT / HIGHLIGHTS / SPECIALTIES CARDS */}
             {currentTab === 'overview' && (
               <>
