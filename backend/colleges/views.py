@@ -173,6 +173,59 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
 
         return qs
 
+    @action(detail=False, methods=['get'], url_path='facets', permission_classes=[AllowAny])
+    def facets(self, request):
+        qs = College.objects.all()
+        section = request.query_params.get('section')
+        if section:
+            sec_norm = section.strip().lower()
+            if sec_norm in ('eng', 'engineering'):
+                sec_norm = 'engineering'
+            elif sec_norm in ('mgmt', 'management'):
+                sec_norm = 'management'
+            qs = qs.filter(sections__contains=[sec_norm])
+
+        state = request.query_params.get('state')
+        city_qs = qs.filter(state__iexact=state) if state else qs
+
+        states = sorted({s.strip() for s in qs.values_list('state', flat=True) if s and s.strip()})
+        cities = sorted({c.strip() for c in city_qs.values_list('city', flat=True) if c and c.strip()})
+        ownerships = sorted({o.strip() for o in qs.values_list('ownership', flat=True) if o and o.strip()})
+
+        sections_set = set()
+        for arr in qs.values_list('sections', flat=True):
+            if arr:
+                sections_set.update(str(x).strip() for x in arr if str(x).strip())
+
+        acc_set = set()
+        for arr in qs.values_list('accreditation', flat=True):
+            if arr:
+                acc_set.update(str(x).strip() for x in arr if str(x).strip())
+
+        degrees = list(
+            CollegeCourse.objects.filter(college__in=qs)
+            .exclude(degree__isnull=True)
+            .exclude(degree='')
+            .values_list('degree', flat=True)
+            .distinct()[:40]
+        )
+        exams = list(
+            CollegeEntranceExam.objects.filter(college__in=qs)
+            .exclude(exam__isnull=True)
+            .exclude(exam='')
+            .values_list('exam', flat=True)
+            .distinct()[:30]
+        )
+        return Response({
+            'sections': sorted(sections_set),
+            'states': states,
+            'cities': cities,
+            'ownerships': ownerships,
+            'accreditations': sorted(acc_set),
+            'degrees': sorted({d.strip() for d in degrees if d and d.strip()}),
+            'exams': sorted({e.strip() for e in exams if e and e.strip()}),
+        })
+
     @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny])
     def record_view(self, request, *args, **kwargs):
         obj = self.get_object()
@@ -340,6 +393,12 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         btype = params.get('boarding_type')
         if btype:
             qs = qs.filter(boarding_type__iexact=btype)
+        grades = params.get('grades')
+        if grades:
+            qs = qs.filter(grades_offered__iexact=grades)
+        ownership = params.get('ownership')
+        if ownership:
+            qs = qs.filter(ownership__iexact=ownership)
         budget = params.get('budget')
         if budget == 'under_1l':
             qs = qs.filter(annual_fee_min_inr__lt=100000)
@@ -349,12 +408,33 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             qs = qs.filter(annual_fee_min_inr__gt=300000)
         return qs
 
-    @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny])
-    def record_view(self, request, *args, **kwargs):
-        obj = self.get_object()
-        College.objects.filter(pk=obj.pk).update(view_count=F('view_count') + 1)
-        obj.refresh_from_db(fields=['view_count'])
-        return Response({'view_count': obj.view_count})
+    @action(detail=False, methods=['get'], url_path='facets', permission_classes=[AllowAny])
+    def facets(self, request):
+        qs = BoardingSchool.objects.all()
+        state = request.query_params.get('state')
+        city_qs = qs.filter(state__iexact=state) if state else qs
+
+        states = sorted({s.strip() for s in qs.values_list('state', flat=True) if s and s.strip()})
+        cities = sorted({c.strip() for c in city_qs.values_list('city', flat=True) if c and c.strip()})
+        ownerships = sorted({o.strip() for o in qs.values_list('ownership', flat=True) if o and o.strip()})
+        gender_types = sorted({g.strip() for g in qs.values_list('gender_type', flat=True) if g and g.strip()})
+        boarding_types = sorted({b.strip() for b in qs.values_list('boarding_type', flat=True) if b and b.strip()})
+        classes = sorted({g.strip() for g in qs.values_list('grades_offered', flat=True) if g and g.strip()})
+
+        boards_set = set()
+        for arr in qs.values_list('boards', flat=True):
+            if arr:
+                boards_set.update(str(x).strip() for x in arr if str(x).strip())
+
+        return Response({
+            'states': states,
+            'cities': cities,
+            'ownerships': ownerships,
+            'gender_types': gender_types,
+            'boarding_types': boarding_types,
+            'classes': classes,
+            'boards': sorted(boards_set),
+        })
 
     @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny])
     def record_view(self, request, *args, **kwargs):

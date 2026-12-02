@@ -1714,21 +1714,22 @@ export const ProfileClient: React.FC<{
           <aside className="lg:sticky lg:top-[116px] space-y-4">
             <form
               onSubmit={handleLeadSubmit}
-              className="bg-[#ffffff] border border-[#c7d8f5] rounded-2xl p-5 space-y-3 shadow-sm"
+              className="bg-[#ffffff] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm"
             >
-              <div>
-                <div className="text-[10px] font-bold tracking-[0.12em] uppercase text-[#0f766e]">
+              <div className="bg-gradient-to-r from-[#1e3a8a] to-[#2563eb] px-5 py-3.5 text-white">
+                <div className="text-[10px] font-bold tracking-[0.12em] uppercase text-[#93c5fd]">
                   <span>FREE COUNSELLING</span>
                 </div>
-                <h2 className="text-base font-semibold text-[#0f1f3d] mt-1">
+                <h2 className="text-base font-semibold text-white mt-0.5">
                   {kind === 'boarding_school'
                     ? 'Your next school is one conversation away'
                     : 'Talk to a counsellor'}
                 </h2>
-                <p className="text-xs text-slate-600 mt-1">
+                <p className="text-xs text-blue-100 mt-0.5">
                   Share a few details and a counsellor will reach out.
                 </p>
               </div>
+              <div className="p-5 space-y-3">
 
               <div className="space-y-2.5">
                 <div>
@@ -1814,14 +1815,15 @@ export const ProfileClient: React.FC<{
                 <span>&rarr;</span>
               </button>
               {leadStatus && <p className="text-xs text-[#0f766e] mt-1">{leadStatus}</p>}
+              </div>
             </form>
 
-            <div className="bg-[#ffffff] border border-[#c7d8f5] rounded-2xl p-5 shadow-sm">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-base font-semibold text-[#0f1f3d]">Quick facts</h2>
+            <div className="bg-[#ffffff] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-[#1e3a8a] to-[#2563eb] px-5 py-3 flex items-center justify-between">
+                <h2 className="text-base font-semibold text-white">Quick facts</h2>
                 <span className="w-2 h-2 rounded-full bg-[#35d0c0]" />
               </div>
-              <div className="text-xs text-slate-500 divide-y divide-[#dbeafe]">
+              <div className="p-5 text-xs text-slate-500 divide-y divide-[#dbeafe]">
                 {[
                   ['Location', [data.city, data.state].filter(Boolean).join(', ')],
                   ['Type', data.ownership],

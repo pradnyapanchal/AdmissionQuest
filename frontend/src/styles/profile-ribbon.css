@@ -587,9 +587,9 @@
 }
 .pf-ribbon .pg-wrap {
   width: 100%;
-  background: linear-gradient(180deg, #eef4ff 0%, #f6f9ff 100%);
+  background: linear-gradient(180deg, #d8e6ff 0%, #eaf1ff 100%);
   color: #1e293b;
-  border-top: 1px solid #c7d8f5;
+  border-top: 2px solid #93b4f5;
 }
 .pf-ribbon .pg {
   width: 100%;
@@ -600,13 +600,33 @@
   font-size: 0.76rem;
   color: #334155;
 }
-.pf-ribbon .pg section {
+.pf-ribbon .pg main > div {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pf-ribbon .pg main > div > section {
   display: block !important;
   min-height: 0 !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
+  background: #ffffff;
+  border: 1px solid #bfd4ff;
+  border-top: 3px solid #1d4ed8;
+  border-radius: 12px;
+  padding: 18px 22px !important;
+  box-shadow: 0 3px 12px rgba(29, 78, 216, 0.07);
   justify-content: flex-start !important;
   align-items: stretch !important;
+}
+.pf-ribbon .pg table thead tr {
+  background: linear-gradient(90deg, #1e3a8a, #2563eb) !important;
+  color: #ffffff !important;
+}
+.pf-ribbon .pg table thead th {
+  color: #ffffff !important;
+  font-weight: 600;
+}
+.pf-ribbon .pg table tbody tr:nth-child(even) {
+  background-color: #f0f6ff;
 }
 .pf-ribbon .pg h2,
 .pf-ribbon .pg h3 {

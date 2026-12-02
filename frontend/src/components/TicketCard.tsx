@@ -21,6 +21,14 @@ export interface TicketCardProps {
   establishedYear?: number | string | null;
   accreditation?: string[];
   exams?: string[];
+  shortDescription?: string;
+  highestPackageLpa?: number | string | null;
+  averagePackageLpa?: number | string | null;
+  coursesCount?: number | null;
+  bestRank?: { agency?: string; rank?: number } | null;
+  gradesOffered?: string | null;
+  genderType?: string | null;
+  medium?: string | null;
 }
 
 export const TicketCard: React.FC<TicketCardProps> = ({
@@ -39,12 +47,27 @@ export const TicketCard: React.FC<TicketCardProps> = ({
   establishedYear,
   accreditation,
   exams,
+  shortDescription,
+  highestPackageLpa,
+  averagePackageLpa,
+  coursesCount,
+  bestRank,
+  gradesOffered,
+  genderType,
+  medium,
 }) => {
   const [saved, setSaved] = useState(false);
   const metaParts: string[] = [];
   if (establishedYear) metaParts.push(`Est. ${establishedYear}`);
   if (accreditation?.length) metaParts.push(accreditation.slice(0, 3).join(' · '));
-  if (exams?.length) metaParts.push(`Exams: ${exams.slice(0, 3).join(', ')}`);
+  if (gradesOffered) metaParts.push(`Classes: ${gradesOffered}`);
+  if (genderType) metaParts.push(genderType);
+  if (medium) metaParts.push(medium);
+  if (coursesCount) metaParts.push(`${coursesCount} Courses`);
+  if (highestPackageLpa) metaParts.push(`Highest: ₹${highestPackageLpa} LPA`);
+  if (averagePackageLpa) metaParts.push(`Avg: ₹${averagePackageLpa} LPA`);
+  if (exams?.length) metaParts.push(`Exams: ${exams.slice(0, 2).join(', ')}`);
+  const effectiveRank = rankLabel || (bestRank?.rank ? `${bestRank.agency || 'Rank'} #${bestRank.rank}` : undefined);
 
   return (
     <div className="tw">
@@ -74,7 +97,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
               <rect x="165" y="122" width="14" height="18" rx="2" fill="rgba(255,217,147,0.5)" />
             </svg>
           )}
-          {rankLabel && <span className="tk-rk">{rankLabel}</span>}
+          {effectiveRank && <span className="tk-rk">{effectiveRank}</span>}
           {badge && <span className={`tk-bd ${isFeatured ? 'f' : ''}`}>{badge}</span>}
         </div>
         <div className="tk-i">
@@ -91,7 +114,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           <p className="lc">
             {city}, {state}
           </p>
-          <div className="tk-c">
+          <div className="tk-c" style={{ marginTop: 8, marginBottom: 8 }}>
             {chips.slice(0, 3).map((c, idx) => (
               <span key={idx}>{c}</span>
             ))}
@@ -102,8 +125,13 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             )}
           </div>
           {metaParts.length > 0 && (
-            <p className="text-xs text-[#9db3d3] mb-3 truncate">
+            <p className="text-[11.5px] font-medium text-[#c8dcfb] mb-1 truncate">
               {metaParts.join('  •  ')}
+            </p>
+          )}
+          {shortDescription && (
+            <p className="text-[11px] leading-snug text-[#9ab3d8] line-clamp-2 mb-1">
+              {shortDescription}
             </p>
           )}
           <div className="tk-f">

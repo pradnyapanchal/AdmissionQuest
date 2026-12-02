@@ -118,6 +118,8 @@ class CollegeListSerializer(serializers.ModelSerializer):
     top_courses = serializers.SerializerMethodField()
     best_rank = serializers.SerializerMethodField()
     min_fee_inr = serializers.SerializerMethodField()
+    exams = serializers.SerializerMethodField()
+    short_description = serializers.SerializerMethodField()
 
     class Meta:
         model = College
@@ -129,11 +131,20 @@ class CollegeListSerializer(serializers.ModelSerializer):
             'highest_package_lpa', 'average_package_lpa', 'median_package_lpa',
             'placement_percent', 'rating', 'is_verified', 'status', 'image_alt_text',
             'courses_count', 'scholarships_count', 'top_courses', 'best_rank',
-            'min_fee_inr', 'created_at', 'updated_at',
+            'min_fee_inr', 'exams', 'short_description', 'created_at', 'updated_at',
         ]
 
     def get_top_courses(self, obj):
         return list(obj.courses.values_list('degree', flat=True).distinct()[:4])
+
+    def get_exams(self, obj):
+        return list(obj.entrance_exams.values_list('exam', flat=True).distinct()[:3])
+
+    def get_short_description(self, obj):
+        desc = (obj.description or '').strip()
+        if not desc:
+            return ''
+        return desc[:180].rsplit(' ', 1)[0] + ('…' if len(desc) > 180 else '')
 
     def get_best_rank(self, obj):
         r = obj.rankings.order_by('rank').first()
@@ -212,6 +223,8 @@ class BoardingSchoolImageSerializer(serializers.ModelSerializer):
 
 
 class BoardingSchoolListSerializer(serializers.ModelSerializer):
+    short_description = serializers.SerializerMethodField()
+
     class Meta:
         model = BoardingSchool
         fields = [
@@ -220,8 +233,14 @@ class BoardingSchoolListSerializer(serializers.ModelSerializer):
             'gender_type', 'grades_offered', 'medium_of_instruction', 'ownership',
             'established_year', 'annual_fee_min_inr', 'annual_fee_max_inr',
             'logo', 'logo_url', 'cover_image', 'cover_image_url', 'image_alt_text',
-            'rating', 'is_verified', 'status', 'created_at', 'updated_at',
+            'rating', 'is_verified', 'status', 'short_description', 'created_at', 'updated_at',
         ]
+
+    def get_short_description(self, obj):
+        desc = (obj.description or '').strip()
+        if not desc:
+            return ''
+        return desc[:180].rsplit(' ', 1)[0] + ('…' if len(desc) > 180 else '')
 
 
 class BoardingSchoolDetailSerializer(serializers.ModelSerializer):
