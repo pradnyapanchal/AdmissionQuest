@@ -1827,8 +1827,8 @@ export const ProfileClient: React.FC<{
               className="bg-[#ffffff] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm"
             >
               <div
-                className="px-5 py-3.5 text-white shadow-[0_4px_12px_rgba(8,17,34,0.24)]"
-                style={{ background: 'linear-gradient(135deg, #11213d 0%, #172b4d 60%, #0e1b33 100%)' }}
+                className="px-5 py-3.5 text-white shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_4px_14px_rgba(8,17,34,0.28)]"
+                style={{ background: 'linear-gradient(125deg, #0e1b33 0%, #172f56 38%, #214a85 52%, #152b4f 68%, #0e1b33 100%)' }}
               >
                 <div className="text-[10px] font-bold tracking-[0.12em] uppercase text-[#93c5fd]">
                   <span>FREE COUNSELLING</span>
@@ -1933,8 +1933,8 @@ export const ProfileClient: React.FC<{
 
             <div className="bg-[#ffffff] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm">
               <div
-                className="px-5 py-3 flex items-center justify-between shadow-[0_4px_12px_rgba(8,17,34,0.24)]"
-                style={{ background: 'linear-gradient(135deg, #11213d 0%, #172b4d 60%, #0e1b33 100%)' }}
+                className="px-5 py-3 flex items-center justify-between shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_4px_14px_rgba(8,17,34,0.28)]"
+                style={{ background: 'linear-gradient(125deg, #0e1b33 0%, #172f56 38%, #214a85 52%, #152b4f 68%, #0e1b33 100%)' }}
               >
                 <h2 className="text-base font-semibold text-white">Quick facts</h2>
                 <span className="w-2 h-2 rounded-full bg-[#35d0c0]" />
