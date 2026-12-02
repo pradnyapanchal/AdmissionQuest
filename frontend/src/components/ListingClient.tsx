@@ -503,7 +503,7 @@ export const ListingClient: React.FC<{
                 </div>
               )}
 
-              <div className="gr">
+              <div className="gr listing-one-col">
                 {items.map((item: any) =>
                   mode === 'boarding_school' ? (
                     <TicketCard
