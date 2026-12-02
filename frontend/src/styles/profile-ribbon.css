@@ -45,6 +45,10 @@
   backdrop-filter: blur(10px);
 }
 .pf-ribbon .top .w {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 clamp(16px, 2.5vw, 36px);
   height: 100%;
   display: flex;
   align-items: center;
@@ -54,11 +58,11 @@
 .pf-ribbon .brand {
   font-family: var(--serif);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.12rem;
   color: #ffffff;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   white-space: nowrap;
 }
 .pf-ribbon .brand b {
@@ -574,13 +578,20 @@
   color: #fff;
 }
 
+.pf-ribbon .pg-wrap {
+  width: 100%;
+  background: #f4f6fa;
+  color: #1e293b;
+  border-top: 1px solid rgba(140, 175, 235, 0.22);
+}
 .pf-ribbon .pg {
   width: 100%;
   max-width: 100%;
   margin: 0;
   min-height: 360px;
-  padding: 20px clamp(16px, 2.5vw, 36px) 48px;
+  padding: 24px clamp(16px, 2.5vw, 36px) 56px;
   font-size: 0.8125rem;
+  color: #334155;
 }
 .pf-ribbon .pg h2,
 .pf-ribbon .pg h3 {

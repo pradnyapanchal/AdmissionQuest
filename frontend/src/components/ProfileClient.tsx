@@ -525,7 +525,7 @@ export const ProfileClient: React.FC<{
       <header className="top">
         <div className="w">
           <Link href="/" className="brand">
-            <img src="/logo.png" alt="AdmissionQuest" width={48} height={24} className="h-6 w-auto" />
+            <img src="/logo.png" alt="AdmissionQuest" width={56} height={28} className="h-7 w-auto" />
             <span>
               Admission<b>Quest</b>
             </span>
@@ -533,9 +533,6 @@ export const ProfileClient: React.FC<{
           <nav>
             <Link className="tl" href={backHref}>
               {backLabel}
-            </Link>
-            <Link className="tl pri" href="/super-admin">
-              Super Admin
             </Link>
           </nav>
         </div>
@@ -821,7 +818,8 @@ export const ProfileClient: React.FC<{
         </div>
       </nav>
 
-      {/* UNIFORM 1200px / 92vw CONTENT AREA ACROSS ALL PROFILES */}
+      {/* FORMAL LIGHT-DOSSIER FULL-WIDTH CONTENT AREA ACROSS ALL PROFILES */}
+      <div className="pg-wrap">
       <div className="pg">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 items-start">
           <main role="tabpanel" className="min-w-0 space-y-4">
@@ -831,9 +829,9 @@ export const ProfileClient: React.FC<{
                 {(data.description || data.campus_description) && (
                   <div className="grid grid-cols-1 gap-4">
                     {data.description && (
-                      <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] border-l-4 border-l-[#3d7bff] rounded-2xl p-6 space-y-2.5">
-                        <h2 className="text-lg font-semibold text-white">About {data.popular_name || data.name}</h2>
-                        <p className="text-[#c3d0e6] text-[15px] leading-relaxed whitespace-pre-line">
+                      <div className="bg-white shadow-sm border border-slate-200 border-l-4 border-l-[#3d7bff] rounded-2xl p-6 space-y-2.5">
+                        <h2 className="text-lg font-semibold text-[#0f1f3d]">About {data.popular_name || data.name}</h2>
+                        <p className="text-slate-700 text-[15px] leading-relaxed whitespace-pre-line">
                           {showFullAbout || data.description.length <= 340
                             ? data.description
                             : `${data.description.slice(0, 340).trim()}…`}
@@ -842,7 +840,7 @@ export const ProfileClient: React.FC<{
                           <button
                             type="button"
                             onClick={() => setShowFullAbout((v) => !v)}
-                            className="text-xs font-semibold text-[#35d0c0] hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-[#0f766e] hover:underline cursor-pointer"
                           >
                             {showFullAbout ? 'Show Less ▴' : 'Read Full Description ▾'}
                           </button>
@@ -850,9 +848,9 @@ export const ProfileClient: React.FC<{
                       </div>
                     )}
                     {data.campus_description && (
-                      <div className="bg-[#132444] border border-[rgba(53,208,192,0.28)] border-l-4 border-l-[#35d0c0] rounded-2xl p-6 space-y-2.5">
-                        <h2 className="text-lg font-semibold text-[#35d0c0]">Campus &amp; Environment</h2>
-                        <p className="text-[#c3d0e6] text-[15px] leading-relaxed whitespace-pre-line">
+                      <div className="bg-white shadow-sm border border-slate-200 border-l-4 border-l-[#35d0c0] rounded-2xl p-6 space-y-2.5">
+                        <h2 className="text-lg font-semibold text-[#0f766e]">Campus &amp; Environment</h2>
+                        <p className="text-slate-700 text-[15px] leading-relaxed whitespace-pre-line">
                           {showFullCampusDesc || data.campus_description.length <= 340
                             ? data.campus_description
                             : `${data.campus_description.slice(0, 340).trim()}…`}
@@ -861,7 +859,7 @@ export const ProfileClient: React.FC<{
                           <button
                             type="button"
                             onClick={() => setShowFullCampusDesc((v) => !v)}
-                            className="text-xs font-semibold text-[#35d0c0] hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-[#0f766e] hover:underline cursor-pointer"
                           >
                             {showFullCampusDesc ? 'Show Less ▴' : 'Read Full Description ▾'}
                           </button>
@@ -872,18 +870,18 @@ export const ProfileClient: React.FC<{
                 )}
 
                 {data.highlights?.length > 0 && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.22)] rounded-2xl p-5 space-y-3">
-                    <h2 className="text-base font-semibold text-white">Key Highlights</h2>
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-5 space-y-3">
+                    <h2 className="text-base font-semibold text-[#0f1f3d]">Key Highlights</h2>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-3">
                       {data.highlights.map((h: any) => (
                         <div
                           key={h.id}
-                          className="pb-2.5 border-b border-[rgba(140,175,235,0.14)]"
+                          className="pb-2.5 border-b border-slate-200"
                         >
-                          <small className="block text-[10px] uppercase tracking-wider text-[#94a3b8] truncate">
+                          <small className="block text-[10px] uppercase tracking-wider text-slate-500 truncate">
                             {h.label.replace(/_/g, ' ')}
                           </small>
-                          <b className="font-semibold text-white text-xs sm:text-sm mt-0.5 block leading-snug">{h.value}</b>
+                          <b className="font-semibold text-[#0f1f3d] text-xs sm:text-sm mt-0.5 block leading-snug">{h.value}</b>
                         </div>
                       ))}
                     </div>
@@ -891,18 +889,18 @@ export const ProfileClient: React.FC<{
                 )}
 
                 {data.specialties?.length > 0 && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.22)] rounded-2xl p-5 space-y-3">
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-5 space-y-3">
                     <div className="flex items-center justify-between gap-3">
-                      <h2 className="text-base font-semibold text-white">Specialties &amp; Key Strengths</h2>
-                      <span className="text-[11px] text-[#9db0ca]">{data.specialties.length} highlights</span>
+                      <h2 className="text-base font-semibold text-[#0f1f3d]">Specialties &amp; Key Strengths</h2>
+                      <span className="text-[11px] text-slate-500">{data.specialties.length} highlights</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-2">
                       {(showAllSpecialties ? data.specialties : data.specialties.slice(0, 6)).map((s: string, i: number) => (
                         <span
                           key={i}
-                          className="inline-flex items-start gap-2 py-1 text-xs text-[#e2e8f0]"
+                          className="inline-flex items-start gap-2 py-1 text-xs text-slate-700"
                         >
-                          <Check className="w-3.5 h-3.5 text-[#35d0c0] shrink-0 mt-0.5" />
+                          <Check className="w-3.5 h-3.5 text-[#0f766e] shrink-0 mt-0.5" />
                           <span>{s}</span>
                         </span>
                       ))}
@@ -912,7 +910,7 @@ export const ProfileClient: React.FC<{
                         <button
                           type="button"
                           onClick={() => setShowAllSpecialties((v) => !v)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#3d7bff]/18 border border-[#3d7bff]/55 text-[#8db3ff] hover:bg-[#3d7bff]/28 hover:text-white text-xs font-semibold transition cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#3d7bff]/18 border border-[#3d7bff]/55 text-[#1d4ed8] hover:bg-[#3d7bff]/28 hover:text-white text-xs font-semibold transition cursor-pointer"
                         >
                           {showAllSpecialties
                             ? 'Show Less ▴'
@@ -928,12 +926,12 @@ export const ProfileClient: React.FC<{
             {/* TAB 2: COURSES — SEPARATE TABLE PER DEGREE */}
             {currentTab === 'courses' && coursesByDegree.length > 0 && (
               <div className="space-y-4">
-                <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-semibold text-white">
+                    <h2 className="text-lg font-semibold text-[#0f1f3d]">
                       {data.popular_name || data.name} Courses &amp; Eligibility ({filteredCourses.length})
                     </h2>
-                    <p className="text-xs text-[#9db0ca] mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       Each degree programme is listed in its own table with intake, eligibility, entrance exams, and tuition fee.
                     </p>
                   </div>
@@ -946,8 +944,8 @@ export const ProfileClient: React.FC<{
                           onClick={() => setCourseLevel(lvl)}
                           className={`px-3 py-1 text-xs rounded-full border transition cursor-pointer ${
                             courseLevel === lvl
-                              ? 'bg-[#3d7bff] border-[#3d7bff] text-white'
-                              : 'bg-[#0e1b33] border-[rgba(140,175,235,0.2)] text-[#9db0ca]'
+                              ? 'bg-[#2563eb] border-[#2563eb] text-white'
+                              : 'bg-slate-50 border-slate-200 text-slate-500'
                           }`}
                         >
                           {lvl}
@@ -960,54 +958,60 @@ export const ProfileClient: React.FC<{
                 {coursesByDegree.map(([degreeName, degreeRows]) => (
                   <div
                     key={degreeName}
-                    className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-3"
+                    className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-base md:text-lg font-semibold text-white">
+                      <h3 className="text-base md:text-lg font-semibold text-[#0f1f3d]">
                         {degreeName} Programmes ({degreeRows.length})
                       </h3>
-                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#3d7bff]/15 text-[#8db3ff]">
+                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#3d7bff]/15 text-[#1d4ed8]">
                         {degreeName}
                       </span>
                     </div>
-                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
                       <table className="w-full border-collapse text-sm">
                         <thead>
-                          <tr className="bg-[#0e1b33]/85 text-[#9db0ca] text-[11px] uppercase tracking-wider">
+                          <tr className="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
                             <th className="py-2.5 px-3.5 text-left">Programme / Specialization</th>
                             <th className="py-2.5 px-3.5 text-left">Level</th>
                             <th className="py-2.5 px-3.5 text-left">Duration</th>
                             <th className="py-2.5 px-3.5 text-center">Intake</th>
                             <th className="py-2.5 px-3.5 text-left">Exams Accepted</th>
-                            <th className="py-2.5 px-3.5 text-left">Eligibility</th>
                             <th className="py-2.5 px-3.5 text-right">Tuition Fee</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[rgba(140,175,235,0.14)]">
+                        <tbody className="divide-y divide-slate-200">
                           {degreeRows.map((c: any) => (
-                            <tr key={c.id} className="hover:bg-[#0e1b33]/40">
-                              <td className="py-2.5 px-3.5 font-medium text-white">
-                                {c.display_name || `${c.degree || ''} ${c.specialization || ''}`.trim()}
-                              </td>
-                              <td className="py-2.5 px-3.5 text-[#9db0ca] whitespace-nowrap">
-                                {c.level || '—'}
-                              </td>
-                              <td className="py-2.5 px-3.5 text-[#9db0ca] whitespace-nowrap">
-                                {c.duration || '—'}
-                              </td>
-                              <td className="py-2.5 px-3.5 text-center text-[#c3d0e6] tabular-nums">
-                                {c.seats || '—'}
-                              </td>
-                              <td className="py-2.5 px-3.5 text-[#9db0ca]">
-                                {(c.exams_accepted || []).length > 0 ? c.exams_accepted.join(', ') : '—'}
-                              </td>
-                              <td className="py-2.5 px-3.5 text-xs text-[#c3d0e6] max-w-[260px]">
-                                {c.eligibility || '—'}
-                              </td>
-                              <td className="py-2.5 px-3.5 text-right font-semibold text-[#35d0c0] whitespace-nowrap tabular-nums">
-                                {c.fee_raw_text || (c.fee_min_inr ? inr(c.fee_min_inr) : 'On request')}
-                              </td>
-                            </tr>
+                            <React.Fragment key={c.id}>
+                              <tr className="hover:bg-slate-50/80">
+                                <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">
+                                  {c.display_name || `${c.degree || ''} ${c.specialization || ''}`.trim()}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap">
+                                  {c.level || '—'}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap">
+                                  {c.duration || '—'}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-center text-slate-700 tabular-nums">
+                                  {c.seats || '—'}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-slate-600">
+                                  {(c.exams_accepted || []).length > 0 ? c.exams_accepted.join(', ') : '—'}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] whitespace-nowrap tabular-nums">
+                                  {c.fee_raw_text || (c.fee_min_inr ? inr(c.fee_min_inr) : 'On request')}
+                                </td>
+                              </tr>
+                              {c.eligibility && (
+                                <tr className="bg-slate-50/60">
+                                  <td colSpan={6} className="py-2 px-3.5 text-xs text-slate-600 leading-relaxed">
+                                    <span className="font-semibold text-[#0f1f3d]">Eligibility: </span>
+                                    {c.eligibility}
+                                  </td>
+                                </tr>
+                              )}
+                            </React.Fragment>
                           ))}
                         </tbody>
                       </table>
@@ -1023,25 +1027,25 @@ export const ProfileClient: React.FC<{
                 {feeSections.degreeTuitionGroups.map(([degreeName, rows]) => (
                   <div
                     key={degreeName}
-                    className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-3"
+                    className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h2 className="text-lg font-semibold text-white">
+                        <h2 className="text-lg font-semibold text-[#0f1f3d]">
                           {data.popular_name || data.name} {degreeName} Fee Structure
                         </h2>
-                        <p className="text-xs text-[#9db0ca] mt-0.5">
+                        <p className="text-xs text-slate-500 mt-0.5">
                           Tuition and programme fee breakdown for {degreeName} ({rows.length} {rows.length === 1 ? 'entry' : 'entries'}).
                         </p>
                       </div>
-                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#3d7bff]/15 text-[#8db3ff]">
+                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#3d7bff]/15 text-[#1d4ed8]">
                         {degreeName}
                       </span>
                     </div>
-                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
                       <table className="w-full border-collapse text-sm">
                         <thead>
-                          <tr className="bg-[#0e1b33]/85 text-[#9db0ca] text-[11px] uppercase tracking-wider">
+                          <tr className="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
                             <th className="py-2.5 px-3.5 text-left">Programme / Specialization</th>
                             <th className="py-2.5 px-3.5 text-left">Category</th>
                             <th className="py-2.5 px-3.5 text-left">Duration / Period</th>
@@ -1049,20 +1053,20 @@ export const ProfileClient: React.FC<{
                             <th className="py-2.5 px-3.5 text-right">Total / Published Fee (INR)</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[rgba(140,175,235,0.14)]">
+                        <tbody className="divide-y divide-slate-200">
                           {rows.map((f: any) => (
-                            <tr key={f.id} className="hover:bg-[#0e1b33]/40">
-                              <td className="py-2.5 px-3.5 font-medium text-white">{f.label || f.grade_group}</td>
-                              <td className="py-2.5 px-3.5 text-[#9db0ca]">{f.category || 'All'}</td>
-                              <td className="py-2.5 px-3.5 text-[#9db0ca]">
+                            <tr key={f.id} className="hover:bg-slate-50/70">
+                              <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">{f.label || f.grade_group}</td>
+                              <td className="py-2.5 px-3.5 text-slate-500">{f.category || 'All'}</td>
+                              <td className="py-2.5 px-3.5 text-slate-500">
                                 {[f.duration_years ? `${f.duration_years} yrs` : null, f.period?.replace(/_/g, ' ')]
                                   .filter(Boolean)
                                   .join(' · ') || '—'}
                               </td>
-                              <td className="py-2.5 px-3.5 text-right tabular-nums text-[#e8f0fb]">
+                              <td className="py-2.5 px-3.5 text-right tabular-nums text-slate-800">
                                 {inr(f.annual_fee_min_inr || f.amount_min_inr)}
                               </td>
-                              <td className="py-2.5 px-3.5 text-right text-[#35d0c0] font-semibold tabular-nums">
+                              <td className="py-2.5 px-3.5 text-right text-[#0f766e] font-semibold tabular-nums">
                                 {f.raw_text || inr(f.total_fee_min_inr || f.amount_max_inr)}
                               </td>
                             </tr>
@@ -1074,43 +1078,43 @@ export const ProfileClient: React.FC<{
                 ))}
 
                 {(feeSections.roomSharingRows.length > 0 || feeSections.generalHostelMess.length > 0) && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-4">
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-4">
                     <div>
-                      <h2 className="text-lg font-semibold text-white">
+                      <h2 className="text-lg font-semibold text-[#0f1f3d]">
                         {data.popular_name || data.name} Fee Structure — Hostel &amp; Mess Fees
                       </h2>
-                      <p className="text-xs text-[#9db0ca] mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5">
                         Residential room sharing, hostel accommodation, and mess charges:
                       </p>
                     </div>
 
                     {feeSections.roomSharingRows.length > 0 && (
-                      <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                      <div className="overflow-x-auto border border-slate-200 rounded-xl">
                         <table className="w-full border-collapse text-sm">
                           <thead>
-                            <tr className="bg-[#0e1b33]/85 text-[#9db0ca] text-[11px] uppercase tracking-wider">
+                            <tr className="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
                               <th className="py-2.5 px-3.5 text-left">Room Type</th>
                               <th className="py-2.5 px-3.5 text-right">Hostel Fees (INR)</th>
                               <th className="py-2.5 px-3.5 text-right">Mess Fees (INR)</th>
                               <th className="py-2.5 px-3.5 text-right">Total Annual Cost (INR)</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[rgba(140,175,235,0.14)]">
+                          <tbody className="divide-y divide-slate-200">
                             {feeSections.roomSharingRows.map((row) => {
                               const total =
                                 row.hostelMin && row.messMin
                                   ? inr(row.hostelMin + row.messMin)
                                   : inr(row.hostelMin || row.messMin);
                               return (
-                                <tr key={row.roomType} className="hover:bg-[#0e1b33]/40">
-                                  <td className="py-2.5 px-3.5 font-medium text-white">{row.roomType}</td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#e8f0fb]">
+                                <tr key={row.roomType} className="hover:bg-slate-50/70">
+                                  <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">{row.roomType}</td>
+                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-slate-800">
                                     {row.hostelRaw || '—'}
                                   </td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#e8f0fb]">
+                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-slate-800">
                                     {row.messRaw || '—'}
                                   </td>
-                                  <td className="py-2.5 px-3.5 text-right font-semibold text-[#35d0c0] tabular-nums">
+                                  <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] tabular-nums">
                                     {total}
                                   </td>
                                 </tr>
@@ -1122,23 +1126,23 @@ export const ProfileClient: React.FC<{
                     )}
 
                     {feeSections.generalHostelMess.length > 0 && (
-                      <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                      <div className="overflow-x-auto border border-slate-200 rounded-xl">
                         <table className="w-full border-collapse text-sm">
                           <thead>
-                            <tr className="bg-[#0e1b33]/85 text-[#9db0ca] text-[11px] uppercase tracking-wider">
+                            <tr className="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
                               <th className="py-2.5 px-3.5 text-left">Hostel / Mess Component</th>
                               <th className="py-2.5 px-3.5 text-left">Type</th>
                               <th className="py-2.5 px-3.5 text-left">Period</th>
                               <th className="py-2.5 px-3.5 text-right">Estimated Amount (INR)</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[rgba(140,175,235,0.14)]">
+                          <tbody className="divide-y divide-slate-200">
                             {feeSections.generalHostelMess.map((f: any) => (
-                              <tr key={f.id} className="hover:bg-[#0e1b33]/40">
-                                <td className="py-2.5 px-3.5 font-medium text-white">{f.label}</td>
-                                <td className="py-2.5 px-3.5 text-[#9db0ca] capitalize">{f.fee_type}</td>
-                                <td className="py-2.5 px-3.5 text-[#9db0ca] capitalize">{f.period?.replace(/_/g, ' ') || '—'}</td>
-                                <td className="py-2.5 px-3.5 text-right font-semibold text-[#35d0c0] tabular-nums">
+                              <tr key={f.id} className="hover:bg-slate-50/70">
+                                <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">{f.label}</td>
+                                <td className="py-2.5 px-3.5 text-slate-500 capitalize">{f.fee_type}</td>
+                                <td className="py-2.5 px-3.5 text-slate-500 capitalize">{f.period?.replace(/_/g, ' ') || '—'}</td>
+                                <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] tabular-nums">
                                   {f.raw_text || inr(f.amount_min_inr)}
                                 </td>
                               </tr>
@@ -1151,34 +1155,34 @@ export const ProfileClient: React.FC<{
                 )}
 
                 {feeSections.additionalCosts.length > 0 && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-3">
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-3">
                     <div>
-                      <h2 className="text-lg font-semibold text-white">
+                      <h2 className="text-lg font-semibold text-[#0f1f3d]">
                         {data.popular_name || data.name} Fee Structure — Additional Costs
                       </h2>
-                      <p className="text-xs text-[#9db0ca] mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5">
                         In addition to the tuition fees, students should consider the following additional costs:
                       </p>
                     </div>
-                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
                       <table className="w-full border-collapse text-sm">
                         <thead>
-                          <tr className="bg-[#0e1b33]/85 text-[#9db0ca] text-[11px] uppercase tracking-wider">
+                          <tr className="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
                             <th className="py-2.5 px-3.5 text-left">Cost Type</th>
                             <th className="py-2.5 px-3.5 text-left">Category / Period</th>
                             <th className="py-2.5 px-3.5 text-right">Estimated Amount (INR)</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[rgba(140,175,235,0.14)]">
+                        <tbody className="divide-y divide-slate-200">
                           {feeSections.additionalCosts.map((f: any) => (
-                            <tr key={f.id} className="hover:bg-[#0e1b33]/40">
-                              <td className="py-2.5 px-3.5 font-medium text-white">{f.label || f.fee_type?.replace(/_/g, ' ')}</td>
-                              <td className="py-2.5 px-3.5 text-[#9db0ca]">
+                            <tr key={f.id} className="hover:bg-slate-50/70">
+                              <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">{f.label || f.fee_type?.replace(/_/g, ' ')}</td>
+                              <td className="py-2.5 px-3.5 text-slate-500">
                                 {[f.category && f.category !== 'All' ? f.category : null, f.period?.replace(/_/g, ' ')]
                                   .filter(Boolean)
                                   .join(' · ') || 'Standard'}
                               </td>
-                              <td className="py-2.5 px-3.5 text-right font-semibold text-[#35d0c0] tabular-nums">
+                              <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] tabular-nums">
                                 {f.raw_text || inr(f.amount_min_inr)}
                               </td>
                             </tr>
@@ -1195,25 +1199,25 @@ export const ProfileClient: React.FC<{
             {currentTab === 'admission' && (
               <div className="space-y-4">
                 {data.entrance_exams?.length > 0 && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-3">
+                    <h2 className="text-lg font-semibold text-[#0f1f3d]">
                       {data.popular_name || data.name} — Entrance Exams Accepted ({data.entrance_exams.length})
                     </h2>
-                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
                       <table className="w-full border-collapse text-sm">
                         <thead>
-                          <tr className="bg-[#0e1b33]/85 text-[#9db0ca] text-[11px] uppercase tracking-wider">
+                          <tr className="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
                             <th className="py-2.5 px-3.5 text-left">Entrance Exam</th>
                             <th className="py-2.5 px-3.5 text-left">Event / Stage</th>
                             <th className="py-2.5 px-3.5 text-right">Schedule / Date</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[rgba(140,175,235,0.14)]">
+                        <tbody className="divide-y divide-slate-200">
                           {data.entrance_exams.map((ex: any) => (
-                            <tr key={ex.id} className="hover:bg-[#0e1b33]/40">
-                              <td className="py-2.5 px-3.5 font-semibold text-white">{ex.exam}</td>
-                              <td className="py-2.5 px-3.5 text-[#9db0ca]">{ex.event || 'Admission / Selection'}</td>
-                              <td className="py-2.5 px-3.5 text-right font-medium text-[#35d0c0]">{ex.date_text || '—'}</td>
+                            <tr key={ex.id} className="hover:bg-slate-50/70">
+                              <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{ex.exam}</td>
+                              <td className="py-2.5 px-3.5 text-slate-500">{ex.event || 'Admission / Selection'}</td>
+                              <td className="py-2.5 px-3.5 text-right font-medium text-[#0f766e]">{ex.date_text || '—'}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1223,28 +1227,28 @@ export const ProfileClient: React.FC<{
                 )}
 
                 {data.important_dates?.length > 0 && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-3">
+                    <h2 className="text-lg font-semibold text-[#0f1f3d]">
                       {data.popular_name || data.name} — Important Admission Dates ({data.important_dates.length})
                     </h2>
-                    <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
                       <table className="w-full border-collapse text-sm">
                         <thead>
-                          <tr className="bg-[#0e1b33]/85 text-[#9db0ca] text-[11px] uppercase tracking-wider">
+                          <tr className="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
                             <th className="py-2.5 px-3.5 text-left">Event</th>
                             <th className="py-2.5 px-3.5 text-left">Course / Exam</th>
                             <th className="py-2.5 px-3.5 text-left">Date</th>
                             <th className="py-2.5 px-3.5 text-right">Status</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[rgba(140,175,235,0.14)]">
+                        <tbody className="divide-y divide-slate-200">
                           {data.important_dates.map((dt: any) => (
-                            <tr key={dt.id} className="hover:bg-[#0e1b33]/40">
-                              <td className="py-2.5 px-3.5 font-medium text-white">{dt.event}</td>
-                              <td className="py-2.5 px-3.5 text-[#9db0ca]">{[dt.course, dt.exam].filter(Boolean).join(' · ') || 'All Programmes'}</td>
-                              <td className="py-2.5 px-3.5 text-[#e8f0fb]">{dt.date_text || '—'}</td>
+                            <tr key={dt.id} className="hover:bg-slate-50/70">
+                              <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">{dt.event}</td>
+                              <td className="py-2.5 px-3.5 text-slate-500">{[dt.course, dt.exam].filter(Boolean).join(' · ') || 'All Programmes'}</td>
+                              <td className="py-2.5 px-3.5 text-slate-800">{dt.date_text || '—'}</td>
                               <td className="py-2.5 px-3.5 text-right">
-                                <span className="px-2.5 py-0.5 text-[11px] rounded-full border border-[rgba(140,175,235,0.25)] text-[#cfe0ff] capitalize">
+                                <span className="px-2.5 py-0.5 text-[11px] rounded-full border border-slate-300 text-[#cfe0ff] capitalize">
                                   {dt.status || 'upcoming'}
                                 </span>
                               </td>
@@ -1277,29 +1281,29 @@ export const ProfileClient: React.FC<{
               }
               return (
                 <div className="space-y-4">
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-5 space-y-3">
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-5 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="text-lg font-semibold text-white">Cutoffs ({deduped.length})</h2>
-                      <span className="text-xs text-[#9db0ca]">Grouped by Exam &amp; Year</span>
+                      <h2 className="text-lg font-semibold text-[#0f1f3d]">Cutoffs ({deduped.length})</h2>
+                      <span className="text-xs text-slate-500">Grouped by Exam &amp; Year</span>
                     </div>
                     <input
                       value={cutoffQuery}
                       onChange={(e) => setCutoffQuery(e.target.value)}
                       placeholder="Search a branch, exam, or category"
                       aria-label="Search cutoff"
-                      className="w-full h-10 px-3.5 text-sm text-[#e8f0fb] bg-[#0e1b33] border border-[rgba(140,175,235,0.22)] rounded-xl outline-none focus:border-[#35d0c0]"
+                      className="w-full h-10 px-3.5 text-sm text-slate-800 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-[#35d0c0]"
                     />
                   </div>
                   {Object.entries(byExamYear).map(([groupTitle, rows]) => (
-                    <div key={groupTitle} className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-3">
+                    <div key={groupTitle} className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-base md:text-lg font-semibold text-white">{groupTitle} Cutoffs ({rows.length})</h3>
-                        <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#35d0c0]/15 text-[#35d0c0]">{groupTitle}</span>
+                        <h3 className="text-base md:text-lg font-semibold text-[#0f1f3d]">{groupTitle} Cutoffs ({rows.length})</h3>
+                        <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#35d0c0]/15 text-[#0f766e]">{groupTitle}</span>
                       </div>
-                      <div className="overflow-x-auto max-h-[420px] overflow-y-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                      <div className="overflow-x-auto max-h-[420px] overflow-y-auto border border-slate-200 rounded-xl">
                         <table className="w-full border-collapse text-sm">
-                          <thead className="sticky top-0 bg-[#0e1b33]">
-                            <tr className="text-[#9db0ca] text-[11px] uppercase tracking-wider">
+                          <thead className="sticky top-0 bg-slate-50">
+                            <tr className="text-slate-500 text-[11px] uppercase tracking-wider">
                               <th className="py-2.5 px-3.5 text-left">Programme / Branch</th>
                               <th className="py-2.5 px-3.5 text-left">Round</th>
                               <th className="py-2.5 px-3.5 text-left">Category / Quota</th>
@@ -1307,19 +1311,19 @@ export const ProfileClient: React.FC<{
                               <th className="py-2.5 px-3.5 text-right">Closing</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[rgba(140,175,235,0.14)]">
+                          <tbody className="divide-y divide-slate-200">
                             {rows.slice(0, 100).map((ct: any) => {
                               const prog =
                                 ct.course && ct.course !== ct.category
                                   ? ct.course
                                   : ct.source_table || ct.metric_label || 'Overall';
                               return (
-                                <tr key={ct.id} className="hover:bg-[#0e1b33]/40">
-                                  <td className="py-2.5 px-3.5 text-white font-medium">{prog}</td>
-                                  <td className="py-2.5 px-3.5 text-[#9db0ca]">{ct.round || '—'}</td>
-                                  <td className="py-2.5 px-3.5 text-[#c3d0e6]">{[ct.category, ct.quota].filter(Boolean).join(' · ') || '—'}</td>
+                                <tr key={ct.id} className="hover:bg-slate-50/70">
+                                  <td className="py-2.5 px-3.5 text-[#0f1f3d] font-medium">{prog}</td>
+                                  <td className="py-2.5 px-3.5 text-slate-500">{ct.round || '—'}</td>
+                                  <td className="py-2.5 px-3.5 text-slate-700">{[ct.category, ct.quota].filter(Boolean).join(' · ') || '—'}</td>
                                   <td className="py-2.5 px-3.5 text-right tabular-nums">{ct.opening_rank ?? '—'}</td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#35d0c0] font-semibold">
+                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f766e] font-semibold">
                                     {ct.closing_rank ?? '—'}
                                   </td>
                                 </tr>
@@ -1342,40 +1346,40 @@ export const ProfileClient: React.FC<{
                   data.median_package_lpa ||
                   data.placement_percent ||
                   data.placements?.length > 0) && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-4">
-                    <h2 className="text-lg font-semibold text-white">Placement Report</h2>
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-4">
+                    <h2 className="text-lg font-semibold text-[#0f1f3d]">Placement Report</h2>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {data.highest_package_lpa && (
-                        <div className="p-4 rounded-xl border border-[rgba(53,208,192,0.3)] bg-[#0e1b33]">
-                          <small className="block text-[11px] uppercase text-[#9db0ca]">Highest package</small>
-                          <b className="text-lg font-bold text-[#35d0c0] tabular-nums">₹{data.highest_package_lpa} LPA</b>
+                        <div className="p-4 rounded-xl border border-[rgba(53,208,192,0.3)] bg-slate-50">
+                          <small className="block text-[11px] uppercase text-slate-500">Highest package</small>
+                          <b className="text-lg font-bold text-[#0f766e] tabular-nums">₹{data.highest_package_lpa} LPA</b>
                         </div>
                       )}
                       {data.average_package_lpa && (
-                        <div className="p-4 rounded-xl border border-[rgba(140,175,235,0.2)] bg-[#0e1b33]">
-                          <small className="block text-[11px] uppercase text-[#9db0ca]">Average package</small>
-                          <b className="text-lg font-bold text-white tabular-nums">₹{data.average_package_lpa} LPA</b>
+                        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                          <small className="block text-[11px] uppercase text-slate-500">Average package</small>
+                          <b className="text-lg font-bold text-[#0f1f3d] tabular-nums">₹{data.average_package_lpa} LPA</b>
                         </div>
                       )}
                       {data.median_package_lpa && (
-                        <div className="p-4 rounded-xl border border-[rgba(140,175,235,0.2)] bg-[#0e1b33]">
-                          <small className="block text-[11px] uppercase text-[#9db0ca]">Median package</small>
-                          <b className="text-lg font-bold text-white tabular-nums">₹{data.median_package_lpa} LPA</b>
+                        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                          <small className="block text-[11px] uppercase text-slate-500">Median package</small>
+                          <b className="text-lg font-bold text-[#0f1f3d] tabular-nums">₹{data.median_package_lpa} LPA</b>
                         </div>
                       )}
                       {data.placement_percent && (
-                        <div className="p-4 rounded-xl border border-[rgba(53,208,192,0.3)] bg-[#0e1b33]">
-                          <small className="block text-[11px] uppercase text-[#9db0ca]">Placement rate</small>
-                          <b className="text-lg font-bold text-[#35d0c0] tabular-nums">{data.placement_percent}%</b>
+                        <div className="p-4 rounded-xl border border-[rgba(53,208,192,0.3)] bg-slate-50">
+                          <small className="block text-[11px] uppercase text-slate-500">Placement rate</small>
+                          <b className="text-lg font-bold text-[#0f766e] tabular-nums">{data.placement_percent}%</b>
                         </div>
                       )}
                     </div>
 
                     {data.placements?.length > 0 && (
-                      <div className="overflow-x-auto border border-[rgba(140,175,235,0.18)] rounded-xl">
+                      <div className="overflow-x-auto border border-slate-200 rounded-xl">
                         <table className="w-full border-collapse text-sm">
                           <thead>
-                            <tr className="bg-[#0e1b33]/80 text-[#9db0ca] text-[11px] uppercase tracking-wider">
+                            <tr className="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
                               <th className="py-2.5 px-3.5 text-left">Year</th>
                               <th className="py-2.5 px-3.5 text-left">Course</th>
                               <th className="py-2.5 px-3.5 text-right">Highest</th>
@@ -1384,12 +1388,12 @@ export const ProfileClient: React.FC<{
                               <th className="py-2.5 px-3.5 text-right">Placed %</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[rgba(140,175,235,0.14)]">
+                          <tbody className="divide-y divide-slate-200">
                             {data.placements.map((p: any) => (
                               <tr key={p.id}>
                                 <td className="py-2.5 px-3.5 tabular-nums">{p.year || '–'}</td>
-                                <td className="py-2.5 px-3.5 text-white">{p.course || 'Overall'}</td>
-                                <td className="py-2.5 px-3.5 text-right tabular-nums text-[#35d0c0]">
+                                <td className="py-2.5 px-3.5 text-[#0f1f3d]">{p.course || 'Overall'}</td>
+                                <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f766e]">
                                   {p.highest_package_lpa ? `₹${p.highest_package_lpa} LPA` : '–'}
                                 </td>
                                 <td className="py-2.5 px-3.5 text-right tabular-nums">
@@ -1411,13 +1415,13 @@ export const ProfileClient: React.FC<{
                 )}
 
                 {data.recruiters?.length > 0 && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.22)] rounded-2xl p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">Top Recruiters</h2>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-5 gap-y-2 text-[#e2e8f0]">
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-3">
+                    <h2 className="text-lg font-semibold text-[#0f1f3d]">Top Recruiters</h2>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-5 gap-y-2 text-slate-700">
                       {data.recruiters.map((r: any) => (
                         <span
                           key={r.id}
-                          className="inline-flex items-center gap-2 py-1 text-xs font-medium border-b border-[rgba(140,175,235,0.1)]"
+                          className="inline-flex items-center gap-2 py-1 text-xs font-medium border-b border-slate-200"
                         >
                           <span className="w-1.5 h-1.5 rounded-full bg-[#35d0c0] shrink-0" />
                           <span>{r.company_name}</span>
@@ -1433,19 +1437,19 @@ export const ProfileClient: React.FC<{
             {currentTab === 'rankings' && (
               <div className="space-y-5">
                 {data.rankings?.length > 0 && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.22)] rounded-2xl p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">Rankings</h2>
-                    <div className="divide-y divide-[rgba(140,175,235,0.14)]">
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-3">
+                    <h2 className="text-lg font-semibold text-[#0f1f3d]">Rankings</h2>
+                    <div className="divide-y divide-slate-200">
                       {data.rankings.map((rk: any) => (
                         <div
                           key={rk.id}
                           className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-4"
                         >
                           <div>
-                            <div className="font-semibold text-white text-sm">{rk.agency}</div>
-                            <div className="text-xs text-[#9db0ca]">{[rk.category, rk.year].filter(Boolean).join(' · ')}</div>
+                            <div className="font-semibold text-[#0f1f3d] text-sm">{rk.agency}</div>
+                            <div className="text-xs text-slate-500">{[rk.category, rk.year].filter(Boolean).join(' · ')}</div>
                           </div>
-                          <b className="text-xl font-bold text-[#d8b36a] tabular-nums">#{rk.rank}</b>
+                          <b className="text-xl font-bold text-amber-700 tabular-nums">#{rk.rank}</b>
                         </div>
                       ))}
                     </div>
@@ -1453,20 +1457,20 @@ export const ProfileClient: React.FC<{
                 )}
 
                 {data.scholarships?.length > 0 && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.22)] rounded-2xl p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">Scholarships</h2>
-                    <div className="divide-y divide-[rgba(140,175,235,0.14)]">
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-3">
+                    <h2 className="text-lg font-semibold text-[#0f1f3d]">Scholarships</h2>
+                    <div className="divide-y divide-slate-200">
                       {data.scholarships.map((sc: any) => (
                         <div
                           key={sc.id}
                           className="py-3 first:pt-0 last:pb-0 space-y-1"
                         >
                           <div className="flex justify-between gap-2">
-                            <b className="text-white text-sm">{sc.name}</b>
-                            {sc.amount_raw && <span className="text-xs text-[#35d0c0] font-semibold shrink-0">{sc.amount_raw}</span>}
+                            <b className="text-[#0f1f3d] text-sm">{sc.name}</b>
+                            {sc.amount_raw && <span className="text-xs text-[#0f766e] font-semibold shrink-0">{sc.amount_raw}</span>}
                           </div>
-                          {sc.eligibility && <p className="text-xs text-[#c3d0e6] leading-relaxed">{sc.eligibility}</p>}
-                          {sc.details && <p className="text-xs text-[#9db0ca] leading-relaxed">{sc.details}</p>}
+                          {sc.eligibility && <p className="text-xs text-slate-700 leading-relaxed">{sc.eligibility}</p>}
+                          {sc.details && <p className="text-xs text-slate-500 leading-relaxed">{sc.details}</p>}
                         </div>
                       ))}
                     </div>
@@ -1474,12 +1478,12 @@ export const ProfileClient: React.FC<{
                 )}
 
                 {data.faqs?.length > 0 && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-2">
-                    <h2 className="text-lg font-semibold text-white mb-2">Frequently Asked Questions</h2>
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-2">
+                    <h2 className="text-lg font-semibold text-[#0f1f3d] mb-2">Frequently Asked Questions</h2>
                     {data.faqs.map((fq: any) => (
-                      <details key={fq.id} className="border-b border-[rgba(140,175,235,0.14)] py-3 last:border-0">
-                        <summary className="cursor-pointer font-semibold text-sm text-white">{fq.question}</summary>
-                        <p className="text-sm text-[#c3d0e6] mt-2 leading-relaxed">{fq.answer}</p>
+                      <details key={fq.id} className="border-b border-slate-200 py-3 last:border-0">
+                        <summary className="cursor-pointer font-semibold text-sm text-[#0f1f3d]">{fq.question}</summary>
+                        <p className="text-sm text-slate-700 mt-2 leading-relaxed">{fq.answer}</p>
                       </details>
                     ))}
                   </div>
@@ -1505,11 +1509,11 @@ export const ProfileClient: React.FC<{
                       (fac.description && fac.description.trim().toLowerCase() !== String(fac.facility || '').trim().toLowerCase())
                   );
                   return (
-                    <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-4">
+                    <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-lg font-semibold text-white">Campus Facilities</h2>
+                        <h2 className="text-lg font-semibold text-[#0f1f3d]">Campus Facilities</h2>
                         {shortTags.length > 0 && (
-                          <span className="text-xs text-[#9db0ca]">{shortTags.length} facilities available</span>
+                          <span className="text-xs text-slate-500">{shortTags.length} facilities available</span>
                         )}
                       </div>
                       {shortTags.length > 0 && (
@@ -1517,23 +1521,23 @@ export const ProfileClient: React.FC<{
                           {shortTags.map((fac: any) => (
                             <span
                               key={fac.id}
-                              className="py-1 text-xs font-medium text-[#e8f0fb] inline-flex items-center gap-2 border-b border-[rgba(140,175,235,0.1)]"
+                              className="py-1 text-xs font-medium text-slate-800 inline-flex items-center gap-2 border-b border-slate-200"
                             >
-                              <span className="text-[#35d0c0]">✓</span>
+                              <span className="text-[#0f766e]">✓</span>
                               <span>{fac.facility}</span>
                             </span>
                           ))}
                         </div>
                       )}
                       {detailNotes.length > 0 && (
-                        <div className="pt-2 border-t border-[rgba(140,175,235,0.14)]">
+                        <div className="pt-2 border-t border-slate-200">
                           <button
                             type="button"
                             onClick={() => setShowFacilityDetails((v) => !v)}
-                            className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#0e1b33]/80 border border-[rgba(140,175,235,0.2)] hover:border-[#35d0c0]/60 text-sm font-medium text-[#e8f0fb] transition cursor-pointer"
+                            className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#35d0c0]/60 text-sm font-medium text-slate-800 transition cursor-pointer"
                           >
                             <span>View Detailed Facility Descriptions ({detailNotes.length})</span>
-                            <span className="text-[#35d0c0] text-xs font-semibold">
+                            <span className="text-[#0f766e] text-xs font-semibold">
                               {showFacilityDetails ? 'Hide ▴' : 'Expand ▾'}
                             </span>
                           </button>
@@ -1547,10 +1551,10 @@ export const ProfileClient: React.FC<{
                                 return (
                                   <div
                                     key={`note-${fac.id}`}
-                                    className="p-3.5 rounded-xl border border-[rgba(140,175,235,0.16)] bg-[#0e1b33]/85 space-y-1"
+                                    className="p-3.5 rounded-xl border border-[rgba(140,175,235,0.16)] bg-slate-50 space-y-1"
                                   >
-                                    <b className="text-sm text-[#35d0c0] block">{title}</b>
-                                    <p className="text-xs text-[#c3d0e6] leading-relaxed">{body}</p>
+                                    <b className="text-sm text-[#0f766e] block">{title}</b>
+                                    <p className="text-xs text-slate-700 leading-relaxed">{body}</p>
                                   </div>
                                 );
                               })}
@@ -1563,8 +1567,8 @@ export const ProfileClient: React.FC<{
                 })()}
 
                 {data.images?.length > 0 && (
-                  <div id="gallery-section" className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">Photo Gallery</h2>
+                  <div id="gallery-section" className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-3">
+                    <h2 className="text-lg font-semibold text-[#0f1f3d]">Photo Gallery</h2>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                       {data.images.map((img: any) => {
                         const src = img.image || img.url;
@@ -1573,7 +1577,7 @@ export const ProfileClient: React.FC<{
                             key={img.id}
                             type="button"
                             onClick={() => setLightboxImg(src)}
-                            className="aspect-[4/3] rounded-xl border border-[rgba(140,175,235,0.2)] overflow-hidden bg-[#0e1b33] hover:border-[#35d0c0] transition"
+                            className="aspect-[4/3] rounded-xl border border-slate-200 overflow-hidden bg-slate-50 hover:border-[#35d0c0] transition"
                           >
                             <img
                               src={src}
@@ -1588,8 +1592,8 @@ export const ProfileClient: React.FC<{
                 )}
 
                 {data.documents?.length > 0 && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-3">
-                    <h2 className="text-lg font-semibold text-white">Documents &amp; Brochures</h2>
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-3">
+                    <h2 className="text-lg font-semibold text-[#0f1f3d]">Documents &amp; Brochures</h2>
                     <div className="flex flex-wrap gap-2.5">
                       {data.documents.map((doc: any) => (
                         <a
@@ -1597,7 +1601,7 @@ export const ProfileClient: React.FC<{
                           href={doc.file || doc.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-4 py-2 rounded-xl border border-[rgba(53,208,192,0.4)] bg-[#0e1b33] text-xs font-medium text-[#35d0c0]"
+                          className="px-4 py-2 rounded-xl border border-[rgba(53,208,192,0.4)] bg-slate-50 text-xs font-medium text-[#0f766e]"
                         >
                           {doc.title || 'Download PDF'} ↗
                         </a>
@@ -1607,36 +1611,36 @@ export const ProfileClient: React.FC<{
                 )}
 
                 {(data.address || phoneVal || emailVal || data.website || data.social_links?.length > 0) && (
-                  <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-4">
-                    <h2 className="text-lg font-semibold text-white">Contact &amp; Location</h2>
+                  <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-6 space-y-4">
+                    <h2 className="text-lg font-semibold text-[#0f1f3d]">Contact &amp; Location</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="grid grid-cols-1 gap-2.5">
                         {data.address && (
-                          <div className="p-3.5 border border-[rgba(140,175,235,0.16)] rounded-xl bg-[#0e1b33]">
-                            <small className="block text-[11px] uppercase text-[#9db0ca]">Address</small>
-                            <b className="text-sm font-medium text-white">
+                          <div className="p-3.5 border border-[rgba(140,175,235,0.16)] rounded-xl bg-slate-50">
+                            <small className="block text-[11px] uppercase text-slate-500">Address</small>
+                            <b className="text-sm font-medium text-[#0f1f3d]">
                               {[data.address, data.city, data.state, data.pincode].filter(Boolean).join(', ')}
                             </b>
                           </div>
                         )}
                         {phoneVal && (
-                          <div className="p-3.5 border border-[rgba(140,175,235,0.16)] rounded-xl bg-[#0e1b33]">
-                            <small className="block text-[11px] uppercase text-[#9db0ca]">Phone</small>
-                            <b className="text-sm font-medium text-white">{phoneVal}</b>
+                          <div className="p-3.5 border border-[rgba(140,175,235,0.16)] rounded-xl bg-slate-50">
+                            <small className="block text-[11px] uppercase text-slate-500">Phone</small>
+                            <b className="text-sm font-medium text-[#0f1f3d]">{phoneVal}</b>
                           </div>
                         )}
                         {emailVal && (
-                          <div className="p-3.5 border border-[rgba(140,175,235,0.16)] rounded-xl bg-[#0e1b33]">
-                            <small className="block text-[11px] uppercase text-[#9db0ca]">Email</small>
-                            <a href={`mailto:${emailVal}`} className="text-sm font-medium text-[#35d0c0] break-all">
+                          <div className="p-3.5 border border-[rgba(140,175,235,0.16)] rounded-xl bg-slate-50">
+                            <small className="block text-[11px] uppercase text-slate-500">Email</small>
+                            <a href={`mailto:${emailVal}`} className="text-sm font-medium text-[#0f766e] break-all">
                               {emailVal}
                             </a>
                           </div>
                         )}
                         {data.website && (
-                          <div className="p-3.5 border border-[rgba(140,175,235,0.16)] rounded-xl bg-[#0e1b33]">
-                            <small className="block text-[11px] uppercase text-[#9db0ca]">Website</small>
-                            <a href={data.website} target="_blank" rel="noreferrer" className="text-sm font-medium text-[#35d0c0] break-all">
+                          <div className="p-3.5 border border-[rgba(140,175,235,0.16)] rounded-xl bg-slate-50">
+                            <small className="block text-[11px] uppercase text-slate-500">Website</small>
+                            <a href={data.website} target="_blank" rel="noreferrer" className="text-sm font-medium text-[#0f766e] break-all">
                               {data.website.replace(/^https?:\/\//, '')}
                             </a>
                           </div>
@@ -1649,7 +1653,7 @@ export const ProfileClient: React.FC<{
                                 href={sl.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="px-3 py-1 text-xs rounded-full border border-[rgba(140,175,235,0.2)] bg-[#0e1b33] text-[#35d0c0] capitalize"
+                                className="px-3 py-1 text-xs rounded-full border border-slate-200 bg-slate-50 text-[#0f766e] capitalize"
                               >
                                 {sl.platform} ↗
                               </a>
@@ -1658,7 +1662,7 @@ export const ProfileClient: React.FC<{
                         )}
                       </div>
 
-                      <div className="rounded-xl border border-[rgba(140,175,235,0.18)] overflow-hidden bg-[#0e1b33] min-h-[240px] flex flex-col">
+                      <div className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50 min-h-[240px] flex flex-col">
                         {data.latitude && data.longitude ? (
                           <>
                             <iframe
@@ -1667,25 +1671,25 @@ export const ProfileClient: React.FC<{
                               loading="lazy"
                               src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(data.longitude) - 0.02}%2C${Number(data.latitude) - 0.02}%2C${Number(data.longitude) + 0.02}%2C${Number(data.latitude) + 0.02}&layer=mapnik&marker=${data.latitude}%2C${data.longitude}`}
                             />
-                            <div className="px-3 py-2 border-t border-[rgba(140,175,235,0.14)] flex justify-between text-xs">
-                              <span className="text-[#9db0ca] tabular-nums">{data.latitude}, {data.longitude}</span>
+                            <div className="px-3 py-2 border-t border-slate-200 flex justify-between text-xs">
+                              <span className="text-slate-500 tabular-nums">{data.latitude}, {data.longitude}</span>
                               <a
                                 href={`https://www.google.com/maps/search/?api=1&query=${data.latitude},${data.longitude}`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-[#35d0c0] hover:underline"
+                                className="text-[#0f766e] hover:underline"
                               >
                                 Get Directions ↗
                               </a>
                             </div>
                           </>
                         ) : (
-                          <div className="flex-1 flex items-center justify-center p-6 text-sm text-[#9db0ca]">
+                          <div className="flex-1 flex items-center justify-center p-6 text-sm text-slate-500">
                             <a
                               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${data.name} ${data.city} ${data.state}`)}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-[#35d0c0] underline"
+                              className="text-[#0f766e] underline"
                             >
                               Open {data.name} on Google Maps ↗
                             </a>
@@ -1703,27 +1707,27 @@ export const ProfileClient: React.FC<{
           <aside className="lg:sticky lg:top-[116px] space-y-4">
             <form
               onSubmit={handleLeadSubmit}
-              className="bg-[#132444] border border-[rgba(140,175,235,0.24)] rounded-2xl p-5 space-y-3"
+              className="bg-white shadow-sm border border-slate-200 rounded-2xl p-5 space-y-3"
             >
               <div>
-                <div className="flex items-center gap-2 text-[10px] font-bold tracking-[0.12em] uppercase text-[#38c4d8]">
+                <div className="flex items-center gap-2 text-[10px] font-bold tracking-[0.12em] uppercase text-[#0f766e]">
                   <span className="w-5 h-0.5 bg-gradient-to-r from-[#f59e0b] to-[#38c4d8] rounded-full" />
                   <span>FREE COUNSELLING</span>
                 </div>
-                <h2 className="text-base font-semibold text-white mt-1.5">
+                <h2 className="text-base font-semibold text-[#0f1f3d] mt-1.5">
                   {kind === 'boarding_school'
                     ? 'Your next school is one conversation away'
                     : 'Talk to a counsellor'}
                 </h2>
                 <div className="w-12 h-0.5 bg-gradient-to-r from-[#f59e0b] to-[#3d7bff] rounded-full mt-1.5" />
-                <p className="text-xs text-[#b8c9e6] mt-2">
+                <p className="text-xs text-slate-600 mt-2">
                   Share a few details and a counsellor will reach out.
                 </p>
               </div>
 
               <div className="space-y-2.5">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#dbe7ff] mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                     {kind === 'boarding_school' ? 'Parent name' : 'Student name'}
                   </label>
                   <input
@@ -1731,44 +1735,44 @@ export const ProfileClient: React.FC<{
                     onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
                     placeholder="Full name"
                     aria-label="Full name"
-                    className="w-full h-9 px-3 text-xs text-[#e8f0fb] bg-[#0e1b33] border border-[rgba(140,175,235,0.25)] rounded-lg outline-none focus:border-[#3d7bff]"
+                    className="w-full h-9 px-3 text-xs text-slate-800 bg-slate-50 border border-slate-300 rounded-lg outline-none focus:border-[#3d7bff]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#dbe7ff] mb-1">Phone</label>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Phone</label>
                     <input
                       value={leadForm.phone}
                       onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
                       placeholder="+91"
                       aria-label="Phone"
                       inputMode="tel"
-                      className="w-full h-9 px-3 text-xs text-[#e8f0fb] bg-[#0e1b33] border border-[rgba(140,175,235,0.25)] rounded-lg outline-none focus:border-[#3d7bff]"
+                      className="w-full h-9 px-3 text-xs text-slate-800 bg-slate-50 border border-slate-300 rounded-lg outline-none focus:border-[#3d7bff]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#dbe7ff] mb-1">Email</label>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Email</label>
                     <input
                       type="email"
                       value={leadForm.email}
                       onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
                       placeholder="you@email.com"
                       aria-label="Email"
-                      className="w-full h-9 px-3 text-xs text-[#e8f0fb] bg-[#0e1b33] border border-[rgba(140,175,235,0.25)] rounded-lg outline-none focus:border-[#3d7bff]"
+                      className="w-full h-9 px-3 text-xs text-slate-800 bg-slate-50 border border-slate-300 rounded-lg outline-none focus:border-[#3d7bff]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#dbe7ff] mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                     {kind === 'boarding_school' ? 'Class' : 'Course / Stream'}
                   </label>
                   <select
                     value={leadForm.interest}
                     onChange={(e) => setLeadForm({ ...leadForm, interest: e.target.value })}
                     aria-label={kind === 'boarding_school' ? 'Select class' : 'Select course'}
-                    className="w-full h-9 px-3 text-xs text-[#e8f0fb] bg-[#0e1b33] border border-[rgba(140,175,235,0.25)] rounded-lg outline-none focus:border-[#3d7bff]"
+                    className="w-full h-9 px-3 text-xs text-slate-800 bg-slate-50 border border-slate-300 rounded-lg outline-none focus:border-[#3d7bff]"
                   >
                     <option value="">{kind === 'boarding_school' ? 'Select class' : 'Select course'}</option>
                     {kind === 'boarding_school' ? (
@@ -1792,24 +1796,24 @@ export const ProfileClient: React.FC<{
                 </div>
               </div>
 
-              <p className="text-[11px] text-[#9db0ca]">
-                By submitting you agree to the <Link href="/#privacy" className="text-[#8db3ff] hover:underline">Privacy Policy</Link> and <Link href="/#terms" className="text-[#8db3ff] hover:underline">Terms</Link>.
+              <p className="text-[11px] text-slate-500">
+                By submitting you agree to the <Link href="/#privacy" className="text-[#1d4ed8] hover:underline">Privacy Policy</Link> and <Link href="/#terms" className="text-[#1d4ed8] hover:underline">Terms</Link>.
               </p>
 
               <button
                 type="submit"
                 disabled={leadLoading}
-                className="w-full h-10 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#3d7bff] to-[#2563eb] hover:brightness-110 transition cursor-pointer inline-flex items-center justify-center gap-2 shadow-md"
+                className="w-full h-10 rounded-xl text-xs font-semibold text-[#0f1f3d] bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white hover:brightness-110 transition cursor-pointer inline-flex items-center justify-center gap-2 shadow-md"
               >
                 <span>{leadLoading ? 'Submitting...' : 'Get free counselling'}</span>
                 <span>&rarr;</span>
               </button>
-              {leadStatus && <p className="text-xs text-[#35d0c0] mt-1">{leadStatus}</p>}
+              {leadStatus && <p className="text-xs text-[#0f766e] mt-1">{leadStatus}</p>}
             </form>
 
-            <div className="bg-[#132444] border border-[rgba(140,175,235,0.2)] rounded-2xl p-5">
-              <h2 className="text-base font-semibold text-white mb-2">Quick facts</h2>
-              <div className="text-xs text-[#9db0ca]">
+            <div className="bg-white shadow-sm border border-slate-200 rounded-2xl p-5">
+              <h2 className="text-base font-semibold text-[#0f1f3d] mb-2">Quick facts</h2>
+              <div className="text-xs text-slate-500">
                 {[
                   ['Location', [data.city, data.state].filter(Boolean).join(', ')],
                   ['Type', data.ownership],
@@ -1822,16 +1826,17 @@ export const ProfileClient: React.FC<{
                   .map(([k, val]) => (
                     <div
                       key={String(k)}
-                      className="flex justify-between gap-2.5 py-2 border-b border-[rgba(140,175,235,0.14)] last:border-0"
+                      className="flex justify-between gap-2.5 py-2 border-b border-slate-200 last:border-0"
                     >
                       <span>{k}</span>
-                      <b className="text-[#e8f0fb] text-right">{val}</b>
+                      <b className="text-slate-800 text-right">{val}</b>
                     </div>
                   ))}
               </div>
             </div>
           </aside>
         </div>
+      </div>
       </div>
 
       {lightboxImg && (
@@ -1848,7 +1853,7 @@ export const ProfileClient: React.FC<{
         href="/"
         aria-label="Go to Homepage"
         title="Go to Homepage"
-        className="fixed bottom-5 right-5 z-50 w-11 h-11 rounded-full bg-[#13264a] border border-[#3d7bff]/70 text-white shadow-[0_6px_20px_rgba(13,25,48,0.65)] hover:bg-[#3d7bff] hover:scale-105 transition flex items-center justify-center"
+        className="fixed bottom-5 right-5 z-50 w-11 h-11 rounded-full bg-[#0f1f3d] border border-[#3d7bff]/70 text-white shadow-[0_6px_20px_rgba(13,25,48,0.65)] hover:bg-[#3d7bff] hover:scale-105 transition flex items-center justify-center"
       >
         <Home className="w-5 h-5" />
       </Link>

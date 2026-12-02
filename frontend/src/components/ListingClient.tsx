@@ -188,9 +188,6 @@ export const ListingClient: React.FC<{
           <Link href="/boarding-schools" className="text-sm text-[#9db0ca] hover:text-[#35d0c0]">
             Boarding Schools
           </Link>
-          <a href="/super-admin" className="btn o text-xs py-2 px-3">
-            Super Admin
-          </a>
         </div>
       </header>
 
@@ -495,11 +492,7 @@ export const ListingClient: React.FC<{
               {error && <div className="empty text-red-400">{error}</div>}
               {!loading && !error && items.length === 0 && (
                 <div className="empty">
-                  No institutions match your filters yet.{' '}
-                  <a href="/super-admin" className="text-[#35d0c0] underline">
-                    Add institutions in Super Admin
-                  </a>
-                  .
+                  No institutions match your filters yet.
                 </div>
               )}
 

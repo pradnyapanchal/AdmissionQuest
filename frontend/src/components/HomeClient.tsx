@@ -317,24 +317,12 @@ export const HomeClient: React.FC<{
           <a className="mx" href="#help">Counselling</a>
           <a className="mx" href="#faq">FAQ</a>
           <div className="mx mxb">
-            <a className="mx-lg" href="/super-admin/login">
-              Super Admin
-            </a>
             <a className="mx-gs" href="#help">
               Get started
             </a>
           </div>
         </nav>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <a className="lg hl header-login" href="/super-admin">
-            <span className="av">
-              <svg viewBox="0 0 24 24">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
-              </svg>
-            </span>
-            Super Admin
-          </a>
           <a className="gs" href="#help">
             <span>Get started</span>
             <b className="ar">
@@ -688,11 +676,7 @@ export const HomeClient: React.FC<{
               )
             ) : (
               <div className="empty" style={{ gridColumn: '1 / -1' }}>
-                No institutions in this section yet. Add them via{' '}
-                <a href="/super-admin" style={{ color: '#35d0c0', textDecoration: 'underline' }}>
-                  Super Admin
-                </a>
-                .
+                No institutions in this section yet.
               </div>
             )}
           </div>
@@ -790,7 +774,7 @@ export const HomeClient: React.FC<{
             <div>
               <span className="eb">Featured</span>
               <h2>Featured campuses</h2>
-              <p className="sub">Curated institutions managed directly from the Super Admin panel.</p>
+              <p className="sub">Curated institutions verified for admissions, fees and placements.</p>
             </div>
             <Link className="btn o" href={featTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${featTab}`}>
               View all {featTab === 'boarding_school' ? 'Boarding Schools' : featTab === 'engineering' ? 'Engineering' : 'Management'} →
@@ -802,11 +786,7 @@ export const HomeClient: React.FC<{
               featuredItems.map((item) => renderSectionEntryCard(item))
             ) : (
               <div className="empty" style={{ gridColumn: '1 / -1' }}>
-                No featured institutions in this tab yet. Add featured colleges or schools in{' '}
-                <a href="/super-admin" style={{ color: '#35d0c0', textDecoration: 'underline' }}>
-                  Super Admin
-                </a>
-                .
+                No featured institutions in this tab yet.
               </div>
             )}
           </div>
@@ -1172,9 +1152,6 @@ export const HomeClient: React.FC<{
               <span className="eb">Latest blogs</span>
               <h2>Guides for students &amp; parents</h2>
             </div>
-            <a className="btn o" href="/super-admin">
-              Manage blogs
-            </a>
           </div>
           <br />
           <div className="bl">
@@ -1332,7 +1309,6 @@ export const HomeClient: React.FC<{
               <Link href="/colleges?section=management">Management Colleges</Link>
               <Link href="/colleges?section=engineering">Engineering Colleges</Link>
               <Link href="/boarding-schools">Boarding Schools</Link>
-              <a href="/super-admin">Super Admin Panel</a>
             </div>
             <div>
               <h5>For parents &amp; students</h5>
@@ -1343,7 +1319,6 @@ export const HomeClient: React.FC<{
             </div>
             <div>
               <h5>For institutions</h5>
-              <a href="/super-admin">Add School / College</a>
               <a href="#help">Claim your profile</a>
               <a href="#help">Counselling</a>
             </div>
