@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import { ProfileClient } from '@/components/ProfileClient';
-import { buildHreflang, buildInstitutionJsonLd, buildProfileSEO, fetchInstitutionSEO, parseMetaRobots, SITE_URL } from '@/lib/seo';
+import { buildHreflang, buildInstitutionJsonLd, buildProfileSEO, fetchInstitutionSEO, parseMetaRobots, parseProfileSlug, SITE_URL } from '@/lib/seo';
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const { slug: rawSlug } = await params;
+  const { slug } = parseProfileSlug(rawSlug);
   const data = await fetchInstitutionSEO('college', slug);
   const computed = buildProfileSEO('college', data);
 
@@ -24,7 +25,8 @@ export async function generateMetadata({
 }
 
 export default async function CollegeProfilePage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+  const { slug: rawSlug } = await params;
+  const { slug, tab } = parseProfileSlug(rawSlug);
   const data = await fetchInstitutionSEO('college', slug);
   const jsonLd = buildInstitutionJsonLd('college', data, slug);
   return (
@@ -35,7 +37,7 @@ export default async function CollegeProfilePage({ params }: { params: Promise<{
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       )}
-      <ProfileClient kind="college" slug={slug} initialData={data} />
+      <ProfileClient kind="college" slug={slug} initialData={data} initialTab={tab} />
     </>
   );
 }

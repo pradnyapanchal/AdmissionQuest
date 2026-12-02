@@ -8,15 +8,21 @@ import '@/styles/profile-ribbon.css';
 
 type TabKey = 'overview' | 'courses' | 'fees' | 'admission' | 'cutoffs' | 'placements' | 'rankings' | 'campus';
 
-export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug: string; initialData?: any }> = ({
+export const ProfileClient: React.FC<{
+  kind: 'college' | 'boarding_school';
+  slug: string;
+  initialData?: any;
+  initialTab?: TabKey;
+}> = ({
   kind,
   slug,
   initialData,
+  initialTab = 'overview',
 }) => {
   const [data, setData] = useState<any>(initialData || null);
   const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
 
   const [courseLevel, setCourseLevel] = useState('All');
   const [cutoffQuery, setCutoffQuery] = useState('');
@@ -130,9 +136,9 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
   const selectTab = (id: TabKey) => {
     setActiveTab(id);
     if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      url.hash = id;
-      window.history.replaceState(null, '', url.toString());
+      const basePath = kind === 'boarding_school' ? `/boarding-school/${slug}` : `/college/${slug}`;
+      const nextPath = id === 'overview' ? basePath : `${basePath}-${id}`;
+      window.history.replaceState(null, '', nextPath);
     }
   };
 
@@ -519,7 +525,7 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
           <Link href="/" className="brand">
             <img src="/logo.png" alt="AdmissionQuest" width={48} height={24} className="h-6 w-auto" />
             <span>
-              Admission<span>Quest</span>
+              Admission<b>Quest</b>
             </span>
           </Link>
           <nav>
@@ -595,11 +601,9 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
                 href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
                 className="b b-cp"
               >
-                <i>
-                  <svg viewBox="0 0 24 24">
-                    <path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
-                  </svg>
-                </i>
+                <svg viewBox="0 0 24 24">
+                  <path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+                </svg>
                 Compare
               </Link>
             </div>
@@ -612,21 +616,38 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
                 {[data.city, data.state ? `(${data.state})` : null].filter(Boolean).join(' ')}
               </span>
               {data.images?.length > 0 && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    selectTab('campus');
+                    setTimeout(() => {
+                      document.getElementById('gallery-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 80);
+                  }}
+                  className="bg-transparent border-0 p-0 text-inherit cursor-pointer hover:text-white inline-flex items-center gap-2"
+                  aria-label={`Open Gallery (${data.images.length} photos)`}
+                >
                   <span className="thumbs">
-                    <i />
-                    <i />
-                    <i />
-                    <i />
+                    {[0, 1, 2, 3].map((idx) => {
+                      const thumbUrl = data.images[idx]?.image || data.images[idx]?.url;
+                      return (
+                        <i
+                          key={idx}
+                          style={
+                            thumbUrl
+                              ? {
+                                  backgroundImage: `url(${thumbUrl})`,
+                                  backgroundSize: 'cover',
+                                  backgroundPosition: 'center',
+                                }
+                              : undefined
+                          }
+                        />
+                      );
+                    })}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => selectTab('campus')}
-                    className="bg-transparent border-0 p-0 text-inherit cursor-pointer hover:text-white"
-                  >
-                    Gallery ({data.images.length})
-                  </button>
-                </span>
+                  <span>Gallery ({data.images.length})</span>
+                </button>
               )}
             </div>
           </div>
@@ -1528,7 +1549,7 @@ export const ProfileClient: React.FC<{ kind: 'college' | 'boarding_school'; slug
                 })()}
 
                 {data.images?.length > 0 && (
-                  <div className="bg-[#08162a] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-3">
+                  <div id="gallery-section" className="bg-[#08162a] border border-[rgba(140,175,235,0.2)] rounded-2xl p-6 space-y-3">
                     <h2 className="text-lg font-semibold text-white">Photo Gallery</h2>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                       {data.images.map((img: any) => {

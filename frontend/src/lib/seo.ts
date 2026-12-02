@@ -3,6 +3,19 @@ import type { Metadata } from 'next';
 export const API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN || 'http://127.0.0.1:8000';
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3000';
 
+const PROFILE_TABS = ['overview', 'courses', 'fees', 'admission', 'cutoffs', 'placements', 'rankings', 'campus'] as const;
+export type ProfileTabKey = (typeof PROFILE_TABS)[number];
+
+export function parseProfileSlug(rawSlug: string): { slug: string; tab: ProfileTabKey } {
+  for (const tab of PROFILE_TABS) {
+    const suffix = `-${tab}`;
+    if (rawSlug.endsWith(suffix) && rawSlug.length > suffix.length) {
+      return { slug: rawSlug.slice(0, -suffix.length), tab };
+    }
+  }
+  return { slug: rawSlug, tab: 'overview' };
+}
+
 export function parseMetaRobots(robotsStr?: string): Metadata['robots'] {
   const val = (robotsStr || 'index, follow').toLowerCase();
   return {

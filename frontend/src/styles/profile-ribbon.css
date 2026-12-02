@@ -54,13 +54,15 @@
   font-family: var(--serif);
   font-weight: 700;
   font-size: 1rem;
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   white-space: nowrap;
 }
-.pf-ribbon .brand span {
+.pf-ribbon .brand b {
   color: var(--ac2);
+  font-weight: 700;
 }
 .pf-ribbon .top nav {
   display: flex;
@@ -332,10 +334,10 @@
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), fill 0.2s, stroke 0.2s;
 }
 .pf-ribbon .b-sl {
-  padding: 0 18px 0 14px;
+  padding: 0 14px;
   background: var(--ac);
-  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
-  transition: filter 0.2s;
+  border-radius: 7px;
+  transition: filter 0.2s, background 0.2s;
 }
 .pf-ribbon .b-sl:hover {
   filter: brightness(1.15);
@@ -379,46 +381,18 @@
   animation: pfDlDrop 0.55s ease-in-out;
 }
 .pf-ribbon .b-cp {
-  padding: 0 16px 0 42px;
+  padding: 0 14px;
   background: var(--ac);
-  border: 1.5px solid var(--ac);
-  border-radius: 99px;
+  border: 1px solid var(--ac2);
+  border-radius: 7px;
   color: #fff;
   overflow: hidden;
   transition: background 0.25s, border-color 0.25s, box-shadow 0.25s, filter 0.2s;
 }
-.pf-ribbon .b-cp i {
-  position: absolute;
-  left: -1px;
-  top: -1px;
-  bottom: -1px;
-  width: 34px;
-  background: rgba(8, 22, 42, 0.28);
-  clip-path: polygon(0 50%, 26% 0, 100% 0, 100% 100%, 26% 100%);
-  display: grid;
-  place-items: center;
-  padding-left: 6px;
-  transition: background 0.25s, box-shadow 0.25s;
-}
-.pf-ribbon .b-cp i svg {
-  stroke: #fff;
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@keyframes pfCpSwap {
-  0% { transform: translateX(0) rotate(0deg); }
-  45% { transform: translateX(3px) rotate(180deg); }
-  100% { transform: translateX(0) rotate(180deg); }
-}
 .pf-ribbon .b-cp:hover {
-  background: rgba(61, 123, 255, 0.16);
+  filter: brightness(1.12);
   border-color: var(--teal);
   box-shadow: 0 0 12px rgba(56, 196, 216, 0.28);
-}
-.pf-ribbon .b-cp:hover i {
-  background: linear-gradient(135deg, var(--ac), var(--teal));
-}
-.pf-ribbon .b-cp:hover i svg {
-  animation: pfCpSwap 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 /* Card 2 ribbon & scene */
@@ -449,11 +423,7 @@
   height: 100%;
   display: block;
   object-fit: cover;
-  transform-origin: 70% 60%;
-  animation: pfKb 20s ease-in-out infinite alternate;
-}
-@keyframes pfKb {
-  to { transform: scale(1.06); }
+  object-position: center center;
 }
 .pf-ribbon .tw { animation: pfTwk 3s ease-in-out infinite; }
 @keyframes pfTwk { 50% { opacity: 0.25; } }
@@ -634,10 +604,9 @@
   .pf-ribbon .acts { flex-wrap: nowrap; gap: 7px; }
   .pf-ribbon .b { height: 28px; font-size: 0.64rem; gap: 5px; }
   .pf-ribbon .b svg { width: 12px; height: 12px; }
-  .pf-ribbon .b-sl { padding: 0 12px 0 10px; }
+  .pf-ribbon .b-sl { padding: 0 11px; }
   .pf-ribbon .b-dl { padding: 0 11px; }
-  .pf-ribbon .b-cp { padding: 0 12px 0 32px; }
-  .pf-ribbon .b-cp i { width: 26px; padding-left: 4px; }
+  .pf-ribbon .b-cp { padding: 0 11px; }
   .pf-ribbon .meta2 { flex-wrap: nowrap; gap: 8px; font-size: 0.68rem; white-space: nowrap; }
   .pf-ribbon .thumbs i { width: 20px; height: 20px; margin-left: -6px; }
 }
@@ -652,10 +621,9 @@
   .pf-ribbon .st small { font-size: 0.45rem; letter-spacing: 0.05em; }
   .pf-ribbon .st b { font-size: 0.72rem; }
   .pf-ribbon .b { height: 26px; font-size: 0.6rem; }
-  .pf-ribbon .b-sl { padding: 0 10px 0 8px; }
+  .pf-ribbon .b-sl { padding: 0 9px; }
   .pf-ribbon .b-dl { padding: 0 9px; }
-  .pf-ribbon .b-cp { padding: 0 10px 0 29px; }
-  .pf-ribbon .b-cp i { width: 24px; padding-left: 3px; }
+  .pf-ribbon .b-cp { padding: 0 9px; }
   .pf-ribbon .meta2 { font-size: 0.62rem; gap: 6px; }
   .pf-ribbon .thumbs i { width: 18px; height: 18px; margin-left: -5px; }
 }
@@ -689,8 +657,7 @@
   .pf-ribbon .b svg { width: 11px; height: 11px; }
   .pf-ribbon .b-sl { padding: 0 6px; }
   .pf-ribbon .b-dl { padding: 0 6px; }
-  .pf-ribbon .b-cp { padding: 0 6px 0 24px; }
-  .pf-ribbon .b-cp i { width: 22px; padding-left: 3px; }
+  .pf-ribbon .b-cp { padding: 0 6px; }
   .pf-ribbon .meta2 { width: 100%; justify-content: space-between; font-size: clamp(0.64rem, 2.5vw, 0.74rem); gap: 6px; }
   .pf-ribbon .thumbs i { width: 20px; height: 20px; margin-left: -6px; }
   .pf-ribbon .tabtrack button { padding: 8px 11px; font-size: 0.68rem; }
@@ -699,7 +666,8 @@
   .pf-ribbon .top .w,
   .pf-ribbon .tabs .sc,
   .pf-ribbon .pg { width: 94vw; }
-  .pf-ribbon .brand span { display: none; }
+  .pf-ribbon .brand { font-size: 0.85rem; gap: 5px; }
+  .pf-ribbon .brand img { height: 20px; width: auto; }
   .pf-ribbon .tl { padding: 0 9px; font-size: 0.64rem; height: 26px; }
   .pf-ribbon .hero .w { padding: 12px 12px 12px; }
   .pf-ribbon .eyebrow { padding-right: 58px; font-size: 0.43rem; letter-spacing: 0.04em; }
@@ -715,8 +683,7 @@
   .pf-ribbon .b svg { width: 10px; height: 10px; }
   .pf-ribbon .b-sl { padding: 0 5px; }
   .pf-ribbon .b-dl { padding: 0 5px; }
-  .pf-ribbon .b-cp { padding: 0 5px 0 22px; }
-  .pf-ribbon .b-cp i { width: 20px; padding-left: 2px; }
+  .pf-ribbon .b-cp { padding: 0 5px; }
   .pf-ribbon .meta2 { font-size: 0.63rem; gap: 4px; }
   .pf-ribbon .thumbs i { width: 18px; height: 18px; margin-left: -5px; }
 }
