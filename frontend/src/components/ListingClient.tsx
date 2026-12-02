@@ -204,8 +204,7 @@ export const ListingClient: React.FC<{
       className="min-h-screen bg-[#040d1a] text-[#e8f0fb]"
       style={{
         fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
-        backgroundImage:
-          'linear-gradient(180deg, rgba(4, 13, 26, 0.28) 0%, rgba(7, 20, 44, 0.38) 55%, rgba(4, 13, 26, 0.52) 100%), url(/listing-bg.jpg)',
+        backgroundImage: 'url(/listing-bg.jpg)',
         backgroundSize: 'cover',
         backgroundPosition: 'center center',
         backgroundAttachment: 'fixed',
