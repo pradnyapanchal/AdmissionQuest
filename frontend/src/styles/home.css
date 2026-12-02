@@ -828,22 +828,138 @@ html{scroll-padding-top:calc(var(--nvh,60px) + var(--jh,46px))}
 
 
 
-/* v53: Browse-style motion everywhere: staggered entrance when a section scrolls in, then lift + tilt on hover */
-@keyframes aqIn{from{opacity:0;translate:0 34px;scale:.96}to{opacity:1;translate:0 0;scale:1}}
-.gr .tw{animation:aqIn .75s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*.14s)}
-#exams:not(.aq-in) .xc{opacity:0}
-#exams.aq-in .xc{animation:aqIn .75s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*.12s)}
-.xc{transition:border-color .3s,box-shadow .3s,translate .3s cubic-bezier(.2,.8,.2,1)!important;transform-style:preserve-3d}
-.xc:hover{translate:0 -6px}
-#journey:not(.aq-in) .jr>div:first-child>*,#journey:not(.aq-in) .jr-r{opacity:0}
-#journey.aq-in .jr>div:first-child>*{animation:aqIn .75s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--k,0)*.1s)}
-#journey.aq-in .jr-r{animation:aqIn .9s cubic-bezier(.2,.8,.2,1) .4s backwards}
-#journey.aq-in .dots li{animation:aqIn .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.55s + var(--i,0)*.08s)}
-.st{transition:opacity .6s,transform .7s cubic-bezier(.2,.8,.2,1),translate .3s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s!important}
-.st.on:hover{translate:0 -6px;border-color:var(--teal);box-shadow:var(--sh)}
-#eligibility .res{transition:translate .3s cubic-bezier(.2,.8,.2,1),transform .3s,opacity .9s;transform-style:preserve-3d}
-#eligibility .res:hover{translate:0 -6px}
-#eligibility .ch button:hover{translate:0 -3px}
+/* Disable all top-to-bottom scroll/entrance animations everywhere */
+.rv,.rl,.rr,.rz,.fi,.gr .tw,#exams:not(.aq-in) .xc,#exams.aq-in .xc,#journey:not(.aq-in) .jr>div:first-child>*,#journey:not(.aq-in) .jr-r,#journey.aq-in .jr>div:first-child>*,#journey.aq-in .jr-r,#journey.aq-in .dots li{
+  opacity:1!important;transform:none!important;translate:none!important;scale:1!important;animation:none!important;
+}
+.xc{transition:border-color .3s,box-shadow .3s!important;transform-style:preserve-3d}
+.st{transition:border-color .3s,box-shadow .3s!important}
+.st.on:hover{border-color:var(--teal);box-shadow:var(--sh)}
+#eligibility .res{transition:border-color .3s,opacity .3s;transform-style:preserve-3d}
+
+/* Horizontal sliding marquees for Popular Cities & Popular Courses */
+@keyframes aqMarqueeLeft{
+  0%{transform:translateX(0)}
+  100%{transform:translateX(-50%)}
+}
+@keyframes aqMarqueeRight{
+  0%{transform:translateX(-50%)}
+  100%{transform:translateX(0)}
+}
+.aq-marquee{
+  position:relative;
+  overflow:hidden;
+  width:100%;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 5%,#000 95%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 5%,#000 95%,transparent 100%);
+  padding:8px 0 14px;
+}
+.aq-marquee-track-left{
+  display:flex;
+  gap:16px;
+  width:max-content;
+  animation:aqMarqueeLeft 38s linear infinite;
+}
+.aq-marquee-track-right{
+  display:flex;
+  gap:18px;
+  width:max-content;
+  animation:aqMarqueeRight 36s linear infinite;
+}
+.aq-marquee:hover .aq-marquee-track-left,
+.aq-marquee:hover .aq-marquee-track-right{
+  animation-play-state:paused;
+}
+.aq-city-card{
+  position:relative;
+  width:220px;
+  height:144px;
+  border-radius:14px;
+  overflow:hidden;
+  flex-shrink:0;
+  border:1px solid rgba(140,175,235,.26);
+  background:linear-gradient(145deg,#173262,#0c1b36);
+  box-shadow:0 12px 26px -10px rgba(0,0,0,.65);
+  transition:border-color .25s,box-shadow .25s;
+}
+.aq-city-card:hover{
+  border-color:var(--teal);
+  box-shadow:0 16px 32px -10px rgba(53,208,192,.35);
+}
+.aq-city-card img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+  transition:transform .4s ease;
+}
+.aq-city-card:hover img{transform:scale(1.06)}
+.aq-city-card::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,rgba(4,13,26,.08) 0%,rgba(4,13,26,.45) 55%,rgba(4,13,26,.92) 100%);
+  pointer-events:none;
+}
+.aq-city-meta{
+  position:absolute;
+  left:12px;
+  right:12px;
+  bottom:10px;
+  z-index:2;
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+}
+.aq-city-meta strong{
+  color:#fff;
+  font-size:.94rem;
+  font-weight:700;
+  font-family:var(--serif);
+}
+.aq-city-meta span{
+  color:var(--teal);
+  font-size:.7rem;
+  font-weight:600;
+  white-space:nowrap;
+}
+.aq-course-shadow{
+  width:240px;
+  flex-shrink:0;
+  padding:18px 20px;
+  border-radius:14px;
+  border:0;
+  background:linear-gradient(145deg,rgba(20,44,86,.86),rgba(10,24,48,.92));
+  box-shadow:0 14px 32px -10px rgba(0,0,0,.72),0 0 22px rgba(61,123,255,.16);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  transition:box-shadow .25s,background .25s;
+}
+.aq-course-shadow:hover{
+  background:linear-gradient(145deg,rgba(26,56,106,.95),rgba(12,30,60,.96));
+  box-shadow:0 18px 36px -10px rgba(0,0,0,.8),0 0 28px rgba(53,208,192,.28);
+}
+.aq-course-shadow small{
+  color:var(--teal);
+  font-size:.66rem;
+  font-weight:700;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+}
+.aq-course-shadow h4{
+  margin:0;
+  color:#fff;
+  font-size:1.05rem;
+  font-family:var(--serif);
+  font-weight:600;
+}
+.aq-course-shadow p{
+  margin:0;
+  color:var(--mut);
+  font-size:.76rem;
+}
 @media(min-width:860px){#p-e .pn-t{text-align:right;margin-left:auto}#p-e .pn-t .chk li{justify-content:flex-end}#p-e .pn-t .pn-a{justify-content:flex-end}}
 #p-bs .win.bsc{border:1px solid rgba(53,208,192,.35);box-shadow:0 24px 60px rgba(4,13,26,.78),0 0 36px rgba(61,123,255,.2)}
 #p-bs .win.bsc .bs-img{filter:brightness(1.08) contrast(1.06) saturate(1.16)}

@@ -846,29 +846,38 @@ export const HomeClient: React.FC<{
       <section id="packages" data-hx="packages" className="hxs alt">
         <canvas className="hx-net" data-m="rise" aria-hidden="true"></canvas>
         <div className="w">
-          <div className="hd rv">
+          <div className="hd">
             <div>
               <span className="eb">Placements</span>
               <h2 id="hx-pk">Highest packages</h2>
-              <p className="sub">From placement data shared by institutions.</p>
+              <p className="sub">Top institutions by highest placement package reported.</p>
             </div>
+            <Link className="btn o" href="/colleges?sort=highest_package">
+              View all packages →
+            </Link>
           </div>
-          <div className="hx-list" id="hx-packages">
+          <div className="gr">
             {(homepage?.top_packages || []).length > 0 ? (
-              homepage.top_packages.map((p: any, idx: number) => (
-                <Link key={p.id} className="hx-row" href={`/college/${p.slug}`}>
-                  <span className="hx-rk">#{idx + 1}</span>
-                  <div>
-                    <strong>{p.name}</strong>
-                    <small>
-                      {p.city}, {p.state}
-                    </small>
-                  </div>
-                  <span className="hx-val">₹{p.highest_package_lpa} LPA</span>
-                </Link>
+              (homepage.top_packages as any[]).slice(0, 3).map((p: any, idx: number) => (
+                <TicketCard
+                  key={p.id}
+                  id={p.id}
+                  slug={p.slug}
+                  name={p.name}
+                  city={p.city}
+                  state={p.state}
+                  badge={p.ownership || 'College'}
+                  rankLabel={`#${idx + 1}`}
+                  chips={p.top_courses?.length ? p.top_courses : p.streams || ['Placements']}
+                  feeText={`₹${p.highest_package_lpa} LPA`}
+                  href={`/college/${p.slug}`}
+                  imageUrl={p.cover_image || p.cover_image_url}
+                />
               ))
             ) : (
-              <div className="empty">Placement package data will appear here once institutions are added.</div>
+              <div className="empty" style={{ gridColumn: '1 / -1' }}>
+                Placement package data will appear here once institutions are added.
+              </div>
             )}
           </div>
         </div>
@@ -876,7 +885,7 @@ export const HomeClient: React.FC<{
 
       <section id="places" data-hx="places" className="hxs">
         <div className="w">
-          <div className="hd rv">
+          <div className="hd">
             <div>
               <span className="eb">Explore</span>
               <h2 id="hx-pt">Colleges by location</h2>
@@ -885,13 +894,61 @@ export const HomeClient: React.FC<{
           </div>
           <div className="hx-grp" data-g="city">
             <h3>Popular cities</h3>
-            <div className="hx-ch" id="hx-city">
-              {(homepage?.places?.cities || []).map((c: any) => (
-                <Link key={c.city} className="hx-chip" href={`/colleges?city=${encodeURIComponent(c.city)}`}>
-                  {c.city} <span>({c.total})</span>
-                </Link>
-              ))}
-            </div>
+            {(() => {
+              const cityPhotos: Record<string, string> = {
+                mumbai: '/cities/mumbai.jpg',
+                bengaluru: '/cities/bengaluru.jpg',
+                bangalore: '/cities/bengaluru.jpg',
+                hyderabad: '/cities/hyderabad.jpg',
+                'ranga reddy': '/cities/hyderabad.jpg',
+                delhi: '/cities/delhi.jpg',
+                'new delhi': '/cities/delhi.jpg',
+                pune: '/cities/pune.jpg',
+                chennai: '/cities/chennai.jpg',
+                lucknow: '/cities/lucknow.jpg',
+                indore: '/cities/indore.jpg',
+                bhopal: '/cities/bhopal.jpg',
+                jaipur: '/cities/jaipur.jpg',
+                kolkata: '/cities/kolkata.jpg',
+                noida: '/cities/noida.jpg',
+                'greater noida': '/cities/noida.jpg',
+                ghaziabad: '/cities/noida.jpg',
+                kanpur: '/cities/kanpur.jpg',
+              };
+              const fallbackPool = [
+                '/cities/mumbai.jpg',
+                '/cities/bengaluru.jpg',
+                '/cities/delhi.jpg',
+                '/cities/jaipur.jpg',
+                '/cities/kolkata.jpg',
+                '/cities/hyderabad.jpg',
+                '/cities/pune.jpg',
+              ];
+              const cities: any[] = homepage?.places?.cities || [];
+              const loopCities = cities.length > 0 ? [...cities, ...cities] : [];
+              return (
+                <div className="aq-marquee" id="hx-city">
+                  <div className="aq-marquee-track-left">
+                    {loopCities.map((c: any, idx: number) => {
+                      const img = cityPhotos[String(c.city || '').toLowerCase()] || fallbackPool[idx % fallbackPool.length];
+                      return (
+                        <Link
+                          key={`${c.city}-${idx}`}
+                          className="aq-city-card"
+                          href={`/colleges?city=${encodeURIComponent(c.city)}`}
+                        >
+                          <img src={img} alt={`${c.city} colleges`} />
+                          <div className="aq-city-meta">
+                            <strong>{c.city}</strong>
+                            <span>{c.total} colleges</span>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
           <div className="hx-grp" data-g="state" style={{ marginTop: '20px' }}>
             <h3>States</h3>
@@ -909,7 +966,7 @@ export const HomeClient: React.FC<{
       <section id="courses" data-hx="courses" className="hxs alt">
         <canvas className="hx-net" data-m="orbs" aria-hidden="true"></canvas>
         <div className="w">
-          <div className="hd rv">
+          <div className="hd">
             <div>
               <span className="eb">Popular</span>
               <h2 id="hx-ct">Popular courses</h2>
@@ -919,44 +976,24 @@ export const HomeClient: React.FC<{
               View all courses →
             </Link>
           </div>
-          <div className="hx-g" id="hx-courses">
-            {(homepage?.popular_courses || []).length > 0 ? (
-              (homepage.popular_courses as any[])
-                .slice(coursePage * 3, coursePage * 3 + 3)
-                .map((c: any, idx: number) => (
-                  <Link key={idx} className="hx-card" href={`/colleges?course=${encodeURIComponent(c.degree)}`}>
+          {(homepage?.popular_courses || []).length > 0 ? (
+            <div className="aq-marquee" id="hx-courses">
+              <div className="aq-marquee-track-right">
+                {[...(homepage.popular_courses as any[]), ...(homepage.popular_courses as any[])].map((c: any, idx: number) => (
+                  <Link
+                    key={`${c.degree}-${idx}`}
+                    className="aq-course-shadow"
+                    href={`/colleges?course=${encodeURIComponent(c.degree)}`}
+                  >
                     <small>{c.stream || 'Programme'}</small>
                     <h4>{c.degree}</h4>
-                    <p>{c.total} institution(s) offering this degree</p>
-                    <em>Browse programmes →</em>
+                    <p>{c.total} institutions offering</p>
                   </Link>
-                ))
-            ) : (
-              <div className="empty">Popular courses will appear automatically when courses are imported.</div>
-            )}
-          </div>
-          {(homepage?.popular_courses || []).length > 3 && (
-            <div className="flex items-center justify-center gap-3 mt-6">
-              <button
-                type="button"
-                className="btn o"
-                disabled={coursePage === 0}
-                onClick={() => setCoursePage((p) => Math.max(0, p - 1))}
-              >
-                ← Prev
-              </button>
-              <span className="text-xs text-[#9db0ca]">
-                Page {coursePage + 1} of {Math.ceil((homepage?.popular_courses || []).length / 3)}
-              </span>
-              <button
-                type="button"
-                className="btn o"
-                disabled={(coursePage + 1) * 3 >= (homepage?.popular_courses || []).length}
-                onClick={() => setCoursePage((p) => p + 1)}
-              >
-                Next →
-              </button>
+                ))}
+              </div>
             </div>
+          ) : (
+            <div className="empty">Popular courses will appear automatically when courses are imported.</div>
           )}
         </div>
       </section>
