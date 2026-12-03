@@ -1414,49 +1414,6 @@ export const ProfileClient: React.FC<{
                       </section>
                     ))}
 
-                    {feeSections.extraFeeTables.map((sec) => (
-                      <section key={`extra-${sec.key}`} className="py-5 last:pb-0 space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <h3 className="text-base font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
-                              {sec.title} ({sec.rows.length})
-                            </h3>
-                            <p className="text-xs text-slate-500 mt-0.5 pl-3.5">{sec.subtitle}</p>
-                          </div>
-                        </div>
-                        <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
-                          <table className="w-full border-collapse text-sm">
-                            <thead>
-                              <tr className="text-[11px] uppercase tracking-wider">
-                                <th className="py-2.5 px-3.5 text-left">Fee Component</th>
-                                <th className="py-2.5 px-3.5 text-left">Category</th>
-                                <th className="py-2.5 px-3.5 text-left">Period / Frequency</th>
-                                <th className="py-2.5 px-3.5 text-right">Amount (INR)</th>
-                                <th className="py-2.5 px-3.5 text-right">Published / Total</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#dbeafe]">
-                              {sec.rows.map((f: any) => (
-                                <tr key={f.id} className="hover:bg-[#eef5ff] transition-colors duration-150">
-                                  <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{f.label || f.grade_group || sec.title}</td>
-                                  <td className="py-2.5 px-3.5 text-slate-600">{f.category || 'All'}</td>
-                                  <td className="py-2.5 px-3.5 text-slate-600 capitalize">
-                                    {f.period?.replace(/_/g, ' ') || '—'}
-                                  </td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f1f3d]">
-                                    {inr(f.annual_fee_min_inr || f.amount_min_inr)}
-                                  </td>
-                                  <td className="py-2.5 px-3.5 text-right text-[#0f766e] font-semibold tabular-nums">
-                                    {f.raw_text || inr(f.total_fee_min_inr || f.amount_max_inr)}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </section>
-                    ))}
-
                     {feeSections.waiverNotes.length > 0 && (
                       <section className="py-5 last:pb-0 space-y-2">
                         <h3 className="text-base font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
