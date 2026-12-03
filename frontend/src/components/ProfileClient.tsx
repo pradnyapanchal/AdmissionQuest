@@ -962,7 +962,10 @@ export const ProfileClient: React.FC<{
           <div className="rbx" ref={rbxRef}>
             <div className="pic">
               {coverImg ? (
-                <img src={coverImg} alt={data.name} className="scene" />
+                <>
+                  <img src={coverImg} alt="" aria-hidden="true" className="scene-bg" />
+                  <img src={coverImg} alt={data.name} className="scene" />
+                </>
               ) : (
                 <svg className="scene" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                   <defs>
