@@ -360,7 +360,7 @@ export const ProfileClient: React.FC<{
       return m ? Number(m[1]) : 0;
     };
     const isProgrammeOrTotalLabel = (lbl: string) =>
-      /\b(b\.?\s*tech|m\.?\s*tech|b\.?\s*e\b|m\.?\s*b\.?\s*a|b\.?\s*b\.?\s*a|b\.?\s*c\.?\s*a|m\.?\s*c\.?\s*a|ph\.?\s*d|integrated|diploma|grand\s*total|total\s*cost|total\s*tuition)\b/i.test(
+      /\b(b\.?\s*tech|m\.?\s*tech|b\.?\s*e\b|m\.?\s*b\.?\s*a|b\.?\s*b\.?\s*a|b\.?\s*c\.?\s*a|m\.?\s*c\.?\s*a|ph\.?\s*d|pgdm|pgpm|pgpx|executive\s+mba|integrated|diploma|grand\s*total|total\s*cost|total\s*tuition)\b/i.test(
         lbl
       );
     const isOneTimeRow = (f: any) => {
@@ -374,25 +374,33 @@ export const ProfileClient: React.FC<{
     };
 
     const annualHostelRow =
-      hostelRows.find((f: any) => !isOneTimeRow(f) && (f.annual_fee_min_inr || f.period === 'per_year')) ||
-      hostelRows.find((f: any) => !isOneTimeRow(f));
+      hostelRows.find((f: any) => !isOneTimeRow(f) && !isProgrammeOrTotalLabel(String(f.label || '')) && (f.annual_fee_min_inr || f.period === 'per_year')) ||
+      hostelRows.find((f: any) => !isOneTimeRow(f) && !isProgrammeOrTotalLabel(String(f.label || '')));
     const annualMessRow =
-      messRows.find((f: any) => !isOneTimeRow(f) && (f.annual_fee_min_inr || f.period === 'per_year')) ||
-      messRows.find((f: any) => !isOneTimeRow(f));
-    const seenOneTime = new Set<string>();
-    const rawOneTime = raw.filter((f: any) => {
-      if (!isOneTimeRow(f)) return false;
-      const key = String(f.label || '').trim().toLowerCase();
-      if (!key || seenOneTime.has(key)) return false;
-      seenOneTime.add(key);
-      return true;
-    });
-    const hasSpecificOneTime = rawOneTime.some((f: any) =>
-      /^one[\s-]*time\s*fee\s*\(/i.test(String(f.label || '').trim())
-    );
-    const oneTimeRows = hasSpecificOneTime
-      ? rawOneTime.filter((f: any) => !/^one[\s-]*time\s*fee$/i.test(String(f.label || '').trim()))
-      : rawOneTime;
+      messRows.find((f: any) => !isOneTimeRow(f) && !isProgrammeOrTotalLabel(String(f.label || '')) && (f.annual_fee_min_inr || f.period === 'per_year')) ||
+      messRows.find((f: any) => !isOneTimeRow(f) && !isProgrammeOrTotalLabel(String(f.label || '')));
+
+    const oneTimeStem = (lbl: string) =>
+      lbl
+        .toLowerCase()
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/:.*$/, ' ')
+        .replace(/\b(non-?refundable|refundable|one[\s-]*time|membership)\b/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/s$/, '');
+
+    const oneTimeByStem = new Map<string, any>();
+    for (const f of raw) {
+      if (!isOneTimeRow(f)) continue;
+      const lbl = String(f.label || '').trim();
+      const stem = oneTimeStem(lbl) || lbl.toLowerCase();
+      const existing = oneTimeByStem.get(stem);
+      if (!existing || (lbl.includes('(') && !String(existing.label || '').includes('('))) {
+        oneTimeByStem.set(stem, f);
+      }
+    }
+    const oneTimeRows = Array.from(oneTimeByStem.values());
 
     const programmeSources =
       effectiveCourses.length > 0
