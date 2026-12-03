@@ -468,11 +468,17 @@ export const SuperAdminDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] text-slate-900">
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-blue-800 bg-[#1e3a8a] text-white px-6 py-3 shadow-md">
+    <div className="min-h-screen bg-[#f1f5f9] text-slate-900">
+      <header
+        className="sticky top-0 z-40 h-[57px] flex items-center justify-between border-b border-slate-800/80 text-white px-5 py-2.5"
+        style={{
+          background: 'linear-gradient(125deg, #0b162e 0%, #0f1e3d 55%, #162b54 100%)',
+          boxShadow: '0 4px 18px rgba(8, 17, 34, 0.28)',
+        }}
+      >
         <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="AdmissionQuest" className="h-9 w-auto object-contain" />
-          <span className="font-bold text-lg text-white">
+          <img src="/logo.png" alt="AdmissionQuest" className="h-8 w-auto object-contain" />
+          <span className="font-semibold text-sm tracking-tight text-white">
             Admission<b className="text-blue-200">Quest</b>
           </span>
           <span className="text-xs px-2.5 py-1 rounded-full bg-blue-800 border border-blue-500 text-blue-100 font-semibold">
@@ -507,13 +513,13 @@ export const SuperAdminDashboard: React.FC = () => {
       </header>
 
       <div className="flex min-h-[calc(100vh-57px)] w-full">
-        {/* LEFT COLLAPSIBLE ROLE-BASED SIDEBAR */}
+        {/* LEFT STATIC ROLE-BASED SIDEBAR */}
         <aside
-          className={`shrink-0 bg-[#0f1e3d] text-slate-100 flex flex-col justify-between transition-all duration-200 border-r border-slate-800/70 ${
+          className={`sticky top-[57px] h-[calc(100vh-57px)] shrink-0 bg-[#0f1e3d] text-slate-100 flex flex-col justify-between transition-all duration-200 border-r border-slate-800/80 shadow-[4px_0_16px_rgba(8,17,34,0.14)] ${
             railCollapsed ? 'w-[60px]' : 'w-[228px]'
           }`}
         >
-          <div className="p-2.5 space-y-2 overflow-y-auto">
+          <div className="flex-1 p-2.5 space-y-2 overflow-y-auto">
             <button
               type="button"
               onClick={() => setRailCollapsed(!railCollapsed)}
@@ -639,7 +645,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 </div>
               ))}
             </div>
-            <div className="bg-white border border-blue-100 rounded-2xl p-6 space-y-3">
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-3">
               <div className="h-5 w-48 bg-blue-100 rounded" />
               {Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} className="h-10 w-full bg-slate-100 rounded-lg" />
@@ -740,9 +746,9 @@ export const SuperAdminDashboard: React.FC = () => {
           />
         </div>
 
-        <div className={tab === 'cms' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-6' : 'hidden'}>
+        <div className={tab === 'cms' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-6' : 'hidden'}>
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <h2 className="text-xl font-semibold">Homepage Showcase Manager (Featured · Top Ranked · Recommended)</h2>
+              <h2 className="text-sm font-bold text-slate-900">Homepage Showcase Manager (Featured · Top Ranked · Recommended)</h2>
               <div className="flex gap-2">
                 {(['featured', 'rankings', 'recommended'] as const).map((t) => (
                   <button
@@ -807,8 +813,8 @@ export const SuperAdminDashboard: React.FC = () => {
 
         <div className={tab === 'seo' ? 'space-y-8' : 'hidden'}>
             {/* Listing Pages SEO */}
-            <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
-              <h2 className="text-xl font-semibold">Listing Page &amp; Homepage SEO Settings</h2>
+            <div className="bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4">
+              <h2 className="text-sm font-bold text-slate-900">Listing Page &amp; Homepage SEO Settings</h2>
               <p className="text-xs text-slate-500">
                 Controls Custom SEO Title, Meta Description, Focus Keyword, Canonical URL, and Meta Robots for each listing page.
               </p>
@@ -883,8 +889,8 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
 
             {/* Per-Institution SEO & Image Alt Text */}
-            <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
-              <h2 className="text-xl font-semibold">Institution SEO Title, Meta Description &amp; Image Alt Text</h2>
+            <div className="bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4">
+              <h2 className="text-sm font-bold text-slate-900">Institution SEO Title, Meta Description &amp; Image Alt Text</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <select value={seoInstKind} onChange={(e) => handleLoadInstSEO(e.target.value as any, '')} className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
                   <option value="college">College</option>
@@ -910,10 +916,10 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
 
             {/* Broken Link Detection */}
-            <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
+            <div className="bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-xl font-semibold">Broken Link Detection</h2>
+                  <h2 className="text-sm font-bold text-slate-900">Broken Link Detection</h2>
                   <p className="text-xs text-slate-500">Scans external &amp; media URLs across Colleges and Boarding Schools.</p>
                 </div>
                 <button type="button" onClick={handleCheckBrokenLinks} disabled={checkingLinks} className="btn">
@@ -937,8 +943,8 @@ export const SuperAdminDashboard: React.FC = () => {
         </div>
 
         {cms && (
-          <form onSubmit={handleSaveCms} className={tab === 'cms' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-6' : 'hidden'}>
-            <h2 className="text-xl font-semibold">Edit Homepage Content</h2>
+          <form onSubmit={handleSaveCms} className={tab === 'cms' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-6' : 'hidden'}>
+            <h2 className="text-sm font-bold text-slate-900">Edit Homepage Content</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <input value={cms.hero_tag || ''} onChange={(e) => setCms({ ...cms, hero_tag: e.target.value })} placeholder="Hero Tag" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
               <input value={cms.hero_title || ''} onChange={(e) => setCms({ ...cms, hero_title: e.target.value })} placeholder="Hero Title" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
@@ -1037,7 +1043,7 @@ export const SuperAdminDashboard: React.FC = () => {
               />
             )}
             {editingSchool && (
-              <div className="bg-white border border-blue-100 rounded-2xl p-6 shadow-sm">
+              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs shadow-sm">
                 <h3 className="text-lg font-bold text-slate-900 mb-4">Edit Boarding School: {editingSchool.name}</h3>
                 <BoardingSchoolWizard
                   initialData={editingSchool}
@@ -1058,10 +1064,10 @@ export const SuperAdminDashboard: React.FC = () => {
         )}
 
         <div className={tab === 'colleges' ? 'space-y-6' : 'hidden'}>
-            <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
+            <div className="bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-xl font-semibold text-slate-900">
+                  <h2 className="text-sm font-bold text-slate-900 text-slate-900">
                     All Institutions ({instSectionFilter === 'boarding_school' ? schools.length : instTotal})
                   </h2>
                   <p className="text-xs text-slate-500">
@@ -1359,9 +1365,9 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
         </div>
 
-        <div className={tab === 'review-queue' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4' : 'hidden'}>
+        <div className={tab === 'review-queue' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4' : 'hidden'}>
             <div>
-              <h2 className="text-xl font-semibold">Data Review Queue ({flaggedColleges.length} Flagged)</h2>
+              <h2 className="text-sm font-bold text-slate-900">Data Review Queue ({flaggedColleges.length} Flagged)</h2>
               <p className="text-xs text-slate-500">Colleges with `data_warnings` flagged during ingestion. Accept/clear warnings or edit &amp; mark verified.</p>
             </div>
             {flaggedColleges.length === 0 ? (
@@ -1406,10 +1412,10 @@ export const SuperAdminDashboard: React.FC = () => {
             )}
         </div>
 
-        <div className={tab === 'boarding-schools' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4' : 'hidden'}>
+        <div className={tab === 'boarding-schools' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4' : 'hidden'}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold text-slate-900">Boarding Schools Directory ({schools.length})</h2>
+                <h2 className="text-sm font-bold text-slate-900 text-slate-900">Boarding Schools Directory ({schools.length})</h2>
                 <p className="text-xs text-slate-500">Manage all Boarding Schools with Gurukul&apos;s 9-step editor (class-wise fees, facilities, admissions, results &amp; alumni).</p>
               </div>
               <button
@@ -1485,9 +1491,9 @@ export const SuperAdminDashboard: React.FC = () => {
             )}
         </div>
 
-        <div className={tab === 'boarding-fees' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4' : 'hidden'}>
+        <div className={tab === 'boarding-fees' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4' : 'hidden'}>
             <div>
-              <h2 className="text-xl font-semibold text-slate-900">Boarding Class Fees &amp; Admissions</h2>
+              <h2 className="text-sm font-bold text-slate-900 text-slate-900">Boarding Class Fees &amp; Admissions</h2>
               <p className="text-xs text-slate-500">Review annual fee ranges, class-by-class fee rows, and admission deadlines for each Boarding School.</p>
             </div>
             <div className="space-y-2.5">
@@ -1516,9 +1522,9 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
         </div>
 
-        <div className={tab === 'boarding-media' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4' : 'hidden'}>
+        <div className={tab === 'boarding-media' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4' : 'hidden'}>
             <div>
-              <h2 className="text-xl font-semibold text-slate-900">Boarding Results, Alumni &amp; Media</h2>
+              <h2 className="text-sm font-bold text-slate-900 text-slate-900">Boarding Results, Alumni &amp; Media</h2>
               <p className="text-xs text-slate-500">Manage board exam results, alumni achievers, photo galleries, and YouTube campus tours.</p>
             </div>
             <div className="space-y-2.5">
@@ -1547,8 +1553,8 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
         </div>
 
-        <div className={tab === 'leads' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-2' : 'hidden'}>
-            <h2 className="text-xl font-semibold mb-3">Counselling Leads ({leads.length})</h2>
+        <div className={tab === 'leads' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-2' : 'hidden'}>
+            <h2 className="text-sm font-bold text-slate-900 mb-3">Counselling Leads ({leads.length})</h2>
             {leads.map((l) => (
               <div key={l.id} className="bg-white p-3 rounded-xl border border-slate-200 text-sm flex justify-between">
                 <span><strong>{l.name}</strong> · {l.phone} · {l.email} ({l.stream_interest})</span>

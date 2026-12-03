@@ -394,38 +394,40 @@ export const AddInstitutionWizard: React.FC<{
     [10, '10. Contacts, Socials, Docs & SEO'],
   ] as const;
 
-  const inp = 'bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600';
+  const inp = 'bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#0f1e3d]';
 
   return (
-    <div className="bg-white border border-blue-100 rounded-2xl p-6 shadow-sm space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900">Add New School / College</h2>
-          <p className="text-sm text-slate-500">
-            Step 0: Choose Engineering / Management or Boarding School, then enter 10-Tab Form or upload Excel, CSV, or JSON.
+    <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-0">
+        <div className="pb-3">
+          <h2 className="text-base font-bold text-slate-900 tracking-tight">Add New School / College</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Select institution type below, then navigate between manual entry or bulk import tabs.
           </p>
         </div>
-        <div className="grid grid-cols-5 gap-1.5">
+        <nav className="flex items-center gap-1" aria-label="Import Mode Navigation">
           {(['form', 'excel', 'csv', 'json', 'sql'] as ImportMode[]).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setImportMode(m)}
-              className={`px-3 py-2 rounded-lg text-xs font-semibold uppercase ${
-                importMode === m ? 'bg-blue-600 text-white' : 'bg-blue-50 border border-blue-200 text-blue-700'
+              className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-wide border-b-2 transition cursor-pointer ${
+                importMode === m
+                  ? 'border-[#0f1e3d] text-[#0f1e3d] bg-slate-50/70'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
               }`}
             >
               {m}
             </button>
           ))}
-        </div>
+        </nav>
       </div>
 
       {/* STEP 0: TOP SELECTOR */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-blue-50/60 border border-blue-200 rounded-xl p-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50/80 border border-slate-200 rounded-lg p-3.5">
         <div className="space-y-1.5">
-          <div className="text-xs font-semibold uppercase text-blue-900">Step 0 — Institution Type</div>
-          <div className="flex flex-wrap gap-4 text-sm">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Step 0 — Institution Type</div>
+          <div className="flex flex-wrap gap-4 text-xs">
             <label className="flex items-center gap-1.5 cursor-pointer font-medium">
               <input
                 type="radio"
@@ -497,20 +499,22 @@ export const AddInstitutionWizard: React.FC<{
       <form onSubmit={handleSubmitAll} className="space-y-5">
         {importMode === 'form' && (
           <>
-            <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-3">
+            <nav className="flex flex-wrap items-center gap-1 border-b border-slate-200" aria-label="College Form Sections">
               {tabTitles.map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setActiveTab(id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
-                    activeTab === id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-blue-50'
+                  className={`px-3 py-2 text-xs font-medium border-b-2 transition cursor-pointer ${
+                    activeTab === id
+                      ? 'border-[#0f1e3d] text-[#0f1e3d] font-semibold'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
                   }`}
                 >
                   {label}
                 </button>
               ))}
-            </div>
+            </nav>
 
             {activeTab === 1 && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

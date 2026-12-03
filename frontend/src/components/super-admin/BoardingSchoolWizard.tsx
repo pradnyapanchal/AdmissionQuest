@@ -405,34 +405,34 @@ export const BoardingSchoolWizard: React.FC<{
     }
   };
 
-  const inp = 'w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-blue-500';
-  const lbl = 'block text-xs font-bold text-slate-700 mb-1';
+  const inp = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#0f1e3d]';
+  const lbl = 'block text-[11px] font-semibold text-slate-700 mb-1';
 
   return (
-    <div className="space-y-5">
-      {/* Gurukul Wizard Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:px-6 shadow-xs">
+    <div className="space-y-4">
+      {/* Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
         <div>
-          <h3 className="text-base font-bold text-slate-900">
-            {isEdit ? `Edit Boarding School: ${initialData.name}` : 'Add New Boarding School'}
+          <h3 className="text-sm font-bold text-slate-900">
+            {isEdit ? `Edit Boarding School: ${initialData.name}` : 'Boarding School Onboarding'}
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            9-Step Gurukul Gateway Boarding School Wizard · Class-wise Fees, Admissions, Results &amp; Alumni
+          <p className="text-[11px] text-slate-500 mt-0.5">
+            9-Step Boarding School Profile · Class-wise Fees, Admissions, Results &amp; Alumni
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={saveDraft}
-            className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2 transition cursor-pointer"
+            className="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-1.5 transition cursor-pointer"
           >
-            💾 Save Draft
+            Save Draft
           </button>
           {!isEdit && (
             <button
               type="button"
               onClick={clearDraft}
-              className="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-2 transition cursor-pointer"
+              className="rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-medium px-3 py-1.5 transition cursor-pointer"
             >
               Reset
             </button>
@@ -441,7 +441,7 @@ export const BoardingSchoolWizard: React.FC<{
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold px-3 py-2 transition cursor-pointer"
+              className="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-xs font-medium px-3 py-1.5 transition cursor-pointer"
             >
               Cancel
             </button>
@@ -450,38 +450,37 @@ export const BoardingSchoolWizard: React.FC<{
       </div>
 
       {draftSavedTime && (
-        <div className="text-[11px] font-semibold text-emerald-700 bg-emerald-50/70 border border-emerald-200 rounded-xl px-4 py-2 flex items-center justify-between">
+        <div className="text-[11px] font-medium text-emerald-700 bg-emerald-50/70 border border-emerald-200 rounded-lg px-3.5 py-2 flex items-center justify-between">
           <span>{draftSavedTime}</span>
-          <span className="text-slate-400">All changes persist locally across browser sessions</span>
+          <span className="text-slate-400">Draft persists locally in browser</span>
         </div>
       )}
 
       {err && (
-        <div className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-xs font-bold text-rose-800 shadow-xs">
-          ⚠️ {err}
+        <div className="rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800">
+          {err}
         </div>
       )}
 
-      {/* 9-Step Progress Header Bar */}
-      <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5 text-[11px] font-semibold">
+      {/* 9-Step Underline Navigation Bar */}
+      <nav className="flex flex-wrap items-center gap-1 border-b border-slate-200" aria-label="Boarding School Form Steps">
         {STEPS_META.map((s) => (
           <button
             key={s.num}
             type="button"
             onClick={() => setStep(s.num)}
-            className={`p-2 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center gap-1 ${
+            className={`px-3 py-2 text-xs font-medium border-b-2 transition cursor-pointer ${
               step === s.num
-                ? 'border-blue-600 bg-blue-50 text-blue-700 font-bold shadow-xs ring-1 ring-blue-500/30'
+                ? 'border-[#0f1e3d] text-[#0f1e3d] font-semibold'
                 : step > s.num
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                ? 'border-emerald-500/60 text-emerald-700 hover:text-emerald-900'
+                : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
             }`}
           >
-            <span className="text-sm">{s.icon}</span>
-            <span className="leading-tight text-center">{s.num}. {s.label}</span>
+            {s.num}. {s.label}
           </button>
         ))}
-      </div>
+      </nav>
 
       {/* STEP 1: IDENTITY & CLASSIFICATION */}
       {step === 1 && (
