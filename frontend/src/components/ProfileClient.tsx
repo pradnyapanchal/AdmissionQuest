@@ -390,28 +390,41 @@ export const ProfileClient: React.FC<{
       const title = c.display_name || deg;
       const years = parseYears(c.duration, c.level, deg);
 
-      const matchedTuition =
-        (degreeTuition[deg] || []).find((f: any) => !isOneTimeRow(f) && (f.annual_fee_min_inr || f.total_fee_min_inr)) ||
-        (degreeTuition[deg] || []).find((f: any) => !isOneTimeRow(f));
+      const titleLower = String(title).toLowerCase();
+      const specLower = String(c.specialization || '').toLowerCase();
+      const degTuitions = (degreeTuition[deg] || []).filter((f: any) => !isOneTimeRow(f));
+      const exactTuition = degTuitions.find((f: any) => {
+        const lbl = String(f.label || '').toLowerCase();
+        return (specLower && lbl.includes(specLower)) || (titleLower && lbl === titleLower);
+      });
+      const fallbackTuition =
+        degTuitions.find((f: any) => f.annual_fee_min_inr || f.total_fee_min_inr) || degTuitions[0];
 
       const annualTuition = Number(
-        matchedTuition?.annual_fee_min_inr || matchedTuition?.amount_min_inr || c.fee_min_inr || 0
+        exactTuition?.annual_fee_min_inr ||
+          c.fee_min_inr ||
+          fallbackTuition?.annual_fee_min_inr ||
+          fallbackTuition?.amount_min_inr ||
+          0
       );
       const totalTuition = Number(
-        matchedTuition?.total_fee_min_inr || (annualTuition ? annualTuition * years : 0)
+        exactTuition?.total_fee_min_inr ||
+          (c.fee_min_inr ? Number(c.fee_min_inr) * years : 0) ||
+          fallbackTuition?.total_fee_min_inr ||
+          (annualTuition ? annualTuition * years : 0)
       );
+      const hasTuition = Boolean(annualTuition || totalTuition || c.fee_raw_text);
 
-      const items: { component: string; label: string; period: string; annual: number; total: number; raw?: string }[] = [];
-      if (annualTuition || totalTuition || c.fee_raw_text) {
-        items.push({
+      const items: { component: string; label: string; period: string; annual: number; total: number; raw?: string }[] = [
+        {
           component: 'Tuition Fee',
-          label: matchedTuition?.label || title,
+          label: exactTuition?.label || title,
           period: `${years} Yrs · Per Year`,
           annual: annualTuition,
           total: totalTuition,
-          raw: !totalTuition ? c.fee_raw_text : undefined,
-        });
-      }
+          raw: !hasTuition ? 'On request' : !totalTuition ? c.fee_raw_text : undefined,
+        },
+      ];
 
       if (annualHostelRow) {
         const hAnn = Number(
@@ -424,7 +437,7 @@ export const ProfileClient: React.FC<{
           period: `Per Year (${years} Yrs)`,
           annual: hAnn,
           total: hTot,
-          raw: !hAnn && !hTot ? annualHostelRow.raw_text : undefined,
+          raw: !hAnn && !hTot ? annualHostelRow.raw_text || 'On request' : undefined,
         });
       }
 
@@ -439,7 +452,7 @@ export const ProfileClient: React.FC<{
           period: `Per Year (${years} Yrs)`,
           annual: mAnn,
           total: mTot,
-          raw: !mAnn && !mTot ? annualMessRow.raw_text : undefined,
+          raw: !mAnn && !mTot ? annualMessRow.raw_text || 'On request' : undefined,
         });
       }
 
@@ -457,8 +470,8 @@ export const ProfileClient: React.FC<{
         }
       }
 
-      const totalAnnual = items.reduce((sum, it) => sum + (it.annual || 0), 0);
-      const grandTotal = items.reduce((sum, it) => sum + (it.total || 0), 0);
+      const totalAnnual = hasTuition ? items.reduce((sum, it) => sum + (it.annual || 0), 0) : 0;
+      const grandTotal = hasTuition ? items.reduce((sum, it) => sum + (it.total || 0), 0) : 0;
 
       return {
         id: c.id || title,
@@ -466,10 +479,11 @@ export const ProfileClient: React.FC<{
         degree: deg,
         years,
         items,
+        hasTuition,
         totalAnnual,
         grandTotal,
       };
-    }).filter((p: any) => p.items.length > 0);
+    });
 
     return {
       degreeTuitionGroups,
@@ -1388,10 +1402,10 @@ export const ProfileClient: React.FC<{
                                   Total Estimated Fee ({prog.title})
                                 </td>
                                 <td className="py-3 px-3.5 text-right tabular-nums">
-                                  {prog.totalAnnual ? `${inr(prog.totalAnnual)} / yr` : '—'}
+                                  {prog.totalAnnual ? `${inr(prog.totalAnnual)} / yr` : 'On request'}
                                 </td>
                                 <td className="py-3 px-3.5 text-right tabular-nums text-[#1d4ed8]">
-                                  {prog.grandTotal ? inr(prog.grandTotal) : '—'}
+                                  {prog.grandTotal ? inr(prog.grandTotal) : 'On request'}
                                 </td>
                               </tr>
                             </tfoot>
