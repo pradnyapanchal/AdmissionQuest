@@ -3,21 +3,33 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 
+interface ClassFeeRow {
+  grade_group: string;
+  session: string;
+  boarding_type: string;
+  annual_fee_inr: number | '';
+  monthly_fee_inr: number | '';
+  one_time_fee_inr: number | '';
+  apply_by: string;
+  min_age: string;
+  is_open: boolean;
+}
+
 const STANDARD_CLASSES = [
   'Nursery', 'LKG', 'UKG',
   'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5',
   'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10',
   'Class 11', 'Class 12',
 ];
-const ALL_BOARDS = ['CBSE', 'ICSE', 'IB', 'IGCSE', 'Cambridge', 'State Board'];
+const ALL_BOARDS = ['CBSE', 'ICSE', 'State Board', 'IB', 'IGCSE', 'Cambridge'];
 const ALL_MEDIUMS = ['English', 'Hindi', 'Bilingual (English & Hindi)', 'Regional'];
 const COMMON_LANGUAGES = ['English', 'Hindi', 'Sanskrit', 'French', 'German', 'Spanish', 'Urdu', 'Punjabi'];
 
 const FACILITY_CATALOG: Record<string, string[]> = {
   Academics: ['Smart Classrooms', 'Science Labs', 'Physics Lab', 'Chemistry Lab', 'Biology Lab', 'Computer Lab', 'Library', 'Language Lab', 'Robotics Lab', 'Auditorium'],
-  Sports: ['Cricket Ground', 'Football Field', 'Basketball Court', 'Swimming Pool', 'Obstacle Course / NCC Ground', 'Indoor Badminton Court', 'Lawn Tennis Court', 'Horse Riding', 'Gymnasium', 'Athletics Track'],
+  Sports: ['Cricket Ground', 'Football Field', 'Basketball Court', 'Swimming Pool', 'Obstacle Course / NCC Ground', 'Indoor Badminton Court', 'Lawn Tennis Court', 'Horse Riding', 'Gymnasium', 'Athletics Track', 'Shooting Range'],
   Residential: ['AC Hostels', 'Non-AC Hostels', 'Hygienic Mess / Dining Hall', '24x7 Power Backup', 'RO Drinking Water', '24x7 Security & CCTV', 'Medical Infirmary & Doctor', 'Laundry Service', 'Pastoral Care & Warden'],
-  CoCurricular: ['Music & Dance Studios', 'Art & Craft Room', 'Martial Arts', 'Wi-Fi Campus', 'GPS Enabled Buses', 'Debate & Drama Society'],
+  CoCurricular: ['NDA Preparation Wing', 'SSB Interview Coaching', 'Music & Dance Studios', 'Art & Craft Room', 'Martial Arts', 'Wi-Fi Campus', 'GPS Enabled Buses', 'Debate & Drama Society'],
 };
 
 const DEFAULT_STEPS = [
@@ -40,7 +52,19 @@ const DEFAULT_DOCS_OPT = [
   'Income Certificate for Fee Concession / Scholarship',
 ];
 
-const DRAFT_KEY = 'aq_admin_boarding_wizard_draft_v1';
+const STEPS_META = [
+  { num: 1, label: 'Identity', icon: '🏫' },
+  { num: 2, label: 'Location', icon: '📍' },
+  { num: 3, label: 'Academics', icon: '📚' },
+  { num: 4, label: 'Fee Structure', icon: '₹' },
+  { num: 5, label: 'Facilities', icon: '🏛️' },
+  { num: 6, label: 'Media & Videos', icon: '📸' },
+  { num: 7, label: 'Admissions', icon: '📝' },
+  { num: 8, label: 'Results & FAQs', icon: '🏆' },
+  { num: 9, label: 'Publish', icon: '🚀' },
+];
+
+const DRAFT_KEY = 'aq_admin_boarding_wizard_draft_v2';
 
 export const BoardingSchoolWizard: React.FC<{
   initialData?: any;
@@ -51,9 +75,9 @@ export const BoardingSchoolWizard: React.FC<{
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
-  const [draftNote, setDraftNote] = useState('');
+  const [draftSavedTime, setDraftSavedTime] = useState<string | null>(null);
 
-  // Step 1: Classification
+  // Step 1: Identity & Classification
   const [boardingType, setBoardingType] = useState(initialData?.boarding_type || 'Full Boarding');
   const [genderType, setGenderType] = useState(initialData?.gender_type || 'Co-ed');
   const [name, setName] = useState(initialData?.name || '');
@@ -65,7 +89,7 @@ export const BoardingSchoolWizard: React.FC<{
   const [ownership, setOwnership] = useState(initialData?.ownership || 'Private');
   const [boards, setBoards] = useState<string[]>(initialData?.boards?.length ? initialData.boards : ['CBSE']);
   const [medium, setMedium] = useState(initialData?.medium_of_instruction || 'English');
-  const [languages, setLanguages] = useState<string[]>(initialData?.languages?.length ? initialData.languages : ['English', 'Hindi']);
+  const [languages, setLanguages] = useState<string[]>(initialData?.languages?.length ? initialData.languages : ['English', 'Hindi', 'Sanskrit']);
 
   // Step 2: Location & Contact (Phone/Email stored admin-only)
   const [address, setAddress] = useState(initialData?.address || '');
@@ -104,20 +128,21 @@ export const BoardingSchoolWizard: React.FC<{
   const [awards, setAwards] = useState<string[]>(initialData?.awards || []);
   const [newAward, setNewAward] = useState('');
 
-  // Step 4: Fees & Class-wise Fee Structure
+  // Step 4: Fees & Class-wise Fee Structure (Gurukul exact model)
   const [feeMin, setFeeMin] = useState(initialData?.annual_fee_min_inr ? String(initialData.annual_fee_min_inr) : '');
   const [feeMax, setFeeMax] = useState(initialData?.annual_fee_max_inr ? String(initialData.annual_fee_max_inr) : '');
   const [applicationFee, setApplicationFee] = useState(initialData?.application_fee ? String(initialData.application_fee) : '');
+  const [feeLabel, setFeeLabel] = useState(initialData?.fee_label || 'per year, incl. boarding (indicative)');
   const [feesNote, setFeesNote] = useState(
     initialData?.fees_note ||
       'Fees shown are approximate for {session}. Includes tuition, hostel accommodation, and mess charges.'
   );
-  const [classFees, setClassFees] = useState<any[]>(
+  const [classFees, setClassFees] = useState<ClassFeeRow[]>(
     initialData?.fees?.length
       ? initialData.fees.map((f: any) => ({
           grade_group: f.grade_group || 'All',
           session: f.session || '2027-28',
-          boarding_type: f.boarding_type || 'Full Boarding',
+          boarding_type: f.boarding_type || initialData?.boarding_type || 'Full Boarding',
           annual_fee_inr: f.annual_fee_inr || f.amount_min_inr || '',
           monthly_fee_inr: f.monthly_fee_inr || '',
           one_time_fee_inr: f.one_time_fee_inr || '',
@@ -127,17 +152,14 @@ export const BoardingSchoolWizard: React.FC<{
         }))
       : []
   );
-  const [feeDraft, setFeeDraft] = useState({
-    grade_group: 'Class 6 to 8',
-    session: '2027-28',
-    boarding_type: 'Full Boarding',
-    annual_fee_inr: '',
-    monthly_fee_inr: '',
-    one_time_fee_inr: '',
-    apply_by: '',
-    min_age: '',
-    is_open: true,
-  });
+  const [manualFeeClass, setManualFeeClass] = useState('');
+  const [manualFeeSession, setManualFeeSession] = useState('2027-28');
+  const [manualFeeAnnual, setManualFeeAnnual] = useState<number | ''>('');
+  const [manualFeeMonthly, setManualFeeMonthly] = useState<number | ''>('');
+  const [manualFeeOneTime, setManualFeeOneTime] = useState<number | ''>('');
+  const [manualFeeApplyBy, setManualFeeApplyBy] = useState('30 Nov 2026');
+  const [manualFeeMinAge, setManualFeeMinAge] = useState('');
+  const [manualFeeOpen, setManualFeeOpen] = useState(true);
 
   // Step 5: Categorized Facilities
   const [facilities, setFacilities] = useState<{ category: string; facility: string }[]>(
@@ -189,7 +211,7 @@ export const BoardingSchoolWizard: React.FC<{
   const [seoTitle, setSeoTitle] = useState(initialData?.seo_title || '');
   const [seoDesc, setSeoDesc] = useState(initialData?.seo_description || '');
 
-  // Auto-save draft for new school creation
+  // Restore draft on mount for new schools
   useEffect(() => {
     if (isEdit) return;
     try {
@@ -200,19 +222,30 @@ export const BoardingSchoolWizard: React.FC<{
           setName(d.name);
           setCity(d.city || '');
           setState(d.state || '');
-          setDraftNote('Draft restored');
+          if (Array.isArray(d.classFees)) setClassFees(d.classFees);
+          setDraftSavedTime('Restored saved draft from browser storage');
         }
       }
     } catch {}
   }, [isEdit]);
 
-  useEffect(() => {
-    if (isEdit || !name) return;
+  const saveDraft = () => {
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ name, city, state }));
-      setDraftNote('Draft auto-saved');
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ name, city, state, classFees }));
+      setDraftSavedTime(`Draft saved at ${new Date().toLocaleTimeString()}`);
     } catch {}
-  }, [isEdit, name, city, state]);
+  };
+
+  const clearDraft = () => {
+    localStorage.removeItem(DRAFT_KEY);
+    setName('');
+    setSlug('');
+    setCity('');
+    setState('');
+    setClassFees([]);
+    setDraftSavedTime('Draft cleared');
+    setStep(1);
+  };
 
   const toggleArr = (arr: string[], setArr: (v: string[]) => void, val: string) => {
     setArr(arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val]);
@@ -221,6 +254,62 @@ export const BoardingSchoolWizard: React.FC<{
   const toggleFacility = (category: string, facility: string) => {
     const exists = facilities.some((f) => f.facility === facility);
     setFacilities(exists ? facilities.filter((f) => f.facility !== facility) : [...facilities, { category, facility }]);
+  };
+
+  const handleManualAddClassFee = () => {
+    if (!manualFeeClass.trim()) {
+      setErr('Please enter Class / Grade Name before adding a fee row.');
+      return;
+    }
+    const annual = Number(manualFeeAnnual || feeMin || 0);
+    const monthly = manualFeeMonthly ? Number(manualFeeMonthly) : annual ? Math.round(annual / 12) : 0;
+    const oneTime = Number(manualFeeOneTime || 0);
+    setErr('');
+    setClassFees((prev) => [
+      ...prev,
+      {
+        grade_group: manualFeeClass.trim(),
+        session: manualFeeSession || academicSession || '2027-28',
+        boarding_type: boardingType,
+        annual_fee_inr: annual || '',
+        monthly_fee_inr: monthly || '',
+        one_time_fee_inr: oneTime || '',
+        apply_by: manualFeeApplyBy.trim(),
+        min_age: manualFeeMinAge.trim(),
+        is_open: manualFeeOpen,
+      },
+    ]);
+    setManualFeeClass('');
+    setManualFeeAnnual('');
+    setManualFeeMonthly('');
+    setManualFeeOneTime('');
+    setManualFeeMinAge('');
+  };
+
+  const autoGenerateClassFees = () => {
+    const classesToUse = selectedClasses.length ? selectedClasses : ['Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12'];
+    const baseMin = Number(feeMin || 200000);
+    const baseMax = Number(feeMax || baseMin + 40000);
+    const stepAmt = classesToUse.length > 1 ? Math.round((baseMax - baseMin) / (classesToUse.length - 1)) : 0;
+    const generated: ClassFeeRow[] = classesToUse.map((cl, idx) => {
+      const annual = baseMin + stepAmt * idx;
+      return {
+        grade_group: cl,
+        session: academicSession || '2027-28',
+        boarding_type: boardingType,
+        annual_fee_inr: annual,
+        monthly_fee_inr: Math.round(annual / 12),
+        one_time_fee_inr: Number(applicationFee || 15000),
+        apply_by: deadlineDate || '30 Nov 2026',
+        min_age: '',
+        is_open: true,
+      };
+    });
+    setClassFees(generated);
+  };
+
+  const updateClassFee = (idx: number, patch: Partial<ClassFeeRow>) => {
+    setClassFees((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
   };
 
   const handleSave = async () => {
@@ -259,27 +348,27 @@ export const BoardingSchoolWizard: React.FC<{
         school_timing: schoolTiming,
         student_count: studentCount ? Number(studentCount) : null,
         teacher_count: teacherCount ? Number(teacherCount) : null,
-        student_teacher_ratio: ratio,
+        student_teacher_ratio: ratio.trim(),
         campus_area_acres: campusAcres ? Number(campusAcres) : null,
-        description,
-        about,
+        description: description.trim(),
+        about: about.trim(),
         highlights,
         awards,
         annual_fee_min_inr: feeMin ? Number(feeMin) : null,
         annual_fee_max_inr: feeMax ? Number(feeMax) : null,
         application_fee: applicationFee ? Number(applicationFee) : null,
-        fees_note: feesNote,
+        fees_note: feesNote.trim(),
         logo_url: logoUrl.trim(),
         cover_image_url: coverUrl.trim(),
         videos,
         admissions_open: admissionsOpen,
-        deadline_date: deadlineDate,
+        deadline_date: deadlineDate.trim(),
         urgent_dates: urgentDates,
         admission_steps: admissionSteps,
         documents_required: docsRequired,
         documents_optional: docsOptional,
         show_results: showResults,
-        results: results.map((r) => ({ ...r, year: Number(r.year) || 2026, passPercent: Number(r.passPercent) || 0, distinction: Number(r.distinction) || 0 })),
+        results,
         alumni,
         status,
         is_verified: isVerified,
@@ -299,418 +388,751 @@ export const BoardingSchoolWizard: React.FC<{
         images,
         social_links: socialLinks,
       };
-
-      const res = isEdit
-        ? await api.patch(`/boarding-schools/${initialData.id}/`, payload)
-        : await api.post('/boarding-schools/', payload);
-
-      if (!isEdit) {
-        try { localStorage.removeItem(DRAFT_KEY); } catch {}
+      let savedSlug = slug.trim();
+      if (isEdit) {
+        const res = await api.patch(`/boarding-schools/${initialData.slug || initialData.id}/`, payload);
+        savedSlug = res.data?.slug || savedSlug;
+      } else {
+        const res = await api.post('/boarding-schools/', payload);
+        savedSlug = res.data?.slug || savedSlug;
+        localStorage.removeItem(DRAFT_KEY);
       }
-      await onSaved(
-        isEdit ? `Updated Boarding School "${res.data.name}"` : `Created Boarding School "${res.data.name}"`,
-        res.data.slug,
-        'boarding_school'
-      );
+      await onSaved(`Boarding School "${name}" saved successfully!`, savedSlug, 'boarding_school');
     } catch (e: any) {
-      setErr(e?.response?.data?.detail || JSON.stringify(e?.response?.data || 'Save failed'));
+      setErr(e?.response?.data?.detail || JSON.stringify(e?.response?.data || e?.message || 'Save failed'));
     } finally {
       setSaving(false);
     }
   };
 
-  const inp = 'w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600';
-  const stepNames = [
-    '1. Classification',
-    '2. Location & Contact',
-    '3. Academics & Metrics',
-    '4. Class-wise Fees',
-    '5. Facilities',
-    '6. Media & Videos',
-    '7. Admissions & Docs',
-    '8. Results, Alumni & FAQs',
-    '9. Publish',
-  ];
+  const inp = 'w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-blue-500';
+  const lbl = 'block text-xs font-bold text-slate-700 mb-1';
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {stepNames.map((label, idx) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => setStep(idx + 1)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition ${
-                step === idx + 1 ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+    <div className="space-y-5">
+      {/* Gurukul Wizard Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:px-6 shadow-xs">
+        <div>
+          <h3 className="text-base font-bold text-slate-900">
+            {isEdit ? `Edit Boarding School: ${initialData.name}` : 'Add New Boarding School'}
+          </h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            9-Step Gurukul Gateway Boarding School Wizard · Class-wise Fees, Admissions, Results &amp; Alumni
+          </p>
         </div>
-        {draftNote && <span className="text-[11px] text-emerald-700 font-medium">{draftNote}</span>}
-      </div>
-
-      {err && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">{err}</div>}
-
-      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
-        {step === 1 && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <input placeholder="Boarding School Name *" value={name} onChange={(e) => setName(e.target.value)} className={inp} />
-            <input placeholder="Slug (auto if blank)" value={slug} onChange={(e) => setSlug(e.target.value)} className={inp} />
-            <input placeholder="Branch Name (optional)" value={branchName} onChange={(e) => setBranchName(e.target.value)} className={inp} />
-            <select value={boardingType} onChange={(e) => setBoardingType(e.target.value)} className={inp}>
-              <option value="Full Boarding">Full Boarding</option>
-              <option value="Day Cum Boarding">Day Cum Boarding</option>
-              <option value="Day Boarding">Day Boarding</option>
-              <option value="Weekly Boarding">Weekly Boarding</option>
-            </select>
-            <select value={genderType} onChange={(e) => setGenderType(e.target.value)} className={inp}>
-              <option value="Co-ed">Co-ed</option>
-              <option value="Boys">Boys</option>
-              <option value="Girls">Girls</option>
-            </select>
-            <select value={ownership} onChange={(e) => setOwnership(e.target.value)} className={inp}>
-              <option value="Private">Private</option>
-              <option value="Government">Government</option>
-              <option value="Trust / Society">Trust / Society</option>
-            </select>
-            <input type="number" placeholder="Founded Year (e.g. 1935)" value={founded} onChange={(e) => setFounded(e.target.value)} className={inp} />
-            <input placeholder="Affiliation No." value={affiliationNo} onChange={(e) => setAffiliationNo(e.target.value)} className={inp} />
-            <select value={medium} onChange={(e) => setMedium(e.target.value)} className={inp}>
-              {ALL_MEDIUMS.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-            <div className="md:col-span-3 space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 block">Boards Affiliated</label>
-              <div className="flex flex-wrap gap-2">
-                {ALL_BOARDS.map((b) => (
-                  <button key={b} type="button" onClick={() => toggleArr(boards, setBoards, b)} className={`px-3 py-1 rounded-full text-xs border cursor-pointer ${boards.includes(b) ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-300'}`}>{b}</button>
-                ))}
-              </div>
-            </div>
-            <div className="md:col-span-3 space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 block">Languages Taught</label>
-              <div className="flex flex-wrap gap-2">
-                {COMMON_LANGUAGES.map((l) => (
-                  <button key={l} type="button" onClick={() => toggleArr(languages, setLanguages, l)} className={`px-3 py-1 rounded-full text-xs border cursor-pointer ${languages.includes(l) ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-600 border-slate-300'}`}>{l}</button>
-                ))}
-              </div>
-            </div>
-            <label className="inline-flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={isMainCampus} onChange={(e) => setIsMainCampus(e.target.checked)} /> Main Campus</label>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <input placeholder="City *" value={city} onChange={(e) => setCity(e.target.value)} className={inp} />
-            <input placeholder="State *" value={state} onChange={(e) => setState(e.target.value)} className={inp} />
-            <input placeholder="Locality / Area" value={locality} onChange={(e) => setLocality(e.target.value)} className={inp} />
-            <input placeholder="Pincode" value={pincode} onChange={(e) => setPincode(e.target.value)} className={inp} />
-            <input placeholder="Latitude" value={lat} onChange={(e) => setLat(e.target.value)} className={inp} />
-            <input placeholder="Longitude" value={lng} onChange={(e) => setLng(e.target.value)} className={inp} />
-            <textarea placeholder="Full Campus Address" value={address} onChange={(e) => setAddress(e.target.value)} className={`md:col-span-3 h-16 ${inp}`} />
-            <input placeholder="Admin-Only Phone" value={phone} onChange={(e) => setPhone(e.target.value)} className={inp} />
-            <input placeholder="Admin-Only Email" value={email} onChange={(e) => setEmail(e.target.value)} className={inp} />
-            <input placeholder="Official Website URL" value={website} onChange={(e) => setWebsite(e.target.value)} className={inp} />
-            <div className="md:col-span-3 space-y-2 pt-2 border-t border-slate-200">
-              <label className="text-xs font-semibold text-slate-700 block">Social Media Links</label>
-              <div className="flex flex-wrap gap-2">
-                <select value={newSocial.platform} onChange={(e) => setNewSocial({ ...newSocial, platform: e.target.value })} className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
-                  <option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="youtube">YouTube</option><option value="linkedin">LinkedIn</option><option value="x">X / Twitter</option>
-                </select>
-                <input placeholder="https://..." value={newSocial.url} onChange={(e) => setNewSocial({ ...newSocial, url: e.target.value })} className="flex-1 min-w-[200px] bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
-                <button type="button" onClick={() => { if (newSocial.url) { setSocialLinks([...socialLinks, newSocial]); setNewSocial({ ...newSocial, url: '' }); } }} className="btn o text-xs">+ Add</button>
-              </div>
-              {socialLinks.map((sl, i) => (
-                <div key={i} className="flex justify-between text-xs bg-white px-3 py-1.5 rounded border border-slate-200">
-                  <span><b>{sl.platform}:</b> {sl.url}</span>
-                  <button type="button" onClick={() => setSocialLinks(socialLinks.filter((_, k) => k !== i))} className="text-red-600">Remove</button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <input placeholder="Academic Session (e.g. 2027-28)" value={academicSession} onChange={(e) => setAcademicSession(e.target.value)} className={inp} />
-              <input placeholder="School Timing / Daily Schedule" value={schoolTiming} onChange={(e) => setSchoolTiming(e.target.value)} className={inp} />
-              <input placeholder="Student-Teacher Ratio (e.g. 12:1)" value={ratio} onChange={(e) => setRatio(e.target.value)} className={inp} />
-              <input type="number" placeholder="Total Students" value={studentCount} onChange={(e) => setStudentCount(e.target.value)} className={inp} />
-              <input type="number" placeholder="Total Teachers" value={teacherCount} onChange={(e) => setTeacherCount(e.target.value)} className={inp} />
-              <input type="number" step="0.1" placeholder="Campus Size (Acres)" value={campusAcres} onChange={(e) => setCampusAcres(e.target.value)} className={inp} />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 block">Classes Offered</label>
-              <div className="flex flex-wrap gap-1.5">
-                {STANDARD_CLASSES.map((cl) => (
-                  <button key={cl} type="button" onClick={() => toggleArr(selectedClasses, setSelectedClasses, cl)} className={`px-2.5 py-1 rounded text-xs border cursor-pointer ${selectedClasses.includes(cl) ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-300'}`}>{cl}</button>
-                ))}
-              </div>
-            </div>
-            <textarea placeholder="Short Overview Description" value={description} onChange={(e) => setDescription(e.target.value)} className={`h-20 ${inp}`} />
-            <textarea placeholder="Long 'About Us' & School Ethos" value={about} onChange={(e) => setAbout(e.target.value)} className={`h-24 ${inp}`} />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-700 block">Key Highlights</label>
-                <div className="flex gap-2">
-                  <input placeholder="Add highlight..." value={newHighlight} onChange={(e) => setNewHighlight(e.target.value)} className={inp} />
-                  <button type="button" onClick={() => { if (newHighlight.trim()) { setHighlights([...highlights, newHighlight.trim()]); setNewHighlight(''); } }} className="btn o text-xs shrink-0">+ Add</button>
-                </div>
-                {highlights.map((h, i) => (
-                  <div key={i} className="flex justify-between text-xs bg-white px-2.5 py-1.5 rounded border border-slate-200">
-                    <span>{h}</span>
-                    <button type="button" onClick={() => setHighlights(highlights.filter((_, k) => k !== i))} className="text-red-600">×</button>
-                  </div>
-                ))}
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-700 block">Awards &amp; Recognition</label>
-                <div className="flex gap-2">
-                  <input placeholder="Add award..." value={newAward} onChange={(e) => setNewAward(e.target.value)} className={inp} />
-                  <button type="button" onClick={() => { if (newAward.trim()) { setAwards([...awards, newAward.trim()]); setNewAward(''); } }} className="btn o text-xs shrink-0">+ Add</button>
-                </div>
-                {awards.map((a, i) => (
-                  <div key={i} className="flex justify-between text-xs bg-white px-2.5 py-1.5 rounded border border-slate-200">
-                    <span>{a}</span>
-                    <button type="button" onClick={() => setAwards(awards.filter((_, k) => k !== i))} className="text-red-600">×</button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {step === 4 && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <input type="number" placeholder="Annual Fee Min (INR)" value={feeMin} onChange={(e) => setFeeMin(e.target.value)} className={inp} />
-              <input type="number" placeholder="Annual Fee Max (INR)" value={feeMax} onChange={(e) => setFeeMax(e.target.value)} className={inp} />
-              <input type="number" placeholder="Application Fee (INR)" value={applicationFee} onChange={(e) => setApplicationFee(e.target.value)} className={inp} />
-              <textarea placeholder="Fees Note (use {session} placeholder)" value={feesNote} onChange={(e) => setFeesNote(e.target.value)} className={`md:col-span-3 h-16 ${inp}`} />
-            </div>
-            <div className="pt-2 border-t border-slate-200 space-y-2">
-              <label className="text-xs font-semibold text-slate-700 block">Add Class-Wise Fee Row</label>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                <input placeholder="Class / Grade (e.g. Class 6)" value={feeDraft.grade_group} onChange={(e) => setFeeDraft({ ...feeDraft, grade_group: e.target.value })} className={inp} />
-                <input placeholder="Session" value={feeDraft.session} onChange={(e) => setFeeDraft({ ...feeDraft, session: e.target.value })} className={inp} />
-                <input type="number" placeholder="Annual Fee (INR)" value={feeDraft.annual_fee_inr} onChange={(e) => setFeeDraft({ ...feeDraft, annual_fee_inr: e.target.value })} className={inp} />
-                <input type="number" placeholder="Monthly Fee (INR)" value={feeDraft.monthly_fee_inr} onChange={(e) => setFeeDraft({ ...feeDraft, monthly_fee_inr: e.target.value })} className={inp} />
-                <input type="number" placeholder="One-Time Fee (INR)" value={feeDraft.one_time_fee_inr} onChange={(e) => setFeeDraft({ ...feeDraft, one_time_fee_inr: e.target.value })} className={inp} />
-                <input placeholder="Apply By (e.g. 30 Nov 2026)" value={feeDraft.apply_by} onChange={(e) => setFeeDraft({ ...feeDraft, apply_by: e.target.value })} className={inp} />
-                <input placeholder="Min Age (e.g. 10+ Years)" value={feeDraft.min_age} onChange={(e) => setFeeDraft({ ...feeDraft, min_age: e.target.value })} className={inp} />
-                <button type="button" onClick={() => { setClassFees([...classFees, feeDraft]); setFeeDraft({ ...feeDraft, grade_group: '', annual_fee_inr: '', monthly_fee_inr: '', one_time_fee_inr: '' }); }} className="btn o text-xs">+ Add Fee Row</button>
-              </div>
-              {classFees.map((f, i) => (
-                <div key={i} className="flex justify-between items-center text-xs bg-white px-3 py-2 rounded border border-slate-200">
-                  <span><b>{f.grade_group}</b> ({f.session}) — Annual: ₹{f.annual_fee_inr || 0} · One-Time: ₹{f.one_time_fee_inr || 0}</span>
-                  <button type="button" onClick={() => setClassFees(classFees.filter((_, k) => k !== i))} className="text-red-600">Remove</button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {step === 5 && (
-          <div className="space-y-4">
-            {Object.entries(FACILITY_CATALOG).map(([cat, items]) => (
-              <div key={cat} className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-700 block">{cat}</label>
-                <div className="flex flex-wrap gap-1.5">
-                  {items.map((fac) => {
-                    const on = facilities.some((f) => f.facility === fac);
-                    return (
-                      <button key={fac} type="button" onClick={() => toggleFacility(cat, fac)} className={`px-2.5 py-1 rounded-full text-xs border cursor-pointer ${on ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-600 border-slate-300'}`}>{fac}</button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-            <div className="flex gap-2 pt-2">
-              <input placeholder="Add custom facility..." value={customFacility} onChange={(e) => setCustomFacility(e.target.value)} className={inp} />
-              <button type="button" onClick={() => { if (customFacility.trim()) { setFacilities([...facilities, { category: 'Custom', facility: customFacility.trim() }]); setCustomFacility(''); } }} className="btn o text-xs shrink-0">+ Add Custom</button>
-            </div>
-          </div>
-        )}
-
-        {step === 6 && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <input placeholder="Logo URL" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} className={inp} />
-              <input placeholder="Cover Image URL" value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} className={inp} />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 block">Gallery Photos</label>
-              <div className="flex flex-wrap gap-2">
-                <input placeholder="Label (e.g. Campus)" value={newImg.kind} onChange={(e) => setNewImg({ ...newImg, kind: e.target.value })} className="w-40 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
-                <input placeholder="Image URL" value={newImg.url} onChange={(e) => setNewImg({ ...newImg, url: e.target.value })} className="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
-                <button type="button" onClick={() => { if (newImg.url) { setImages([...images, newImg]); setNewImg({ ...newImg, url: '' }); } }} className="btn o text-xs">+ Add Photo</button>
-              </div>
-              {images.map((im, i) => (
-                <div key={i} className="flex justify-between text-xs bg-white px-3 py-1.5 rounded border border-slate-200">
-                  <span className="truncate"><b>{im.kind}:</b> {im.url}</span>
-                  <button type="button" onClick={() => setImages(images.filter((_, k) => k !== i))} className="text-red-600 ml-2">Remove</button>
-                </div>
-              ))}
-            </div>
-            <div className="space-y-2 pt-2 border-t border-slate-200">
-              <label className="text-xs font-semibold text-slate-700 block">YouTube Video Tours</label>
-              <div className="flex flex-wrap gap-2">
-                <input placeholder="Video Title" value={newVid.title} onChange={(e) => setNewVid({ ...newVid, title: e.target.value })} className="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
-                <input placeholder="YouTube Video ID (e.g. dQw4w9WgXcQ)" value={newVid.youtubeId} onChange={(e) => setNewVid({ ...newVid, youtubeId: e.target.value })} className="w-56 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
-                <button type="button" onClick={() => { if (newVid.youtubeId) { setVideos([...videos, newVid]); setNewVid({ title: '', youtubeId: '' }); } }} className="btn o text-xs">+ Add Video</button>
-              </div>
-              {videos.map((v, i) => (
-                <div key={i} className="flex justify-between text-xs bg-white px-3 py-1.5 rounded border border-slate-200">
-                  <span><b>{v.title || 'Tour'}:</b> {v.youtubeId}</span>
-                  <button type="button" onClick={() => setVideos(videos.filter((_, k) => k !== i))} className="text-red-600">Remove</button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {step === 7 && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-4">
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
-                <input type="checkbox" checked={admissionsOpen} onChange={(e) => setAdmissionsOpen(e.target.checked)} /> Admissions Open
-              </label>
-              <input placeholder="Application Deadline (e.g. 30 Nov 2026)" value={deadlineDate} onChange={(e) => setDeadlineDate(e.target.value)} className="w-64 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 block">Urgent / Key Admission Dates</label>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                <input placeholder="Milestone Title" value={dateDraft.title} onChange={(e) => setDateDraft({ ...dateDraft, title: e.target.value })} className={inp} />
-                <input placeholder="Date (e.g. 15 Dec 2026)" value={dateDraft.date} onChange={(e) => setDateDraft({ ...dateDraft, date: e.target.value })} className={inp} />
-                <input placeholder="Notes" value={dateDraft.notes} onChange={(e) => setDateDraft({ ...dateDraft, notes: e.target.value })} className={inp} />
-                <button type="button" onClick={() => { if (dateDraft.title) { setUrgentDates([...urgentDates, { ...dateDraft, id: `ud-${Date.now()}` }]); setDateDraft({ title: '', date: '', isUrgent: false, notes: '' }); } }} className="btn o text-xs">+ Add Date</button>
-              </div>
-              {urgentDates.map((ud, i) => (
-                <div key={i} className="flex justify-between text-xs bg-white px-3 py-1.5 rounded border border-slate-200">
-                  <span><b>{ud.title}</b> ({ud.date}) — {ud.notes}</span>
-                  <button type="button" onClick={() => setUrgentDates(urgentDates.filter((_, k) => k !== i))} className="text-red-600">Remove</button>
-                </div>
-              ))}
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-200">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 block">Admission Steps</label>
-                <div className="flex gap-1"><input placeholder="Add step..." value={newStep} onChange={(e) => setNewStep(e.target.value)} className={inp} /><button type="button" onClick={() => { if (newStep.trim()) { setAdmissionSteps([...admissionSteps, newStep.trim()]); setNewStep(''); } }} className="btn o text-xs">+</button></div>
-                {admissionSteps.map((s, i) => <div key={i} className="flex justify-between text-xs bg-white px-2 py-1 rounded border"><span>{i + 1}. {s}</span><button type="button" onClick={() => setAdmissionSteps(admissionSteps.filter((_, k) => k !== i))} className="text-red-600">×</button></div>)}
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 block">Required Documents</label>
-                <div className="flex gap-1"><input placeholder="Add doc..." value={newDocReq} onChange={(e) => setNewDocReq(e.target.value)} className={inp} /><button type="button" onClick={() => { if (newDocReq.trim()) { setDocsRequired([...docsRequired, newDocReq.trim()]); setNewDocReq(''); } }} className="btn o text-xs">+</button></div>
-                {docsRequired.map((d, i) => <div key={i} className="flex justify-between text-xs bg-white px-2 py-1 rounded border"><span>{d}</span><button type="button" onClick={() => setDocsRequired(docsRequired.filter((_, k) => k !== i))} className="text-red-600">×</button></div>)}
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 block">Optional Documents</label>
-                <div className="flex gap-1"><input placeholder="Add doc..." value={newDocOpt} onChange={(e) => setNewDocOpt(e.target.value)} className={inp} /><button type="button" onClick={() => { if (newDocOpt.trim()) { setDocsOptional([...docsOptional, newDocOpt.trim()]); setNewDocOpt(''); } }} className="btn o text-xs">+</button></div>
-                {docsOptional.map((d, i) => <div key={i} className="flex justify-between text-xs bg-white px-2 py-1 rounded border"><span>{d}</span><button type="button" onClick={() => setDocsOptional(docsOptional.filter((_, k) => k !== i))} className="text-red-600">×</button></div>)}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {step === 8 && (
-          <div className="space-y-4">
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
-              <input type="checkbox" checked={showResults} onChange={(e) => setShowResults(e.target.checked)} /> Show Board Results on Profile Page
-            </label>
-            <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
-              <input placeholder="Year" value={resDraft.year} onChange={(e) => setResDraft({ ...resDraft, year: e.target.value })} className={inp} />
-              <input placeholder="Board" value={resDraft.board} onChange={(e) => setResDraft({ ...resDraft, board: e.target.value })} className={inp} />
-              <input placeholder="Level (Class 12)" value={resDraft.level} onChange={(e) => setResDraft({ ...resDraft, level: e.target.value })} className={inp} />
-              <input placeholder="Pass %" value={resDraft.passPercent} onChange={(e) => setResDraft({ ...resDraft, passPercent: e.target.value })} className={inp} />
-              <input placeholder="Top Score" value={resDraft.topScore} onChange={(e) => setResDraft({ ...resDraft, topScore: e.target.value })} className={inp} />
-              <button type="button" onClick={() => { setResults([...results, resDraft]); setResDraft({ ...resDraft, topScore: '' }); }} className="btn o text-xs">+ Add Result</button>
-            </div>
-            {results.map((r, i) => (
-              <div key={i} className="flex justify-between text-xs bg-white px-3 py-1.5 rounded border border-slate-200">
-                <span><b>{r.year} {r.board} ({r.level}):</b> Pass {r.passPercent}% · Top {r.topScore}</span>
-                <button type="button" onClick={() => setResults(results.filter((_, k) => k !== i))} className="text-red-600">Remove</button>
-              </div>
-            ))}
-
-            <div className="pt-2 border-t border-slate-200 space-y-2">
-              <label className="text-xs font-semibold text-slate-700 block">Notable Alumni</label>
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-                <input placeholder="Name" value={alDraft.name} onChange={(e) => setAlDraft({ ...alDraft, name: e.target.value })} className={inp} />
-                <input placeholder="Batch (e.g. 2018)" value={alDraft.batch} onChange={(e) => setAlDraft({ ...alDraft, batch: e.target.value })} className={inp} />
-                <input placeholder="Rank / Achievement" value={alDraft.rank} onChange={(e) => setAlDraft({ ...alDraft, rank: e.target.value })} className={inp} />
-                <input placeholder="Current Role / College" value={alDraft.wentTo} onChange={(e) => setAlDraft({ ...alDraft, wentTo: e.target.value })} className={inp} />
-                <button type="button" onClick={() => { if (alDraft.name) { setAlumni([...alumni, alDraft]); setAlDraft({ name: '', batch: '', rank: '', wentTo: '' }); } }} className="btn o text-xs">+ Add Alumni</button>
-              </div>
-              {alumni.map((al, i) => (
-                <div key={i} className="flex justify-between text-xs bg-white px-3 py-1.5 rounded border border-slate-200">
-                  <span><b>{al.name}</b> ({al.batch}) — {al.rank} · {al.wentTo}</span>
-                  <button type="button" onClick={() => setAlumni(alumni.filter((_, k) => k !== i))} className="text-red-600">Remove</button>
-                </div>
-              ))}
-            </div>
-
-            <div className="pt-2 border-t border-slate-200 space-y-2">
-              <label className="text-xs font-semibold text-slate-700 block">FAQs</label>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                <input placeholder="Question" value={faqDraft.question} onChange={(e) => setFaqDraft({ ...faqDraft, question: e.target.value })} className={inp} />
-                <input placeholder="Answer" value={faqDraft.answer} onChange={(e) => setFaqDraft({ ...faqDraft, answer: e.target.value })} className={inp} />
-                <button type="button" onClick={() => { if (faqDraft.question) { setFaqs([...faqs, faqDraft]); setFaqDraft({ question: '', answer: '' }); } }} className="btn o text-xs">+ Add FAQ</button>
-              </div>
-              {faqs.map((f, i) => (
-                <div key={i} className="flex justify-between text-xs bg-white px-3 py-1.5 rounded border border-slate-200">
-                  <span><b>Q:</b> {f.question}</span>
-                  <button type="button" onClick={() => setFaqs(faqs.filter((_, k) => k !== i))} className="text-red-600">Remove</button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {step === 9 && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <select value={status} onChange={(e) => setStatus(e.target.value)} className={inp}>
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
-              </select>
-              <input placeholder="SEO Title (optional)" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} className={inp} />
-              <input placeholder="SEO Description (optional)" value={seoDesc} onChange={(e) => setSeoDesc(e.target.value)} className={inp} />
-            </div>
-            <div className="flex flex-wrap gap-4 text-xs text-slate-700 pt-1">
-              <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={isVerified} onChange={(e) => setIsVerified(e.target.checked)} /> Verified School</label>
-              <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={hostel} onChange={(e) => setHostel(e.target.checked)} /> Residential Hostel</label>
-              <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={international} onChange={(e) => setInternational(e.target.checked)} /> International Curriculum</label>
-              <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={partner} onChange={(e) => setPartner(e.target.checked)} /> Partner School</label>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-2">
-          {step > 1 && (
-            <button type="button" onClick={() => setStep(step - 1)} className="btn o text-xs">
-              &larr; Previous Step
-            </button>
-          )}
-          {step < 9 && (
-            <button type="button" onClick={() => setStep(step + 1)} className="btn o text-xs">
-              Next Step &rarr;
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={saveDraft}
+            className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2 transition cursor-pointer"
+          >
+            💾 Save Draft
+          </button>
+          {!isEdit && (
+            <button
+              type="button"
+              onClick={clearDraft}
+              className="rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-2 transition cursor-pointer"
+            >
+              Reset
             </button>
           )}
           {onCancel && (
-            <button type="button" onClick={onCancel} className="btn o text-xs">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold px-3 py-2 transition cursor-pointer"
+            >
               Cancel
             </button>
           )}
         </div>
-        <button type="button" disabled={saving} onClick={handleSave} className="btn">
-          {saving ? 'Saving Boarding School...' : isEdit ? 'Update Boarding School →' : 'Save & Publish Boarding School →'}
-        </button>
       </div>
+
+      {draftSavedTime && (
+        <div className="text-[11px] font-semibold text-emerald-700 bg-emerald-50/70 border border-emerald-200 rounded-xl px-4 py-2 flex items-center justify-between">
+          <span>{draftSavedTime}</span>
+          <span className="text-slate-400">All changes persist locally across browser sessions</span>
+        </div>
+      )}
+
+      {err && (
+        <div className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-xs font-bold text-rose-800 shadow-xs">
+          ⚠️ {err}
+        </div>
+      )}
+
+      {/* 9-Step Progress Header Bar */}
+      <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5 text-[11px] font-semibold">
+        {STEPS_META.map((s) => (
+          <button
+            key={s.num}
+            type="button"
+            onClick={() => setStep(s.num)}
+            className={`p-2 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center gap-1 ${
+              step === s.num
+                ? 'border-blue-600 bg-blue-50 text-blue-700 font-bold shadow-xs ring-1 ring-blue-500/30'
+                : step > s.num
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+            }`}
+          >
+            <span className="text-sm">{s.icon}</span>
+            <span className="leading-tight text-center">{s.num}. {s.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* STEP 1: IDENTITY & CLASSIFICATION */}
+      {step === 1 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-base font-bold text-slate-900">Step 1: School Identity &amp; Classification</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Select boarding type, institutional name, affiliation, and academic foundation.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className={lbl}>Boarding School Name *</label>
+              <input placeholder="e.g. The Doon School" value={name} onChange={(e) => setName(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>URL Slug (auto if blank)</label>
+              <input placeholder="the-doon-school" value={slug} onChange={(e) => setSlug(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>Branch / Campus Name</label>
+              <input placeholder="Main Campus (optional)" value={branchName} onChange={(e) => setBranchName(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>Boarding Type</label>
+              <select value={boardingType} onChange={(e) => setBoardingType(e.target.value)} className={inp}>
+                <option value="Full Boarding">Full Boarding</option>
+                <option value="Day Cum Boarding">Day Cum Boarding</option>
+                <option value="Day Boarding">Day Boarding</option>
+                <option value="Weekly Boarding">Weekly Boarding</option>
+              </select>
+            </div>
+            <div>
+              <label className={lbl}>Gender Type</label>
+              <select value={genderType} onChange={(e) => setGenderType(e.target.value)} className={inp}>
+                <option value="Co-ed">Co-ed</option>
+                <option value="Boys">Boys</option>
+                <option value="Girls">Girls</option>
+              </select>
+            </div>
+            <div>
+              <label className={lbl}>Ownership</label>
+              <select value={ownership} onChange={(e) => setOwnership(e.target.value)} className={inp}>
+                <option value="Private">Private</option>
+                <option value="Government">Government</option>
+                <option value="Trust / Society">Trust / Society</option>
+              </select>
+            </div>
+            <div>
+              <label className={lbl}>Founded Year</label>
+              <input type="number" placeholder="1935" value={founded} onChange={(e) => setFounded(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>Affiliation No.</label>
+              <input placeholder="CBSE / ICSE Affiliation Code" value={affiliationNo} onChange={(e) => setAffiliationNo(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>Medium of Instruction</label>
+              <select value={medium} onChange={(e) => setMedium(e.target.value)} className={inp}>
+                {ALL_MEDIUMS.map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label className={lbl}>Boards Affiliated</label>
+            <div className="flex flex-wrap gap-2">
+              {ALL_BOARDS.map((b) => (
+                <button key={b} type="button" onClick={() => toggleArr(boards, setBoards, b)} className={`px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer ${boards.includes(b) ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-300'}`}>{b}</button>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label className={lbl}>Languages Taught</label>
+            <div className="flex flex-wrap gap-2">
+              {COMMON_LANGUAGES.map((l) => (
+                <button key={l} type="button" onClick={() => toggleArr(languages, setLanguages, l)} className={`px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer ${languages.includes(l) ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-600 border-slate-300'}`}>{l}</button>
+              ))}
+            </div>
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <input type="checkbox" checked={isMainCampus} onChange={(e) => setIsMainCampus(e.target.checked)} /> Main Campus
+          </label>
+          <div className="flex justify-end pt-4 border-t border-slate-100">
+            <button type="button" onClick={() => setStep(2)} className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition cursor-pointer">
+              Continue to Location &amp; Contact →
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 2: LOCATION & CONTACT */}
+      {step === 2 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-base font-bold text-slate-900">Step 2: Location, Coordinates &amp; Contact</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Phone and Email are stored strictly in Super Admin and never displayed publicly.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className={lbl}>City *</label>
+              <input placeholder="Dehradun" value={city} onChange={(e) => setCity(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>State *</label>
+              <input placeholder="Uttarakhand" value={state} onChange={(e) => setState(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>Locality / Area</label>
+              <input placeholder="Mall Road / Sector" value={locality} onChange={(e) => setLocality(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>Pincode</label>
+              <input placeholder="248001" value={pincode} onChange={(e) => setPincode(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>Latitude</label>
+              <input placeholder="30.3165" value={lat} onChange={(e) => setLat(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>Longitude</label>
+              <input placeholder="78.0322" value={lng} onChange={(e) => setLng(e.target.value)} className={inp} />
+            </div>
+            <div className="md:col-span-3">
+              <label className={lbl}>Full Campus Address</label>
+              <textarea placeholder="Complete campus street address" value={address} onChange={(e) => setAddress(e.target.value)} className={`h-16 ${inp}`} />
+            </div>
+            <div>
+              <label className={lbl}>Admin-Only Phone</label>
+              <input placeholder="+91 ..." value={phone} onChange={(e) => setPhone(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>Admin-Only Email</label>
+              <input placeholder="admissions@school.edu.in" value={email} onChange={(e) => setEmail(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>Official Website URL</label>
+              <input placeholder="https://..." value={website} onChange={(e) => setWebsite(e.target.value)} className={inp} />
+            </div>
+          </div>
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <label className={lbl}>Social Media Links</label>
+            <div className="flex flex-wrap gap-2">
+              <select value={newSocial.platform} onChange={(e) => setNewSocial({ ...newSocial, platform: e.target.value })} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                <option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="youtube">YouTube</option><option value="linkedin">LinkedIn</option><option value="x">X / Twitter</option>
+              </select>
+              <input placeholder="https://..." value={newSocial.url} onChange={(e) => setNewSocial({ ...newSocial, url: e.target.value })} className="flex-1 min-w-[200px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <button type="button" onClick={() => { if (newSocial.url) { setSocialLinks([...socialLinks, newSocial]); setNewSocial({ ...newSocial, url: '' }); } }} className="rounded-xl bg-blue-600 text-white px-4 py-2 text-xs font-bold cursor-pointer">+ Add</button>
+            </div>
+            {socialLinks.map((sl, i) => (
+              <div key={i} className="flex justify-between text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                <span><b>{sl.platform}:</b> {sl.url}</span>
+                <button type="button" onClick={() => setSocialLinks(socialLinks.filter((_, k) => k !== i))} className="text-rose-600 font-bold cursor-pointer">Remove</button>
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-between pt-4 border-t border-slate-100">
+            <button type="button" onClick={() => setStep(1)} className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">← Back</button>
+            <button type="button" onClick={() => setStep(3)} className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition cursor-pointer">Continue to Academics &amp; Metrics →</button>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 3: ACADEMICS & CAMPUS METRICS */}
+      {step === 3 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-base font-bold text-slate-900">Step 3: Academics, Classes Offered &amp; Campus Metrics</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Selected classes are used to auto-generate Class-wise Fee rows in Step 4.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div><label className={lbl}>Academic Session</label><input value={academicSession} onChange={(e) => setAcademicSession(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>School Timing / Schedule</label><input value={schoolTiming} onChange={(e) => setSchoolTiming(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>Student-Teacher Ratio</label><input value={ratio} onChange={(e) => setRatio(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>Total Students</label><input type="number" placeholder="650" value={studentCount} onChange={(e) => setStudentCount(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>Total Teachers</label><input type="number" placeholder="55" value={teacherCount} onChange={(e) => setTeacherCount(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>Campus Size (Acres)</label><input type="number" step="0.1" placeholder="25" value={campusAcres} onChange={(e) => setCampusAcres(e.target.value)} className={inp} /></div>
+          </div>
+          <div className="space-y-2">
+            <label className={lbl}>Classes Offered</label>
+            <div className="flex flex-wrap gap-1.5">
+              {STANDARD_CLASSES.map((cl) => (
+                <button key={cl} type="button" onClick={() => toggleArr(selectedClasses, setSelectedClasses, cl)} className={`px-3 py-1 rounded-lg text-xs font-semibold border cursor-pointer ${selectedClasses.includes(cl) ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-300'}`}>{cl}</button>
+              ))}
+            </div>
+          </div>
+          <div><label className={lbl}>Short Overview Description</label><textarea placeholder="Concise overview..." value={description} onChange={(e) => setDescription(e.target.value)} className={`h-20 ${inp}`} /></div>
+          <div><label className={lbl}>About Us &amp; School Ethos</label><textarea placeholder="Detailed history, residential care, and ethos..." value={about} onChange={(e) => setAbout(e.target.value)} className={`h-24 ${inp}`} /></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className={lbl}>Key Highlights</label>
+              <div className="flex gap-2">
+                <input placeholder="Add highlight..." value={newHighlight} onChange={(e) => setNewHighlight(e.target.value)} className={inp} />
+                <button type="button" onClick={() => { if (newHighlight.trim()) { setHighlights([...highlights, newHighlight.trim()]); setNewHighlight(''); } }} className="rounded-xl bg-blue-600 text-white px-4 py-2 text-xs font-bold shrink-0 cursor-pointer">+ Add</button>
+              </div>
+              {highlights.map((h, i) => (
+                <div key={i} className="flex justify-between text-xs bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                  <span>{h}</span><button type="button" onClick={() => setHighlights(highlights.filter((_, k) => k !== i))} className="text-rose-600 font-bold cursor-pointer">×</button>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <label className={lbl}>Awards &amp; Recognition</label>
+              <div className="flex gap-2">
+                <input placeholder="Add award..." value={newAward} onChange={(e) => setNewAward(e.target.value)} className={inp} />
+                <button type="button" onClick={() => { if (newAward.trim()) { setAwards([...awards, newAward.trim()]); setNewAward(''); } }} className="rounded-xl bg-blue-600 text-white px-4 py-2 text-xs font-bold shrink-0 cursor-pointer">+ Add</button>
+              </div>
+              {awards.map((a, i) => (
+                <div key={i} className="flex justify-between text-xs bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                  <span>{a}</span><button type="button" onClick={() => setAwards(awards.filter((_, k) => k !== i))} className="text-rose-600 font-bold cursor-pointer">×</button>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex justify-between pt-4 border-t border-slate-100">
+            <button type="button" onClick={() => setStep(2)} className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">← Back</button>
+            <button type="button" onClick={() => setStep(4)} className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition cursor-pointer">Continue to Fee Structure →</button>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 4: FEES & CLASS-WISE FEE STRUCTURE (EXACT GURUKUL DESIGN) */}
+      {step === 4 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-base font-bold text-slate-900">Step 4: Fee Structure &amp; Class-wise Cost Breakdown</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Annual fee ranges, indicative notes, application fees, and class-by-class fee schedule.</p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className={lbl}>Minimum Annual Fee (₹) *</label>
+              <input type="number" value={feeMin} onChange={(e) => setFeeMin(e.target.value)} placeholder="225000" className="w-full rounded-xl border border-slate-300 p-2.5 text-xs font-bold text-slate-900" />
+            </div>
+            <div>
+              <label className={lbl}>Maximum Annual Fee (₹) *</label>
+              <input type="number" value={feeMax} onChange={(e) => setFeeMax(e.target.value)} placeholder="240000" className="w-full rounded-xl border border-slate-300 p-2.5 text-xs font-bold text-slate-900" />
+            </div>
+            <div>
+              <label className={lbl}>Application Fee (₹)</label>
+              <input type="number" value={applicationFee} onChange={(e) => setApplicationFee(e.target.value)} placeholder="1000" className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-900" />
+            </div>
+            <div>
+              <label className={lbl}>Fee Label Subtitle</label>
+              <input type="text" value={feeLabel} onChange={(e) => setFeeLabel(e.target.value)} placeholder="per year, incl. boarding (indicative)" className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-900" />
+            </div>
+          </div>
+
+          <div>
+            <label className={lbl}>Fee Disclaimer Note</label>
+            <input type="text" value={feesNote} onChange={(e) => setFeesNote(e.target.value)} placeholder="Fees shown are approximate for {session}..." className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-900" />
+          </div>
+
+          {/* Manual Class & Fee Row Entry */}
+          <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 sm:p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-blue-900 uppercase tracking-wide flex items-center gap-1.5">
+                <span>➕</span>
+                <span>Manual Class &amp; Fee Row Entry</span>
+              </h3>
+              <span className="text-[11px] text-blue-700">Add custom class rows or manually override specific class fees</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Class / Grade Name *</label>
+                <input type="text" value={manualFeeClass} onChange={(e) => setManualFeeClass(e.target.value)} placeholder="e.g. Class 6 or Class 11 Science" className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs font-bold text-slate-900 outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Session</label>
+                <input type="text" value={manualFeeSession} onChange={(e) => setManualFeeSession(e.target.value)} placeholder="2027-28" className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Annual Fee (₹) *</label>
+                <input type="number" value={manualFeeAnnual} onChange={(e) => setManualFeeAnnual(e.target.value ? Number(e.target.value) : '')} placeholder="235000" className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs font-bold text-slate-900 outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Monthly Equiv (₹)</label>
+                <input type="number" value={manualFeeMonthly} onChange={(e) => setManualFeeMonthly(e.target.value ? Number(e.target.value) : '')} placeholder={manualFeeAnnual ? String(Math.round(Number(manualFeeAnnual) / 12)) : '19583'} className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">One-Time Fee (₹)</label>
+                <input type="number" value={manualFeeOneTime} onChange={(e) => setManualFeeOneTime(e.target.value ? Number(e.target.value) : '')} placeholder="15000" className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Apply By Date</label>
+                <input type="text" value={manualFeeApplyBy} onChange={(e) => setManualFeeApplyBy(e.target.value)} placeholder="30 Nov 2026" className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Minimum Age Criteria</label>
+                <input type="text" value={manualFeeMinAge} onChange={(e) => setManualFeeMinAge(e.target.value)} placeholder="e.g. 10+ Years" className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-900 outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Admission Status</label>
+                <select value={manualFeeOpen ? 'open' : 'closed'} onChange={(e) => setManualFeeOpen(e.target.value === 'open')} className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs font-semibold text-slate-900 outline-none focus:border-blue-500 cursor-pointer">
+                  <option value="open">Open for Admission</option>
+                  <option value="closed">Closed / Waitlist</option>
+                </select>
+              </div>
+              <div className="flex items-end">
+                <button type="button" onClick={handleManualAddClassFee} className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 text-xs shadow-xs transition cursor-pointer">
+                  + Add Class Fee Row
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Class-by-Class Fee Breakdown Table */}
+          <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+            <div className="bg-slate-50 p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                  Class-by-Class Fee Breakdown Table ({classFees.length} rows)
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Displays on the Boarding School profile &quot;Fees&quot; tab with class-by-class comparison.
+                </p>
+              </div>
+              <button type="button" onClick={autoGenerateClassFees} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 transition shadow-xs cursor-pointer">
+                ⚡ Auto-Generate Rows From Selected Classes
+              </button>
+            </div>
+
+            {classFees.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">
+                No class fee rows configured yet. Click &quot;⚡ Auto-Generate Rows From Selected Classes&quot; or manually enter rows above.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-slate-100/70 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px]">
+                    <tr>
+                      <th className="p-3">Class</th>
+                      <th className="p-3">Session</th>
+                      <th className="p-3">Annual Tuition &amp; Boarding (₹)</th>
+                      <th className="p-3">Monthly Equiv (₹)</th>
+                      <th className="p-3">One-Time Fee (₹)</th>
+                      <th className="p-3">Apply By</th>
+                      <th className="p-3">Min Age</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {classFees.map((row, idx) => (
+                      <tr key={idx} className="hover:bg-slate-50/70">
+                        <td className="p-3 font-bold text-slate-900">
+                          <input type="text" value={row.grade_group} onChange={(e) => updateClassFee(idx, { grade_group: e.target.value })} className="w-24 rounded-lg border border-slate-200 p-1.5 text-xs font-bold" />
+                        </td>
+                        <td className="p-3 text-slate-600">
+                          <input type="text" value={row.session} onChange={(e) => updateClassFee(idx, { session: e.target.value })} className="w-20 rounded-lg border border-slate-200 p-1.5 text-xs" />
+                        </td>
+                        <td className="p-3">
+                          <input
+                            type="number"
+                            value={row.annual_fee_inr}
+                            onChange={(e) => {
+                              const val = Number(e.target.value || 0);
+                              updateClassFee(idx, { annual_fee_inr: val || '', monthly_fee_inr: val ? Math.round(val / 12) : '' });
+                            }}
+                            className="w-28 rounded-lg border border-slate-200 p-1.5 text-xs font-semibold"
+                          />
+                        </td>
+                        <td className="p-3 text-slate-600">₹{Number(row.monthly_fee_inr || 0).toLocaleString()}</td>
+                        <td className="p-3">
+                          <input type="number" value={row.one_time_fee_inr} onChange={(e) => updateClassFee(idx, { one_time_fee_inr: Number(e.target.value || 0) || '' })} className="w-24 rounded-lg border border-slate-200 p-1.5 text-xs" />
+                        </td>
+                        <td className="p-3">
+                          <input type="text" value={row.apply_by} onChange={(e) => updateClassFee(idx, { apply_by: e.target.value })} className="w-28 rounded-lg border border-slate-200 p-1.5 text-xs" />
+                        </td>
+                        <td className="p-3">
+                          <input type="text" value={row.min_age || ''} onChange={(e) => updateClassFee(idx, { min_age: e.target.value })} placeholder="Age criteria" className="w-24 rounded-lg border border-slate-200 p-1.5 text-xs" />
+                        </td>
+                        <td className="p-3">
+                          <button
+                            type="button"
+                            onClick={() => updateClassFee(idx, { is_open: !row.is_open })}
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border cursor-pointer ${row.is_open ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-600 border-slate-300'}`}
+                          >
+                            {row.is_open ? 'Open' : 'Closed'}
+                          </button>
+                        </td>
+                        <td className="p-3 text-right">
+                          <button type="button" onClick={() => setClassFees((prev) => prev.filter((_, i) => i !== idx))} className="text-rose-600 hover:text-rose-800 font-bold text-xs cursor-pointer">Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-between pt-4 border-t border-slate-100">
+            <button type="button" onClick={() => setStep(3)} className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">← Back</button>
+            <button type="button" onClick={() => setStep(5)} className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition cursor-pointer">Continue to Facilities &amp; Campus →</button>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 5: FACILITIES */}
+      {step === 5 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-base font-bold text-slate-900">Step 5: Campus Facilities &amp; Residential Amenities</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Select categorized boarding facilities or add custom amenities.</p>
+          </div>
+          {Object.entries(FACILITY_CATALOG).map(([cat, items]) => (
+            <div key={cat} className="space-y-2">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-700 block">{cat}</label>
+              <div className="flex flex-wrap gap-1.5">
+                {items.map((fac) => {
+                  const on = facilities.some((f) => f.facility === fac);
+                  return (
+                    <button key={fac} type="button" onClick={() => toggleFacility(cat, fac)} className={`px-3 py-1.5 rounded-full text-xs font-semibold border cursor-pointer ${on ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-600 border-slate-300'}`}>{fac}</button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <div className="flex gap-2 pt-2">
+            <input placeholder="Add custom facility..." value={customFacility} onChange={(e) => setCustomFacility(e.target.value)} className={inp} />
+            <button type="button" onClick={() => { if (customFacility.trim()) { setFacilities([...facilities, { category: 'Custom', facility: customFacility.trim() }]); setCustomFacility(''); } }} className="rounded-xl bg-blue-600 text-white px-4 py-2 text-xs font-bold shrink-0 cursor-pointer">+ Add Custom</button>
+          </div>
+          <div className="flex justify-between pt-4 border-t border-slate-100">
+            <button type="button" onClick={() => setStep(4)} className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">← Back</button>
+            <button type="button" onClick={() => setStep(6)} className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition cursor-pointer">Continue to Media &amp; Videos →</button>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 6: MEDIA & VIDEOS */}
+      {step === 6 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-base font-bold text-slate-900">Step 6: Media, Gallery Photos &amp; Video Tours</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Add school logo, hero cover image, photo gallery, and YouTube campus tours.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div><label className={lbl}>Logo URL</label><input placeholder="https://..." value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>Cover Image URL</label><input placeholder="https://..." value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} className={inp} /></div>
+          </div>
+          <div className="space-y-2">
+            <label className={lbl}>Gallery Photos</label>
+            <div className="flex flex-wrap gap-2">
+              <input placeholder="Label (e.g. Campus)" value={newImg.kind} onChange={(e) => setNewImg({ ...newImg, kind: e.target.value })} className="w-44 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input placeholder="Image URL" value={newImg.url} onChange={(e) => setNewImg({ ...newImg, url: e.target.value })} className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <button type="button" onClick={() => { if (newImg.url) { setImages([...images, newImg]); setNewImg({ ...newImg, url: '' }); } }} className="rounded-xl bg-blue-600 text-white px-4 py-2 text-xs font-bold cursor-pointer">+ Add Photo</button>
+            </div>
+            {images.map((im, i) => (
+              <div key={i} className="flex justify-between text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                <span className="truncate"><b>{im.kind}:</b> {im.url}</span>
+                <button type="button" onClick={() => setImages(images.filter((_, k) => k !== i))} className="text-rose-600 font-bold ml-2 cursor-pointer">Remove</button>
+              </div>
+            ))}
+          </div>
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <label className={lbl}>YouTube Video Tours</label>
+            <div className="flex flex-wrap gap-2">
+              <input placeholder="Video Title" value={newVid.title} onChange={(e) => setNewVid({ ...newVid, title: e.target.value })} className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <input placeholder="YouTube ID (e.g. dQw4w9WgXcQ)" value={newVid.youtubeId} onChange={(e) => setNewVid({ ...newVid, youtubeId: e.target.value })} className="w-52 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <button type="button" onClick={() => { if (newVid.youtubeId) { setVideos([...videos, newVid]); setNewVid({ title: '', youtubeId: '' }); } }} className="rounded-xl bg-blue-600 text-white px-4 py-2 text-xs font-bold cursor-pointer">+ Add Video</button>
+            </div>
+            {videos.map((v, i) => (
+              <div key={i} className="flex justify-between text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                <span><b>{v.title || 'Campus Tour'}</b> — YouTube: {v.youtubeId}</span>
+                <button type="button" onClick={() => setVideos(videos.filter((_, k) => k !== i))} className="text-rose-600 font-bold cursor-pointer">Remove</button>
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-between pt-4 border-t border-slate-100">
+            <button type="button" onClick={() => setStep(5)} className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">← Back</button>
+            <button type="button" onClick={() => setStep(7)} className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition cursor-pointer">Continue to Admissions &amp; Docs →</button>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 7: ADMISSIONS, URGENT DATES & DOCUMENTS */}
+      {step === 7 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-base font-bold text-slate-900">Step 7: Admissions, Urgent Dates &amp; Documents</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Configure admission status, important dates, step-by-step process, and required documents.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800">
+              <input type="checkbox" checked={admissionsOpen} onChange={(e) => setAdmissionsOpen(e.target.checked)} /> Admissions Open
+            </label>
+            <div className="flex-1 max-w-xs">
+              <label className={lbl}>Application Deadline Date</label>
+              <input placeholder="30 Nov 2026" value={deadlineDate} onChange={(e) => setDeadlineDate(e.target.value)} className={inp} />
+            </div>
+          </div>
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <label className={lbl}>Urgent Admission Dates</label>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+              <input placeholder="Event Title" value={dateDraft.title} onChange={(e) => setDateDraft({ ...dateDraft, title: e.target.value })} className={inp} />
+              <input placeholder="Date (e.g. 15 Dec 2026)" value={dateDraft.date} onChange={(e) => setDateDraft({ ...dateDraft, date: e.target.value })} className={inp} />
+              <input placeholder="Notes (optional)" value={dateDraft.notes} onChange={(e) => setDateDraft({ ...dateDraft, notes: e.target.value })} className={inp} />
+              <div className="flex items-center gap-2">
+                <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={dateDraft.isUrgent} onChange={(e) => setDateDraft({ ...dateDraft, isUrgent: e.target.checked })} /> Urgent</label>
+                <button type="button" onClick={() => { if (dateDraft.title) { setUrgentDates([...urgentDates, dateDraft]); setDateDraft({ title: '', date: '', isUrgent: false, notes: '' }); } }} className="rounded-xl bg-blue-600 text-white px-4 py-2 text-xs font-bold cursor-pointer">+ Add</button>
+              </div>
+            </div>
+            {urgentDates.map((d, i) => (
+              <div key={i} className="flex justify-between text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                <span><b>{d.title}</b> ({d.date}) {d.isUrgent ? '🔥 Urgent' : ''}</span>
+                <button type="button" onClick={() => setUrgentDates(urgentDates.filter((_, k) => k !== i))} className="text-rose-600 font-bold cursor-pointer">Remove</button>
+              </div>
+            ))}
+          </div>
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <label className={lbl}>Admission Process Steps</label>
+            <div className="flex gap-2">
+              <input placeholder="Add admission step..." value={newStep} onChange={(e) => setNewStep(e.target.value)} className={inp} />
+              <button type="button" onClick={() => { if (newStep.trim()) { setAdmissionSteps([...admissionSteps, newStep.trim()]); setNewStep(''); } }} className="rounded-xl bg-blue-600 text-white px-4 py-2 text-xs font-bold shrink-0 cursor-pointer">+ Add Step</button>
+            </div>
+            {admissionSteps.map((s, i) => (
+              <div key={i} className="flex justify-between text-xs bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                <span>{i + 1}. {s}</span><button type="button" onClick={() => setAdmissionSteps(admissionSteps.filter((_, k) => k !== i))} className="text-rose-600 font-bold cursor-pointer">×</button>
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+            <div className="space-y-2">
+              <label className={lbl}>Required Documents</label>
+              <div className="flex gap-2">
+                <input placeholder="Add required doc..." value={newDocReq} onChange={(e) => setNewDocReq(e.target.value)} className={inp} />
+                <button type="button" onClick={() => { if (newDocReq.trim()) { setDocsRequired([...docsRequired, newDocReq.trim()]); setNewDocReq(''); } }} className="rounded-xl bg-blue-600 text-white px-3 py-2 text-xs font-bold shrink-0 cursor-pointer">+</button>
+              </div>
+              {docsRequired.map((d, i) => (
+                <div key={i} className="flex justify-between text-xs bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                  <span>{d}</span><button type="button" onClick={() => setDocsRequired(docsRequired.filter((_, k) => k !== i))} className="text-rose-600 font-bold cursor-pointer">×</button>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <label className={lbl}>Optional Documents</label>
+              <div className="flex gap-2">
+                <input placeholder="Add optional doc..." value={newDocOpt} onChange={(e) => setNewDocOpt(e.target.value)} className={inp} />
+                <button type="button" onClick={() => { if (newDocOpt.trim()) { setDocsOptional([...docsOptional, newDocOpt.trim()]); setNewDocOpt(''); } }} className="rounded-xl bg-blue-600 text-white px-3 py-2 text-xs font-bold shrink-0 cursor-pointer">+</button>
+              </div>
+              {docsOptional.map((d, i) => (
+                <div key={i} className="flex justify-between text-xs bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                  <span>{d}</span><button type="button" onClick={() => setDocsOptional(docsOptional.filter((_, k) => k !== i))} className="text-rose-600 font-bold cursor-pointer">×</button>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex justify-between pt-4 border-t border-slate-100">
+            <button type="button" onClick={() => setStep(6)} className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">← Back</button>
+            <button type="button" onClick={() => setStep(8)} className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition cursor-pointer">Continue to Results, Alumni &amp; FAQs →</button>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 8: RESULTS, ALUMNI & FAQs */}
+      {step === 8 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-base font-bold text-slate-900">Step 8: Board Results, Alumni Achievers &amp; FAQs</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Highlight academic pass percentages, notable alumni, and parent FAQs.</p>
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800">
+            <input type="checkbox" checked={showResults} onChange={(e) => setShowResults(e.target.checked)} /> Show Board Results Section on Profile
+          </label>
+          <div className="space-y-2">
+            <label className={lbl}>Board Results</label>
+            <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
+              <input placeholder="Year" value={resDraft.year} onChange={(e) => setResDraft({ ...resDraft, year: e.target.value })} className={inp} />
+              <input placeholder="Board" value={resDraft.board} onChange={(e) => setResDraft({ ...resDraft, board: e.target.value })} className={inp} />
+              <input placeholder="Level" value={resDraft.level} onChange={(e) => setResDraft({ ...resDraft, level: e.target.value })} className={inp} />
+              <input placeholder="Pass %" value={resDraft.passPercent} onChange={(e) => setResDraft({ ...resDraft, passPercent: e.target.value })} className={inp} />
+              <input placeholder="Top Score" value={resDraft.topScore} onChange={(e) => setResDraft({ ...resDraft, topScore: e.target.value })} className={inp} />
+              <button type="button" onClick={() => { setResults([...results, resDraft]); setResDraft({ ...resDraft, topScore: '' }); }} className="rounded-xl bg-blue-600 text-white px-3 py-2 text-xs font-bold cursor-pointer">+ Add Result</button>
+            </div>
+            {results.map((r, i) => (
+              <div key={i} className="flex justify-between text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                <span>{r.year} · {r.board} {r.level} — Pass: {r.passPercent}% {r.topScore ? `· Top: ${r.topScore}` : ''}</span>
+                <button type="button" onClick={() => setResults(results.filter((_, k) => k !== i))} className="text-rose-600 font-bold cursor-pointer">Remove</button>
+              </div>
+            ))}
+          </div>
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <label className={lbl}>Alumni Achievers</label>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+              <input placeholder="Alumni Name" value={alDraft.name} onChange={(e) => setAlDraft({ ...alDraft, name: e.target.value })} className={inp} />
+              <input placeholder="Batch (e.g. 2018)" value={alDraft.batch} onChange={(e) => setAlDraft({ ...alDraft, batch: e.target.value })} className={inp} />
+              <input placeholder="Rank / Title" value={alDraft.rank} onChange={(e) => setAlDraft({ ...alDraft, rank: e.target.value })} className={inp} />
+              <input placeholder="University / Placement" value={alDraft.wentTo} onChange={(e) => setAlDraft({ ...alDraft, wentTo: e.target.value })} className={inp} />
+              <button type="button" onClick={() => { if (alDraft.name) { setAlumni([...alumni, alDraft]); setAlDraft({ name: '', batch: '', rank: '', wentTo: '' }); } }} className="rounded-xl bg-blue-600 text-white px-3 py-2 text-xs font-bold cursor-pointer">+ Add Alumni</button>
+            </div>
+            {alumni.map((a, i) => (
+              <div key={i} className="flex justify-between text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                <span><b>{a.name}</b> ({a.batch}) — {a.rank} · {a.wentTo}</span>
+                <button type="button" onClick={() => setAlumni(alumni.filter((_, k) => k !== i))} className="text-rose-600 font-bold cursor-pointer">Remove</button>
+              </div>
+            ))}
+          </div>
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <label className={lbl}>FAQs</label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <input placeholder="Question" value={faqDraft.question} onChange={(e) => setFaqDraft({ ...faqDraft, question: e.target.value })} className={inp} />
+              <input placeholder="Answer" value={faqDraft.answer} onChange={(e) => setFaqDraft({ ...faqDraft, answer: e.target.value })} className={inp} />
+              <button type="button" onClick={() => { if (faqDraft.question) { setFaqs([...faqs, faqDraft]); setFaqDraft({ question: '', answer: '' }); } }} className="rounded-xl bg-blue-600 text-white px-4 py-2 text-xs font-bold cursor-pointer">+ Add FAQ</button>
+            </div>
+            {faqs.map((fq, i) => (
+              <div key={i} className="flex justify-between text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                <span><b>Q:</b> {fq.question}</span>
+                <button type="button" onClick={() => setFaqs(faqs.filter((_, k) => k !== i))} className="text-rose-600 font-bold cursor-pointer">Remove</button>
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-between pt-4 border-t border-slate-100">
+            <button type="button" onClick={() => setStep(7)} className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">← Back</button>
+            <button type="button" onClick={() => setStep(9)} className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition cursor-pointer">Continue to Publish →</button>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 9: PUBLICATION & SEO */}
+      {step === 9 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-base font-bold text-slate-900">Step 9: Publication Status, Verification &amp; SEO</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Review flags and publish this Boarding School directly to PostgreSQL.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className={lbl}>Publication Status</label>
+              <select value={status} onChange={(e) => setStatus(e.target.value)} className={inp}>
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+                <option value="pending">Pending Review</option>
+                <option value="archived">Archived</option>
+              </select>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-700 pt-5">
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={isVerified} onChange={(e) => setIsVerified(e.target.checked)} /> Verified</label>
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={hostel} onChange={(e) => setHostel(e.target.checked)} /> Hostel Facility</label>
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={international} onChange={(e) => setInternational(e.target.checked)} /> International</label>
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={partner} onChange={(e) => setPartner(e.target.checked)} /> Featured Partner</label>
+            </div>
+            <div><label className={lbl}>SEO Meta Title</label><input placeholder="Custom SEO Title" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>SEO Meta Description</label><input placeholder="Custom SEO Description" value={seoDesc} onChange={(e) => setSeoDesc(e.target.value)} className={inp} /></div>
+          </div>
+          <div className="flex justify-between pt-4 border-t border-slate-100">
+            <button type="button" onClick={() => setStep(8)} className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">← Back</button>
+            <button type="button" disabled={saving} onClick={handleSave} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2.5 text-xs shadow-xs transition cursor-pointer disabled:opacity-50">
+              {saving ? 'Saving Boarding School...' : isEdit ? 'Update Boarding School →' : 'Save & Publish Boarding School →'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -14,13 +14,27 @@ import {
   ExternalLink,
   Trash2,
   ArrowLeft,
+  GraduationCap,
+  IndianRupee,
+  Trophy,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
 import { AddInstitutionWizard } from './AddInstitutionWizard';
 import { BoardingSchoolWizard } from './BoardingSchoolWizard';
 
-type TabId = 'overview' | 'cms' | 'colleges' | 'edit-institution' | 'review-queue' | 'seo' | 'add-new' | 'leads';
+type TabId =
+  | 'overview'
+  | 'cms'
+  | 'colleges'
+  | 'edit-institution'
+  | 'review-queue'
+  | 'seo'
+  | 'add-new'
+  | 'leads'
+  | 'boarding-schools'
+  | 'boarding-fees'
+  | 'boarding-media';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
 export const SuperAdminDashboard: React.FC = () => {
@@ -484,6 +498,41 @@ export const SuperAdminDashboard: React.FC = () => {
                 onClick={() => setTab(t.id as TabId)}
                 title={t.label}
                 className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left ${
+                  tab === t.id
+                    ? 'bg-white text-blue-900 shadow-sm font-semibold'
+                    : 'text-blue-100 hover:bg-blue-800/70 hover:text-white'
+                }`}
+              >
+                <span className="shrink-0">{t.icon}</span>
+                {!railCollapsed && <span className="truncate">{t.label}</span>}
+              </button>
+            ))}
+
+            {!railCollapsed && (
+              <div className="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-blue-200/80 border-t border-blue-800/70 mt-2">
+                Boarding Schools (Gurukul)
+              </div>
+            )}
+            {[
+              { id: 'boarding-schools', icon: <GraduationCap className="w-4 h-4" />, label: `Boarding Directory (${stats?.boarding_schools_count ?? schools.length})` },
+              { id: 'add-boarding', icon: <PlusCircle className="w-4 h-4" />, label: 'Add Boarding School' },
+              { id: 'boarding-fees', icon: <IndianRupee className="w-4 h-4" />, label: 'Class Fees & Admissions' },
+              { id: 'boarding-media', icon: <Trophy className="w-4 h-4" />, label: 'Results, Alumni & Media' },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  if (t.id === 'add-boarding') {
+                    setTargetSection('boarding_school');
+                    setImportMode('form');
+                    setTab('add-new');
+                  } else {
+                    setTab(t.id as TabId);
+                  }
+                }}
+                title={t.label}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-left ${
                   tab === t.id
                     ? 'bg-white text-blue-900 shadow-sm font-semibold'
                     : 'text-blue-100 hover:bg-blue-800/70 hover:text-white'
@@ -1262,6 +1311,153 @@ export const SuperAdminDashboard: React.FC = () => {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {tab === 'boarding-schools' && (
+          <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900">Boarding Schools Directory ({schools.length})</h2>
+                <p className="text-xs text-slate-500">Manage all Boarding Schools with Gurukul&apos;s 9-step editor (class-wise fees, facilities, admissions, results &amp; alumni).</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setTargetSection('boarding_school');
+                  setImportMode('form');
+                  setTab('add-new');
+                }}
+                className="btn text-xs py-2 px-4"
+              >
+                + Add Boarding School
+              </button>
+            </div>
+            {schools.length === 0 ? (
+              <p className="text-sm text-slate-500 py-8 text-center">No boarding schools found yet. Click &quot;+ Add Boarding School&quot; to create one.</p>
+            ) : (
+              <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+                    <tr>
+                      <th className="p-3">School Name</th>
+                      <th className="p-3">Location</th>
+                      <th className="p-3">Type / Gender</th>
+                      <th className="p-3">Boards</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {schools.map((b) => (
+                      <tr key={b.id} className="hover:bg-slate-50">
+                        <td className="p-3 font-semibold text-slate-900">{b.name}</td>
+                        <td className="p-3 text-slate-600">{b.city}, {b.state}</td>
+                        <td className="p-3 text-slate-600">{b.boarding_type || 'Full Boarding'} · {b.gender_type || 'Co-ed'}</td>
+                        <td className="p-3 text-slate-600">{(b.boards || []).join(', ') || '—'}</td>
+                        <td className="p-3">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${b.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                            {b.status || 'published'}
+                          </span>
+                        </td>
+                        <td className="p-3 text-right space-x-3">
+                          <a href={`/boarding-school/${b.slug}`} target="_blank" rel="noreferrer" className="text-slate-600 hover:underline">View ↗</a>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await api.get(`/boarding-schools/${b.id}/`);
+                              setEditingCollege(null);
+                              setEditingSchool(res.data);
+                              setTab('edit-institution');
+                            }}
+                            className="text-blue-600 font-semibold hover:underline"
+                          >
+                            Edit (9-Step)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!window.confirm(`Delete "${b.name}"?`)) return;
+                              await api.delete(`/boarding-schools/${b.id}/`);
+                              loadAll(instPage);
+                            }}
+                            className="text-rose-600 hover:underline"
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'boarding-fees' && (
+          <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
+            <div>
+              <h2 className="text-xl font-semibold text-slate-900">Boarding Class Fees &amp; Admissions</h2>
+              <p className="text-xs text-slate-500">Review annual fee ranges, class-by-class fee rows, and admission deadlines for each Boarding School.</p>
+            </div>
+            <div className="space-y-2.5">
+              {schools.map((b) => (
+                <div key={b.id} className="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-sm text-slate-900">{b.name} <span className="text-xs font-normal text-slate-500">({b.city}, {b.state})</span></div>
+                    <div className="text-xs text-slate-600 mt-1">
+                      Annual Fee: ₹{(b.annual_fee_min_inr || 0).toLocaleString()} – ₹{(b.annual_fee_max_inr || 0).toLocaleString()} · Classes: {b.grades_offered || '—'} · Admissions: {b.admissions_open ? 'Open' : 'Closed'}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await api.get(`/boarding-schools/${b.id}/`);
+                      setEditingCollege(null);
+                      setEditingSchool(res.data);
+                      setTab('edit-institution');
+                    }}
+                    className="btn o text-xs py-1.5 px-3"
+                  >
+                    Manage Class Fees &amp; Dates →
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === 'boarding-media' && (
+          <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
+            <div>
+              <h2 className="text-xl font-semibold text-slate-900">Boarding Results, Alumni &amp; Media</h2>
+              <p className="text-xs text-slate-500">Manage board exam results, alumni achievers, photo galleries, and YouTube campus tours.</p>
+            </div>
+            <div className="space-y-2.5">
+              {schools.map((b) => (
+                <div key={b.id} className="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-sm text-slate-900">{b.name}</div>
+                    <div className="text-xs text-slate-600 mt-1">
+                      Results: {(b.results || []).length} · Alumni: {(b.alumni || []).length} · Videos: {(b.videos || []).length}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await api.get(`/boarding-schools/${b.id}/`);
+                      setEditingCollege(null);
+                      setEditingSchool(res.data);
+                      setTab('edit-institution');
+                    }}
+                    className="btn o text-xs py-1.5 px-3"
+                  >
+                    Edit Results &amp; Media →
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
