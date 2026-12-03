@@ -1040,6 +1040,7 @@ export const ProfileClient: React.FC<{
               <path className="rb-dark" d="M 720 0 C 60 0, 490 864, 0 864 C 540 864, 110 18, 720 0 Z" />
               <path className="rb-blade2" d="M 720 0 C 170 35, 590 864, 0 864 C 735 864, 320 95, 720 0 Z" />
               <path className="rb-blade1" d="M 720 0 C 110 18, 540 864, 0 864 C 640 864, 220 55, 720 0 Z" />
+              <path fill="url(#rbCard2Sub)" opacity="0.72" d="M 180 864 C 330 820, 455 775, 575 725 C 510 805, 435 848, 695 864 Z" />
               <path className="rb-white" d="M 720 0 C 60 0, 490 864, 0 864 C 504 864, 74 8, 720 0 Z" />
               <path className="ef" pathLength="1000" d="M 720 0 C 165 34, 585 864, 0 864" />
             </svg>
