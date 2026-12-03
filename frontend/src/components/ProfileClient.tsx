@@ -400,16 +400,45 @@ export const ProfileClient: React.FC<{
       const fallbackTuition =
         degTuitions.find((f: any) => f.annual_fee_min_inr || f.total_fee_min_inr) || degTuitions[0];
 
+      const rawCourseFee = Number(c.fee_min_inr || 0);
+      const courseFeePeriod = String(c.fee_period || '').toLowerCase();
+      const courseFeeText = String(c.fee_raw_text || '');
+      const hasPerYearHint = /\/\s*(yr|year)|per\s+year|p\.a\.|annum/i.test(courseFeeText) || courseFeePeriod === 'per_year';
+      const hasPerSemHint = /sem|semester/i.test(courseFeeText) || courseFeePeriod === 'per_semester';
+      const looksLikeTotalCourseFee =
+        !hasPerYearHint &&
+        !hasPerSemHint &&
+        years > 1 &&
+        rawCourseFee > 0 &&
+        (courseFeePeriod === 'total' ||
+          rawCourseFee >= 800000 ||
+          Boolean(fallbackTuition?.total_fee_min_inr && rawCourseFee >= Number(fallbackTuition.total_fee_min_inr) * 0.7));
+
+      let courseAnnual = 0;
+      let courseTotal = 0;
+      if (rawCourseFee > 0) {
+        if (hasPerSemHint) {
+          courseAnnual = rawCourseFee * 2;
+          courseTotal = courseAnnual * years;
+        } else if (looksLikeTotalCourseFee) {
+          courseTotal = rawCourseFee;
+          courseAnnual = Math.round(rawCourseFee / years);
+        } else {
+          courseAnnual = rawCourseFee;
+          courseTotal = rawCourseFee * years;
+        }
+      }
+
       const annualTuition = Number(
         exactTuition?.annual_fee_min_inr ||
-          c.fee_min_inr ||
+          courseAnnual ||
           fallbackTuition?.annual_fee_min_inr ||
           fallbackTuition?.amount_min_inr ||
           0
       );
       const totalTuition = Number(
         exactTuition?.total_fee_min_inr ||
-          (c.fee_min_inr ? Number(c.fee_min_inr) * years : 0) ||
+          courseTotal ||
           fallbackTuition?.total_fee_min_inr ||
           (annualTuition ? annualTuition * years : 0)
       );
