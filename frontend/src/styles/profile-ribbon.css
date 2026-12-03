@@ -623,6 +623,10 @@
   justify-content: flex-start !important;
   align-items: stretch !important;
 }
+.pf-ribbon .pg table {
+  border-collapse: collapse;
+  width: 100%;
+}
 .pf-ribbon .pg table thead tr {
   background: linear-gradient(125deg, #142749 0%, #1c3a6b 38%, #275394 52%, #1a3561 68%, #142749 100%) !important;
   color: #ffffff !important;
@@ -631,6 +635,13 @@
 .pf-ribbon .pg table thead th {
   color: #ffffff !important;
   font-weight: 600;
+  border: 1px solid rgba(147, 197, 253, 0.38) !important;
+}
+.pf-ribbon .pg table tbody td {
+  border: 1px solid #8aa4cc !important;
+}
+.pf-ribbon .pg table tfoot td {
+  border: 1px solid #4e77b5 !important;
 }
 .pf-ribbon .pg table tbody tr {
   transition: background-color 0.18s ease, transform 0.18s ease;
