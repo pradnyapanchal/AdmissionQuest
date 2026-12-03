@@ -436,7 +436,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 46%;
+  left: 55%;
   right: 0;
   width: auto;
   aspect-ratio: auto;
@@ -753,7 +753,7 @@
 @media (max-width: 1200px) {
   .pf-ribbon .hero .w { padding: 24px clamp(16px, 2.6vw, 32px) 32px; }
   .pf-ribbon .info { width: 37%; max-width: none; gap: 9px; }
-  .pf-ribbon .art .rbx { left: 48%; }
+  .pf-ribbon .art .rbx { left: 56%; }
   .pf-ribbon .eyebrow { font-size: 0.5rem; letter-spacing: 0.06em; white-space: nowrap; }
   .pf-ribbon h1 { font-size: clamp(1.1rem, 2.2vw, 1.5rem); }
   .pf-ribbon .rate b { padding: 3px 8px; font-size: 0.68rem; }
@@ -774,7 +774,7 @@
 @media (max-width: 1000px) and (min-width: 721px) {
   .pf-ribbon .hero .w { padding: 20px 16px 28px; }
   .pf-ribbon .info { width: 39%; }
-  .pf-ribbon .art .rbx { left: 50%; right: 0; }
+  .pf-ribbon .art .rbx { left: 58%; right: 0; }
   .pf-ribbon .eyebrow { font-size: 0.44rem; letter-spacing: 0.04em; }
   .pf-ribbon h1 { font-size: clamp(1rem, 2.1vw, 1.3rem); }
   .pf-ribbon .rate b { padding: 2px 7px; font-size: 0.64rem; }
