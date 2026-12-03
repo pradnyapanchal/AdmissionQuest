@@ -181,12 +181,12 @@
 .pf-ribbon h1 {
   margin: 0;
   padding-right: 76px;
-  font-family: var(--serif);
-  font-size: clamp(1.3rem, 2.6vw, 2.05rem);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: clamp(1.35rem, 2.65vw, 2.1rem);
   line-height: 1.15;
-  font-weight: 700;
+  font-weight: 300;
   color: #fff;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 .pf-ribbon .rate {
   position: absolute;
