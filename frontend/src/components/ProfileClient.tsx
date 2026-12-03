@@ -1315,38 +1315,38 @@ export const ProfileClient: React.FC<{
                         {degree}
                       </span>
                     </div>
-                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
+                    <div className="overflow-x-auto border border-[#94b2e3] rounded-xl bg-[#fbf7ef]">
                       <table className="w-full border-collapse text-sm">
                         <thead>
                           <tr className="text-[11px] uppercase tracking-wider">
-                            <th className="py-2.5 px-3.5 text-left">Programme / Specialization</th>
-                            <th className="py-2.5 px-3.5 text-left">Level</th>
-                            <th className="py-2.5 px-3.5 text-left">Duration</th>
-                            <th className="py-2.5 px-3.5 text-center">Intake</th>
-                            <th className="py-2.5 px-3.5 text-left">Exams Accepted</th>
-                            <th className="py-2.5 px-3.5 text-right">Tuition Fee</th>
+                            <th className="py-2.5 px-3.5 text-left border border-[#2b4c80]">Programme / Specialization</th>
+                            <th className="py-2.5 px-3.5 text-left border border-[#2b4c80]">Level</th>
+                            <th className="py-2.5 px-3.5 text-left border border-[#2b4c80]">Duration</th>
+                            <th className="py-2.5 px-3.5 text-center border border-[#2b4c80]">Intake</th>
+                            <th className="py-2.5 px-3.5 text-left border border-[#2b4c80]">Exams Accepted</th>
+                            <th className="py-2.5 px-3.5 text-right border border-[#2b4c80]">Tuition Fee</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#dbeafe]">
+                        <tbody>
                           {rows.map((c: any) => (
                             <React.Fragment key={c.id}>
-                              <tr className="hover:bg-[#eef5ff] transition-colors duration-150">
-                                <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">
+                              <tr className={`hover:bg-[#eef5ff] transition-colors duration-150 ${!c.eligibility ? 'border-b-2 border-[#94b2e3]' : ''}`}>
+                                <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d] border border-[#c7d8f5]">
                                   {c.display_name || `${c.degree || ''} ${c.specialization || ''}`.trim()}
                                 </td>
-                                <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap">{c.level || '—'}</td>
-                                <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap">{c.duration || '—'}</td>
-                                <td className="py-2.5 px-3.5 text-center text-slate-700 tabular-nums">{c.seats || '—'}</td>
-                                <td className="py-2.5 px-3.5 text-slate-600">
+                                <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap border border-[#c7d8f5]">{c.level || '—'}</td>
+                                <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap border border-[#c7d8f5]">{c.duration || '—'}</td>
+                                <td className="py-2.5 px-3.5 text-center text-slate-700 tabular-nums border border-[#c7d8f5]">{c.seats || '—'}</td>
+                                <td className="py-2.5 px-3.5 text-slate-600 border border-[#c7d8f5]">
                                   {(c.exams_accepted || []).length > 0 ? c.exams_accepted.join(', ') : '—'}
                                 </td>
-                                <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] whitespace-nowrap tabular-nums">
+                                <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] whitespace-nowrap tabular-nums border border-[#c7d8f5]">
                                   {c.fee_raw_text || (c.fee_min_inr ? inr(c.fee_min_inr) : 'On request')}
                                 </td>
                               </tr>
                               {c.eligibility && (
-                                <tr className="bg-[#f3ecde]/60">
-                                  <td colSpan={6} className="py-2 px-3.5 text-xs text-slate-600 leading-relaxed">
+                                <tr className="bg-[#f3ecde]/60 border-b-2 border-[#94b2e3]">
+                                  <td colSpan={6} className="py-2 px-3.5 text-xs text-slate-600 leading-relaxed border border-[#c7d8f5]">
                                     <span className="font-semibold text-[#0f1f3d]">Eligibility: </span>
                                     {c.eligibility}
                                   </td>
@@ -1444,23 +1444,23 @@ export const ProfileClient: React.FC<{
                           <div className="text-xs font-semibold uppercase tracking-wider text-[#11213d] pl-1">
                             A. Recurring Annual Fees (Paid Every Year × {prog.years} Years)
                           </div>
-                          <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
+                          <div className="overflow-x-auto border border-[#94b2e3] rounded-xl bg-[#fbf7ef]">
                             <table className="w-full border-collapse text-sm">
                               <thead>
                                 <tr className="text-[11px] uppercase tracking-wider">
-                                  <th className="py-2.5 px-3.5 text-left">Component</th>
-                                  <th className="py-2.5 px-3.5 text-right">Per Year</th>
-                                  <th className="py-2.5 px-3.5 text-right">{prog.years}-Year Total</th>
+                                  <th className="py-2.5 px-3.5 text-left border border-[#2b4c80]">Component</th>
+                                  <th className="py-2.5 px-3.5 text-right border border-[#2b4c80]">Per Year</th>
+                                  <th className="py-2.5 px-3.5 text-right border border-[#2b4c80]">{prog.years}-Year Total</th>
                                 </tr>
                               </thead>
-                              <tbody className="divide-y divide-[#dbeafe]">
+                              <tbody>
                                 {prog.recurringItems.map((it: any, idx: number) => (
                                   <tr key={idx} className="hover:bg-[#eef5ff] transition-colors duration-150">
-                                    <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{it.component}</td>
-                                    <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f1f3d]">
+                                    <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d] border border-[#c7d8f5]">{it.component}</td>
+                                    <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f1f3d] border border-[#c7d8f5]">
                                       {it.annual ? inr(it.annual) : it.raw || 'On request'}
                                     </td>
-                                    <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] tabular-nums">
+                                    <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] tabular-nums border border-[#c7d8f5]">
                                       {it.total ? inr(it.total) : it.raw || 'On request'}
                                     </td>
                                   </tr>
@@ -1468,11 +1468,11 @@ export const ProfileClient: React.FC<{
                               </tbody>
                               <tfoot>
                                 <tr className="bg-[#e8f0fe] border-t-2 border-[#3d7bff] font-bold text-[#0f1f3d]">
-                                  <td className="py-2.5 px-3.5 text-left">Annual Recurring Subtotal</td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums">
+                                  <td className="py-2.5 px-3.5 text-left border border-[#94b2e3]">Annual Recurring Subtotal</td>
+                                  <td className="py-2.5 px-3.5 text-right tabular-nums border border-[#94b2e3]">
                                     {prog.annualSubtotal ? `${inr(prog.annualSubtotal)} / yr` : 'On request'}
                                   </td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#1d4ed8]">
+                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#1d4ed8] border border-[#94b2e3]">
                                     {prog.recurringTotal ? inr(prog.recurringTotal) : 'On request'}
                                   </td>
                                 </tr>
@@ -1487,21 +1487,21 @@ export const ProfileClient: React.FC<{
                             <div className="text-xs font-semibold uppercase tracking-wider text-[#11213d] pl-1">
                               B. One-Time Charges (Paid Once at Admission Only)
                             </div>
-                            <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
+                            <div className="overflow-x-auto border border-[#94b2e3] rounded-xl bg-[#fbf7ef]">
                               <table className="w-full border-collapse text-sm">
                                 <thead>
                                   <tr className="text-[11px] uppercase tracking-wider">
-                                    <th className="py-2.5 px-3.5 text-left">Component</th>
-                                    <th className="py-2.5 px-3.5 text-left">Frequency</th>
-                                    <th className="py-2.5 px-3.5 text-right">Amount</th>
+                                    <th className="py-2.5 px-3.5 text-left border border-[#2b4c80]">Component</th>
+                                    <th className="py-2.5 px-3.5 text-left border border-[#2b4c80]">Frequency</th>
+                                    <th className="py-2.5 px-3.5 text-right border border-[#2b4c80]">Amount</th>
                                   </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#dbeafe]">
+                                <tbody>
                                   {prog.oneTimeItems.map((ot: any, idx: number) => (
                                     <tr key={idx} className="hover:bg-[#eef5ff] transition-colors duration-150">
-                                      <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{ot.label}</td>
-                                      <td className="py-2.5 px-3.5 text-slate-600">{ot.frequency}</td>
-                                      <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] tabular-nums">
+                                      <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d] border border-[#c7d8f5]">{ot.label}</td>
+                                      <td className="py-2.5 px-3.5 text-slate-600 border border-[#c7d8f5]">{ot.frequency}</td>
+                                      <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] tabular-nums border border-[#c7d8f5]">
                                         {ot.amount ? inr(ot.amount) : ot.raw || 'On request'}
                                       </td>
                                     </tr>
@@ -1509,8 +1509,8 @@ export const ProfileClient: React.FC<{
                                 </tbody>
                                 <tfoot>
                                   <tr className="bg-[#e8f0fe] border-t-2 border-[#3d7bff] font-bold text-[#0f1f3d]">
-                                    <td colSpan={2} className="py-2.5 px-3.5 text-left">One-Time Subtotal</td>
-                                    <td className="py-2.5 px-3.5 text-right tabular-nums text-[#1d4ed8]">
+                                    <td colSpan={2} className="py-2.5 px-3.5 text-left border border-[#94b2e3]">One-Time Subtotal</td>
+                                    <td className="py-2.5 px-3.5 text-right tabular-nums text-[#1d4ed8] border border-[#94b2e3]">
                                       {prog.oneTimeSubtotal ? inr(prog.oneTimeSubtotal) : 'On request'}
                                     </td>
                                   </tr>
