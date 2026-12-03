@@ -359,10 +359,19 @@ export const ProfileClient: React.FC<{
       const m = String(txt || '').replace(/,/g, '').match(/(\d{3,})/);
       return m ? Number(m[1]) : 0;
     };
-    const isOneTimeRow = (f: any) =>
-      f.period === 'one_time' ||
-      ['application', 'registration', 'exam', 'security_deposit'].includes(String(f.fee_type || '').toLowerCase()) ||
-      /one[\s-]*time|caution|deposit|alumni/i.test(String(f.label || ''));
+    const isProgrammeOrTotalLabel = (lbl: string) =>
+      /\b(b\.?\s*tech|m\.?\s*tech|b\.?\s*e\b|m\.?\s*b\.?\s*a|b\.?\s*b\.?\s*a|b\.?\s*c\.?\s*a|m\.?\s*c\.?\s*a|ph\.?\s*d|integrated|diploma|grand\s*total|total\s*cost|total\s*tuition)\b/i.test(
+        lbl
+      );
+    const isOneTimeRow = (f: any) => {
+      const lbl = String(f.label || '');
+      if (isProgrammeOrTotalLabel(lbl)) return false;
+      return (
+        f.period === 'one_time' ||
+        ['application', 'registration', 'exam', 'security_deposit'].includes(String(f.fee_type || '').toLowerCase()) ||
+        /one[\s-]*time|caution|deposit|alumni/i.test(lbl)
+      );
+    };
 
     const annualHostelRow =
       hostelRows.find((f: any) => !isOneTimeRow(f) && (f.annual_fee_min_inr || f.period === 'per_year')) ||
@@ -370,7 +379,14 @@ export const ProfileClient: React.FC<{
     const annualMessRow =
       messRows.find((f: any) => !isOneTimeRow(f) && (f.annual_fee_min_inr || f.period === 'per_year')) ||
       messRows.find((f: any) => !isOneTimeRow(f));
-    const oneTimeRows = raw.filter((f: any) => isOneTimeRow(f));
+    const seenOneTime = new Set<string>();
+    const oneTimeRows = raw.filter((f: any) => {
+      if (!isOneTimeRow(f)) return false;
+      const key = String(f.label || '').trim().toLowerCase();
+      if (!key || seenOneTime.has(key)) return false;
+      seenOneTime.add(key);
+      return true;
+    });
 
     const programmeSources =
       effectiveCourses.length > 0
