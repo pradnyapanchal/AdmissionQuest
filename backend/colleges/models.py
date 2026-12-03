@@ -74,6 +74,10 @@ class College(models.Model):
             models.Index(fields=['city']),
             models.Index(fields=['state']),
             models.Index(fields=['slug']),
+            models.Index(fields=['ownership']),
+            models.Index(fields=['rating']),
+            models.Index(fields=['status']),
+            models.Index(fields=['is_verified']),
         ]
 
     def save(self, *args, **kwargs):
@@ -447,6 +451,10 @@ class BoardingSchool(models.Model):
             models.Index(fields=['state', 'city']),
             models.Index(fields=['name']),
             models.Index(fields=['slug']),
+            models.Index(fields=['boarding_type']),
+            models.Index(fields=['gender_type']),
+            models.Index(fields=['rating']),
+            models.Index(fields=['status']),
         ]
 
     def save(self, *args, **kwargs):

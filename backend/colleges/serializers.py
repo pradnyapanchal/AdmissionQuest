@@ -113,8 +113,8 @@ class CollegeImageSerializer(serializers.ModelSerializer):
 
 
 class CollegeListSerializer(serializers.ModelSerializer):
-    courses_count = serializers.IntegerField(source='courses.count', read_only=True)
-    scholarships_count = serializers.IntegerField(source='scholarships.count', read_only=True)
+    courses_count = serializers.SerializerMethodField()
+    scholarships_count = serializers.SerializerMethodField()
     top_courses = serializers.SerializerMethodField()
     best_rank = serializers.SerializerMethodField()
     min_fee_inr = serializers.SerializerMethodField()
@@ -134,11 +134,31 @@ class CollegeListSerializer(serializers.ModelSerializer):
             'min_fee_inr', 'exams', 'short_description', 'created_at', 'updated_at',
         ]
 
+    def get_courses_count(self, obj):
+        return len(obj.courses.all())
+
+    def get_scholarships_count(self, obj):
+        return len(obj.scholarships.all())
+
     def get_top_courses(self, obj):
-        return list(obj.courses.values_list('degree', flat=True).distinct()[:4])
+        seen = []
+        for c in obj.courses.all():
+            deg = (c.degree or '').strip()
+            if deg and deg not in seen:
+                seen.append(deg)
+                if len(seen) >= 4:
+                    break
+        return seen
 
     def get_exams(self, obj):
-        return list(obj.entrance_exams.values_list('exam', flat=True).distinct()[:3])
+        seen = []
+        for e in obj.entrance_exams.all():
+            ex = (e.exam or '').strip()
+            if ex and ex not in seen:
+                seen.append(ex)
+                if len(seen) >= 3:
+                    break
+        return seen
 
     def get_short_description(self, obj):
         desc = (obj.description or '').strip()
@@ -147,17 +167,22 @@ class CollegeListSerializer(serializers.ModelSerializer):
         return desc[:180].rsplit(' ', 1)[0] + ('…' if len(desc) > 180 else '')
 
     def get_best_rank(self, obj):
-        r = obj.rankings.order_by('rank').first()
-        if not r:
-            return None
+        ranks = [r for r in obj.rankings.all() if r.rank is not None]
+        if not ranks:
+            ranks = list(obj.rankings.all())
+            if not ranks:
+                return None
+            r = ranks[0]
+        else:
+            r = min(ranks, key=lambda item: item.rank)
         return {'agency': r.agency, 'year': r.year, 'rank': r.rank, 'category': r.category}
 
     def get_min_fee_inr(self, obj):
-        f = obj.fees.exclude(annual_fee_min_inr__isnull=True).order_by('annual_fee_min_inr').first()
-        if f:
-            return f.annual_fee_min_inr
-        c = obj.courses.exclude(fee_min_inr__isnull=True).order_by('fee_min_inr').first()
-        return c.fee_min_inr if c else None
+        fee_vals = [f.annual_fee_min_inr for f in obj.fees.all() if f.annual_fee_min_inr is not None]
+        if fee_vals:
+            return min(fee_vals)
+        course_vals = [c.fee_min_inr for c in obj.courses.all() if c.fee_min_inr is not None]
+        return min(course_vals) if course_vals else None
 
 
 class CollegeDetailSerializer(serializers.ModelSerializer):

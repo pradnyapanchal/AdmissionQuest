@@ -2,7 +2,9 @@ import csv
 import io
 import json
 import openpyxl
-from django.http import HttpResponse
+from django.core.cache import cache
+from django.db import transaction
+from django.http import HttpResponse, StreamingHttpResponse
 from django.utils.text import slugify
 from rest_framework import status, views
 from rest_framework.response import Response
@@ -608,23 +610,33 @@ class UniversalImportView(views.APIView):
 
             imported_colleges = 0
             imported_schools = 0
-            for row in rows:
-                kind, obj = _upsert_institution_row(
-                    row,
-                    target_section=target_section,
-                    add_to_featured=add_to_featured,
-                    featured_badge=featured_badge,
-                )
-                if kind == 'college':
-                    imported_colleges += 1
-                elif kind == 'boarding_school':
-                    imported_schools += 1
+            errors = []
+            for idx, row in enumerate(rows):
+                try:
+                    with transaction.atomic():
+                        kind, obj = _upsert_institution_row(
+                            row,
+                            target_section=target_section,
+                            add_to_featured=add_to_featured,
+                            featured_badge=featured_badge,
+                        )
+                        if kind == 'college':
+                            imported_colleges += 1
+                        elif kind == 'boarding_school':
+                            imported_schools += 1
+                except Exception as row_err:
+                    row_name = row.get('name') or f'row #{idx + 1}' if isinstance(row, dict) else f'row #{idx + 1}'
+                    errors.append(f'{row_name}: {str(row_err)}')
 
+            cache.clear()
             return Response({
-                'message': f'Imported {imported_colleges} college(s) and {imported_schools} boarding school(s).',
+                'message': f'Imported {imported_colleges} college(s) and {imported_schools} boarding school(s).'
+                           + (f' ({len(errors)} row(s) skipped)' if errors else ''),
                 'colleges_count': imported_colleges,
                 'boarding_schools_count': imported_schools,
                 'total': imported_colleges + imported_schools,
+                'error_count': len(errors),
+                'errors': errors[:50],
             })
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
@@ -691,19 +703,17 @@ def _sql_literal(val):
 
 
 class ExportSQLView(views.APIView):
-    """Exports Colleges and/or Boarding Schools as portable PostgreSQL INSERT statements."""
+    """Exports Colleges and/or Boarding Schools as portable PostgreSQL INSERT statements (streaming)."""
     permission_classes = [IsSuperUserOnly]
 
     def get(self, request):
         scope = (request.query_params.get('type') or 'all').lower()
-        lines = [
-            '-- AdmissionQuest PostgreSQL SQL Export',
-            'BEGIN;',
-        ]
 
-        if scope in ('all', 'colleges'):
-            lines.append('\n-- Colleges')
-            for c in College.objects.all().order_by('id'):
+        def sql_stream():
+            yield '-- AdmissionQuest PostgreSQL SQL Export\nBEGIN;\n'
+
+            if scope in ('all', 'colleges'):
+                yield '\n-- Colleges\n'
                 cols = [
                     'canonical_key', 'name', 'popular_name', 'slug', 'country', 'state', 'city',
                     'locality', 'address', 'pincode', 'website', 'phone', 'email',
@@ -712,15 +722,16 @@ class ExportSQLView(views.APIView):
                     'highest_package_lpa', 'average_package_lpa', 'median_package_lpa',
                     'placement_percent', 'rating', 'is_verified', 'status',
                 ]
-                vals = [_sql_literal(getattr(c, col)) for col in cols]
-                lines.append(
-                    f"INSERT INTO colleges ({', '.join(cols)}) VALUES ({', '.join(vals)}) "
-                    f"ON CONFLICT (canonical_key) DO NOTHING;"
-                )
+                col_list = ', '.join(cols)
+                for c in College.objects.all().order_by('id').iterator(chunk_size=500):
+                    vals = [_sql_literal(getattr(c, col)) for col in cols]
+                    yield (
+                        f"INSERT INTO colleges ({col_list}) VALUES ({', '.join(vals)}) "
+                        f"ON CONFLICT (canonical_key) DO NOTHING;\n"
+                    )
 
-        if scope in ('all', 'boarding_schools'):
-            lines.append('\n-- Boarding Schools')
-            for b in BoardingSchool.objects.all().order_by('id'):
+            if scope in ('all', 'boarding_schools'):
+                yield '\n-- Boarding Schools\n'
                 cols = [
                     'canonical_key', 'name', 'popular_name', 'slug', 'section', 'country',
                     'state', 'city', 'locality', 'address', 'pincode', 'website', 'phone', 'email',
@@ -729,15 +740,17 @@ class ExportSQLView(views.APIView):
                     'total_students', 'annual_fee_min_inr', 'annual_fee_max_inr', 'application_fee',
                     'description', 'about', 'logo_url', 'cover_image_url', 'rating', 'is_verified', 'status',
                 ]
-                vals = [_sql_literal(getattr(b, col)) for col in cols]
-                lines.append(
-                    f"INSERT INTO boarding_schools ({', '.join(cols)}) VALUES ({', '.join(vals)}) "
-                    f"ON CONFLICT (canonical_key) DO NOTHING;"
-                )
+                col_list = ', '.join(cols)
+                for b in BoardingSchool.objects.all().order_by('id').iterator(chunk_size=500):
+                    vals = [_sql_literal(getattr(b, col)) for col in cols]
+                    yield (
+                        f"INSERT INTO boarding_schools ({col_list}) VALUES ({', '.join(vals)}) "
+                        f"ON CONFLICT (canonical_key) DO NOTHING;\n"
+                    )
 
-        lines.append('COMMIT;\n')
-        sql_text = '\n'.join(lines)
-        resp = HttpResponse(sql_text, content_type='application/sql; charset=utf-8')
+            yield 'COMMIT;\n'
+
+        resp = StreamingHttpResponse(sql_stream(), content_type='application/sql; charset=utf-8')
         resp['Content-Disposition'] = f'attachment; filename="admissionquest_{scope}_export.sql"'
         return resp
 
@@ -797,4 +810,5 @@ class ImportSQLView(views.APIView):
         except Exception as exc:
             return Response({'error': f'SQL execution failed: {str(exc)}'}, status=status.HTTP_400_BAD_REQUEST)
 
+        cache.clear()
         return Response({'status': 'ok', 'statements_executed': len(statements)})

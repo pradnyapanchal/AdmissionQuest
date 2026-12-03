@@ -35,7 +35,7 @@ from .serializers import (
 class StandardPagination(PageNumberPagination):
     page_size = 20
     page_size_query_param = 'page_size'
-    max_page_size = 1000
+    max_page_size = 100
 
 
 class BaseAdminOrReadViewSet(viewsets.ModelViewSet):
@@ -44,15 +44,15 @@ class BaseAdminOrReadViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         super().perform_create(serializer)
-        cache.delete('aq_homepage_aggregate')
+        cache.clear()
 
     def perform_update(self, serializer):
         super().perform_update(serializer)
-        cache.delete('aq_homepage_aggregate')
+        cache.clear()
 
     def perform_destroy(self, instance):
         super().perform_destroy(instance)
-        cache.delete('aq_homepage_aggregate')
+        cache.clear()
 
 
 class CollegeViewSet(BaseAdminOrReadViewSet):
@@ -85,7 +85,7 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
     def get_queryset(self):
         qs = super().get_queryset()
         if self.action == 'list':
-            qs = qs.prefetch_related('courses', 'fees')
+            qs = qs.prefetch_related('courses', 'fees', 'scholarships', 'entrance_exams', 'rankings')
         else:
             qs = qs.prefetch_related(
                 'courses', 'fees', 'placements', 'recruiters', 'cutoffs',
@@ -175,17 +175,22 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
 
     @action(detail=False, methods=['get'], url_path='facets', permission_classes=[AllowAny])
     def facets(self, request):
+        section = (request.query_params.get('section') or '').strip().lower()
+        state = (request.query_params.get('state') or '').strip()
+        cache_key = f'aq_college_facets:{section}:{state.lower()}'
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+
         qs = College.objects.all()
-        section = request.query_params.get('section')
         if section:
-            sec_norm = section.strip().lower()
+            sec_norm = section
             if sec_norm in ('eng', 'engineering'):
                 sec_norm = 'engineering'
             elif sec_norm in ('mgmt', 'management'):
                 sec_norm = 'management'
             qs = qs.filter(sections__contains=[sec_norm])
 
-        state = request.query_params.get('state')
         city_qs = qs.filter(state__iexact=state) if state else qs
 
         states = sorted({s.strip() for s in qs.values_list('state', flat=True) if s and s.strip()})
@@ -216,7 +221,7 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
             .values_list('exam', flat=True)
             .distinct()[:30]
         )
-        return Response({
+        payload = {
             'sections': sorted(sections_set),
             'states': states,
             'cities': cities,
@@ -224,7 +229,9 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
             'accreditations': sorted(acc_set),
             'degrees': sorted({d.strip() for d in degrees if d and d.strip()}),
             'exams': sorted({e.strip() for e in exams if e and e.strip()}),
-        })
+        }
+        cache.set(cache_key, payload, 300)
+        return Response(payload)
 
     @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny])
     def record_view(self, request, *args, **kwargs):
@@ -446,10 +453,12 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
     def perform_create(self, serializer):
         obj = serializer.save()
         self._sync_nested(obj, self.request.data)
+        cache.clear()
 
     def perform_update(self, serializer):
         obj = serializer.save()
         self._sync_nested(obj, self.request.data)
+        cache.clear()
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -486,8 +495,13 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
 
     @action(detail=False, methods=['get'], url_path='facets', permission_classes=[AllowAny])
     def facets(self, request):
+        state = (request.query_params.get('state') or '').strip()
+        cache_key = f'aq_boarding_facets:{state.lower()}'
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+
         qs = BoardingSchool.objects.all()
-        state = request.query_params.get('state')
         city_qs = qs.filter(state__iexact=state) if state else qs
 
         states = sorted({s.strip() for s in qs.values_list('state', flat=True) if s and s.strip()})
@@ -502,7 +516,7 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             if arr:
                 boards_set.update(str(x).strip() for x in arr if str(x).strip())
 
-        return Response({
+        payload = {
             'states': states,
             'cities': cities,
             'ownerships': ownerships,
@@ -510,7 +524,9 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             'boarding_types': boarding_types,
             'classes': classes,
             'boards': sorted(boards_set),
-        })
+        }
+        cache.set(cache_key, payload, 300)
+        return Response(payload)
 
     @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny])
     def record_view(self, request, *args, **kwargs):

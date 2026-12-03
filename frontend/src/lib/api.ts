@@ -2,6 +2,7 @@ import axios from 'axios';
 
 export const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api',
+  timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -9,6 +10,15 @@ api.interceptors.request.use((config) => {
   const token = localStorage.getItem('aq_access_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+  const url = config.url || '';
+  if (
+    url.includes('universal-import') ||
+    url.includes('import-sql') ||
+    url.includes('export-sql') ||
+    url.includes('broken-links')
+  ) {
+    config.timeout = 120000;
   }
   return config;
 });
