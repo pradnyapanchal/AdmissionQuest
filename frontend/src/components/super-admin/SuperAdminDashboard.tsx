@@ -589,6 +589,14 @@ export const SuperAdminDashboard: React.FC = () => {
             </button>
           </div>
         )}
+        {checkingLinks && tab !== 'seo' && (
+          <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <span className="font-semibold">⏳ Background Broken Link Scan is running in SEO &amp; URLs Manager...</span>
+            <button type="button" onClick={() => setTab('seo')} className="btn text-xs py-1.5 px-3 shrink-0">
+              View Scan →
+            </button>
+          </div>
+        )}
         {msg && (
           <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-sm flex justify-between items-center shadow-sm">
             <span>{msg}</span>
@@ -596,8 +604,7 @@ export const SuperAdminDashboard: React.FC = () => {
           </div>
         )}
 
-        {tab === 'overview' && (
-          <div className="space-y-6">
+        <div className={tab === 'overview' ? 'space-y-6' : 'hidden'}>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
                 ['Total Colleges', stats?.colleges_count ?? '…'],
@@ -632,8 +639,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 </button>
               </div>
             </div>
-          </div>
-        )}
+        </div>
 
         {/* Keep AddInstitutionWizard mounted so in-progress saves/imports & form state run in background without resetting when switching sidebar tabs */}
         <div className={tab === 'add-new' ? 'space-y-4' : 'hidden'}>
@@ -658,8 +664,7 @@ export const SuperAdminDashboard: React.FC = () => {
           />
         </div>
 
-        {tab === 'cms' && (
-          <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-6">
+        <div className={tab === 'cms' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-6' : 'hidden'}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h2 className="text-xl font-semibold">Homepage Showcase Manager (Featured · Top Ranked · Recommended)</h2>
               <div className="flex gap-2">
@@ -722,11 +727,9 @@ export const SuperAdminDashboard: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
-        )}
+        </div>
 
-        {tab === 'seo' && (
-          <div className="space-y-8">
+        <div className={tab === 'seo' ? 'space-y-8' : 'hidden'}>
             {/* Listing Pages SEO */}
             <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
               <h2 className="text-xl font-semibold">Listing Page &amp; Homepage SEO Settings</h2>
@@ -855,11 +858,10 @@ export const SuperAdminDashboard: React.FC = () => {
                 </div>
               )}
             </div>
-          </div>
-        )}
+        </div>
 
-        {tab === 'cms' && cms && (
-          <form onSubmit={handleSaveCms} className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-6">
+        {cms && (
+          <form onSubmit={handleSaveCms} className={tab === 'cms' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-6' : 'hidden'}>
             <h2 className="text-xl font-semibold">Edit Homepage Content</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <input value={cms.hero_tag || ''} onChange={(e) => setCms({ ...cms, hero_tag: e.target.value })} placeholder="Hero Tag" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
@@ -926,8 +928,8 @@ export const SuperAdminDashboard: React.FC = () => {
           </form>
         )}
 
-        {tab === 'edit-institution' && (editingCollege || editingSchool) && (
-          <div className="space-y-4">
+        {(editingCollege || editingSchool) && (
+          <div className={tab === 'edit-institution' ? 'space-y-4' : 'hidden'}>
             <div className="flex items-center justify-between">
               <button
                 type="button"
@@ -979,8 +981,7 @@ export const SuperAdminDashboard: React.FC = () => {
           </div>
         )}
 
-        {tab === 'colleges' && (
-          <div className="space-y-6">
+        <div className={tab === 'colleges' ? 'space-y-6' : 'hidden'}>
             <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1280,11 +1281,9 @@ export const SuperAdminDashboard: React.FC = () => {
                 </div>
               )}
             </div>
-          </div>
-        )}
+        </div>
 
-        {tab === 'review-queue' && (
-          <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
+        <div className={tab === 'review-queue' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4' : 'hidden'}>
             <div>
               <h2 className="text-xl font-semibold">Data Review Queue ({flaggedColleges.length} Flagged)</h2>
               <p className="text-xs text-slate-500">Colleges with `data_warnings` flagged during ingestion. Accept/clear warnings or edit &amp; mark verified.</p>
@@ -1329,11 +1328,9 @@ export const SuperAdminDashboard: React.FC = () => {
                 ))}
               </div>
             )}
-          </div>
-        )}
+        </div>
 
-        {tab === 'boarding-schools' && (
-          <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
+        <div className={tab === 'boarding-schools' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4' : 'hidden'}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-semibold text-slate-900">Boarding Schools Directory ({schools.length})</h2>
@@ -1410,11 +1407,9 @@ export const SuperAdminDashboard: React.FC = () => {
                 </table>
               </div>
             )}
-          </div>
-        )}
+        </div>
 
-        {tab === 'boarding-fees' && (
-          <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
+        <div className={tab === 'boarding-fees' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4' : 'hidden'}>
             <div>
               <h2 className="text-xl font-semibold text-slate-900">Boarding Class Fees &amp; Admissions</h2>
               <p className="text-xs text-slate-500">Review annual fee ranges, class-by-class fee rows, and admission deadlines for each Boarding School.</p>
@@ -1443,11 +1438,9 @@ export const SuperAdminDashboard: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
-        )}
+        </div>
 
-        {tab === 'boarding-media' && (
-          <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4">
+        <div className={tab === 'boarding-media' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-4' : 'hidden'}>
             <div>
               <h2 className="text-xl font-semibold text-slate-900">Boarding Results, Alumni &amp; Media</h2>
               <p className="text-xs text-slate-500">Manage board exam results, alumni achievers, photo galleries, and YouTube campus tours.</p>
@@ -1476,11 +1469,9 @@ export const SuperAdminDashboard: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
-        )}
+        </div>
 
-        {tab === 'leads' && (
-          <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-2">
+        <div className={tab === 'leads' ? 'bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-2' : 'hidden'}>
             <h2 className="text-xl font-semibold mb-3">Counselling Leads ({leads.length})</h2>
             {leads.map((l) => (
               <div key={l.id} className="bg-white p-3 rounded-xl border border-slate-200 text-sm flex justify-between">
@@ -1488,8 +1479,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 <span className="text-xs text-slate-500">{new Date(l.created_at).toLocaleDateString()}</span>
               </div>
             ))}
-          </div>
-        )}
+        </div>
         </>
         )}
         </main>
