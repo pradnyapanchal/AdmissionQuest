@@ -264,8 +264,8 @@ export const AddInstitutionWizard: React.FC<{
           ? parsed
           : parsed?.colleges || parsed?.rows || [parsed];
 
-        if (allRows.length > 25) {
-          const batchSize = 25;
+        if (allRows.length > 100) {
+          const batchSize = 100;
           let importedCol = 0;
           let importedSch = 0;
           for (let i = 0; i < allRows.length; i += batchSize) {
@@ -360,7 +360,11 @@ export const AddInstitutionWizard: React.FC<{
       }
     } catch (error: any) {
       if (progressTimer) clearInterval(progressTimer);
-      setErr(error.response?.data?.error || 'Save/import failed. Check required fields.');
+      setErr(
+        error.response?.data?.error ||
+          (error.code === 'ECONNABORTED' ? 'Import request timed out. Please retry.' : error.message) ||
+          'Save/import failed. Check required fields.'
+      );
     } finally {
       if (progressTimer) clearInterval(progressTimer);
       setSaving(false);

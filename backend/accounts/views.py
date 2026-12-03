@@ -221,7 +221,18 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
         'source_urls': _split_list(norm_row.get('source_urls')),
         'rating': _to_float(norm_row.get('rating')) or 4.5,
     }
-    obj, _ = College.objects.update_or_create(canonical_key=canonical_key, defaults=defaults)
+    obj, created = College.objects.update_or_create(canonical_key=canonical_key, defaults=defaults)
+
+    def _add_or_upsert(model, bulk_list, lookup, row_defaults=None):
+        if created:
+            bulk_list.append(model(**{**lookup, **(row_defaults or {})}))
+        else:
+            _safe_get_or_create(model, defaults=row_defaults, **lookup)
+
+    bulk_courses, bulk_fees, bulk_placements, bulk_recruiters = [], [], [], []
+    bulk_cutoffs, bulk_rankings, bulk_scholarships, bulk_dates = [], [], [], []
+    bulk_exams, bulk_faqs, bulk_highlights, bulk_facilities = [], [], [], []
+    bulk_contacts, bulk_socials, bulk_docs, bulk_images = [], [], [], []
 
     # 1. Courses (flat CSV column OR full nested list)
     courses_list = _parse_json_list(norm_row.get('courses'))
@@ -231,12 +242,11 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
                 continue
             deg = str(c.get('degree') or c.get('display_name') or 'Course').strip()
             spec = str(c.get('specialization') or '').strip()
-            _safe_get_or_create(
+            _add_or_upsert(
                 CollegeCourse,
-                college=obj,
-                degree=deg,
-                specialization=spec,
-                defaults={
+                bulk_courses,
+                {'college': obj, 'degree': deg, 'specialization': spec},
+                {
                     'display_name': str(c.get('display_name') or deg),
                     'level': str(c.get('level') or ''),
                     'stream': str(c.get('stream') or (streams_list[0] if streams_list else sec.capitalize())),
@@ -251,25 +261,31 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
                 },
             )
     elif norm_row.get('course') or norm_row.get('degree'):
-        _safe_get_or_create(
+        _add_or_upsert(
             CollegeCourse,
-            college=obj,
-            degree=str(norm_row.get('degree') or norm_row.get('course')).strip(),
-            specialization=str(norm_row.get('specialization') or '').strip(),
-            defaults={'stream': sec.capitalize()},
+            bulk_courses,
+            {
+                'college': obj,
+                'degree': str(norm_row.get('degree') or norm_row.get('course')).strip(),
+                'specialization': str(norm_row.get('specialization') or '').strip(),
+            },
+            {'stream': sec.capitalize()},
         )
 
     # 2. Fees
     for f in _parse_json_list(norm_row.get('fees')):
         if not isinstance(f, dict):
             continue
-        _safe_get_or_create(
+        _add_or_upsert(
             CourseFee,
-            college=obj,
-            fee_type=str(f.get('fee_type') or 'tuition'),
-            label=str(f.get('label') or 'Tuition Fee'),
-            category=str(f.get('category') or 'All'),
-            defaults={
+            bulk_fees,
+            {
+                'college': obj,
+                'fee_type': str(f.get('fee_type') or 'tuition'),
+                'label': str(f.get('label') or 'Tuition Fee'),
+                'category': str(f.get('category') or 'All'),
+            },
+            {
                 'period': str(f.get('period') or ''),
                 'duration_years': _to_float(f.get('duration_years')),
                 'amount_min_inr': _to_int(f.get('amount_min_inr')),
@@ -286,12 +302,11 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
     for p in _parse_json_list(norm_row.get('placements')):
         if not isinstance(p, dict):
             continue
-        _safe_get_or_create(
+        _add_or_upsert(
             CollegePlacement,
-            college=obj,
-            year=str(p.get('year') or ''),
-            course=str(p.get('course') or 'Overall'),
-            defaults={
+            bulk_placements,
+            {'college': obj, 'year': str(p.get('year') or ''), 'course': str(p.get('course') or 'Overall')},
+            {
                 'highest_package_lpa': _to_float(p.get('highest_package_lpa')),
                 'average_package_lpa': _to_float(p.get('average_package_lpa')),
                 'median_package_lpa': _to_float(p.get('median_package_lpa')),
@@ -305,23 +320,26 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
     for r in _parse_json_list(norm_row.get('recruiters')):
         cname = r.get('company_name') if isinstance(r, dict) else str(r)
         if cname and str(cname).strip():
-            _safe_get_or_create(CollegeRecruiter, college=obj, company_name=str(cname).strip())
+            _add_or_upsert(CollegeRecruiter, bulk_recruiters, {'college': obj, 'company_name': str(cname).strip()})
 
     # 5. Cutoffs
     for ct in _parse_json_list(norm_row.get('cutoffs')):
         if not isinstance(ct, dict):
             continue
-        _safe_get_or_create(
+        _add_or_upsert(
             CollegeCutoff,
-            college=obj,
-            exam=str(ct.get('exam') or ''),
-            year=_to_int(ct.get('year')),
-            round=str(ct.get('round') or ''),
-            course=str(ct.get('course') or ''),
-            quota=str(ct.get('quota') or ''),
-            category=str(ct.get('category') or 'General'),
-            gender=str(ct.get('gender') or ''),
-            defaults={
+            bulk_cutoffs,
+            {
+                'college': obj,
+                'exam': str(ct.get('exam') or ''),
+                'year': _to_int(ct.get('year')),
+                'round': str(ct.get('round') or ''),
+                'course': str(ct.get('course') or ''),
+                'quota': str(ct.get('quota') or ''),
+                'category': str(ct.get('category') or 'General'),
+                'gender': str(ct.get('gender') or ''),
+            },
+            {
                 'opening_rank': _to_float(ct.get('opening_rank')),
                 'closing_rank': _to_float(ct.get('closing_rank')),
                 'metric_type': str(ct.get('metric_type') or 'rank'),
@@ -334,24 +352,27 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
     for rk in _parse_json_list(norm_row.get('rankings')):
         if not isinstance(rk, dict):
             continue
-        _safe_get_or_create(
+        _add_or_upsert(
             CollegeRanking,
-            college=obj,
-            agency=str(rk.get('agency') or ''),
-            year=_to_int(rk.get('year')),
-            category=str(rk.get('category') or 'Overall'),
-            defaults={'rank': _to_int(rk.get('rank'))},
+            bulk_rankings,
+            {
+                'college': obj,
+                'agency': str(rk.get('agency') or ''),
+                'year': _to_int(rk.get('year')),
+                'category': str(rk.get('category') or 'Overall'),
+            },
+            {'rank': _to_int(rk.get('rank'))},
         )
 
     # 7. Scholarships
     for sc in _parse_json_list(norm_row.get('scholarships')):
         if not isinstance(sc, dict) or not sc.get('name'):
             continue
-        _safe_get_or_create(
+        _add_or_upsert(
             CollegeScholarship,
-            college=obj,
-            name=str(sc.get('name')).strip(),
-            defaults={
+            bulk_scholarships,
+            {'college': obj, 'name': str(sc.get('name')).strip()},
+            {
                 'amount_raw': str(sc.get('amount_raw') or ''),
                 'eligibility': str(sc.get('eligibility') or ''),
                 'details': str(sc.get('details') or ''),
@@ -362,12 +383,11 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
     for dt in _parse_json_list(norm_row.get('important_dates')):
         if not isinstance(dt, dict) or not dt.get('event'):
             continue
-        _safe_get_or_create(
+        _add_or_upsert(
             CollegeImportantDate,
-            college=obj,
-            event=str(dt.get('event')).strip(),
-            date_text=str(dt.get('date_text') or ''),
-            defaults={
+            bulk_dates,
+            {'college': obj, 'event': str(dt.get('event')).strip(), 'date_text': str(dt.get('date_text') or '')},
+            {
                 'date_type': str(dt.get('date_type') or 'admission'),
                 'year': _to_int(dt.get('year')),
                 'course': str(dt.get('course') or ''),
@@ -385,63 +405,60 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
         if dates:
             for d in dates:
                 if isinstance(d, dict):
-                    _safe_get_or_create(
+                    _add_or_upsert(
                         CollegeEntranceExam,
-                        college=obj,
-                        exam=str(ex.get('exam')).strip(),
-                        event=str(d.get('event') or ''),
-                        defaults={'date_text': str(d.get('date_text') or '')},
+                        bulk_exams,
+                        {'college': obj, 'exam': str(ex.get('exam')).strip(), 'event': str(d.get('event') or '')},
+                        {'date_text': str(d.get('date_text') or '')},
                     )
         else:
-            _safe_get_or_create(
+            _add_or_upsert(
                 CollegeEntranceExam,
-                college=obj,
-                exam=str(ex.get('exam')).strip(),
-                event=str(ex.get('event') or ''),
-                defaults={'date_text': str(ex.get('date_text') or '')},
+                bulk_exams,
+                {'college': obj, 'exam': str(ex.get('exam')).strip(), 'event': str(ex.get('event') or '')},
+                {'date_text': str(ex.get('date_text') or '')},
             )
 
     # 10. FAQs
     for fq in _parse_json_list(norm_row.get('faqs')):
         if isinstance(fq, dict) and fq.get('question'):
-            _safe_get_or_create(
+            _add_or_upsert(
                 CollegeFAQ,
-                college=obj,
-                question=str(fq.get('question')).strip(),
-                defaults={'answer': str(fq.get('answer') or '')},
+                bulk_faqs,
+                {'college': obj, 'question': str(fq.get('question')).strip()},
+                {'answer': str(fq.get('answer') or '')},
             )
 
     # 11. Highlights
     for hl in _parse_json_list(norm_row.get('highlights')):
         if isinstance(hl, dict) and hl.get('label'):
-            _safe_get_or_create(
+            _add_or_upsert(
                 CollegeHighlight,
-                college=obj,
-                label=str(hl.get('label')).strip(),
-                defaults={'value': str(hl.get('value') or '')},
+                bulk_highlights,
+                {'college': obj, 'label': str(hl.get('label')).strip()},
+                {'value': str(hl.get('value') or '')},
             )
 
     # 12. Facilities
     for fac in _parse_json_list(norm_row.get('facilities')):
         if isinstance(fac, dict) and fac.get('facility'):
-            _safe_get_or_create(
+            _add_or_upsert(
                 CollegeFacility,
-                college=obj,
-                facility=str(fac.get('facility')).strip(),
-                defaults={'description': str(fac.get('description') or '')},
+                bulk_facilities,
+                {'college': obj, 'facility': str(fac.get('facility')).strip()},
+                {'description': str(fac.get('description') or '')},
             )
         elif isinstance(fac, str) and fac.strip():
-            _safe_get_or_create(CollegeFacility, college=obj, facility=fac.strip())
+            _add_or_upsert(CollegeFacility, bulk_facilities, {'college': obj, 'facility': fac.strip()})
 
     # 13. Contacts
     for ct in _parse_json_list(norm_row.get('contacts')):
         if isinstance(ct, dict) and ct.get('value'):
-            _safe_get_or_create(
+            _add_or_upsert(
                 CollegeContact,
-                college=obj,
-                type=str(ct.get('type') or 'phone'),
-                value=str(ct.get('value')).strip(),
-                defaults={'role': str(ct.get('role') or 'general'), 'source': str(ct.get('source') or '')},
+                bulk_contacts,
+                {'college': obj, 'type': str(ct.get('type') or 'phone'), 'value': str(ct.get('value')).strip()},
+                {'role': str(ct.get('role') or 'general'), 'source': str(ct.get('source') or '')},
             )
 
     # 14. Social Links (dict in colleges_clean.json OR list of {platform, url})
@@ -450,33 +467,58 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
     if sl_dict:
         for plat, url in sl_dict.items():
             if url:
-                _safe_get_or_create(CollegeSocialLink, college=obj, platform=str(plat).strip(), defaults={'url': str(url).strip()})
+                _add_or_upsert(CollegeSocialLink, bulk_socials, {'college': obj, 'platform': str(plat).strip()}, {'url': str(url).strip()})
     else:
         for sl in _parse_json_list(sl_raw):
             if isinstance(sl, dict) and sl.get('platform') and sl.get('url'):
-                _safe_get_or_create(
-                    CollegeSocialLink, college=obj, platform=str(sl['platform']).strip(), defaults={'url': str(sl['url']).strip()}
+                _add_or_upsert(
+                    CollegeSocialLink,
+                    bulk_socials,
+                    {'college': obj, 'platform': str(sl['platform']).strip()},
+                    {'url': str(sl['url']).strip()},
                 )
 
     # 15. Documents
     for doc in _parse_json_list(norm_row.get('documents')):
         if isinstance(doc, dict) and doc.get('url'):
-            _safe_get_or_create(
+            _add_or_upsert(
                 CollegeDocument,
-                college=obj,
-                url=str(doc.get('url')).strip(),
-                defaults={'title': str(doc.get('title') or 'Brochure / Document')},
+                bulk_docs,
+                {'college': obj, 'url': str(doc.get('url')).strip()},
+                {'title': str(doc.get('title') or 'Brochure / Document')},
             )
 
     # 16. Images
     for img in _parse_json_list(norm_row.get('images')):
         if isinstance(img, dict) and img.get('url'):
-            _safe_get_or_create(
+            _add_or_upsert(
                 CollegeImage,
-                college=obj,
-                url=str(img.get('url')).strip(),
-                defaults={'kind': str(img.get('kind') or 'gallery')},
+                bulk_images,
+                {'college': obj, 'url': str(img.get('url')).strip()},
+                {'kind': str(img.get('kind') or 'gallery')},
             )
+
+    if created:
+        for model_cls, items in [
+            (CollegeCourse, bulk_courses),
+            (CourseFee, bulk_fees),
+            (CollegePlacement, bulk_placements),
+            (CollegeRecruiter, bulk_recruiters),
+            (CollegeCutoff, bulk_cutoffs),
+            (CollegeRanking, bulk_rankings),
+            (CollegeScholarship, bulk_scholarships),
+            (CollegeImportantDate, bulk_dates),
+            (CollegeEntranceExam, bulk_exams),
+            (CollegeFAQ, bulk_faqs),
+            (CollegeHighlight, bulk_highlights),
+            (CollegeFacility, bulk_facilities),
+            (CollegeContact, bulk_contacts),
+            (CollegeSocialLink, bulk_socials),
+            (CollegeDocument, bulk_docs),
+            (CollegeImage, bulk_images),
+        ]:
+            if items:
+                model_cls.objects.bulk_create(items, ignore_conflicts=True)
 
     if add_to_featured or str(norm_row.get('featured') or '').lower() in ('true', '1', 'yes'):
         _safe_get_or_create(
