@@ -17,11 +17,47 @@ import {
   GraduationCap,
   IndianRupee,
   Trophy,
+  ChevronDown,
+  ChevronRight,
+  Clock,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
 import { AddInstitutionWizard } from './AddInstitutionWizard';
 import { BoardingSchoolWizard } from './BoardingSchoolWizard';
+
+const LiveClock: React.FC = React.memo(() => {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  if (!now) {
+    return <span className="text-[10px] text-slate-400">Syncing time...</span>;
+  }
+  const dateStr = now.toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const timeStr = now.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  return (
+    <div className="flex items-center gap-2.5 tabular-nums">
+      <Clock className="w-3.5 h-3.5 text-blue-300 shrink-0" />
+      <div className="leading-tight">
+        <div className="text-[11px] font-semibold text-white tracking-wide">{timeStr}</div>
+        <div className="text-[10px] text-slate-300">{dateStr}</div>
+      </div>
+    </div>
+  );
+});
+LiveClock.displayName = 'LiveClock';
 
 type TabId =
   | 'overview'
@@ -41,6 +77,13 @@ export const SuperAdminDashboard: React.FC = () => {
   const router = useRouter();
   const [tab, setTab] = useState<TabId>('overview');
   const [railCollapsed, setRailCollapsed] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    overview: true,
+    colleges: true,
+    boarding: true,
+    growth: true,
+  });
+  const toggleGroup = (id: string) => setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   const [stats, setStats] = useState<any>(null);
   const [colleges, setColleges] = useState<any[]>([]);
   const [flaggedColleges, setFlaggedColleges] = useState<any[]>([]);
@@ -464,95 +507,128 @@ export const SuperAdminDashboard: React.FC = () => {
       </header>
 
       <div className="flex min-h-[calc(100vh-57px)] w-full">
-        {/* LEFT COLLAPSIBLE RAIL (240px) — ROYAL BLUE */}
+        {/* LEFT COLLAPSIBLE ROLE-BASED SIDEBAR */}
         <aside
-          className={`shrink-0 bg-[#1e3a8a] text-white flex flex-col justify-between transition-all shadow-lg ${
-            railCollapsed ? 'w-[68px]' : 'w-[240px]'
+          className={`shrink-0 bg-[#0f1e3d] text-slate-100 flex flex-col justify-between transition-all duration-200 border-r border-slate-800/70 ${
+            railCollapsed ? 'w-[60px]' : 'w-[228px]'
           }`}
         >
-          <div className="p-3 space-y-1.5">
+          <div className="p-2.5 space-y-2 overflow-y-auto">
             <button
               type="button"
               onClick={() => setRailCollapsed(!railCollapsed)}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs text-blue-100 hover:bg-blue-800/70 border border-blue-700/60 mb-2"
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-[11px] font-medium text-slate-300 hover:bg-white/10 border border-white/10"
             >
-              {!railCollapsed && <span>Workspace Menu</span>}
+              {!railCollapsed && <span className="uppercase tracking-wider text-[10px] text-slate-400">Navigation</span>}
               <span>{railCollapsed ? '»' : '«'}</span>
             </button>
 
             {[
-              { id: 'overview', icon: <LayoutDashboard className="w-4 h-4" />, label: 'Dashboard' },
-              { id: 'cms', icon: <Home className="w-4 h-4" />, label: 'Homepage Control (CMS)' },
+              {
+                id: 'overview',
+                title: 'Overview & CMS',
+                items: [
+                  { id: 'overview', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Dashboard' },
+                  { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Homepage Control' },
+                ],
+              },
               {
                 id: 'colleges',
-                icon: <Building2 className="w-4 h-4" />,
-                label: `All Institutions (${(stats?.colleges_count ?? colleges.length) + (stats?.boarding_schools_count ?? schools.length)})`,
+                title: 'Colleges (Eng & Mgmt)',
+                items: [
+                  {
+                    id: 'colleges',
+                    icon: <Building2 className="w-3.5 h-3.5" />,
+                    label: `All Institutions (${(stats?.colleges_count ?? colleges.length) + (stats?.boarding_schools_count ?? schools.length)})`,
+                  },
+                  { id: 'add-new', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add College / Import' },
+                  { id: 'review-queue', icon: <AlertTriangle className="w-3.5 h-3.5" />, label: `Review Queue (${flaggedColleges.length})` },
+                ],
               },
-              { id: 'add-new', icon: <PlusCircle className="w-4 h-4" />, label: 'Add New School / College' },
-              { id: 'review-queue', icon: <AlertTriangle className="w-4 h-4" />, label: `Review Queue (${flaggedColleges.length})` },
-              { id: 'seo', icon: <SearchCheck className="w-4 h-4" />, label: 'SEO & URLs Manager' },
-              { id: 'leads', icon: <MessageSquare className="w-4 h-4" />, label: `Leads (${leads.length})` },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id as TabId)}
-                title={t.label}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left ${
-                  tab === t.id
-                    ? 'bg-white text-blue-900 shadow-sm font-semibold'
-                    : 'text-blue-100 hover:bg-blue-800/70 hover:text-white'
-                }`}
-              >
-                <span className="shrink-0">{t.icon}</span>
-                {!railCollapsed && <span className="truncate">{t.label}</span>}
-              </button>
-            ))}
-
-            {!railCollapsed && (
-              <div className="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-blue-200/80 border-t border-blue-800/70 mt-2">
-                Boarding Schools (Gurukul)
-              </div>
-            )}
-            {[
-              { id: 'boarding-schools', icon: <GraduationCap className="w-4 h-4" />, label: `Boarding Directory (${stats?.boarding_schools_count ?? schools.length})` },
-              { id: 'add-boarding', icon: <PlusCircle className="w-4 h-4" />, label: 'Add Boarding School' },
-              { id: 'boarding-fees', icon: <IndianRupee className="w-4 h-4" />, label: 'Class Fees & Admissions' },
-              { id: 'boarding-media', icon: <Trophy className="w-4 h-4" />, label: 'Results, Alumni & Media' },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  if (t.id === 'add-boarding') {
-                    setTargetSection('boarding_school');
-                    setImportMode('form');
-                    setTab('add-new');
-                  } else {
-                    setTab(t.id as TabId);
-                  }
-                }}
-                title={t.label}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-left ${
-                  tab === t.id
-                    ? 'bg-white text-blue-900 shadow-sm font-semibold'
-                    : 'text-blue-100 hover:bg-blue-800/70 hover:text-white'
-                }`}
-              >
-                <span className="shrink-0">{t.icon}</span>
-                {!railCollapsed && <span className="truncate">{t.label}</span>}
-              </button>
-            ))}
+              {
+                id: 'boarding',
+                title: 'Boarding Schools',
+                items: [
+                  { id: 'boarding-schools', icon: <GraduationCap className="w-3.5 h-3.5" />, label: `Boarding Directory (${stats?.boarding_schools_count ?? schools.length})` },
+                  { id: 'add-boarding', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add Boarding School' },
+                  { id: 'boarding-fees', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Class Fees & Admissions' },
+                  { id: 'boarding-media', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Results, Alumni & Media' },
+                ],
+              },
+              {
+                id: 'growth',
+                title: 'SEO & Leads',
+                items: [
+                  { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
+                  { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `Counselling Leads (${leads.length})` },
+                ],
+              },
+            ].map((group) => {
+              const isOpen = openGroups[group.id] !== false;
+              return (
+                <div key={group.id} className="space-y-0.5">
+                  {!railCollapsed && (
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(group.id)}
+                      className="w-full flex items-center justify-between px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-200 cursor-pointer"
+                    >
+                      <span>{group.title}</span>
+                      {isOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                    </button>
+                  )}
+                  {(railCollapsed || isOpen) && (
+                    <div className="space-y-0.5">
+                      {group.items.map((t) => {
+                        const isActive =
+                          t.id === 'add-boarding'
+                            ? tab === 'add-new' && targetSection === 'boarding_school'
+                            : t.id === 'add-new'
+                            ? tab === 'add-new' && targetSection !== 'boarding_school'
+                            : tab === t.id;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => {
+                              if (t.id === 'add-boarding') {
+                                setTargetSection('boarding_school');
+                                setImportMode('form');
+                                setTab('add-new');
+                              } else if (t.id === 'add-new') {
+                                setTargetSection('management');
+                                setTab('add-new');
+                              } else {
+                                setTab(t.id as TabId);
+                              }
+                            }}
+                            title={t.label}
+                            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition text-left cursor-pointer ${
+                              isActive
+                                ? 'bg-blue-600 text-white shadow-xs font-semibold'
+                                : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                            }`}
+                          >
+                            <span className="shrink-0 opacity-90">{t.icon}</span>
+                            {!railCollapsed && <span className="truncate">{t.label}</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
           {!railCollapsed && (
-            <div className="p-4 border-t border-blue-800 text-[11px] text-blue-200">
-              Full-Width Super Admin · PostgreSQL
+            <div className="p-3 border-t border-white/10 bg-[#0b162e]">
+              <LiveClock />
             </div>
           )}
         </aside>
 
         {/* FULL-WIDTH MAIN CONTENT AREA */}
-        <main className="flex-1 min-w-0 p-6 md:p-8 space-y-6 bg-[#f4f7fb]">
+        <main className="flex-1 min-w-0 p-4 md:p-6 space-y-4 bg-[#f1f5f9] text-xs">
         {initialLoading && (
           <div className="space-y-6 animate-pulse" aria-label="Loading Super Admin workspace">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -616,14 +692,14 @@ export const SuperAdminDashboard: React.FC = () => {
                 ['Recommended Showcase', stats?.recommended_count ?? '…'],
                 ['Counselling Leads', stats?.leads_count ?? '…'],
               ].map(([label, val]) => (
-                <div key={String(label)} className="bg-white shadow-sm border border-blue-100 rounded-xl p-5">
-                  <div className="text-xs text-slate-500 uppercase tracking-wider">{label}</div>
-                  <div className="text-3xl font-bold mt-2 text-slate-900">{val}</div>
+                <div key={String(label)} className="bg-white shadow-2xs border border-slate-200 rounded-xl p-4">
+                  <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">{label}</div>
+                  <div className="text-2xl font-bold mt-1.5 text-slate-900 tabular-nums">{val}</div>
                 </div>
               ))}
             </div>
-            <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-3">
-              <h2 className="text-lg font-bold text-slate-900">Quick Actions</h2>
+            <div className="bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-3">
+              <h2 className="text-sm font-bold text-slate-900">Quick Actions</h2>
               <div className="flex flex-wrap gap-3">
                 <button type="button" onClick={() => setTab('add-new')} className="btn">
                   + Add New College / School (10-Tab Form · Excel · CSV · JSON)
