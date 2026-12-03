@@ -752,10 +752,10 @@ export const ProfileClient: React.FC<{
       const er = r.right - hr.left;
       const yn = Math.max(0, Math.min(1, (r.bottom - hr.top) / H));
       const x = curveX(yn);
-      if (x < 0.99) L = Math.max(L, (er + 10 - x * W) / (1 - x));
+      if (x < 0.99) L = Math.max(L, (er + 80 - x * W) / (1 - x));
     });
-    const shiftedLeft = Math.max(Math.round(W * 0.55), Math.round(L + 160));
-    rbx.style.left = Math.min(Math.round(W * 0.62), shiftedLeft) + 'px';
+    const minShift = Math.round(W * 0.41);
+    rbx.style.left = Math.max(minShift, Math.round(L)) + 'px';
   }, []);
 
   const updateTabIndicator = useCallback((el?: HTMLElement | null) => {
