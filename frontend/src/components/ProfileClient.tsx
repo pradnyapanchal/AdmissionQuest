@@ -339,12 +339,146 @@ export const ProfileClient: React.FC<{
       { key: 'other', title: 'Other & Miscellaneous Fees', subtitle: 'Library, laboratory, development, and other institutional fees.', rows: sortByLabel(otherRows) },
     ].filter((t) => t.rows.length > 0);
 
+    const waiverNotes = raw.filter(
+      (f: any) =>
+        f.annual_fee_min_inr == null &&
+        f.total_fee_min_inr == null &&
+        f.amount_min_inr == null &&
+        String(f.raw_text || '').trim().length > 25
+    );
+
+    // Build per-programme complete breakdown tables: Tuition + Hostel + Mess + One-Time + Total
+    const parseYears = (dur: string | undefined, level: string | undefined, deg: string) => {
+      const m = String(dur || '').match(/(\d+(?:\.\d+)?)/);
+      if (m) return Number(m[1]);
+      if (/^(M\.|MBA|PG|MCA)/i.test(deg) || /PG/i.test(level || '')) return 2;
+      if (/^(PH\.?D)/i.test(deg)) return 3;
+      return 4;
+    };
+    const parseRawInr = (txt: string | undefined) => {
+      const m = String(txt || '').replace(/,/g, '').match(/(\d{3,})/);
+      return m ? Number(m[1]) : 0;
+    };
+    const isOneTimeRow = (f: any) =>
+      f.period === 'one_time' ||
+      ['application', 'registration', 'exam', 'security_deposit'].includes(String(f.fee_type || '').toLowerCase()) ||
+      /one[\s-]*time|caution|deposit|alumni/i.test(String(f.label || ''));
+
+    const annualHostelRow =
+      hostelRows.find((f: any) => !isOneTimeRow(f) && (f.annual_fee_min_inr || f.period === 'per_year')) ||
+      hostelRows.find((f: any) => !isOneTimeRow(f));
+    const annualMessRow =
+      messRows.find((f: any) => !isOneTimeRow(f) && (f.annual_fee_min_inr || f.period === 'per_year')) ||
+      messRows.find((f: any) => !isOneTimeRow(f));
+    const oneTimeRows = raw.filter((f: any) => isOneTimeRow(f));
+
+    const programmeSources =
+      effectiveCourses.length > 0
+        ? effectiveCourses
+        : degreeTuitionGroups.map(([deg, rows], idx) => ({
+            id: `deg-${idx}`,
+            degree: deg,
+            display_name: deg,
+            level: '',
+            duration: rows[0]?.duration_years ? `${rows[0].duration_years} Years` : '',
+            fee_min_inr: rows[0]?.annual_fee_min_inr || rows[0]?.amount_min_inr || null,
+            fee_raw_text: rows[0]?.raw_text || '',
+          }));
+
+    const programmeBreakdowns = programmeSources.map((c: any) => {
+      const deg = extractDegreeKey(c.degree || c.display_name || 'Programme');
+      const title = c.display_name || deg;
+      const years = parseYears(c.duration, c.level, deg);
+
+      const matchedTuition =
+        (degreeTuition[deg] || []).find((f: any) => !isOneTimeRow(f) && (f.annual_fee_min_inr || f.total_fee_min_inr)) ||
+        (degreeTuition[deg] || []).find((f: any) => !isOneTimeRow(f));
+
+      const annualTuition = Number(
+        matchedTuition?.annual_fee_min_inr || matchedTuition?.amount_min_inr || c.fee_min_inr || 0
+      );
+      const totalTuition = Number(
+        matchedTuition?.total_fee_min_inr || (annualTuition ? annualTuition * years : 0)
+      );
+
+      const items: { component: string; label: string; period: string; annual: number; total: number; raw?: string }[] = [];
+      if (annualTuition || totalTuition || c.fee_raw_text) {
+        items.push({
+          component: 'Tuition Fee',
+          label: matchedTuition?.label || title,
+          period: `${years} Yrs · Per Year`,
+          annual: annualTuition,
+          total: totalTuition,
+          raw: !totalTuition ? c.fee_raw_text : undefined,
+        });
+      }
+
+      if (annualHostelRow) {
+        const hAnn = Number(
+          annualHostelRow.annual_fee_min_inr || annualHostelRow.amount_min_inr || parseRawInr(annualHostelRow.raw_text)
+        );
+        const hTot = Number(annualHostelRow.total_fee_min_inr || (hAnn ? hAnn * years : 0));
+        items.push({
+          component: 'Hostel Fee',
+          label: annualHostelRow.label || 'Hostel Accommodation',
+          period: `Per Year (${years} Yrs)`,
+          annual: hAnn,
+          total: hTot,
+          raw: !hAnn && !hTot ? annualHostelRow.raw_text : undefined,
+        });
+      }
+
+      if (annualMessRow) {
+        const mAnn = Number(
+          annualMessRow.annual_fee_min_inr || annualMessRow.amount_min_inr || parseRawInr(annualMessRow.raw_text)
+        );
+        const mTot = Number(annualMessRow.total_fee_min_inr || (mAnn ? mAnn * years : 0));
+        items.push({
+          component: 'Mess & Dining Fee',
+          label: annualMessRow.label || 'Mess Charges',
+          period: `Per Year (${years} Yrs)`,
+          annual: mAnn,
+          total: mTot,
+          raw: !mAnn && !mTot ? annualMessRow.raw_text : undefined,
+        });
+      }
+
+      for (const ot of oneTimeRows) {
+        const otAmt = Number(ot.total_fee_min_inr || ot.annual_fee_min_inr || ot.amount_min_inr || parseRawInr(ot.raw_text));
+        if (otAmt || ot.raw_text) {
+          items.push({
+            component: String(ot.fee_type || 'One-Time').replace(/_/g, ' '),
+            label: ot.label || 'One-Time / Deposit',
+            period: 'One Time',
+            annual: 0,
+            total: otAmt,
+            raw: !otAmt ? ot.raw_text : undefined,
+          });
+        }
+      }
+
+      const totalAnnual = items.reduce((sum, it) => sum + (it.annual || 0), 0);
+      const grandTotal = items.reduce((sum, it) => sum + (it.total || 0), 0);
+
+      return {
+        id: c.id || title,
+        title,
+        degree: deg,
+        years,
+        items,
+        totalAnnual,
+        grandTotal,
+      };
+    }).filter((p: any) => p.items.length > 0);
+
     return {
       degreeTuitionGroups,
       extraFeeTables,
-      hasAny: degreeTuitionGroups.length > 0 || extraFeeTables.length > 0,
+      programmeBreakdowns,
+      waiverNotes,
+      hasAny: degreeTuitionGroups.length > 0 || extraFeeTables.length > 0 || programmeBreakdowns.length > 0,
     };
-  }, [data?.fees]);
+  }, [data?.fees, effectiveCourses]);
 
   // Keep groupedFees alias for tab visibility check
   const groupedFees = feeSections.hasAny ? [['fees', data?.fees || []]] : [];
@@ -1205,51 +1339,62 @@ export const ProfileClient: React.FC<{
                   </section>
                 ) : (
                   <>
-                    {feeSections.degreeTuitionGroups.map(([degree, rows]) => (
-                      <section key={`tuition-${degree}`} className="py-5 last:pb-0 space-y-3">
-                        <div className="flex items-center justify-between gap-2">
+                    {feeSections.programmeBreakdowns.map((prog: any) => (
+                      <section key={`prog-fee-${prog.id}`} className="py-5 last:pb-0 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <h3 className="text-base font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
-                              {degree} Tuition Fee Structure ({rows.length})
+                              {prog.title} — Complete Fee Breakdown
                             </h3>
                             <p className="text-xs text-slate-500 mt-0.5 pl-3.5">
-                              Academic tuition fees for {degree} programmes.
+                              Tuition, Hostel, Mess, and One-Time charges for {prog.title} ({prog.years} Years).
                             </p>
                           </div>
                           <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#e8f0fe] text-[#1d4ed8] border border-[#c7d8f5]">
-                            {degree}
+                            {prog.degree} · {prog.years} Yrs
                           </span>
                         </div>
                         <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
                           <table className="w-full border-collapse text-sm">
                             <thead>
                               <tr className="text-[11px] uppercase tracking-wider">
-                                <th className="py-2.5 px-3.5 text-left">Programme / Component</th>
-                                <th className="py-2.5 px-3.5 text-left">Category</th>
-                                <th className="py-2.5 px-3.5 text-left">Duration / Period</th>
+                                <th className="py-2.5 px-3.5 text-left">Fee Component</th>
+                                <th className="py-2.5 px-3.5 text-left">Details / Particulars</th>
+                                <th className="py-2.5 px-3.5 text-left">Period</th>
                                 <th className="py-2.5 px-3.5 text-right">Annual Fee (INR)</th>
-                                <th className="py-2.5 px-3.5 text-right">Total / Published Fee (INR)</th>
+                                <th className="py-2.5 px-3.5 text-right">Total ({prog.years} Yrs)</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-[#dbeafe]">
-                              {rows.map((f: any) => (
-                                <tr key={f.id} className="hover:bg-[#eef5ff] transition-colors duration-150">
-                                  <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{f.label || f.grade_group || 'Tuition Fee'}</td>
-                                  <td className="py-2.5 px-3.5 text-slate-600">{f.category || 'All'}</td>
-                                  <td className="py-2.5 px-3.5 text-slate-600 capitalize">
-                                    {[f.duration_years ? `${f.duration_years} yrs` : null, f.period?.replace(/_/g, ' ')]
-                                      .filter(Boolean)
-                                      .join(' · ') || '—'}
+                              {prog.items.map((it: any, idx: number) => (
+                                <tr key={idx} className="hover:bg-[#eef5ff] transition-colors duration-150">
+                                  <td className="py-2.5 px-3.5 font-semibold text-[#1d4ed8] capitalize whitespace-nowrap">
+                                    {it.component}
                                   </td>
+                                  <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">{it.label}</td>
+                                  <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap">{it.period}</td>
                                   <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f1f3d]">
-                                    {inr(f.annual_fee_min_inr || f.amount_min_inr)}
+                                    {it.annual ? inr(it.annual) : '—'}
                                   </td>
-                                  <td className="py-2.5 px-3.5 text-right text-[#0f766e] font-semibold tabular-nums">
-                                    {f.raw_text || inr(f.total_fee_min_inr || f.amount_max_inr)}
+                                  <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] tabular-nums">
+                                    {it.total ? inr(it.total) : it.raw || '—'}
                                   </td>
                                 </tr>
                               ))}
                             </tbody>
+                            <tfoot>
+                              <tr className="bg-[#e8f0fe] border-t-2 border-[#3d7bff] font-bold text-[#0f1f3d]">
+                                <td colSpan={3} className="py-3 px-3.5 text-left">
+                                  Total Estimated Fee ({prog.title})
+                                </td>
+                                <td className="py-3 px-3.5 text-right tabular-nums">
+                                  {prog.totalAnnual ? `${inr(prog.totalAnnual)} / yr` : '—'}
+                                </td>
+                                <td className="py-3 px-3.5 text-right tabular-nums text-[#1d4ed8]">
+                                  {prog.grandTotal ? inr(prog.grandTotal) : '—'}
+                                </td>
+                              </tr>
+                            </tfoot>
                           </table>
                         </div>
                       </section>
@@ -1297,6 +1442,21 @@ export const ProfileClient: React.FC<{
                         </div>
                       </section>
                     ))}
+
+                    {feeSections.waiverNotes.length > 0 && (
+                      <section className="py-5 last:pb-0 space-y-2">
+                        <h3 className="text-base font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
+                          Fee Waiver &amp; Income-Based Concessions
+                        </h3>
+                        <div className="space-y-2 pl-3.5">
+                          {feeSections.waiverNotes.map((w: any, idx: number) => (
+                            <div key={w.id || idx} className="p-3 rounded-xl border border-[#c7d8f5] bg-[#fbf7ef] text-xs text-slate-700 leading-relaxed">
+                              {w.raw_text}
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    )}
                   </>
                 )}
 
