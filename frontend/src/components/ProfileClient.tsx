@@ -415,11 +415,10 @@ export const ProfileClient: React.FC<{
       );
       const hasTuition = Boolean(annualTuition || totalTuition || c.fee_raw_text);
 
-      const items: { component: string; label: string; period: string; annual: number; total: number; raw?: string }[] = [
+      const recurringItems: { component: string; label: string; annual: number; total: number; raw?: string }[] = [
         {
           component: 'Tuition Fee',
           label: exactTuition?.label || title,
-          period: `${years} Yrs · Per Year`,
           annual: annualTuition,
           total: totalTuition,
           raw: !hasTuition ? 'On request' : !totalTuition ? c.fee_raw_text : undefined,
@@ -431,10 +430,9 @@ export const ProfileClient: React.FC<{
           annualHostelRow.annual_fee_min_inr || annualHostelRow.amount_min_inr || parseRawInr(annualHostelRow.raw_text)
         );
         const hTot = Number(annualHostelRow.total_fee_min_inr || (hAnn ? hAnn * years : 0));
-        items.push({
-          component: 'Hostel Fee',
+        recurringItems.push({
+          component: annualHostelRow.label ? `Hostel Fee (${annualHostelRow.label})` : 'Hostel Fee',
           label: annualHostelRow.label || 'Hostel Accommodation',
-          period: `Per Year (${years} Yrs)`,
           annual: hAnn,
           total: hTot,
           raw: !hAnn && !hTot ? annualHostelRow.raw_text || 'On request' : undefined,
@@ -446,49 +444,55 @@ export const ProfileClient: React.FC<{
           annualMessRow.annual_fee_min_inr || annualMessRow.amount_min_inr || parseRawInr(annualMessRow.raw_text)
         );
         const mTot = Number(annualMessRow.total_fee_min_inr || (mAnn ? mAnn * years : 0));
-        items.push({
+        recurringItems.push({
           component: 'Mess & Dining Fee',
           label: annualMessRow.label || 'Mess Charges',
-          period: `Per Year (${years} Yrs)`,
           annual: mAnn,
           total: mTot,
           raw: !mAnn && !mTot ? annualMessRow.raw_text || 'On request' : undefined,
         });
       }
 
+      const oneTimeItems: { label: string; frequency: string; amount: number; isRefundable: boolean; raw?: string }[] = [];
       for (const ot of oneTimeRows) {
         const otAmt = Number(ot.total_fee_min_inr || ot.annual_fee_min_inr || ot.amount_min_inr || parseRawInr(ot.raw_text));
         if (otAmt || ot.raw_text) {
-          const isDeposit = /caution|deposit|security/i.test(String(ot.label || ot.fee_type || ''));
-          items.push({
-            component: isDeposit ? 'Caution Deposit' : 'One-Time Fee',
-            label: ot.label || 'One-Time / Deposit',
-            period: 'One Time (Year 1)',
-            annual: 0,
-            total: otAmt,
+          const lbl = ot.label || 'One-Time / Deposit';
+          const isRefundable = /caution|security|deposit/i.test(lbl);
+          oneTimeItems.push({
+            label: lbl,
+            frequency: isRefundable ? 'One Time (usually refundable)' : 'One Time',
+            amount: otAmt,
+            isRefundable,
             raw: !otAmt ? ot.raw_text : undefined,
           });
         }
       }
 
-      const totalAnnual = hasTuition ? items.reduce((sum, it) => sum + (it.annual || 0), 0) : 0;
-      const oneTimeTotal = hasTuition
-        ? items.filter((it) => it.annual === 0 && it.total > 0).reduce((sum, it) => sum + it.total, 0)
-        : 0;
-      const year1Total = hasTuition && totalAnnual > 0 ? totalAnnual + oneTimeTotal : 0;
-      const grandTotal = hasTuition ? items.reduce((sum, it) => sum + (it.total || 0), 0) : 0;
+      const annualSubtotal = hasTuition ? recurringItems.reduce((sum, it) => sum + (it.annual || 0), 0) : 0;
+      const recurringTotal = hasTuition ? recurringItems.reduce((sum, it) => sum + (it.total || 0), 0) : 0;
+      const oneTimeSubtotal = oneTimeItems.reduce((sum, it) => sum + (it.amount || 0), 0);
+      const refundableTotal = oneTimeItems.reduce((sum, it) => sum + (it.isRefundable ? it.amount || 0 : 0), 0);
+      const year1Total = hasTuition && annualSubtotal ? annualSubtotal + oneTimeSubtotal : 0;
+      const grandTotal = hasTuition && recurringTotal ? recurringTotal + oneTimeSubtotal : 0;
+      const netTotalAfterRefund =
+        refundableTotal > 0 && grandTotal > refundableTotal ? grandTotal - refundableTotal : 0;
 
       return {
         id: c.id || title,
         title,
         degree: deg,
         years,
-        items,
+        recurringItems,
+        oneTimeItems,
         hasTuition,
-        totalAnnual,
-        oneTimeTotal,
+        annualSubtotal,
+        recurringTotal,
+        oneTimeSubtotal,
+        refundableTotal,
         year1Total,
         grandTotal,
+        netTotalAfterRefund,
       };
     });
 
@@ -1361,122 +1365,187 @@ export const ProfileClient: React.FC<{
                 ) : (
                   <>
                     {feeSections.programmeBreakdowns.map((prog: any) => (
-                      <section key={`prog-fee-${prog.id}`} className="py-5 last:pb-0 space-y-3">
+                      <section key={`prog-fee-${prog.id}`} className="py-6 last:pb-0 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <h3 className="text-base font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
-                              {prog.title} — Complete Fee Breakdown
+                              {prog.title} ({prog.years} Years) — Fee Breakdown
                             </h3>
                             <p className="text-xs text-slate-500 mt-0.5 pl-3.5">
-                              Tuition, Hostel, Mess, and One-Time charges for {prog.title} ({prog.years} Years).
+                              Structured annual recurring fees, one-time admission charges, and year-by-year total for one student.
                             </p>
                           </div>
                           <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#e8f0fe] text-[#1d4ed8] border border-[#c7d8f5]">
                             {prog.degree} · {prog.years} Yrs
                           </span>
                         </div>
-                        <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
-                          <table className="w-full border-collapse text-sm">
-                            <thead>
-                              <tr className="text-[11px] uppercase tracking-wider">
-                                <th className="py-2.5 px-3.5 text-left">Fee Component</th>
-                                <th className="py-2.5 px-3.5 text-left">Details / Particulars</th>
-                                <th className="py-2.5 px-3.5 text-left">Period</th>
-                                <th className="py-2.5 px-3.5 text-right">Annual Fee (INR)</th>
-                                <th className="py-2.5 px-3.5 text-right">Total ({prog.years} Yrs)</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#dbeafe]">
-                              {prog.items.map((it: any, idx: number) => (
-                                <tr key={idx} className="hover:bg-[#eef5ff] transition-colors duration-150">
-                                  <td className="py-2.5 px-3.5 font-semibold text-[#1d4ed8] capitalize whitespace-nowrap">
-                                    {it.component}
+
+                        {/* A. Recurring Annual Fees */}
+                        <div className="space-y-1.5">
+                          <div className="text-xs font-semibold uppercase tracking-wider text-[#11213d] pl-1">
+                            A. Recurring Annual Fees (Paid Every Year × {prog.years} Years)
+                          </div>
+                          <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
+                            <table className="w-full border-collapse text-sm">
+                              <thead>
+                                <tr className="text-[11px] uppercase tracking-wider">
+                                  <th className="py-2.5 px-3.5 text-left">Component</th>
+                                  <th className="py-2.5 px-3.5 text-right">Per Year</th>
+                                  <th className="py-2.5 px-3.5 text-right">{prog.years}-Year Total</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-[#dbeafe]">
+                                {prog.recurringItems.map((it: any, idx: number) => (
+                                  <tr key={idx} className="hover:bg-[#eef5ff] transition-colors duration-150">
+                                    <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{it.component}</td>
+                                    <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f1f3d]">
+                                      {it.annual ? inr(it.annual) : it.raw || 'On request'}
+                                    </td>
+                                    <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] tabular-nums">
+                                      {it.total ? inr(it.total) : it.raw || 'On request'}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                              <tfoot>
+                                <tr className="bg-[#e8f0fe] border-t-2 border-[#3d7bff] font-bold text-[#0f1f3d]">
+                                  <td className="py-2.5 px-3.5 text-left">Annual Recurring Subtotal</td>
+                                  <td className="py-2.5 px-3.5 text-right tabular-nums">
+                                    {prog.annualSubtotal ? `${inr(prog.annualSubtotal)} / yr` : 'On request'}
                                   </td>
-                                  <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">{it.label}</td>
-                                  <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap">{it.period}</td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f1f3d]">
-                                    {it.annual ? inr(it.annual) : '—'}
-                                  </td>
-                                  <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] tabular-nums">
-                                    {it.total ? inr(it.total) : it.raw || '—'}
+                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#1d4ed8]">
+                                    {prog.recurringTotal ? inr(prog.recurringTotal) : 'On request'}
                                   </td>
                                 </tr>
-                              ))}
-                            </tbody>
-                            <tfoot>
-                              {prog.year1Total > 0 && prog.oneTimeTotal > 0 && (
-                                <tr className="bg-[#f3ecde]/70 border-t border-[#c7d8f5] text-xs font-semibold text-[#0f1f3d]">
-                                  <td colSpan={3} className="py-2.5 px-3.5 text-left">
-                                    Year 1 Payable (Annual + One-Time) · Years 2–{prog.years}: {inr(prog.totalAnnual)} / yr
-                                  </td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f766e]">
-                                    {inr(prog.year1Total)} (Yr 1)
-                                  </td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-slate-600">
-                                    incl. {inr(prog.oneTimeTotal)} one-time
-                                  </td>
-                                </tr>
+                              </tfoot>
+                            </table>
+                          </div>
+                        </div>
+
+                        {/* B. One-Time Charges (if present) */}
+                        {prog.oneTimeItems.length > 0 && (
+                          <div className="space-y-1.5">
+                            <div className="text-xs font-semibold uppercase tracking-wider text-[#11213d] pl-1">
+                              B. One-Time Charges (Paid Once at Admission Only)
+                            </div>
+                            <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
+                              <table className="w-full border-collapse text-sm">
+                                <thead>
+                                  <tr className="text-[11px] uppercase tracking-wider">
+                                    <th className="py-2.5 px-3.5 text-left">Component</th>
+                                    <th className="py-2.5 px-3.5 text-left">Frequency</th>
+                                    <th className="py-2.5 px-3.5 text-right">Amount</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#dbeafe]">
+                                  {prog.oneTimeItems.map((ot: any, idx: number) => (
+                                    <tr key={idx} className="hover:bg-[#eef5ff] transition-colors duration-150">
+                                      <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{ot.label}</td>
+                                      <td className="py-2.5 px-3.5 text-slate-600">{ot.frequency}</td>
+                                      <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] tabular-nums">
+                                        {ot.amount ? inr(ot.amount) : ot.raw || 'On request'}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                                <tfoot>
+                                  <tr className="bg-[#e8f0fe] border-t-2 border-[#3d7bff] font-bold text-[#0f1f3d]">
+                                    <td colSpan={2} className="py-2.5 px-3.5 text-left">One-Time Subtotal</td>
+                                    <td className="py-2.5 px-3.5 text-right tabular-nums text-[#1d4ed8]">
+                                      {prog.oneTimeSubtotal ? inr(prog.oneTimeSubtotal) : 'On request'}
+                                    </td>
+                                  </tr>
+                                </tfoot>
+                              </table>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* C. Year-by-Year Payment & Total Summary */}
+                        <div className="rounded-xl border border-[#c7d8f5] bg-[#eef5ff]/70 p-4 space-y-2">
+                          <div className="text-xs font-semibold uppercase tracking-wider text-[#11213d]">
+                            {prog.oneTimeItems.length > 0 ? 'C.' : 'B.'} Year-by-Year Payment &amp; Total ({prog.title})
+                          </div>
+                          {prog.hasTuition && prog.grandTotal > 0 ? (
+                            <ul className="text-xs sm:text-sm text-[#0f1f3d] space-y-1">
+                              <li>
+                                <span className="font-semibold">Year 1:</span>{' '}
+                                {prog.oneTimeSubtotal > 0
+                                  ? `${inr(prog.annualSubtotal)} (Annual) + ${inr(prog.oneTimeSubtotal)} (One-Time) = `
+                                  : ''}
+                                <strong className="text-[#1d4ed8] tabular-nums">{inr(prog.year1Total)}</strong>
+                              </li>
+                              {prog.years > 1 && (
+                                <li>
+                                  <span className="font-semibold">
+                                    {prog.years === 2 ? 'Year 2:' : `Years 2 – ${prog.years}:`}
+                                  </span>{' '}
+                                  <strong className="tabular-nums">{inr(prog.annualSubtotal)} / yr</strong>
+                                </li>
                               )}
-                              <tr className="bg-[#e8f0fe] border-t-2 border-[#3d7bff] font-bold text-[#0f1f3d]">
-                                <td colSpan={3} className="py-3 px-3.5 text-left">
-                                  Total Estimated Fee ({prog.title})
-                                </td>
-                                <td className="py-3 px-3.5 text-right tabular-nums">
-                                  {prog.totalAnnual ? `${inr(prog.totalAnnual)} / yr` : 'On request'}
-                                </td>
-                                <td className="py-3 px-3.5 text-right tabular-nums text-[#1d4ed8]">
-                                  {prog.grandTotal ? inr(prog.grandTotal) : 'On request'}
-                                </td>
-                              </tr>
-                            </tfoot>
-                          </table>
+                              <li className="pt-1 border-t border-[#c7d8f5]">
+                                <span className="font-bold">Total {prog.years}-Year Cost:</span>{' '}
+                                <strong className="text-[#0f766e] tabular-nums">{inr(prog.grandTotal)}</strong>
+                                {prog.netTotalAfterRefund > 0 && (
+                                  <span className="text-xs text-slate-600">
+                                    {' '}(or <strong>{inr(prog.netTotalAfterRefund)}</strong> net if the {inr(prog.refundableTotal)} caution deposit is refunded)
+                                  </span>
+                                )}
+                              </li>
+                            </ul>
+                          ) : (
+                            <div className="text-xs sm:text-sm text-[#0f1f3d]">
+                              <span className="font-bold">Total {prog.years}-Year Cost:</span>{' '}
+                              <strong className="text-[#1d4ed8]">On request</strong>
+                            </div>
+                          )}
                         </div>
                       </section>
                     ))}
 
                     {feeSections.programmeBreakdowns.length === 0 &&
                       feeSections.extraFeeTables.map((sec) => (
-                      <section key={`extra-${sec.key}`} className="py-5 last:pb-0 space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <h3 className="text-base font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
-                              {sec.title} ({sec.rows.length})
-                            </h3>
-                            <p className="text-xs text-slate-500 mt-0.5 pl-3.5">{sec.subtitle}</p>
+                        <section key={`extra-${sec.key}`} className="py-5 last:pb-0 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <h3 className="text-base font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
+                                {sec.title} ({sec.rows.length})
+                              </h3>
+                              <p className="text-xs text-slate-500 mt-0.5 pl-3.5">{sec.subtitle}</p>
+                            </div>
                           </div>
-                        </div>
-                        <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
-                          <table className="w-full border-collapse text-sm">
-                            <thead>
-                              <tr className="text-[11px] uppercase tracking-wider">
-                                <th className="py-2.5 px-3.5 text-left">Fee Component</th>
-                                <th className="py-2.5 px-3.5 text-left">Category</th>
-                                <th className="py-2.5 px-3.5 text-left">Period / Frequency</th>
-                                <th className="py-2.5 px-3.5 text-right">Amount (INR)</th>
-                                <th className="py-2.5 px-3.5 text-right">Published / Total</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#dbeafe]">
-                              {sec.rows.map((f: any) => (
-                                <tr key={f.id} className="hover:bg-[#eef5ff] transition-colors duration-150">
-                                  <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{f.label || f.grade_group || sec.title}</td>
-                                  <td className="py-2.5 px-3.5 text-slate-600">{f.category || 'All'}</td>
-                                  <td className="py-2.5 px-3.5 text-slate-600 capitalize">
-                                    {f.period?.replace(/_/g, ' ') || '—'}
-                                  </td>
-                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f1f3d]">
-                                    {inr(f.annual_fee_min_inr || f.amount_min_inr)}
-                                  </td>
-                                  <td className="py-2.5 px-3.5 text-right text-[#0f766e] font-semibold tabular-nums">
-                                    {f.raw_text || inr(f.total_fee_min_inr || f.amount_max_inr)}
-                                  </td>
+                          <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
+                            <table className="w-full border-collapse text-sm">
+                              <thead>
+                                <tr className="text-[11px] uppercase tracking-wider">
+                                  <th className="py-2.5 px-3.5 text-left">Fee Component</th>
+                                  <th className="py-2.5 px-3.5 text-left">Category</th>
+                                  <th className="py-2.5 px-3.5 text-left">Period / Frequency</th>
+                                  <th className="py-2.5 px-3.5 text-right">Amount (INR)</th>
+                                  <th className="py-2.5 px-3.5 text-right">Published / Total</th>
                                 </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </section>
-                    ))}
+                              </thead>
+                              <tbody className="divide-y divide-[#dbeafe]">
+                                {sec.rows.map((f: any) => (
+                                  <tr key={f.id} className="hover:bg-[#eef5ff] transition-colors duration-150">
+                                    <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{f.label || f.grade_group || sec.title}</td>
+                                    <td className="py-2.5 px-3.5 text-slate-600">{f.category || 'All'}</td>
+                                    <td className="py-2.5 px-3.5 text-slate-600 capitalize">
+                                      {f.period?.replace(/_/g, ' ') || '—'}
+                                    </td>
+                                    <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f1f3d]">
+                                      {inr(f.annual_fee_min_inr || f.amount_min_inr)}
+                                    </td>
+                                    <td className="py-2.5 px-3.5 text-right text-[#0f766e] font-semibold tabular-nums">
+                                      {f.raw_text || inr(f.total_fee_min_inr || f.amount_max_inr)}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </section>
+                      ))}
 
                     {feeSections.waiverNotes.length > 0 && (
                       <section className="py-5 last:pb-0 space-y-2">
