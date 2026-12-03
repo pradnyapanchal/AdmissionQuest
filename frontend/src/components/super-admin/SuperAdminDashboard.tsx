@@ -666,7 +666,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 <div className="h-full bg-blue-600 transition-all duration-300" style={{ width: `${Math.max(4, bgTask.progress)}%` }} />
               </div>
             </div>
-            <button type="button" onClick={() => setTab('add-new')} className="btn text-xs py-1.5 px-3 shrink-0">
+            <button type="button" onClick={() => setTab('add-new')} className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs text-xs py-1.5 px-3 shrink-0">
               View Progress →
             </button>
           </div>
@@ -674,7 +674,7 @@ export const SuperAdminDashboard: React.FC = () => {
         {checkingLinks && tab !== 'seo' && (
           <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex flex-wrap items-center justify-between gap-3 shadow-sm">
             <span className="font-semibold">⏳ Background Broken Link Scan is running in SEO &amp; URLs Manager...</span>
-            <button type="button" onClick={() => setTab('seo')} className="btn text-xs py-1.5 px-3 shrink-0">
+            <button type="button" onClick={() => setTab('seo')} className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs text-xs py-1.5 px-3 shrink-0">
               View Scan →
             </button>
           </div>
@@ -686,39 +686,77 @@ export const SuperAdminDashboard: React.FC = () => {
           </div>
         )}
 
-        <div className={tab === 'overview' ? 'space-y-6' : 'hidden'}>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[
-                ['Total Colleges', stats?.colleges_count ?? '…'],
-                ['Management Colleges', stats?.management_colleges ?? '…'],
-                ['Engineering Colleges', stats?.engineering_colleges ?? '…'],
-                ['Boarding Schools', stats?.boarding_schools_count ?? '…'],
-                ['Featured Showcase', stats?.featured_count ?? '…'],
-                ['Top Ranked Showcase', stats?.rankings_count ?? '…'],
-                ['Recommended Showcase', stats?.recommended_count ?? '…'],
-                ['Counselling Leads', stats?.leads_count ?? '…'],
-              ].map(([label, val]) => (
-                <div key={String(label)} className="bg-white shadow-2xs border border-slate-200 rounded-xl p-4">
-                  <div className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">{label}</div>
-                  <div className="text-2xl font-bold mt-1.5 text-slate-900 tabular-nums">{val}</div>
-                </div>
-              ))}
+        <div className={tab === 'overview' ? 'space-y-5' : 'hidden'}>
+            {/* Unified Stripe-style KPI Metric Grid (no floating boxes) */}
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Platform Telemetry</span>
+                <span className="text-[11px] text-slate-400">Live PostgreSQL Counts</span>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y divide-slate-200">
+                {[
+                  ['Total Colleges', stats?.colleges_count ?? '…'],
+                  ['Management Colleges', stats?.management_colleges ?? '…'],
+                  ['Engineering Colleges', stats?.engineering_colleges ?? '…'],
+                  ['Boarding Schools', stats?.boarding_schools_count ?? '…'],
+                  ['Featured Showcase', stats?.featured_count ?? '…'],
+                  ['Top Ranked Showcase', stats?.rankings_count ?? '…'],
+                  ['Recommended Showcase', stats?.recommended_count ?? '…'],
+                  ['Counselling Leads', stats?.leads_count ?? '…'],
+                ].map(([label, val]) => (
+                  <div key={String(label)} className="px-4 py-3.5 hover:bg-slate-50/60 transition-colors">
+                    <div className="text-[11px] font-medium text-slate-500">{label}</div>
+                    <div className="text-xl font-semibold mt-1 text-slate-900 tabular-nums">{val}</div>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-3">
-              <h2 className="text-sm font-bold text-slate-900">Quick Actions</h2>
-              <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={() => setTab('add-new')} className="btn">
-                  + Add New College / School (10-Tab Form · Excel · CSV · JSON)
-                </button>
-                <button type="button" onClick={() => { setInstSectionFilter(''); setTab('colleges'); }} className="btn o">
-                  All Institutions ({(stats?.colleges_count ?? colleges.length) + (stats?.boarding_schools_count ?? schools.length)})
-                </button>
-                <button type="button" onClick={() => setTab('cms')} className="btn o">
-                  Homepage Control (CMS)
-                </button>
-                <button type="button" onClick={() => setTab('seo')} className="btn o">
-                  SEO &amp; URLs Manager
-                </button>
+
+            {/* Clean Action List instead of chunky button boxes */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/70">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">Colleges &amp; Bulk Operations</h2>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {[
+                    { label: 'Add College or Bulk Import (Form · Excel · CSV · JSON · SQL)', action: () => { setTargetSection('management'); setTab('add-new'); } },
+                    { label: `Browse All Institutions (${(stats?.colleges_count ?? colleges.length) + (stats?.boarding_schools_count ?? schools.length)})`, action: () => { setInstSectionFilter(''); setTab('colleges'); } },
+                    { label: `Inspect Review Queue (${flaggedColleges.length} Flagged)`, action: () => setTab('review-queue') },
+                  ].map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={item.action}
+                      className="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between transition cursor-pointer"
+                    >
+                      <span>{item.label}</span>
+                      <span className="text-slate-400">→</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/70">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">Boarding Schools, CMS &amp; SEO</h2>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {[
+                    { label: 'Add Boarding School (9-Step Gurukul Wizard)', action: () => { setTargetSection('boarding_school'); setImportMode('form'); setTab('add-new'); } },
+                    { label: 'Homepage Control & Showcase Manager (CMS)', action: () => setTab('cms') },
+                    { label: 'SEO Metadata, Sitemaps & Broken Link Audit', action: () => setTab('seo') },
+                  ].map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={item.action}
+                      className="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between transition cursor-pointer"
+                    >
+                      <span>{item.label}</span>
+                      <span className="text-slate-400">→</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
         </div>
@@ -728,7 +766,7 @@ export const SuperAdminDashboard: React.FC = () => {
           {lastCreatedLink && (
             <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex justify-between items-center">
               <span>Saved &amp; live in PostgreSQL!</span>
-              <a href={lastCreatedLink} target="_blank" rel="noreferrer" className="btn text-xs py-1.5 px-3">
+              <a href={lastCreatedLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs text-xs py-1.5 px-3">
                 View Public Profile ↗
               </a>
             </div>
@@ -786,7 +824,7 @@ export const SuperAdminDashboard: React.FC = () => {
               ) : (
                 <input value={showcaseForm.badge} onChange={(e) => setShowcaseForm({ ...showcaseForm, badge: e.target.value })} placeholder="Badge" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
               )}
-              <button type="submit" className="btn justify-center">+ Add to {showcaseTarget}</button>
+              <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs justify-center">+ Add to {showcaseTarget}</button>
             </form>
 
             <div className="space-y-2">
@@ -823,7 +861,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   <div key={p.id} className="bg-white p-4 rounded-xl border border-blue-100 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold text-blue-600 uppercase">{p.page_key}</span>
-                      <button type="button" onClick={() => handleSaveListingSEO(p)} className="btn text-xs py-1.5 px-3">
+                      <button type="button" onClick={() => handleSaveListingSEO(p)} className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs text-xs py-1.5 px-3">
                         Save SEO
                       </button>
                     </div>
@@ -910,7 +948,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   <input value={seoInstForm.canonical_url} onChange={(e) => setSeoInstForm({ ...seoInstForm, canonical_url: e.target.value })} placeholder="Canonical URL Override" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
                   <input value={seoInstForm.image_alt_text} onChange={(e) => setSeoInstForm({ ...seoInstForm, image_alt_text: e.target.value })} placeholder="Image Alt Text" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
                   <textarea value={seoInstForm.seo_description} onChange={(e) => setSeoInstForm({ ...seoInstForm, seo_description: e.target.value })} placeholder="Custom Meta Description Override" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-                  <button type="submit" className="btn w-fit">Save Institution SEO</button>
+                  <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs w-fit">Save Institution SEO</button>
                 </form>
               )}
             </div>
@@ -922,7 +960,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   <h2 className="text-sm font-bold text-slate-900">Broken Link Detection</h2>
                   <p className="text-xs text-slate-500">Scans external &amp; media URLs across Colleges and Boarding Schools.</p>
                 </div>
-                <button type="button" onClick={handleCheckBrokenLinks} disabled={checkingLinks} className="btn">
+                <button type="button" onClick={handleCheckBrokenLinks} disabled={checkingLinks} className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs">
                   {checkingLinks ? 'Scanning...' : 'Scan for Broken Links'}
                 </button>
               </div>
@@ -1006,7 +1044,7 @@ export const SuperAdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            <button type="submit" className="btn">Save Homepage Content</button>
+            <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs">Save Homepage Content</button>
           </form>
         )}
 
@@ -1020,7 +1058,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   setEditingSchool(null);
                   setTab('colleges');
                 }}
-                className="btn o text-xs"
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back to All Institutions
               </button>
@@ -1144,7 +1182,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   >
                     Export SQL
                   </button>
-                  <button type="button" onClick={() => setTab('add-new')} className="btn text-xs">
+                  <button type="button" onClick={() => setTab('add-new')} className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs text-xs">
                     <PlusCircle className="w-3.5 h-3.5" /> Add New School / College
                   </button>
                 </div>
@@ -1194,7 +1232,7 @@ export const SuperAdminDashboard: React.FC = () => {
                       setInstPage(1);
                       loadAll(1);
                     }}
-                    className="btn o text-xs px-3"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs px-3"
                   >
                     Apply
                   </button>
@@ -1291,7 +1329,7 @@ export const SuperAdminDashboard: React.FC = () => {
                           setInstPage(next);
                           loadAll(next);
                         }}
-                        className="btn o text-xs py-1 px-3 disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs py-1 px-3 disabled:opacity-40"
                       >
                         ← Prev
                       </button>
@@ -1303,7 +1341,7 @@ export const SuperAdminDashboard: React.FC = () => {
                           setInstPage(next);
                           loadAll(next);
                         }}
-                        className="btn o text-xs py-1 px-3 disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs py-1 px-3 disabled:opacity-40"
                       >
                         Next →
                       </button>
@@ -1387,10 +1425,10 @@ export const SuperAdminDashboard: React.FC = () => {
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={() => handleResolveWarning(c.id, true)} className="btn text-xs py-1.5 px-3">
+                      <button type="button" onClick={() => handleResolveWarning(c.id, true)} className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs text-xs py-1.5 px-3">
                         Accept &amp; Mark Verified
                       </button>
-                      <button type="button" onClick={() => handleResolveWarning(c.id, false)} className="btn o text-xs py-1.5 px-3">
+                      <button type="button" onClick={() => handleResolveWarning(c.id, false)} className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs py-1.5 px-3">
                         Keep &amp; Clear Warning
                       </button>
                       <button
@@ -1425,7 +1463,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   setImportMode('form');
                   setTab('add-new');
                 }}
-                className="btn text-xs py-2 px-4"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs text-xs py-2 px-4"
               >
                 + Add Boarding School
               </button>
@@ -1491,76 +1529,138 @@ export const SuperAdminDashboard: React.FC = () => {
             )}
         </div>
 
-        <div className={tab === 'boarding-fees' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4' : 'hidden'}>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 text-slate-900">Boarding Class Fees &amp; Admissions</h2>
-              <p className="text-xs text-slate-500">Review annual fee ranges, class-by-class fee rows, and admission deadlines for each Boarding School.</p>
+        <div className={tab === 'boarding-fees' ? 'bg-white border border-slate-200 rounded-lg overflow-hidden' : 'hidden'}>
+            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+              <h2 className="text-sm font-semibold text-slate-900">Boarding Class Fees &amp; Admissions</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Annual fee ranges, classes offered, and admission status across Boarding Schools.</p>
             </div>
-            <div className="space-y-2.5">
-              {schools.map((b) => (
-                <div key={b.id} className="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="font-semibold text-sm text-slate-900">{b.name} <span className="text-xs font-normal text-slate-500">({b.city}, {b.state})</span></div>
-                    <div className="text-xs text-slate-600 mt-1">
-                      Annual Fee: ₹{(b.annual_fee_min_inr || 0).toLocaleString()} – ₹{(b.annual_fee_max_inr || 0).toLocaleString()} · Classes: {b.grades_offered || '—'} · Admissions: {b.admissions_open ? 'Open' : 'Closed'}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const res = await api.get(`/boarding-schools/${b.id}/`);
-                      setEditingCollege(null);
-                      setEditingSchool(res.data);
-                      setTab('edit-institution');
-                    }}
-                    className="btn o text-xs py-1.5 px-3"
-                  >
-                    Manage Class Fees &amp; Dates →
-                  </button>
-                </div>
-              ))}
-            </div>
-        </div>
-
-        <div className={tab === 'boarding-media' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4' : 'hidden'}>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 text-slate-900">Boarding Results, Alumni &amp; Media</h2>
-              <p className="text-xs text-slate-500">Manage board exam results, alumni achievers, photo galleries, and YouTube campus tours.</p>
-            </div>
-            <div className="space-y-2.5">
-              {schools.map((b) => (
-                <div key={b.id} className="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="font-semibold text-sm text-slate-900">{b.name}</div>
-                    <div className="text-xs text-slate-600 mt-1">
-                      Results: {(b.results || []).length} · Alumni: {(b.alumni || []).length} · Videos: {(b.videos || []).length}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const res = await api.get(`/boarding-schools/${b.id}/`);
-                      setEditingCollege(null);
-                      setEditingSchool(res.data);
-                      setTab('edit-institution');
-                    }}
-                    className="btn o text-xs py-1.5 px-3"
-                  >
-                    Edit Results &amp; Media →
-                  </button>
-                </div>
-              ))}
-            </div>
-        </div>
-
-        <div className={tab === 'leads' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-2' : 'hidden'}>
-            <h2 className="text-sm font-bold text-slate-900 mb-3">Counselling Leads ({leads.length})</h2>
-            {leads.map((l) => (
-              <div key={l.id} className="bg-white p-3 rounded-xl border border-slate-200 text-sm flex justify-between">
-                <span><strong>{l.name}</strong> · {l.phone} · {l.email} ({l.stream_interest})</span>
-                <span className="text-xs text-slate-500">{new Date(l.created_at).toLocaleDateString()}</span>
+            {schools.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">No boarding schools added yet.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-4 py-2.5">School</th>
+                      <th className="px-4 py-2.5">Annual Fee Range</th>
+                      <th className="px-4 py-2.5">Classes</th>
+                      <th className="px-4 py-2.5">Admissions</th>
+                      <th className="px-4 py-2.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {schools.map((b) => (
+                      <tr key={b.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-2.5 font-medium text-slate-900">{b.name} <span className="text-slate-400">({b.city})</span></td>
+                        <td className="px-4 py-2.5 tabular-nums text-slate-700">₹{(b.annual_fee_min_inr || 0).toLocaleString()} – ₹{(b.annual_fee_max_inr || 0).toLocaleString()}</td>
+                        <td className="px-4 py-2.5 text-slate-600">{b.grades_offered || '—'}</td>
+                        <td className="px-4 py-2.5">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${b.admissions_open ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                            {b.admissions_open ? 'Open' : 'Closed'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await api.get(`/boarding-schools/${b.id}/`);
+                              setEditingCollege(null);
+                              setEditingSchool(res.data);
+                              setTab('edit-institution');
+                            }}
+                            className="text-xs font-medium text-[#0f1e3d] hover:underline cursor-pointer"
+                          >
+                            Manage Fees →
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ))}
+            )}
+        </div>
+
+        <div className={tab === 'boarding-media' ? 'bg-white border border-slate-200 rounded-lg overflow-hidden' : 'hidden'}>
+            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+              <h2 className="text-sm font-semibold text-slate-900">Boarding Results, Alumni &amp; Media</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Board exam results, alumni achievers, photo galleries, and YouTube campus tours.</p>
+            </div>
+            {schools.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">No boarding schools added yet.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-4 py-2.5">School</th>
+                      <th className="px-4 py-2.5">Results</th>
+                      <th className="px-4 py-2.5">Alumni</th>
+                      <th className="px-4 py-2.5">Videos</th>
+                      <th className="px-4 py-2.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {schools.map((b) => (
+                      <tr key={b.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-2.5 font-medium text-slate-900">{b.name}</td>
+                        <td className="px-4 py-2.5 tabular-nums text-slate-600">{(b.results || []).length}</td>
+                        <td className="px-4 py-2.5 tabular-nums text-slate-600">{(b.alumni || []).length}</td>
+                        <td className="px-4 py-2.5 tabular-nums text-slate-600">{(b.videos || []).length}</td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await api.get(`/boarding-schools/${b.id}/`);
+                              setEditingCollege(null);
+                              setEditingSchool(res.data);
+                              setTab('edit-institution');
+                            }}
+                            className="text-xs font-medium text-[#0f1e3d] hover:underline cursor-pointer"
+                          >
+                            Edit Media &amp; Results →
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+        </div>
+
+        <div className={tab === 'leads' ? 'bg-white border border-slate-200 rounded-lg overflow-hidden' : 'hidden'}>
+            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+              <h2 className="text-sm font-semibold text-slate-900">Counselling Leads ({leads.length})</h2>
+            </div>
+            {leads.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">No counselling enquiries yet.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-4 py-2.5">Name</th>
+                      <th className="px-4 py-2.5">Phone</th>
+                      <th className="px-4 py-2.5">Email</th>
+                      <th className="px-4 py-2.5">Interest</th>
+                      <th className="px-4 py-2.5 text-right">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {leads.map((l) => (
+                      <tr key={l.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-2.5 font-medium text-slate-900">{l.name}</td>
+                        <td className="px-4 py-2.5 text-slate-600">{l.phone}</td>
+                        <td className="px-4 py-2.5 text-slate-600">{l.email}</td>
+                        <td className="px-4 py-2.5 text-slate-600">{l.stream_interest || '—'}</td>
+                        <td className="px-4 py-2.5 text-right text-slate-500 tabular-nums">{new Date(l.created_at).toLocaleDateString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
         </div>
         </>
         )}
