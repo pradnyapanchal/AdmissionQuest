@@ -18,6 +18,7 @@ import {
 import { api } from '@/lib/api';
 import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
 import { AddInstitutionWizard } from './AddInstitutionWizard';
+import { BoardingSchoolWizard } from './BoardingSchoolWizard';
 
 type TabId = 'overview' | 'cms' | 'colleges' | 'edit-institution' | 'review-queue' | 'seo' | 'add-new' | 'leads';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
@@ -891,48 +892,22 @@ export const SuperAdminDashboard: React.FC = () => {
               />
             )}
             {editingSchool && (
-              <InstitutionRepeaterEditor
-                kind="boarding_school"
-                item={editingSchool}
-                onChange={setEditingSchool}
-                onRefresh={async () => {
-                  const res = await api.get(`/boarding-schools/${editingSchool.id}/`);
-                  setEditingSchool(res.data);
-                  await loadAll();
-                }}
-                onSaveBasic={async (e) => {
-                  e.preventDefault();
-                  await api.patch(`/boarding-schools/${editingSchool.id}/`, {
-                    name: editingSchool.name,
-                    popular_name: editingSchool.popular_name,
-                    city: editingSchool.city,
-                    state: editingSchool.state,
-                    locality: editingSchool.locality,
-                    address: editingSchool.address,
-                    pincode: editingSchool.pincode,
-                    website: editingSchool.website,
-                    phone: editingSchool.phone,
-                    email: editingSchool.email,
-                    boarding_type: editingSchool.boarding_type,
-                    gender_type: editingSchool.gender_type,
-                    grades_offered: editingSchool.grades_offered,
-                    annual_fee_min_inr: editingSchool.annual_fee_min_inr || null,
-                    annual_fee_max_inr: editingSchool.annual_fee_max_inr || null,
-                    description: editingSchool.description,
-                    status: editingSchool.status,
-                    is_verified: Boolean(editingSchool.is_verified),
-                    seo_title: editingSchool.seo_title,
-                    seo_description: editingSchool.seo_description,
-                    canonical_url: editingSchool.canonical_url,
-                  });
-                  setMsg(`Saved changes for ${editingSchool.name}!`);
-                  await loadAll();
-                }}
-                onClose={() => {
-                  setEditingSchool(null);
-                  setTab('colleges');
-                }}
-              />
+              <div className="bg-white border border-blue-100 rounded-2xl p-6 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-900 mb-4">Edit Boarding School: {editingSchool.name}</h3>
+                <BoardingSchoolWizard
+                  initialData={editingSchool}
+                  onSaved={async (message) => {
+                    setMsg(message);
+                    const res = await api.get(`/boarding-schools/${editingSchool.id}/`);
+                    setEditingSchool(res.data);
+                    await loadAll();
+                  }}
+                  onCancel={() => {
+                    setEditingSchool(null);
+                    setTab('colleges');
+                  }}
+                />
+              </div>
             )}
           </div>
         )}
@@ -1002,6 +977,22 @@ export const SuperAdminDashboard: React.FC = () => {
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Delete All {instSectionFilter ? `(${instSectionFilter.replace('_', ' ')})` : ''}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const scope = instSectionFilter === 'boarding_school' ? 'boarding_schools' : instSectionFilter ? 'colleges' : 'all';
+                      const res = await api.get(`/auth/export-sql/?type=${scope}`, { responseType: 'blob' });
+                      const url = window.URL.createObjectURL(new Blob([res.data]));
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `admissionquest_${scope}_export.sql`;
+                      a.click();
+                      window.URL.revokeObjectURL(url);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                  >
+                    Export SQL
                   </button>
                   <button type="button" onClick={() => setTab('add-new')} className="btn text-xs">
                     <PlusCircle className="w-3.5 h-3.5" /> Add New School / College

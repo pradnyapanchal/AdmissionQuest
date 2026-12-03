@@ -1,8 +1,9 @@
 'use client';
 import React, { useState } from 'react';
 import { api } from '@/lib/api';
+import { BoardingSchoolWizard } from './BoardingSchoolWizard';
 
-type ImportMode = 'form' | 'excel' | 'csv' | 'json';
+type ImportMode = 'form' | 'excel' | 'csv' | 'json' | 'sql';
 
 export const AddInstitutionWizard: React.FC<{
   onSaved: (msg: string, createdSlug?: string, createdKind?: string) => Promise<void>;
@@ -16,6 +17,7 @@ export const AddInstitutionWizard: React.FC<{
   const [featuredBadge, setFeaturedBadge] = useState('Featured');
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [jsonText, setJsonText] = useState('');
+  const [sqlText, setSqlText] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState<number>(0);
   const [saveStage, setSaveStage] = useState<string>('');
@@ -303,6 +305,28 @@ export const AddInstitutionWizard: React.FC<{
           setUploadFile(null);
           setPreviewRows([]);
         }
+      } else if (importMode === 'sql') {
+        if (!uploadFile && !sqlText.trim()) {
+          setErr('Please upload a .sql file or paste SQL statements.');
+          setSaving(false);
+          setSaveProgress(0);
+          return;
+        }
+        startProcessingTimer(20, 92, 'Executing SQL statements in PostgreSQL...');
+        let res;
+        if (uploadFile) {
+          const fd = new FormData();
+          fd.append('file', uploadFile);
+          res = await api.post('/auth/import-sql/', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+        } else {
+          res = await api.post('/auth/import-sql/', { sql: sqlText });
+        }
+        if (progressTimer) clearInterval(progressTimer);
+        setSaveProgress(100);
+        setSaveStage('SQL import complete (100%)');
+        await onSaved(`Executed ${res.data?.statements_executed || 0} SQL statement(s) successfully.`);
+        setSqlText('');
+        setUploadFile(null);
       } else {
         if (!uploadFile) {
           setErr('Please choose a file to upload.');
@@ -367,8 +391,8 @@ export const AddInstitutionWizard: React.FC<{
             Step 0: Choose Engineering / Management or Boarding School, then enter 10-Tab Form or upload Excel, CSV, or JSON.
           </p>
         </div>
-        <div className="grid grid-cols-4 gap-1.5">
-          {(['form', 'excel', 'csv', 'json'] as ImportMode[]).map((m) => (
+        <div className="grid grid-cols-5 gap-1.5">
+          {(['form', 'excel', 'csv', 'json', 'sql'] as ImportMode[]).map((m) => (
             <button
               key={m}
               type="button"
@@ -453,6 +477,9 @@ export const AddInstitutionWizard: React.FC<{
 
       {err && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">{err}</div>}
 
+      {importMode === 'form' && instMode === 'boarding_school' ? (
+        <BoardingSchoolWizard onSaved={onSaved} />
+      ) : (
       <form onSubmit={handleSubmitAll} className="space-y-5">
         {importMode === 'form' && (
           <>
@@ -785,6 +812,28 @@ export const AddInstitutionWizard: React.FC<{
           </div>
         )}
 
+        {importMode === 'sql' && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-slate-600">
+                Upload a PostgreSQL <code>.sql</code> file or paste SQL INSERT statements below.
+              </span>
+              <input
+                type="file"
+                accept=".sql,.txt"
+                onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
+                className="text-xs text-slate-700"
+              />
+            </div>
+            <textarea
+              value={sqlText}
+              onChange={(e) => setSqlText(e.target.value)}
+              placeholder="INSERT INTO colleges (canonical_key, name, state, city) VALUES (...);"
+              className={`w-full h-36 font-mono text-xs ${inp}`}
+            />
+          </div>
+        )}
+
         {showPreview && (
           <div className="bg-slate-50 border border-blue-200 rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between">
@@ -878,6 +927,7 @@ export const AddInstitutionWizard: React.FC<{
           </button>
         </div>
       </form>
+      )}
     </div>
   );
 };

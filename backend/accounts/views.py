@@ -216,6 +216,7 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
         'median_package_lpa': _to_float(norm_row.get('median_package_lpa')),
         'placement_percent': _to_float(norm_row.get('placement_percent')),
         'data_warnings': _parse_json_list(norm_row.get('data_warnings')),
+        'source_urls': _split_list(norm_row.get('source_urls')),
         'rating': _to_float(norm_row.get('rating')) or 4.5,
     }
     obj, _ = College.objects.update_or_create(canonical_key=canonical_key, defaults=defaults)
@@ -673,3 +674,127 @@ class BrokenLinkCheckView(views.APIView):
             results.append({'kind': kind, 'owner': owner, 'url': target, 'status': code, 'broken': is_broken})
 
         return Response({'checked': len(results), 'broken_count': broken_count, 'results': results})
+
+
+def _sql_literal(val):
+    if val is None:
+        return 'NULL'
+    if isinstance(val, bool):
+        return 'TRUE' if val else 'FALSE'
+    if isinstance(val, (int, float)):
+        return str(val)
+    if isinstance(val, (list, dict)):
+        raw = json.dumps(val, ensure_ascii=False).replace("'", "''")
+        return f"'{raw}'"
+    raw = str(val).replace("'", "''")
+    return f"'{raw}'"
+
+
+class ExportSQLView(views.APIView):
+    """Exports Colleges and/or Boarding Schools as portable PostgreSQL INSERT statements."""
+    permission_classes = [IsSuperUserOnly]
+
+    def get(self, request):
+        scope = (request.query_params.get('type') or 'all').lower()
+        lines = [
+            '-- AdmissionQuest PostgreSQL SQL Export',
+            'BEGIN;',
+        ]
+
+        if scope in ('all', 'colleges'):
+            lines.append('\n-- Colleges')
+            for c in College.objects.all().order_by('id'):
+                cols = [
+                    'canonical_key', 'name', 'popular_name', 'slug', 'country', 'state', 'city',
+                    'locality', 'address', 'pincode', 'website', 'phone', 'email',
+                    'institution_type', 'ownership', 'established_year', 'affiliation',
+                    'description', 'campus_description', 'logo_url', 'cover_image_url',
+                    'highest_package_lpa', 'average_package_lpa', 'median_package_lpa',
+                    'placement_percent', 'rating', 'is_verified', 'status',
+                ]
+                vals = [_sql_literal(getattr(c, col)) for col in cols]
+                lines.append(
+                    f"INSERT INTO colleges ({', '.join(cols)}) VALUES ({', '.join(vals)}) "
+                    f"ON CONFLICT (canonical_key) DO NOTHING;"
+                )
+
+        if scope in ('all', 'boarding_schools'):
+            lines.append('\n-- Boarding Schools')
+            for b in BoardingSchool.objects.all().order_by('id'):
+                cols = [
+                    'canonical_key', 'name', 'popular_name', 'slug', 'section', 'country',
+                    'state', 'city', 'locality', 'address', 'pincode', 'website', 'phone', 'email',
+                    'boarding_type', 'gender_type', 'grades_offered', 'medium_of_instruction',
+                    'ownership', 'established_year', 'campus_area_acres', 'student_teacher_ratio',
+                    'total_students', 'annual_fee_min_inr', 'annual_fee_max_inr', 'application_fee',
+                    'description', 'about', 'logo_url', 'cover_image_url', 'rating', 'is_verified', 'status',
+                ]
+                vals = [_sql_literal(getattr(b, col)) for col in cols]
+                lines.append(
+                    f"INSERT INTO boarding_schools ({', '.join(cols)}) VALUES ({', '.join(vals)}) "
+                    f"ON CONFLICT (canonical_key) DO NOTHING;"
+                )
+
+        lines.append('COMMIT;\n')
+        sql_text = '\n'.join(lines)
+        resp = HttpResponse(sql_text, content_type='application/sql; charset=utf-8')
+        resp['Content-Disposition'] = f'attachment; filename="admissionquest_{scope}_export.sql"'
+        return resp
+
+
+class ImportSQLView(views.APIView):
+    """Imports SQL INSERT/UPDATE statements (.sql file upload or pasted SQL text) into PostgreSQL."""
+    permission_classes = [IsSuperUserOnly]
+
+    def post(self, request):
+        from django.db import connection, transaction
+
+        sql_text = ''
+        uploaded = request.FILES.get('file')
+        if uploaded:
+            sql_text = uploaded.read().decode('utf-8-sig', errors='replace')
+        elif request.data.get('sql'):
+            sql_text = str(request.data.get('sql'))
+        else:
+            return Response({'error': 'Upload a .sql file or paste SQL statements.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Split safely by semicolon outside single-quoted strings
+        statements = []
+        buf = []
+        in_quote = False
+        i = 0
+        while i < len(sql_text):
+            ch = sql_text[i]
+            if ch == "'":
+                if in_quote and i + 1 < len(sql_text) and sql_text[i + 1] == "'":
+                    buf.append("''")
+                    i += 2
+                    continue
+                in_quote = not in_quote
+                buf.append(ch)
+            elif ch == ';' and not in_quote:
+                stmt = ''.join(buf).strip()
+                if stmt and not stmt.startswith('--'):
+                    up = stmt.upper()
+                    if up not in ('BEGIN', 'COMMIT'):
+                        statements.append(stmt)
+                buf = []
+            else:
+                buf.append(ch)
+            i += 1
+        tail = ''.join(buf).strip()
+        if tail and not tail.startswith('--') and tail.upper() not in ('BEGIN', 'COMMIT'):
+            statements.append(tail)
+
+        if not statements:
+            return Response({'error': 'No executable SQL statements found.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    for stmt in statements:
+                        cursor.execute(stmt)
+        except Exception as exc:
+            return Response({'error': f'SQL execution failed: {str(exc)}'}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response({'status': 'ok', 'statements_executed': len(statements)})

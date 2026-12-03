@@ -44,6 +44,7 @@ class College(models.Model):
     placement_percent = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
 
     data_warnings = ArrayField(models.TextField(), default=list, blank=True, null=True)
+    source_urls = ArrayField(models.TextField(), default=list, blank=True)
     scraped_at = models.DateTimeField(blank=True, null=True)
 
     # Portal operational fields
@@ -385,6 +386,38 @@ class BoardingSchool(models.Model):
     admission_fee_inr = models.IntegerField(blank=True, null=True)
     description = models.TextField(blank=True, null=True)
 
+    # GurukulGateway Boarding School fields
+    branch_name = models.CharField(max_length=200, blank=True, default='')
+    is_main_campus = models.BooleanField(default=True)
+    affiliation_no = models.CharField(max_length=100, blank=True, default='')
+    academic_session = models.CharField(max_length=64, blank=True, default='2027-28')
+    school_timing = models.CharField(max_length=120, blank=True, default='')
+    student_count = models.IntegerField(blank=True, null=True)
+    teacher_count = models.IntegerField(blank=True, null=True)
+    languages = ArrayField(models.CharField(max_length=64), default=list, blank=True)
+    about = models.TextField(blank=True, default='')
+    highlights = ArrayField(models.TextField(), default=list, blank=True)
+    awards = ArrayField(models.TextField(), default=list, blank=True)
+    hostel = models.BooleanField(default=True)
+    international = models.BooleanField(default=False)
+    partner = models.BooleanField(default=False)
+    admissions_open = models.BooleanField(default=True)
+    categories = ArrayField(models.CharField(max_length=100), default=list, blank=True)
+    application_fee = models.IntegerField(blank=True, null=True)
+    fees_note = models.TextField(blank=True, default='')
+    deadline_date = models.CharField(max_length=100, blank=True, default='')
+    urgent_dates = models.JSONField(default=list, blank=True)
+    admission_steps = ArrayField(models.TextField(), default=list, blank=True)
+    documents_required = ArrayField(models.CharField(max_length=160), default=list, blank=True)
+    documents_optional = ArrayField(models.CharField(max_length=160), default=list, blank=True)
+    videos = models.JSONField(default=list, blank=True)
+    results = models.JSONField(default=list, blank=True)
+    show_results = models.BooleanField(default=True)
+    alumni = models.JSONField(default=list, blank=True)
+    rating_parameters = models.JSONField(default=dict, blank=True)
+    reviews_list = models.JSONField(default=list, blank=True)
+    reviews_count = models.IntegerField(default=0)
+
     logo = models.ImageField(upload_to='school_logos/', blank=True, null=True)
     logo_url = models.TextField(blank=True, null=True)
     cover_image = models.ImageField(upload_to='school_covers/', blank=True, null=True)
@@ -435,12 +468,19 @@ class BoardingSchool(models.Model):
 
 class BoardingSchoolFee(models.Model):
     school = models.ForeignKey(BoardingSchool, on_delete=models.CASCADE, related_name='fees')
-    fee_type = models.CharField(max_length=32)
+    fee_type = models.CharField(max_length=64, default='tuition')
     grade_group = models.CharField(max_length=100, default='All', blank=True)
     boarding_type = models.CharField(max_length=64, default='Full Boarding', blank=True)
     period = models.CharField(max_length=32, default='per_year', blank=True)
+    session = models.CharField(max_length=32, default='2027-28', blank=True)
     amount_min_inr = models.IntegerField(blank=True, null=True)
     amount_max_inr = models.IntegerField(blank=True, null=True)
+    annual_fee_inr = models.IntegerField(blank=True, null=True)
+    monthly_fee_inr = models.IntegerField(blank=True, null=True)
+    one_time_fee_inr = models.IntegerField(blank=True, null=True)
+    apply_by = models.CharField(max_length=64, default='', blank=True)
+    is_open = models.BooleanField(default=True)
+    min_age = models.CharField(max_length=32, default='', blank=True)
     raw_text = models.TextField(blank=True, null=True)
 
     class Meta:

@@ -375,6 +375,82 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             return BoardingSchoolListSerializer
         return BoardingSchoolDetailSerializer
 
+    def _sync_nested(self, school, data):
+        from .models import (
+            BoardingSchoolFee, BoardingSchoolFacility, BoardingSchoolContact,
+            BoardingSchoolSocialLink, BoardingSchoolFAQ, BoardingSchoolImage,
+        )
+        if 'fees' in data and isinstance(data.get('fees'), list):
+            school.fees.all().delete()
+            for f in data['fees']:
+                if not isinstance(f, dict):
+                    continue
+                BoardingSchoolFee.objects.create(
+                    school=school,
+                    fee_type=f.get('fee_type') or 'tuition',
+                    grade_group=f.get('grade_group') or f.get('className') or 'All',
+                    boarding_type=f.get('boarding_type') or school.boarding_type or 'Full Boarding',
+                    period=f.get('period') or 'per_year',
+                    session=f.get('session') or school.academic_session or '2027-28',
+                    annual_fee_inr=f.get('annual_fee_inr') or f.get('annualFee') or None,
+                    monthly_fee_inr=f.get('monthly_fee_inr') or f.get('monthlyFee') or None,
+                    one_time_fee_inr=f.get('one_time_fee_inr') or f.get('oneTimeFee') or None,
+                    amount_min_inr=f.get('amount_min_inr') or f.get('annual_fee_inr') or f.get('annualFee') or None,
+                    amount_max_inr=f.get('amount_max_inr') or None,
+                    apply_by=f.get('apply_by') or f.get('applyBy') or '',
+                    is_open=bool(f.get('is_open', f.get('open', True))),
+                    min_age=str(f.get('min_age') or f.get('minAge') or ''),
+                    raw_text=f.get('raw_text') or '',
+                )
+        if 'facilities' in data and isinstance(data.get('facilities'), list):
+            school.facilities.all().delete()
+            for fc in data['facilities']:
+                if isinstance(fc, str) and fc.strip():
+                    BoardingSchoolFacility.objects.create(school=school, category='general', facility=fc.strip())
+                elif isinstance(fc, dict) and str(fc.get('facility') or '').strip():
+                    BoardingSchoolFacility.objects.create(
+                        school=school,
+                        category=fc.get('category') or 'general',
+                        facility=str(fc['facility']).strip(),
+                    )
+        if 'faqs' in data and isinstance(data.get('faqs'), list):
+            school.faqs.all().delete()
+            for fq in data['faqs']:
+                if isinstance(fq, dict) and (fq.get('question') or fq.get('q')):
+                    BoardingSchoolFAQ.objects.create(
+                        school=school,
+                        question=str(fq.get('question') or fq.get('q')),
+                        answer=str(fq.get('answer') or fq.get('a') or ''),
+                    )
+        if 'images' in data and isinstance(data.get('images'), list):
+            school.images.all().delete()
+            for im in data['images']:
+                if isinstance(im, str) and im.strip():
+                    BoardingSchoolImage.objects.create(school=school, kind='gallery', url=im.strip())
+                elif isinstance(im, dict) and str(im.get('url') or '').strip():
+                    BoardingSchoolImage.objects.create(
+                        school=school,
+                        kind=im.get('kind') or im.get('label') or 'gallery',
+                        url=str(im['url']).strip(),
+                    )
+        if 'social_links' in data and isinstance(data.get('social_links'), list):
+            school.social_links.all().delete()
+            for sl in data['social_links']:
+                if isinstance(sl, dict) and sl.get('url'):
+                    BoardingSchoolSocialLink.objects.create(
+                        school=school,
+                        platform=str(sl.get('platform') or 'website'),
+                        url=str(sl['url']),
+                    )
+
+    def perform_create(self, serializer):
+        obj = serializer.save()
+        self._sync_nested(obj, self.request.data)
+
+    def perform_update(self, serializer):
+        obj = serializer.save()
+        self._sync_nested(obj, self.request.data)
+
     def get_queryset(self):
         qs = super().get_queryset()
         params = self.request.query_params
