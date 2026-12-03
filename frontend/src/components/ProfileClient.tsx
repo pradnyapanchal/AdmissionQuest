@@ -950,7 +950,7 @@ export const ProfileClient: React.FC<{
           <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
             <defs>
               <clipPath id="d0" clipPathUnits="objectBoundingBox">
-                <path d="M 0.21 0 C -0.03 0.18, 0.22 0.76, 0 1 L 1 1 L 1 0 Z" />
+                <path d="M 0.2245 0 C 0.03 0.19, 0.19 0.76, 0 1 L 1 1 L 1 0 Z" />
               </clipPath>
               <clipPath id="d0-mob" clipPathUnits="objectBoundingBox">
                 <path d="M 0 0 L 1 0 L 1 0.78 C 0.78 0.96, 0.34 0.98, 0 0.82 Z" />
@@ -1033,11 +1033,11 @@ export const ProfileClient: React.FC<{
                   <stop offset="1.00" stopColor="#072438" stopOpacity="0.80" />
                 </linearGradient>
               </defs>
-              <path className="rb-dark" d="M 280 0 C -40 155, 294 656, 0 864 C 330 656, 0 170, 280 0 Z" />
-              <path className="rb-blade2" d="M 280 0 C 30 185, 360 665, 0 864 C 460 665, 130 210, 280 0 Z" />
-              <path className="rb-blade1" d="M 280 0 C -5 170, 325 660, 0 864 C 395 660, 65 190, 280 0 Z" />
-              <path className="rb-white" d="M 280 0 C -40 155, 294 656, 0 864 C 306 656, -24 162, 280 0 Z" />
-              <path className="ef" pathLength="1000" d="M 280 0 C 26 183, 355 664, 0 864" />
+              <path className="rb-dark" d="M 300 0 C 40 165, 255 660, 0 864 C 290 660, 75 175, 300 0 Z" />
+              <path className="rb-blade2" d="M 300 0 C 95 190, 320 670, 0 864 C 415 670, 185 215, 300 0 Z" />
+              <path className="rb-blade1" d="M 300 0 C 68 178, 288 665, 0 864 C 355 665, 130 195, 300 0 Z" />
+              <path className="rb-white" d="M 300 0 C 40 165, 255 660, 0 864 C 268 660, 52 170, 300 0 Z" />
+              <path className="ef" pathLength="1000" d="M 300 0 C 92 188, 315 668, 0 864" />
             </svg>
 
             <svg className="edge-mob" viewBox="0 0 800 550" preserveAspectRatio="none" aria-hidden="true">
