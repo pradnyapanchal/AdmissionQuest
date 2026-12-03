@@ -1332,12 +1332,12 @@ export const ProfileClient: React.FC<{
               </div>
             )}
 
-            {/* TAB 3: FEES — SEPARATE TABLES PER DEGREE & FACILITY CATEGORY */}
-            {currentTab === 'fees' && data.fees?.length > 0 && (
+            {/* TAB 3: FEES — 3-PART PER-PROGRAMME BREAKDOWN */}
+            {currentTab === 'fees' && (kind === 'boarding_school' ? data.fees?.length > 0 : feeSections.hasAny) && (
               <div className="divide-y divide-[#c7d8f5]">
                 <section className="pb-4 space-y-1">
                   <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
-                    {data.popular_name || data.name} — Fee Structure ({data.fees.length})
+                    {data.popular_name || data.name} — Fee Structure ({data.fees?.length || feeSections.programmeBreakdowns.length})
                   </h2>
                   <p className="text-xs text-slate-500 pl-3.5">
                     {kind === 'boarding_school'
