@@ -1087,75 +1087,80 @@ export const ProfileClient: React.FC<{
                   )}
                 </section>
 
-                <section className="py-5 last:pb-0 space-y-3">
-                  <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
-                    <table className="w-full border-collapse text-sm">
-                      <thead>
-                        <tr className="text-[11px] uppercase tracking-wider">
-                          <th className="py-2.5 px-3.5 text-left">Degree</th>
-                          <th className="py-2.5 px-3.5 text-left">Programme / Specialization</th>
-                          <th className="py-2.5 px-3.5 text-left">Level</th>
-                          <th className="py-2.5 px-3.5 text-left">Duration</th>
-                          <th className="py-2.5 px-3.5 text-center">Intake</th>
-                          <th className="py-2.5 px-3.5 text-left">Exams Accepted</th>
-                          <th className="py-2.5 px-3.5 text-right">Tuition Fee</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#dbeafe]">
-                        {filteredCourses.map((c: any) => (
-                          <React.Fragment key={c.id}>
-                            <tr className="hover:bg-[#eef5ff] transition-colors duration-150">
-                              <td className="py-2.5 px-3.5 font-semibold text-[#1d4ed8] whitespace-nowrap">
-                                {c.degree || extractDegreeKey(c.display_name || '')}
-                              </td>
-                              <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">
-                                {c.display_name || `${c.degree || ''} ${c.specialization || ''}`.trim()}
-                              </td>
-                              <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap">{c.level || '—'}</td>
-                              <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap">{c.duration || '—'}</td>
-                              <td className="py-2.5 px-3.5 text-center text-slate-700 tabular-nums">{c.seats || '—'}</td>
-                              <td className="py-2.5 px-3.5 text-slate-600">
-                                {(c.exams_accepted || []).length > 0 ? c.exams_accepted.join(', ') : '—'}
-                              </td>
-                              <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] whitespace-nowrap tabular-nums">
-                                {c.fee_raw_text || (c.fee_min_inr ? inr(c.fee_min_inr) : 'On request')}
-                              </td>
-                            </tr>
-                            {c.eligibility && (
-                              <tr className="bg-[#f3ecde]/60">
-                                <td colSpan={7} className="py-2 px-3.5 text-xs text-slate-600 leading-relaxed">
-                                  <span className="font-semibold text-[#0f1f3d]">Eligibility: </span>
-                                  {c.eligibility}
+                {coursesByDegree.map(([degree, rows]) => (
+                  <section key={degree} className="py-5 last:pb-0 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-base font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
+                        {degree} Programmes ({rows.length})
+                      </h3>
+                      <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#e8f0fe] text-[#1d4ed8] border border-[#c7d8f5]">
+                        {degree}
+                      </span>
+                    </div>
+                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
+                      <table className="w-full border-collapse text-sm">
+                        <thead>
+                          <tr className="text-[11px] uppercase tracking-wider">
+                            <th className="py-2.5 px-3.5 text-left">Programme / Specialization</th>
+                            <th className="py-2.5 px-3.5 text-left">Level</th>
+                            <th className="py-2.5 px-3.5 text-left">Duration</th>
+                            <th className="py-2.5 px-3.5 text-center">Intake</th>
+                            <th className="py-2.5 px-3.5 text-left">Exams Accepted</th>
+                            <th className="py-2.5 px-3.5 text-right">Tuition Fee</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#dbeafe]">
+                          {rows.map((c: any) => (
+                            <React.Fragment key={c.id}>
+                              <tr className="hover:bg-[#eef5ff] transition-colors duration-150">
+                                <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">
+                                  {c.display_name || `${c.degree || ''} ${c.specialization || ''}`.trim()}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap">{c.level || '—'}</td>
+                                <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap">{c.duration || '—'}</td>
+                                <td className="py-2.5 px-3.5 text-center text-slate-700 tabular-nums">{c.seats || '—'}</td>
+                                <td className="py-2.5 px-3.5 text-slate-600">
+                                  {(c.exams_accepted || []).length > 0 ? c.exams_accepted.join(', ') : '—'}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] whitespace-nowrap tabular-nums">
+                                  {c.fee_raw_text || (c.fee_min_inr ? inr(c.fee_min_inr) : 'On request')}
                                 </td>
                               </tr>
-                            )}
-                          </React.Fragment>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
+                              {c.eligibility && (
+                                <tr className="bg-[#f3ecde]/60">
+                                  <td colSpan={6} className="py-2 px-3.5 text-xs text-slate-600 leading-relaxed">
+                                    <span className="font-semibold text-[#0f1f3d]">Eligibility: </span>
+                                    {c.eligibility}
+                                  </td>
+                                </tr>
+                              )}
+                            </React.Fragment>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                ))}
               </div>
             )}
 
-            {/* TAB 3: FEES — SINGLE UNIFIED TABLE */}
+            {/* TAB 3: FEES — SEPARATE TABLES PER DEGREE & FACILITY CATEGORY */}
             {currentTab === 'fees' && data.fees?.length > 0 && (
-              <div>
-                <section className="py-5 first:pt-0 last:pb-0 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
-                        {data.popular_name || data.name} — Complete Fee Structure ({data.fees.length})
-                      </h2>
-                      <p className="text-xs text-slate-500 mt-0.5 pl-3.5">
-                        {kind === 'boarding_school'
-                          ? 'Class-wise boarding, tuition, and one-time fee breakdown.'
-                          : 'Unified fee structure across all degrees, hostel, and academic charges.'}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
-                    {kind === 'boarding_school' ? (
+              <div className="divide-y divide-[#c7d8f5]">
+                <section className="pb-4 space-y-1">
+                  <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
+                    {data.popular_name || data.name} — Fee Structure ({data.fees.length})
+                  </h2>
+                  <p className="text-xs text-slate-500 pl-3.5">
+                    {kind === 'boarding_school'
+                      ? 'Class-wise boarding, tuition, and one-time fee breakdown.'
+                      : 'Each programme tuition fee, hostel fee, mess fee, and additional cost is shown in its own dedicated table.'}
+                  </p>
+                </section>
+
+                {kind === 'boarding_school' ? (
+                  <section className="py-5 last:pb-0 space-y-3">
+                    <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
                       <table className="w-full border-collapse text-sm">
                         <thead>
                           <tr className="text-[11px] uppercase tracking-wider">
@@ -1196,56 +1201,110 @@ export const ProfileClient: React.FC<{
                           ))}
                         </tbody>
                       </table>
-                    ) : (
-                      <table className="w-full border-collapse text-sm">
-                        <thead>
-                          <tr className="text-[11px] uppercase tracking-wider">
-                            <th className="py-2.5 px-3.5 text-left">Fee Type / Degree</th>
-                            <th className="py-2.5 px-3.5 text-left">Programme / Component</th>
-                            <th className="py-2.5 px-3.5 text-left">Category</th>
-                            <th className="py-2.5 px-3.5 text-left">Duration / Period</th>
-                            <th className="py-2.5 px-3.5 text-right">Annual Fee (INR)</th>
-                            <th className="py-2.5 px-3.5 text-right">Total / Published Fee (INR)</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#dbeafe]">
-                          {data.fees.map((f: any) => {
-                            const fType = String(f.fee_type || 'tuition').replace(/_/g, ' ');
-                            const degOrType =
-                              fType.toLowerCase() === 'tuition'
-                                ? extractDegreeKey(f.label || f.grade_group || 'Tuition')
-                                : fType;
-                            return (
-                              <tr key={f.id}>
-                                <td className="py-2.5 px-3.5 font-semibold text-[#1d4ed8] capitalize whitespace-nowrap">
-                                  {degOrType}
-                                </td>
-                                <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">{f.label || f.grade_group || '—'}</td>
-                                <td className="py-2.5 px-3.5 text-slate-500">{f.category || 'All'}</td>
-                                <td className="py-2.5 px-3.5 text-slate-500 capitalize">
-                                  {[f.duration_years ? `${f.duration_years} yrs` : null, f.period?.replace(/_/g, ' ')]
-                                    .filter(Boolean)
-                                    .join(' · ') || '—'}
-                                </td>
-                                <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f1f3d]">
-                                  {inr(f.annual_fee_min_inr || f.amount_min_inr)}
-                                </td>
-                                <td className="py-2.5 px-3.5 text-right text-[#0f766e] font-semibold tabular-nums">
-                                  {f.raw_text || inr(f.total_fee_min_inr || f.amount_max_inr)}
-                                </td>
+                    </div>
+                  </section>
+                ) : (
+                  <>
+                    {feeSections.degreeTuitionGroups.map(([degree, rows]) => (
+                      <section key={`tuition-${degree}`} className="py-5 last:pb-0 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-base font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
+                              {degree} Tuition Fee Structure ({rows.length})
+                            </h3>
+                            <p className="text-xs text-slate-500 mt-0.5 pl-3.5">
+                              Academic tuition fees for {degree} programmes.
+                            </p>
+                          </div>
+                          <span className="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#e8f0fe] text-[#1d4ed8] border border-[#c7d8f5]">
+                            {degree}
+                          </span>
+                        </div>
+                        <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
+                          <table className="w-full border-collapse text-sm">
+                            <thead>
+                              <tr className="text-[11px] uppercase tracking-wider">
+                                <th className="py-2.5 px-3.5 text-left">Programme / Component</th>
+                                <th className="py-2.5 px-3.5 text-left">Category</th>
+                                <th className="py-2.5 px-3.5 text-left">Duration / Period</th>
+                                <th className="py-2.5 px-3.5 text-right">Annual Fee (INR)</th>
+                                <th className="py-2.5 px-3.5 text-right">Total / Published Fee (INR)</th>
                               </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
-                  {kind === 'boarding_school' && data.fees_note && (
-                    <p className="text-xs text-slate-600 leading-relaxed pt-1">
-                      {String(data.fees_note).replace(/\{session\}/g, data.academic_session || '2027-28')}
-                    </p>
-                  )}
-                </section>
+                            </thead>
+                            <tbody className="divide-y divide-[#dbeafe]">
+                              {rows.map((f: any) => (
+                                <tr key={f.id} className="hover:bg-[#eef5ff] transition-colors duration-150">
+                                  <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{f.label || f.grade_group || 'Tuition Fee'}</td>
+                                  <td className="py-2.5 px-3.5 text-slate-600">{f.category || 'All'}</td>
+                                  <td className="py-2.5 px-3.5 text-slate-600 capitalize">
+                                    {[f.duration_years ? `${f.duration_years} yrs` : null, f.period?.replace(/_/g, ' ')]
+                                      .filter(Boolean)
+                                      .join(' · ') || '—'}
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f1f3d]">
+                                    {inr(f.annual_fee_min_inr || f.amount_min_inr)}
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right text-[#0f766e] font-semibold tabular-nums">
+                                    {f.raw_text || inr(f.total_fee_min_inr || f.amount_max_inr)}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+                    ))}
+
+                    {feeSections.extraFeeTables.map((sec) => (
+                      <section key={`extra-${sec.key}`} className="py-5 last:pb-0 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-base font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
+                              {sec.title} ({sec.rows.length})
+                            </h3>
+                            <p className="text-xs text-slate-500 mt-0.5 pl-3.5">{sec.subtitle}</p>
+                          </div>
+                        </div>
+                        <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
+                          <table className="w-full border-collapse text-sm">
+                            <thead>
+                              <tr className="text-[11px] uppercase tracking-wider">
+                                <th className="py-2.5 px-3.5 text-left">Fee Component</th>
+                                <th className="py-2.5 px-3.5 text-left">Category</th>
+                                <th className="py-2.5 px-3.5 text-left">Period / Frequency</th>
+                                <th className="py-2.5 px-3.5 text-right">Amount (INR)</th>
+                                <th className="py-2.5 px-3.5 text-right">Published / Total</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#dbeafe]">
+                              {sec.rows.map((f: any) => (
+                                <tr key={f.id} className="hover:bg-[#eef5ff] transition-colors duration-150">
+                                  <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{f.label || f.grade_group || sec.title}</td>
+                                  <td className="py-2.5 px-3.5 text-slate-600">{f.category || 'All'}</td>
+                                  <td className="py-2.5 px-3.5 text-slate-600 capitalize">
+                                    {f.period?.replace(/_/g, ' ') || '—'}
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f1f3d]">
+                                    {inr(f.annual_fee_min_inr || f.amount_min_inr)}
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right text-[#0f766e] font-semibold tabular-nums">
+                                    {f.raw_text || inr(f.total_fee_min_inr || f.amount_max_inr)}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+                    ))}
+                  </>
+                )}
+
+                {kind === 'boarding_school' && data.fees_note && (
+                  <p className="text-xs text-slate-600 leading-relaxed pt-3">
+                    {String(data.fees_note).replace(/\{session\}/g, data.academic_session || '2027-28')}
+                  </p>
+                )}
               </div>
             )}
 
