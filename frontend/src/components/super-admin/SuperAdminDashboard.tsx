@@ -52,6 +52,7 @@ export const SuperAdminDashboard: React.FC = () => {
   const [leads, setLeads] = useState<any[]>([]);
   const [cms, setCms] = useState<any>(null);
   const [msg, setMsg] = useState('');
+  const [bgTask, setBgTask] = useState<{ active: boolean; progress: number; stage: string } | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
   const [brokenReport, setBrokenReport] = useState<any>(null);
   const [checkingLinks, setCheckingLinks] = useState(false);
@@ -572,6 +573,22 @@ export const SuperAdminDashboard: React.FC = () => {
         )}
         {!initialLoading && (
         <>
+        {bgTask?.active && tab !== 'add-new' && (
+          <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div className="flex-1 min-w-[220px] space-y-1.5">
+              <div className="flex items-center justify-between font-semibold">
+                <span>⏳ Background Save / Import Running: {bgTask.stage || 'Processing...'}</span>
+                <span className="tabular-nums">{bgTask.progress}%</span>
+              </div>
+              <div className="w-full h-1.5 bg-blue-100 rounded-full overflow-hidden">
+                <div className="h-full bg-blue-600 transition-all duration-300" style={{ width: `${Math.max(4, bgTask.progress)}%` }} />
+              </div>
+            </div>
+            <button type="button" onClick={() => setTab('add-new')} className="btn text-xs py-1.5 px-3 shrink-0">
+              View Progress →
+            </button>
+          </div>
+        )}
         {msg && (
           <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-sm flex justify-between items-center shadow-sm">
             <span>{msg}</span>
@@ -618,27 +635,28 @@ export const SuperAdminDashboard: React.FC = () => {
           </div>
         )}
 
-        {tab === 'add-new' && (
-          <div className="space-y-4">
-            {lastCreatedLink && (
-              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex justify-between items-center">
-                <span>Saved &amp; live in PostgreSQL!</span>
-                <a href={lastCreatedLink} target="_blank" rel="noreferrer" className="btn text-xs py-1.5 px-3">
-                  View Public Profile ↗
-                </a>
-              </div>
-            )}
-            <AddInstitutionWizard
-              onSaved={async (message, slug, kind) => {
-                setMsg(message);
-                if (slug) {
-                  setLastCreatedLink(`/${kind === 'boarding_school' ? 'boarding-school' : 'college'}/${slug}`);
-                }
-                await loadAll();
-              }}
-            />
-          </div>
-        )}
+        {/* Keep AddInstitutionWizard mounted so in-progress saves/imports & form state run in background without resetting when switching sidebar tabs */}
+        <div className={tab === 'add-new' ? 'space-y-4' : 'hidden'}>
+          {lastCreatedLink && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex justify-between items-center">
+              <span>Saved &amp; live in PostgreSQL!</span>
+              <a href={lastCreatedLink} target="_blank" rel="noreferrer" className="btn text-xs py-1.5 px-3">
+                View Public Profile ↗
+              </a>
+            </div>
+          )}
+          <AddInstitutionWizard
+            defaultMode={targetSection === 'boarding_school' ? 'boarding_school' : 'college'}
+            onBackgroundProgress={setBgTask}
+            onSaved={async (message, slug, kind) => {
+              setMsg(message);
+              if (slug) {
+                setLastCreatedLink(`/${kind === 'boarding_school' ? 'boarding-school' : 'college'}/${slug}`);
+              }
+              await loadAll();
+            }}
+          />
+        </div>
 
         {tab === 'cms' && (
           <div className="bg-white shadow-sm border border-blue-100 rounded-2xl p-6 space-y-6">

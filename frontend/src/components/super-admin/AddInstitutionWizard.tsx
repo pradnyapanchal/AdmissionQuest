@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { BoardingSchoolWizard } from './BoardingSchoolWizard';
 
@@ -7,9 +7,11 @@ type ImportMode = 'form' | 'excel' | 'csv' | 'json' | 'sql';
 
 export const AddInstitutionWizard: React.FC<{
   onSaved: (msg: string, createdSlug?: string, createdKind?: string) => Promise<void>;
-}> = ({ onSaved }) => {
+  onBackgroundProgress?: (st: { active: boolean; progress: number; stage: string } | null) => void;
+  defaultMode?: 'college' | 'boarding_school';
+}> = ({ onSaved, onBackgroundProgress, defaultMode }) => {
   // Step 0: Mode Selector
-  const [instMode, setInstMode] = useState<'college' | 'boarding_school'>('college');
+  const [instMode, setInstMode] = useState<'college' | 'boarding_school'>(defaultMode || 'college');
   const [sections, setSections] = useState<string[]>(['engineering']);
   const [importMode, setImportMode] = useState<ImportMode>('form');
   const [activeTab, setActiveTab] = useState<number>(1);
@@ -24,6 +26,14 @@ export const AddInstitutionWizard: React.FC<{
   const [showPreview, setShowPreview] = useState(false);
   const [previewRows, setPreviewRows] = useState<any[]>([]);
   const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (defaultMode) setInstMode(defaultMode);
+  }, [defaultMode]);
+
+  useEffect(() => {
+    onBackgroundProgress?.(saving ? { active: true, progress: saveProgress, stage: saveStage } : null);
+  }, [saving, saveProgress, saveStage, onBackgroundProgress]);
 
   // Basic + Location + KPIs + SEO
   const [basic, setBasic] = useState({
