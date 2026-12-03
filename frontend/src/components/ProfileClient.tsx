@@ -380,13 +380,19 @@ export const ProfileClient: React.FC<{
       messRows.find((f: any) => !isOneTimeRow(f) && (f.annual_fee_min_inr || f.period === 'per_year')) ||
       messRows.find((f: any) => !isOneTimeRow(f));
     const seenOneTime = new Set<string>();
-    const oneTimeRows = raw.filter((f: any) => {
+    const rawOneTime = raw.filter((f: any) => {
       if (!isOneTimeRow(f)) return false;
       const key = String(f.label || '').trim().toLowerCase();
       if (!key || seenOneTime.has(key)) return false;
       seenOneTime.add(key);
       return true;
     });
+    const hasSpecificOneTime = rawOneTime.some((f: any) =>
+      /^one[\s-]*time\s*fee\s*\(/i.test(String(f.label || '').trim())
+    );
+    const oneTimeRows = hasSpecificOneTime
+      ? rawOneTime.filter((f: any) => !/^one[\s-]*time\s*fee$/i.test(String(f.label || '').trim()))
+      : rawOneTime;
 
     const programmeSources =
       effectiveCourses.length > 0
