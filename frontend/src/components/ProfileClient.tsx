@@ -1043,10 +1043,9 @@ export const ProfileClient: React.FC<{
                 </linearGradient>
               </defs>
               <path className="rb-dark" d="M 720 0 C 60 0, 490 864, 0 864 C 540 864, 110 18, 720 0 Z" />
-              <path fill="url(#rbCornerNavy)" d="M 0 864 C 240 855, 430 760, 625 605 C 555 755, 470 845, 790 864 Z" />
-              <path className="rb-blade2" d="M 720 0 C 170 35, 590 864, 0 864 C 735 864, 320 95, 720 0 Z" />
-              <path className="rb-blade1" d="M 720 0 C 110 18, 540 864, 0 864 C 640 864, 220 55, 720 0 Z" />
-              <path fill="url(#rbCard2Sub)" opacity="0.85" d="M 140 864 C 310 818, 470 760, 610 685 C 535 790, 460 848, 745 864 Z" />
+              <path className="rb-blade2" d="M 720 0 C 190 40, 620 864, 0 864 C 780 864, 340 105, 720 0 Z" />
+              <path className="rb-blade1" d="M 720 0 C 115 20, 545 864, 0 864 C 660 864, 235 58, 720 0 Z" />
+              <path fill="url(#rbCornerNavy)" opacity="0.55" d="M 0 864 C 220 864, 385 835, 535 760 C 440 830, 345 864, 650 864 Z" />
               <path className="rb-white" d="M 720 0 C 60 0, 490 864, 0 864 C 504 864, 74 8, 720 0 Z" />
               <path className="ef" pathLength="1000" d="M 720 0 C 165 34, 585 864, 0 864" />
             </svg>
