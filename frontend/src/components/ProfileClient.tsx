@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -459,10 +459,11 @@ export const ProfileClient: React.FC<{
       for (const ot of oneTimeRows) {
         const otAmt = Number(ot.total_fee_min_inr || ot.annual_fee_min_inr || ot.amount_min_inr || parseRawInr(ot.raw_text));
         if (otAmt || ot.raw_text) {
+          const isDeposit = /caution|deposit|security/i.test(String(ot.label || ot.fee_type || ''));
           items.push({
-            component: String(ot.fee_type || 'One-Time').replace(/_/g, ' '),
+            component: isDeposit ? 'Caution Deposit' : 'One-Time Fee',
             label: ot.label || 'One-Time / Deposit',
-            period: 'One Time',
+            period: 'One Time (Year 1)',
             annual: 0,
             total: otAmt,
             raw: !otAmt ? ot.raw_text : undefined,
@@ -471,6 +472,10 @@ export const ProfileClient: React.FC<{
       }
 
       const totalAnnual = hasTuition ? items.reduce((sum, it) => sum + (it.annual || 0), 0) : 0;
+      const oneTimeTotal = hasTuition
+        ? items.filter((it) => it.annual === 0 && it.total > 0).reduce((sum, it) => sum + it.total, 0)
+        : 0;
+      const year1Total = hasTuition && totalAnnual > 0 ? totalAnnual + oneTimeTotal : 0;
       const grandTotal = hasTuition ? items.reduce((sum, it) => sum + (it.total || 0), 0) : 0;
 
       return {
@@ -481,6 +486,8 @@ export const ProfileClient: React.FC<{
         items,
         hasTuition,
         totalAnnual,
+        oneTimeTotal,
+        year1Total,
         grandTotal,
       };
     });
@@ -1397,6 +1404,19 @@ export const ProfileClient: React.FC<{
                               ))}
                             </tbody>
                             <tfoot>
+                              {prog.year1Total > 0 && prog.oneTimeTotal > 0 && (
+                                <tr className="bg-[#f3ecde]/70 border-t border-[#c7d8f5] text-xs font-semibold text-[#0f1f3d]">
+                                  <td colSpan={3} className="py-2.5 px-3.5 text-left">
+                                    Year 1 Payable (Annual + One-Time) · Years 2–{prog.years}: {inr(prog.totalAnnual)} / yr
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f766e]">
+                                    {inr(prog.year1Total)} (Yr 1)
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-slate-600">
+                                    incl. {inr(prog.oneTimeTotal)} one-time
+                                  </td>
+                                </tr>
+                              )}
                               <tr className="bg-[#e8f0fe] border-t-2 border-[#3d7bff] font-bold text-[#0f1f3d]">
                                 <td colSpan={3} className="py-3 px-3.5 text-left">
                                   Total Estimated Fee ({prog.title})
@@ -1409,6 +1429,50 @@ export const ProfileClient: React.FC<{
                                 </td>
                               </tr>
                             </tfoot>
+                          </table>
+                        </div>
+                      </section>
+                    ))}
+
+                    {feeSections.programmeBreakdowns.length === 0 &&
+                      feeSections.extraFeeTables.map((sec) => (
+                      <section key={`extra-${sec.key}`} className="py-5 last:pb-0 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-base font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
+                              {sec.title} ({sec.rows.length})
+                            </h3>
+                            <p className="text-xs text-slate-500 mt-0.5 pl-3.5">{sec.subtitle}</p>
+                          </div>
+                        </div>
+                        <div className="overflow-x-auto border border-[#c7d8f5] rounded-xl bg-[#fbf7ef]">
+                          <table className="w-full border-collapse text-sm">
+                            <thead>
+                              <tr className="text-[11px] uppercase tracking-wider">
+                                <th className="py-2.5 px-3.5 text-left">Fee Component</th>
+                                <th className="py-2.5 px-3.5 text-left">Category</th>
+                                <th className="py-2.5 px-3.5 text-left">Period / Frequency</th>
+                                <th className="py-2.5 px-3.5 text-right">Amount (INR)</th>
+                                <th className="py-2.5 px-3.5 text-right">Published / Total</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#dbeafe]">
+                              {sec.rows.map((f: any) => (
+                                <tr key={f.id} className="hover:bg-[#eef5ff] transition-colors duration-150">
+                                  <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{f.label || f.grade_group || sec.title}</td>
+                                  <td className="py-2.5 px-3.5 text-slate-600">{f.category || 'All'}</td>
+                                  <td className="py-2.5 px-3.5 text-slate-600 capitalize">
+                                    {f.period?.replace(/_/g, ' ') || '—'}
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f1f3d]">
+                                    {inr(f.annual_fee_min_inr || f.amount_min_inr)}
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right text-[#0f766e] font-semibold tabular-nums">
+                                    {f.raw_text || inr(f.total_fee_min_inr || f.amount_max_inr)}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
                           </table>
                         </div>
                       </section>
