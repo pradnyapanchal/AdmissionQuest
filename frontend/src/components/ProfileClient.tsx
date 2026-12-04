@@ -1038,36 +1038,36 @@ export const ProfileClient: React.FC<{
               <filter id="rbFeather" x="-20%" y="-20%" width="140%" height="140%">
                 <feGaussianBlur stdDeviation="16" />
               </filter>
-              <filter id="rbCurveShadow" x="-20%" y="-20%" width="145%" height="145%">
-                <feDropShadow dx="22" dy="4" stdDeviation="24" floodColor="#01091d" floodOpacity="0.86" />
+              <filter id="rbCurveShadow" x="-20%" y="-20%" width="150%" height="150%">
+                <feDropShadow dx="28" dy="4" stdDeviation="26" floodColor="#01091d" floodOpacity="0.90" />
               </filter>
-              <linearGradient id="rbLeftNavy" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="620" y2="380">
+              <linearGradient id="rbLeftNavy" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="540" y2="380">
                 <stop offset="0.00" stopColor="#031233" />
                 <stop offset="0.62" stopColor="#051c4a" />
                 <stop offset="0.90" stopColor="#062561" />
                 <stop offset="1.00" stopColor="#08327d" />
               </linearGradient>
-              <linearGradient id="rbCrescent" gradientUnits="userSpaceOnUse" x1="420" y1="180" x2="780" y2="320">
+              <linearGradient id="rbCrescent" gradientUnits="userSpaceOnUse" x1="350" y1="180" x2="660" y2="320">
                 <stop offset="0.00" stopColor="#041945" stopOpacity="0.98" />
                 <stop offset="0.58" stopColor="#062f78" stopOpacity="0.96" />
                 <stop offset="0.90" stopColor="#0b4ab3" stopOpacity="0.94" />
                 <stop offset="1.00" stopColor="#1666db" stopOpacity="0.90" />
               </linearGradient>
-              <linearGradient id="rbSweep" gradientUnits="userSpaceOnUse" x1="600" y1="220" x2="880" y2="260">
+              <linearGradient id="rbSweep" gradientUnits="userSpaceOnUse" x1="500" y1="220" x2="730" y2="260">
                 <stop offset="0.00" stopColor="#052561" stopOpacity="0.90" />
                 <stop offset="0.58" stopColor="#0a44ab" stopOpacity="0.82" />
                 <stop offset="0.92" stopColor="#1c70eb" stopOpacity="0.84" />
                 <stop offset="1.00" stopColor="#3588fc" stopOpacity="0.72" />
               </linearGradient>
-              <linearGradient id="rbMist" gradientUnits="userSpaceOnUse" x1="740" y1="120" x2="940" y2="360">
-                <stop offset="0.00" stopColor="#0b46ab" stopOpacity="0.38" />
+              <linearGradient id="rbMist" gradientUnits="userSpaceOnUse" x1="620" y1="120" x2="800" y2="360">
+                <stop offset="0.00" stopColor="#0b46ab" stopOpacity="0.34" />
                 <stop offset="1.00" stopColor="#083587" stopOpacity="0.00" />
               </linearGradient>
             </defs>
-            <path fill="url(#rbLeftNavy)" filter="url(#rbCurveShadow)" d="M 0 0 L 395 0 C 585 135, 725 315, 550 500 L 0 500 Z" />
-            <path fill="url(#rbCrescent)" filter="url(#rbCurveShadow)" d="M 380 0 L 675 0 C 815 155, 865 320, 585 500 L 520 500 C 720 315, 575 135, 380 0 Z" />
-            <path fill="url(#rbSweep)" filter="url(#rbCurveShadow)" d="M 655 0 L 870 0 C 795 185, 690 365, 535 500 L 440 500 C 640 340, 745 170, 655 0 Z" />
-            <path fill="url(#rbMist)" filter="url(#rbFeather)" d="M 850 0 L 945 0 C 870 190, 765 365, 625 500 L 525 500 C 685 360, 790 185, 850 0 Z" />
+            <path fill="url(#rbLeftNavy)" filter="url(#rbCurveShadow)" d="M 0 0 L 340 0 C 495 135, 610 315, 470 500 L 0 500 Z" />
+            <path fill="url(#rbCrescent)" filter="url(#rbCurveShadow)" d="M 330 0 L 560 0 C 675 155, 710 320, 495 500 L 445 500 C 605 315, 490 135, 330 0 Z" />
+            <path fill="url(#rbSweep)" filter="url(#rbCurveShadow)" d="M 545 0 L 720 0 C 660 185, 575 365, 455 500 L 385 500 C 545 340, 620 170, 545 0 Z" />
+            <path fill="url(#rbMist)" filter="url(#rbFeather)" d="M 705 0 L 790 0 C 730 190, 645 365, 535 500 L 445 500 C 575 360, 655 185, 705 0 Z" />
           </svg>
 
           <svg className="edge-mob" viewBox="0 0 800 550" preserveAspectRatio="none" aria-hidden="true">
