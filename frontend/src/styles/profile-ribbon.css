@@ -108,17 +108,6 @@
   border-bottom: none;
   background: linear-gradient(110deg, #0a1c42 0%, #052862 48%, #083f9a 100%);
 }
-.pf-ribbon .hero::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 70px;
-  z-index: 3;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(5, 42, 115, 0) 0%, #052a73 100%);
-}
 .pf-ribbon .hero .w {
   position: relative;
   z-index: 2;
@@ -549,12 +538,12 @@
   top: var(--bar);
   z-index: 35;
   margin-top: 0;
-  background: linear-gradient(180deg, #052a73 0%, rgba(7, 56, 148, 0.94) 100%);
+  background: transparent;
   border-bottom: none;
   border-radius: 0;
   box-shadow: none;
-  padding: 14px 16px 12px;
-  backdrop-filter: blur(8px);
+  padding: 10px 16px 12px;
+  backdrop-filter: none;
   pointer-events: none;
 }
 .pf-ribbon .tabs .sc {
@@ -643,10 +632,10 @@
   position: relative;
   overflow: hidden;
   width: 100%;
-  margin-top: 0;
-  padding-top: 6px;
+  margin-top: -66px;
+  padding-top: 72px;
   background:
-    radial-gradient(620px 300px at 92% 24%, rgba(147, 197, 253, 0.55) 0%, rgba(96, 165, 250, 0.25) 45%, transparent 78%),
+    radial-gradient(620px 300px at 92% 18%, rgba(147, 197, 253, 0.52) 0%, rgba(96, 165, 250, 0.22) 45%, transparent 78%),
     linear-gradient(180deg, #073894 0%, #0e52c4 38%, #2570db 76%, #5b93db 100%);
   color: #1e293b;
   border-top: none;
