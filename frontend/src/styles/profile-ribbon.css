@@ -11,8 +11,7 @@
   --gold: #f4c95d;
   --bar: 48px;
   --serif: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: var(--bg);
-  background: #0e1b33;
+  background: #1d4ed8;
   color: var(--ink);
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
@@ -37,8 +36,8 @@
 /* top bar */
 .pf-ribbon .top {
   height: var(--bar);
-  border-bottom: 1px solid var(--line);
-  background: rgba(11, 20, 38, 0.94);
+  border-bottom: 1px solid rgba(147, 197, 253, 0.18);
+  background: rgba(4, 18, 54, 0.94);
   position: sticky;
   top: 0;
   z-index: 40;
@@ -106,12 +105,11 @@
   align-items: stretch !important;
   position: relative;
   overflow: hidden;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 0;
   background:
-    radial-gradient(520px 340px at 8% 18%, rgba(59, 130, 246, 0.2), transparent 68%),
-    radial-gradient(420px 280px at 22% 72%, rgba(56, 189, 248, 0.12), transparent 65%),
-    radial-gradient(600px 300px at 82% 45%, rgba(56, 196, 216, 0.16), transparent 65%),
-    linear-gradient(135deg, #172b52 0%, #122344 48%, #0c1830 100%);
+    radial-gradient(640px 420px at 14% 28%, rgba(37, 99, 235, 0.36), transparent 70%),
+    radial-gradient(520px 360px at 42% 82%, rgba(29, 78, 216, 0.42), transparent 68%),
+    linear-gradient(115deg, #041236 0%, #072264 42%, #0d3a96 74%, #1d4ed8 100%);
 }
 .pf-ribbon .hero .w {
   position: relative;
@@ -485,6 +483,14 @@
 .pf-ribbon .stars { animation: pfSt 4s ease-in-out infinite alternate; }
 @keyframes pfSt { to { opacity: 0.55; } }
 
+.pf-ribbon .art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(7, 34, 100, 0.72) 0%, rgba(13, 58, 150, 0.24) 32%, transparent 64%);
+}
 .pf-ribbon .edge {
   position: absolute;
   inset: 0;
@@ -493,25 +499,25 @@
   overflow: visible;
 }
 .pf-ribbon .edge path { stroke: none; }
-.pf-ribbon .edge .rb-dark { fill: #111c30; }
+.pf-ribbon .edge .rb-dark { fill: #051640; }
 .pf-ribbon .edge .rb-white {
-  fill: #f4f9fc;
-  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.28));
+  fill: rgba(59, 130, 246, 0.28);
+  filter: none;
 }
 .pf-ribbon .edge .rb-blade1 {
-  fill: url(#rbCard2Main);
+  fill: rgba(29, 78, 216, 0.44);
   animation: pfRbBreath 7s ease-in-out infinite alternate;
 }
-.pf-ribbon .edge .rb-blade2 { fill: url(#rbCard2Sub); }
+.pf-ribbon .edge .rb-blade2 { fill: rgba(56, 189, 248, 0.14); }
 .pf-ribbon .edge .ef {
   fill: none;
-  stroke: #8fe8f2;
-  stroke-width: 4;
+  stroke: rgba(96, 165, 250, 0.45);
+  stroke-width: 2.5;
   stroke-linecap: round;
   stroke-dasharray: 65 935;
-  stroke-opacity: 0.82;
+  stroke-opacity: 0.7;
   animation: pfRbFlow 4.6s linear infinite;
-  filter: drop-shadow(0 0 7px #38c4d8);
+  filter: none;
 }
 @keyframes pfRbBreath {
   from { opacity: 0.92; }
@@ -539,55 +545,55 @@
   position: sticky;
   top: var(--bar);
   z-index: 35;
-  background: rgba(11, 20, 38, 0.96);
-  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #0c358c 0%, #1d4ed8 100%);
+  padding: 10px clamp(12px, 2.5vw, 36px);
+  border-bottom: 0;
   border-radius: 0;
   box-shadow: none;
-  backdrop-filter: blur(10px);
 }
 .pf-ribbon .tabs .sc {
   width: 100%;
   max-width: 100%;
   margin: 0;
-  padding: 0 clamp(16px, 2.5vw, 36px);
+  padding: 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
+  display: flex;
+  justify-content: center;
 }
 .pf-ribbon .tabs .sc::-webkit-scrollbar { display: none; }
 .pf-ribbon .tabtrack {
   position: relative;
   display: inline-flex;
   justify-content: center;
+  align-items: center;
   gap: 6px;
-  min-width: 100%;
+  min-width: auto;
+  background: rgba(6, 20, 54, 0.94);
+  border: 1px solid rgba(147, 197, 253, 0.25);
+  border-radius: 9999px;
+  padding: 5px 8px;
+  box-shadow: 0 10px 28px rgba(4, 15, 45, 0.42);
 }
 .pf-ribbon .tabtrack .ind {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 2px;
-  width: 0;
-  background: linear-gradient(90deg, var(--ac), var(--teal));
-  box-shadow: 0 0 10px rgba(61, 123, 255, 0.9);
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
-  pointer-events: none;
+  display: none;
 }
 .pf-ribbon .tabtrack button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 10px;
+  padding: 7px 13px;
   font-size: 0.74rem;
   font-weight: 600;
-  color: var(--mut);
+  color: #cbd5e1;
   white-space: nowrap;
   background: transparent !important;
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 9999px !important;
   box-shadow: none !important;
   cursor: pointer;
-  transition: color 0.25s;
+  transition: color 0.25s, background 0.25s;
 }
 .pf-ribbon .tabtrack button svg {
   width: 13px;
@@ -600,7 +606,9 @@
 }
 .pf-ribbon .tabtrack button.hot,
 .pf-ribbon .tabtrack button.on {
-  color: #fff;
+  color: #ffffff;
+  background: linear-gradient(135deg, #14b8a6 0%, #2563eb 100%) !important;
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.36) !important;
 }
 
 .pf-ribbon .pf-views {
@@ -614,9 +622,9 @@
 }
 .pf-ribbon .pg-wrap {
   width: 100%;
-  background: #042642;
+  background: linear-gradient(180deg, #1d4ed8 0%, #2563eb 45%, #1e40af 100%);
   color: #1e293b;
-  border-top: 2px solid #38bdf8;
+  border-top: 0;
 }
 .pf-ribbon .pg {
   width: 100%;
