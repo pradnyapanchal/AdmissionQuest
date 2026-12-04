@@ -108,6 +108,17 @@
   border-bottom: none;
   background: linear-gradient(110deg, #0a1c42 0%, #052862 48%, #083f9a 100%);
 }
+.pf-ribbon .hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 54px;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(4, 63, 157, 0) 0%, rgba(4, 63, 157, 0.72) 100%);
+}
 .pf-ribbon .hero .w {
   position: relative;
   z-index: 2;
@@ -633,8 +644,9 @@
   margin-top: -36px;
   padding-top: 38px;
   background:
-    radial-gradient(880px 340px at 90% 4%, rgba(103, 149, 211, 0.72) 0%, transparent 64%),
-    linear-gradient(180deg, #043f9d 0%, #0e52c4 38%, #2b75db 74%, #6795d3 100%);
+    radial-gradient(560px 280px at 94% 2%, rgba(147, 197, 253, 0.92) 0%, rgba(103, 149, 211, 0.60) 42%, transparent 76%),
+    radial-gradient(700px 320px at 14% 8%, rgba(4, 63, 157, 0.95) 0%, transparent 65%),
+    linear-gradient(180deg, #043f9d 0%, #145ad1 36%, #3b82f6 72%, #6795d3 100%);
   color: #1e293b;
   border-top: none;
 }

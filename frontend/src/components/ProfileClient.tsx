@@ -1035,26 +1035,32 @@ export const ProfileClient: React.FC<{
 
           <svg className="edge" viewBox="0 0 1440 500" preserveAspectRatio="none" aria-hidden="true">
             <defs>
-              <linearGradient id="rbHeroBase" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="960" y2="500">
+              <filter id="rbFeather" x="-10%" y="-10%" width="120%" height="120%">
+                <feGaussianBlur stdDeviation="22" />
+              </filter>
+              <filter id="rbSoftShadow" x="-10%" y="-10%" width="120%" height="120%">
+                <feDropShadow dx="10" dy="0" stdDeviation="16" floodColor="#03102e" floodOpacity="0.55" />
+              </filter>
+              <linearGradient id="rbHeroBase" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="920" y2="500">
                 <stop offset="0.00" stopColor="#0a1c42" stopOpacity="1" />
                 <stop offset="0.48" stopColor="#052862" stopOpacity="0.97" />
-                <stop offset="0.82" stopColor="#083f9a" stopOpacity="0.82" />
-                <stop offset="1.00" stopColor="#073884" stopOpacity="0.28" />
+                <stop offset="0.82" stopColor="#083f9a" stopOpacity="0.86" />
+                <stop offset="1.00" stopColor="#073884" stopOpacity="0.45" />
               </linearGradient>
-              <linearGradient id="rbWave1" gradientUnits="userSpaceOnUse" x1="480" y1="0" x2="980" y2="500">
-                <stop offset="0.00" stopColor="#083f9a" stopOpacity="0.62" />
-                <stop offset="0.55" stopColor="#0d52bd" stopOpacity="0.46" />
-                <stop offset="1.00" stopColor="#052862" stopOpacity="0.78" />
+              <linearGradient id="rbWave1" gradientUnits="userSpaceOnUse" x1="460" y1="0" x2="960" y2="500">
+                <stop offset="0.00" stopColor="#083f9a" stopOpacity="0.72" />
+                <stop offset="0.55" stopColor="#0e54c4" stopOpacity="0.52" />
+                <stop offset="1.00" stopColor="#052862" stopOpacity="0.82" />
               </linearGradient>
-              <linearGradient id="rbWave2" gradientUnits="userSpaceOnUse" x1="620" y1="0" x2="1040" y2="500">
-                <stop offset="0.00" stopColor="#1e6ee8" stopOpacity="0.32" />
-                <stop offset="0.55" stopColor="#083f9a" stopOpacity="0.22" />
+              <linearGradient id="rbWaveMist" gradientUnits="userSpaceOnUse" x1="650" y1="0" x2="1040" y2="500">
+                <stop offset="0.00" stopColor="#1258cf" stopOpacity="0.62" />
+                <stop offset="0.55" stopColor="#0a42a3" stopOpacity="0.45" />
                 <stop offset="1.00" stopColor="#073884" stopOpacity="0.00" />
               </linearGradient>
             </defs>
-            <path fill="url(#rbHeroBase)" d="M 0 0 L 920 0 C 830 160, 720 330, 610 500 L 0 500 Z" />
-            <path fill="url(#rbWave1)" d="M 520 0 L 960 0 C 860 175, 750 345, 640 500 L 420 500 C 560 325, 590 160, 520 0 Z" />
-            <path fill="url(#rbWave2)" d="M 740 0 L 1030 0 C 920 185, 810 355, 700 500 L 560 500 C 680 340, 745 170, 740 0 Z" />
+            <path fill="url(#rbHeroBase)" filter="url(#rbSoftShadow)" d="M 0 0 L 820 0 C 890 155, 790 345, 540 500 L 0 500 Z" />
+            <path fill="url(#rbWave1)" d="M 480 0 L 885 0 C 930 165, 815 350, 595 500 L 360 500 C 565 335, 595 160, 480 0 Z" />
+            <path fill="url(#rbWaveMist)" filter="url(#rbFeather)" d="M 670 0 L 970 0 C 950 185, 830 365, 665 500 L 495 500 C 680 345, 755 170, 670 0 Z" />
           </svg>
 
           <svg className="edge-mob" viewBox="0 0 800 550" preserveAspectRatio="none" aria-hidden="true">
