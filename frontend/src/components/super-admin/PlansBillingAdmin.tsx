@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { DataActionsBar } from '@/components/DataActionsBar';
 
 export const PlansBillingAdmin: React.FC = () => {
   const [plans, setPlans] = useState<any[]>([]);
@@ -44,6 +45,12 @@ export const PlansBillingAdmin: React.FC = () => {
 
   useEffect(() => {
     loadAll();
+    const id = setInterval(loadAll, 12000);
+    window.addEventListener('focus', loadAll);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', loadAll);
+    };
   }, []);
 
   function startEdit(plan: any) {
@@ -142,6 +149,17 @@ export const PlansBillingAdmin: React.FC = () => {
       loadAll();
     } catch (error: any) {
       setErr(error?.response?.data?.error || 'Refund failed.');
+    }
+  }
+
+  async function handleDeleteRecord(endpoint: string, id: number, label: string) {
+    if (!confirm(`Delete ${label} #${id}?`)) return;
+    try {
+      await api.delete(`${endpoint}${id}/`);
+      setMsg(`${label} #${id} deleted.`);
+      loadAll();
+    } catch (error: any) {
+      setErr(error?.response?.data?.error || `Could not delete ${label}.`);
     }
   }
 
@@ -251,6 +269,10 @@ export const PlansBillingAdmin: React.FC = () => {
           </form>
 
           <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+              <span className="font-bold text-slate-900">Plans ({plans.length})</span>
+              <DataActionsBar rows={plans} filename="subscription_plans" title="Subscription Plans" onRefresh={loadAll} />
+            </div>
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
                 <tr>
@@ -296,6 +318,10 @@ export const PlansBillingAdmin: React.FC = () => {
 
       {subTab === 'subscriptions' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+          <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+            <span className="font-bold text-slate-900">Subscriptions ({subs.length})</span>
+            <DataActionsBar rows={subs} filename="subscriptions" title="Subscriptions" onRefresh={loadAll} />
+          </div>
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
               <tr>
@@ -303,6 +329,7 @@ export const PlansBillingAdmin: React.FC = () => {
                 <th className="px-3 py-2">Plan</th>
                 <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2">Test Mode</th>
+                <th className="px-3 py-2 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -312,6 +339,11 @@ export const PlansBillingAdmin: React.FC = () => {
                   <td className="px-3 py-2">{s.plan_name}</td>
                   <td className="px-3 py-2 uppercase text-emerald-700 font-semibold">{s.status}</td>
                   <td className="px-3 py-2">{s.is_test_mode ? 'Sandbox' : 'Live'}</td>
+                  <td className="px-3 py-2 text-right">
+                    <button onClick={() => handleDeleteRecord('/subscriptions/', s.id, 'Subscription')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">
+                      Delete
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -321,6 +353,10 @@ export const PlansBillingAdmin: React.FC = () => {
 
       {subTab === 'payments' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+          <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+            <span className="font-bold text-slate-900">Payments &amp; Refunds ({payments.length})</span>
+            <DataActionsBar rows={payments} filename="payments" title="Payments & Refunds" onRefresh={loadAll} />
+          </div>
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
               <tr>
@@ -328,7 +364,7 @@ export const PlansBillingAdmin: React.FC = () => {
                 <th className="px-3 py-2">Amount</th>
                 <th className="px-3 py-2">Gateway</th>
                 <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2 text-right">Action</th>
+                <th className="px-3 py-2 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -338,12 +374,15 @@ export const PlansBillingAdmin: React.FC = () => {
                   <td className="px-3 py-2">&#8377;{p.amount_inr}</td>
                   <td className="px-3 py-2">{p.gateway}</td>
                   <td className="px-3 py-2 uppercase">{p.status}</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-2 text-right space-x-1">
                     {p.status === 'paid' && (
-                      <button onClick={() => handleRefund(p.id)} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">
+                      <button onClick={() => handleRefund(p.id)} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px]">
                         Refund
                       </button>
                     )}
+                    <button onClick={() => handleDeleteRecord('/payments/', p.id, 'Payment')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">
+                      Delete
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -354,6 +393,10 @@ export const PlansBillingAdmin: React.FC = () => {
 
       {subTab === 'invoices' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+          <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+            <span className="font-bold text-slate-900">Invoices ({invoices.length})</span>
+            <DataActionsBar rows={invoices} filename="invoices" title="Invoices" onRefresh={loadAll} />
+          </div>
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
               <tr>
@@ -361,6 +404,7 @@ export const PlansBillingAdmin: React.FC = () => {
                 <th className="px-3 py-2">Total</th>
                 <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2">Date</th>
+                <th className="px-3 py-2 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -370,6 +414,11 @@ export const PlansBillingAdmin: React.FC = () => {
                   <td className="px-3 py-2">&#8377;{i.total_inr}</td>
                   <td className="px-3 py-2 uppercase text-emerald-700">{i.status}</td>
                   <td className="px-3 py-2 text-slate-500">{String(i.issued_at || '').slice(0, 10)}</td>
+                  <td className="px-3 py-2 text-right">
+                    <button onClick={() => handleDeleteRecord('/invoices/', i.id, 'Invoice')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">
+                      Delete
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

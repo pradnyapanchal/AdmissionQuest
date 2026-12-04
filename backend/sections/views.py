@@ -72,6 +72,18 @@ class HomepageContentViewSet(viewsets.ModelViewSet):
         _ensure_default_homepage_content()
         return super().get_queryset()
 
+    def perform_create(self, serializer):
+        serializer.save()
+        cache.delete('aq_homepage_aggregate')
+
+    def perform_update(self, serializer):
+        serializer.save()
+        cache.delete('aq_homepage_aggregate')
+
+    def perform_destroy(self, instance):
+        instance.delete()
+        cache.delete('aq_homepage_aggregate')
+
 
 class FeaturedInstitutionViewSet(viewsets.ModelViewSet):
     queryset = FeaturedInstitution.objects.select_related('college', 'boarding_school').all()

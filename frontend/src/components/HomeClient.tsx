@@ -76,18 +76,24 @@ export const HomeClient: React.FC<{
   const [ddOpen, setDdOpen] = useState<string | null>(null);
 
   useEffect(() => {
-    if (initialHomepage && initialColleges.length > 0) return;
-    Promise.all([
-      api.get('/sections/homepage/').catch(() => ({ data: null })),
-      api.get('/colleges/?page_size=24').catch(() => ({ data: { results: [] } })),
-      api.get('/boarding-schools/?page_size=12').catch(() => ({ data: { results: [] } })),
-    ]).then(([hpRes, colRes, bsRes]) => {
-      if (hpRes.data) setHomepage(hpRes.data);
-      const colList = colRes.data?.results || colRes.data || [];
-      const bsList = bsRes.data?.results || bsRes.data || [];
-      setColleges(Array.isArray(colList) ? colList : []);
-      setSchools(Array.isArray(bsList) ? bsList : []);
-    });
+    const refreshLive = () => {
+      Promise.all([
+        api.get('/sections/homepage/').catch(() => ({ data: null })),
+        api.get('/colleges/?page_size=24').catch(() => ({ data: { results: [] } })),
+        api.get('/boarding-schools/?page_size=12').catch(() => ({ data: { results: [] } })),
+      ]).then(([hpRes, colRes, bsRes]) => {
+        if (hpRes.data) setHomepage(hpRes.data);
+        const colList = colRes.data?.results || colRes.data || [];
+        const bsList = bsRes.data?.results || bsRes.data || [];
+        if (Array.isArray(colList) && colList.length > 0) setColleges(colList);
+        if (Array.isArray(bsList) && bsList.length > 0) setSchools(bsList);
+      });
+    };
+    if (!initialHomepage || initialColleges.length === 0) {
+      refreshLive();
+    }
+    window.addEventListener('focus', refreshLive);
+    return () => window.removeEventListener('focus', refreshLive);
   }, []);
 
   useEffect(() => {

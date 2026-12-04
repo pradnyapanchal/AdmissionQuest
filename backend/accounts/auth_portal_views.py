@@ -173,7 +173,7 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
     serializer_class = InstitutionRegistrationSerializer
 
     def get_permissions(self):
-        if self.action in ('list', 'create', 'retrieve'):
+        if self.action in ('list', 'create', 'retrieve', 'destroy'):
             return [IsOwnerOrAdmin()]
         return [IsSuperUserOnly()]
 
@@ -274,7 +274,12 @@ class UserNotificationViewSet(viewsets.ModelViewSet):
         return Response({'status': 'ok'})
 
 
-class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+class AuditLogViewSet(viewsets.ModelViewSet):
     queryset = AuditLog.objects.all().select_related('actor')
     serializer_class = AuditLogSerializer
     permission_classes = [IsSuperUserOnly]
+
+    @action(detail=False, methods=['post'], url_path='clear-all')
+    def clear_all(self, request):
+        AuditLog.objects.all().delete()
+        return Response({'status': 'cleared'})

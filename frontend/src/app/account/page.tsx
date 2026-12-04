@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getStoredUser, PortalUser, setAuthSession } from '@/lib/api';
+import { DataActionsBar } from '@/components/DataActionsBar';
 
 type TabKey = 'overview' | 'saved' | 'applications' | 'counselling' | 'reviews' | 'support' | 'profile';
 
@@ -66,7 +67,20 @@ export default function StudentAccountPage() {
       });
     }
     loadAll();
+    const id = setInterval(loadAll, 12000);
+    window.addEventListener('focus', loadAll);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', loadAll);
+    };
   }, []);
+
+  async function handleDeleteItem(endpoint: string, id: number, label: string) {
+    if (!confirm(`Delete ${label} #${id}?`)) return;
+    await api.delete(`${endpoint}${id}/`);
+    setMsg(`${label} deleted.`);
+    loadAll();
+  }
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -211,7 +225,10 @@ export default function StudentAccountPage() {
 
       {tab === 'saved' && (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h2 className="text-xs font-bold text-white mb-3">Saved &amp; Compare Shortlist</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="text-xs font-bold text-white">Saved &amp; Compare Shortlist ({saved.length})</h2>
+            <DataActionsBar rows={saved} filename="student_saved" title="Saved Shortlist" onRefresh={loadAll} dark />
+          </div>
           {saved.length === 0 ? (
             <p className="text-xs text-slate-400">No institutions shortlisted yet.</p>
           ) : (
@@ -247,7 +264,10 @@ export default function StudentAccountPage() {
 
       {tab === 'applications' && (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h2 className="text-xs font-bold text-white mb-3">Applications &amp; Admission Offers</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="text-xs font-bold text-white">Applications &amp; Admission Offers ({apps.length})</h2>
+            <DataActionsBar rows={apps} filename="student_applications" title="Applications" onRefresh={loadAll} dark />
+          </div>
           {apps.length === 0 ? (
             <p className="text-xs text-slate-400">No applications submitted yet. Visit any college or boarding school page to apply.</p>
           ) : (
@@ -283,25 +303,33 @@ export default function StudentAccountPage() {
 
       {tab === 'counselling' && (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs font-bold text-white">Counselling &amp; Enquiries</h2>
-            <Link href="/counselling" className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-semibold">
-              + New Request
-            </Link>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="text-xs font-bold text-white">Counselling &amp; Enquiries ({leads.length})</h2>
+            <div className="flex items-center gap-2">
+              <DataActionsBar rows={leads} filename="student_enquiries" title="Counselling Enquiries" onRefresh={loadAll} dark />
+              <Link href="/counselling" className="px-3 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold">
+                + New Request
+              </Link>
+            </div>
           </div>
           {leads.length === 0 ? (
             <p className="text-xs text-slate-400">No enquiries submitted yet.</p>
           ) : (
             <div className="space-y-2">
               {leads.map((l) => (
-                <div key={l.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                <div key={l.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-xs">
                   <div>
                     <div className="font-semibold text-white">{l.stream_interest}</div>
                     <div className="text-[11px] text-slate-400">{l.city_preference || 'Any City'} &bull; {l.message || 'Counselling request'}</div>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] bg-blue-500/20 text-blue-300 uppercase">
-                    {l.stage}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] bg-blue-500/20 text-blue-300 uppercase">
+                      {l.stage}
+                    </span>
+                    <button onClick={() => handleDeleteItem('/leads/', l.id, 'Enquiry')} className="px-2 py-0.5 rounded bg-rose-600/20 text-rose-300 text-[10px]">
+                      Delete
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

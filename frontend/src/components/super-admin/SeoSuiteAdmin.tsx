@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { DataActionsBar } from '@/components/DataActionsBar';
 
 export const SeoSuiteAdmin: React.FC = () => {
   const [subTab, setSubTab] = useState<'audit' | 'redirects' | 'serp' | 'blogs' | 'vitals' | 'indexnow'>('audit');
@@ -37,7 +38,25 @@ export const SeoSuiteAdmin: React.FC = () => {
 
   useEffect(() => {
     loadAll();
+    const id = setInterval(loadAll, 15000);
+    window.addEventListener('focus', loadAll);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', loadAll);
+    };
   }, []);
+
+  async function handleDeleteBlog(id: number) {
+    if (!confirm(`Delete blog #${id}?`)) return;
+    await api.delete(`/sections/blogs/${id}/`);
+    setMsg(`Blog #${id} deleted.`);
+    loadAll();
+  }
+
+  async function handleDeleteVital(id: number) {
+    await api.delete(`/sections/web-vitals/${id}/`);
+    loadAll();
+  }
 
   async function handleAddRedirect(e: React.FormEvent) {
     e.preventDefault();
@@ -148,6 +167,10 @@ export const SeoSuiteAdmin: React.FC = () => {
             </button>
           </form>
           <div className="md:col-span-2 bg-white border border-slate-200 rounded-xl overflow-x-auto">
+            <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+              <span className="font-bold">301 / 410 Redirects ({redirects.length})</span>
+              <DataActionsBar rows={redirects} filename="slug_redirects" title="Slug Redirects" onRefresh={loadAll} />
+            </div>
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
                 <tr>
@@ -205,14 +228,20 @@ export const SeoSuiteAdmin: React.FC = () => {
 
       {subTab === 'blogs' && (
         <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
-          <h3 className="font-bold">SEO Articles &amp; Guides ({blogs.length})</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+            <h3 className="font-bold">SEO Articles &amp; Guides ({blogs.length})</h3>
+            <DataActionsBar rows={blogs} filename="seo_blogs" title="SEO Blogs" onRefresh={loadAll} />
+          </div>
           {blogs.map((b) => (
-            <div key={b.id} className="p-2.5 rounded border border-slate-200 flex items-center justify-between">
+            <div key={b.id} className="p-2.5 rounded border border-slate-200 flex items-center justify-between gap-2">
               <div>
                 <div className="font-semibold">{b.title}</div>
                 <div className="text-[11px] text-slate-500">Slug: {b.slug} &bull; Keyword: {b.focus_keyword || '—'}</div>
               </div>
-              <span className="text-[10px] text-slate-400">{b.published_date || 'Draft'}</span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] text-slate-400">{b.published_date || 'Draft'}</span>
+                <button onClick={() => handleDeleteBlog(b.id)} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">Delete</button>
+              </div>
             </div>
           ))}
         </div>
@@ -220,7 +249,10 @@ export const SeoSuiteAdmin: React.FC = () => {
 
       {subTab === 'vitals' && (
         <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-          <h3 className="font-bold">Core Web Vitals (Free Browser Telemetry)</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-bold">Core Web Vitals (Free Browser Telemetry)</h3>
+            <DataActionsBar rows={vitals?.results || []} filename="web_vitals_logs" title="Core Web Vitals Logs" onRefresh={loadAll} />
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3 rounded bg-slate-50 border">
               <div className="text-[10px] text-slate-500">Avg LCP</div>
@@ -239,6 +271,34 @@ export const SeoSuiteAdmin: React.FC = () => {
               <div className="text-base font-bold">{vitals?.summary?.total_samples ?? 0}</div>
             </div>
           </div>
+          {(vitals?.results || []).length > 0 && (
+            <div className="overflow-x-auto border rounded-lg">
+              <table className="w-full text-left text-[11px]">
+                <thead className="bg-slate-50 border-b text-[10px] uppercase text-slate-500">
+                  <tr>
+                    <th className="px-2.5 py-1.5">Route</th>
+                    <th className="px-2.5 py-1.5">Device</th>
+                    <th className="px-2.5 py-1.5">LCP (ms)</th>
+                    <th className="px-2.5 py-1.5">CLS</th>
+                    <th className="px-2.5 py-1.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {vitals.results.slice(0, 20).map((v: any) => (
+                    <tr key={v.id}>
+                      <td className="px-2.5 py-1.5 font-mono">{v.route}</td>
+                      <td className="px-2.5 py-1.5">{v.device}</td>
+                      <td className="px-2.5 py-1.5">{v.lcp_ms ?? '-'}</td>
+                      <td className="px-2.5 py-1.5">{v.cls_score ?? '-'}</td>
+                      <td className="px-2.5 py-1.5 text-right">
+                        <button onClick={() => handleDeleteVital(v.id)} className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px]">Delete</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 

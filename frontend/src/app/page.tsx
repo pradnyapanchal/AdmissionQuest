@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 async function fetchInitialHomeData() {
   const origin = process.env.NEXT_PUBLIC_API_ORIGIN || 'http://127.0.0.1:8000';

@@ -28,6 +28,7 @@ import { BoardingSchoolWizard } from './BoardingSchoolWizard';
 import { PlansBillingAdmin } from './PlansBillingAdmin';
 import { ApprovalsCrmAdmin } from './ApprovalsCrmAdmin';
 import { SeoSuiteAdmin } from './SeoSuiteAdmin';
+import { DataActionsBar } from '../DataActionsBar';
 
 const LiveClock: React.FC = React.memo(() => {
   const [now, setNow] = useState<Date | null>(null);
@@ -1639,8 +1640,14 @@ export const SuperAdminDashboard: React.FC = () => {
         </div>
 
         <div className={tab === 'leads' ? 'bg-white border border-slate-200 rounded-lg overflow-hidden' : 'hidden'}>
-            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
+            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-slate-900">Counselling Leads ({leads.length})</h2>
+              <DataActionsBar
+                rows={leads}
+                filename="counselling_leads"
+                title="Counselling Leads"
+                onRefresh={() => api.get('/leads/').then((r) => setLeads(Array.isArray(r.data) ? r.data : r.data?.results || []))}
+              />
             </div>
             {leads.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-500">No counselling enquiries yet.</div>
@@ -1653,7 +1660,9 @@ export const SuperAdminDashboard: React.FC = () => {
                       <th className="px-4 py-2.5">Phone</th>
                       <th className="px-4 py-2.5">Email</th>
                       <th className="px-4 py-2.5">Interest</th>
+                      <th className="px-4 py-2.5">Stage</th>
                       <th className="px-4 py-2.5 text-right">Date</th>
+                      <th className="px-4 py-2.5 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1663,7 +1672,21 @@ export const SuperAdminDashboard: React.FC = () => {
                         <td className="px-4 py-2.5 text-slate-600">{l.phone}</td>
                         <td className="px-4 py-2.5 text-slate-600">{l.email}</td>
                         <td className="px-4 py-2.5 text-slate-600">{l.stream_interest || '—'}</td>
+                        <td className="px-4 py-2.5 text-slate-600 uppercase text-[10px]">{l.stage || 'new'}</td>
                         <td className="px-4 py-2.5 text-right text-slate-500 tabular-nums">{new Date(l.created_at).toLocaleDateString()}</td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!confirm(`Delete lead "${l.name}"?`)) return;
+                              await api.delete(`/leads/${l.id}/`);
+                              setLeads((prev) => prev.filter((x) => x.id !== l.id));
+                            }}
+                            className="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px]"
+                          >
+                            Delete
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

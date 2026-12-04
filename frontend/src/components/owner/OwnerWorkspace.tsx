@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { DataActionsBar } from '@/components/DataActionsBar';
 
 export type OwnerSection =
   | 'overview'
@@ -68,8 +69,21 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
   useEffect(() => {
     loadSectionData();
+    const id = setInterval(loadSectionData, 12000);
+    window.addEventListener('focus', loadSectionData);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', loadSectionData);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section]);
+
+  async function handleDeleteRow(endpoint: string, id: number, label: string) {
+    if (!confirm(`Delete ${label} #${id}?`)) return;
+    await api.delete(`${endpoint}${id}/`);
+    setMsg(`${label} #${id} deleted.`);
+    loadSectionData();
+  }
 
   async function handleTestCheckout(planId: number) {
     setCheckingOutId(planId);
@@ -228,22 +242,30 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
           </form>
 
           <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <h2 className="text-xs font-bold text-white mb-3">Submitted Institutions</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="text-xs font-bold text-white">Submitted Institutions ({registrations.length})</h2>
+              <DataActionsBar rows={registrations} filename="owner_institutions" title="Submitted Institutions" onRefresh={loadSectionData} dark />
+            </div>
             {registrations.length === 0 ? (
               <p className="text-xs text-slate-400">No institution submissions yet.</p>
             ) : (
               <div className="space-y-2">
                 {registrations.map((r) => (
-                  <div key={r.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                  <div key={r.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-xs">
                     <div>
                       <div className="font-semibold text-white">{r.institution_name}</div>
                       <div className="text-[11px] text-slate-400">
                         {r.section} &bull; {r.city}, {r.state}
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300 uppercase">
-                      {r.status}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300 uppercase">
+                        {r.status}
+                      </span>
+                      <button onClick={() => handleDeleteRow('/auth/registrations/', r.id, 'Submission')} className="px-2 py-1 rounded bg-rose-600/20 text-rose-300 text-[10px]">
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -254,7 +276,10 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {section === 'leads' && (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h2 className="text-xs font-bold text-white mb-3">Leads CRM Pipeline</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="text-xs font-bold text-white">Leads CRM Pipeline ({leads.length})</h2>
+            <DataActionsBar rows={leads} filename="owner_leads" title="Owner Leads CRM" onRefresh={loadSectionData} dark />
+          </div>
           {leads.length === 0 ? (
             <p className="text-xs text-slate-400">No leads yet.</p>
           ) : (
@@ -265,7 +290,8 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                     <th className="py-2 pr-3">Name</th>
                     <th className="py-2 pr-3">Contact</th>
                     <th className="py-2 pr-3">Interest</th>
-                    <th className="py-2">Stage</th>
+                    <th className="py-2 pr-3">Stage</th>
+                    <th className="py-2 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800">
@@ -274,7 +300,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                       <td className="py-2 pr-3 font-medium text-white">{l.name}</td>
                       <td className="py-2 pr-3 text-slate-300">{l.phone} {l.email ? `• ${l.email}` : ''}</td>
                       <td className="py-2 pr-3 text-slate-400">{l.stream_interest}</td>
-                      <td className="py-2">
+                      <td className="py-2 pr-3">
                         <select
                           value={l.stage}
                           onChange={(e) => handleLeadStage(l.id, e.target.value)}
@@ -284,6 +310,11 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                             <option key={st} value={st}>{st}</option>
                           ))}
                         </select>
+                      </td>
+                      <td className="py-2 text-right">
+                        <button onClick={() => handleDeleteRow('/leads/', l.id, 'Lead')} className="px-2 py-1 rounded bg-rose-600/20 text-rose-300 text-[10px]">
+                          Delete
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -296,26 +327,34 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {section === 'admissions' && (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h2 className="text-xs font-bold text-white mb-3">Student Applications</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="text-xs font-bold text-white">Student Applications ({apps.length})</h2>
+            <DataActionsBar rows={apps} filename="owner_admissions" title="Student Applications" onRefresh={loadSectionData} dark />
+          </div>
           {apps.length === 0 ? (
             <p className="text-xs text-slate-400">No student applications received yet.</p>
           ) : (
             <div className="space-y-2">
               {apps.map((a) => (
-                <div key={a.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                <div key={a.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-xs">
                   <div>
                     <div className="font-semibold text-white">{a.applicant_name} &rarr; {a.institution_name}</div>
                     <div className="text-[11px] text-slate-400">{a.course_or_grade} &bull; {a.applicant_phone}</div>
                   </div>
-                  <select
-                    value={a.status}
-                    onChange={(e) => handleAppStatus(a.id, e.target.value)}
-                    className="px-2 py-1 text-[11px] rounded bg-slate-900 border border-slate-700 text-white"
-                  >
-                    {['submitted', 'under_review', 'shortlisted', 'offer_issued', 'enrolled', 'rejected'].map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={a.status}
+                      onChange={(e) => handleAppStatus(a.id, e.target.value)}
+                      className="px-2 py-1 text-[11px] rounded bg-slate-900 border border-slate-700 text-white"
+                    >
+                      {['submitted', 'under_review', 'shortlisted', 'offer_issued', 'enrolled', 'rejected'].map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                    <button onClick={() => handleDeleteRow('/applications/', a.id, 'Application')} className="px-2 py-1 rounded bg-rose-600/20 text-rose-300 text-[10px]">
+                      Delete
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -325,7 +364,10 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {section === 'reviews' && (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h2 className="text-xs font-bold text-white mb-3">Institution Reviews</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="text-xs font-bold text-white">Institution Reviews ({reviews.length})</h2>
+            <DataActionsBar rows={reviews} filename="owner_reviews" title="Institution Reviews" onRefresh={loadSectionData} dark />
+          </div>
           {reviews.length === 0 ? (
             <p className="text-xs text-slate-400">No reviews yet.</p>
           ) : (
@@ -404,7 +446,10 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {section === 'billing' && (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h2 className="text-xs font-bold text-white mb-3">Invoices &amp; Test Payment Receipts</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="text-xs font-bold text-white">Invoices &amp; Test Payment Receipts ({invoices.length})</h2>
+            <DataActionsBar rows={invoices} filename="owner_invoices" title="Invoices & Receipts" onRefresh={loadSectionData} dark />
+          </div>
           {invoices.length === 0 ? (
             <p className="text-xs text-slate-400">No invoices generated yet.</p>
           ) : (
