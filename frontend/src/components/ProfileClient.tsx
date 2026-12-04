@@ -1063,10 +1063,16 @@ export const ProfileClient: React.FC<{
                 <stop offset="0.00" stopColor="#0b46ab" stopOpacity="0.34" />
                 <stop offset="1.00" stopColor="#083587" stopOpacity="0.00" />
               </linearGradient>
+              <linearGradient id="rbSmallBottom" gradientUnits="userSpaceOnUse" x1="420" y1="490" x2="620" y2="410">
+                <stop offset="0.00" stopColor="#041945" stopOpacity="0.98" />
+                <stop offset="0.60" stopColor="#083b94" stopOpacity="0.95" />
+                <stop offset="1.00" stopColor="#196be6" stopOpacity="0.88" />
+              </linearGradient>
             </defs>
             <path fill="url(#rbLeftNavy)" filter="url(#rbCurveShadow)" d="M 0 0 L 340 0 C 495 135, 610 315, 470 500 L 0 500 Z" />
             <path fill="url(#rbCrescent)" filter="url(#rbCurveShadow)" d="M 330 0 L 560 0 C 675 155, 710 320, 495 500 L 445 500 C 605 315, 490 135, 330 0 Z" />
             <path fill="url(#rbSweep)" filter="url(#rbCurveShadow)" d="M 545 0 L 720 0 C 660 185, 575 365, 455 500 L 385 500 C 545 340, 620 170, 545 0 Z" />
+            <path fill="url(#rbSmallBottom)" filter="url(#rbCurveShadow)" d="M 410 500 C 485 450, 545 415, 625 385 C 585 435, 560 470, 540 500 Z" />
             <path fill="url(#rbMist)" filter="url(#rbFeather)" d="M 705 0 L 790 0 C 730 190, 645 365, 535 500 L 445 500 C 575 360, 655 185, 705 0 Z" />
           </svg>
 
