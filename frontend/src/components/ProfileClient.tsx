@@ -1036,20 +1036,20 @@ export const ProfileClient: React.FC<{
           <svg className="edge" viewBox="0 0 1440 500" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="rbHeroBase" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="960" y2="500">
-                <stop offset="0.00" stopColor="#041230" stopOpacity="1" />
-                <stop offset="0.45" stopColor="#07286b" stopOpacity="0.96" />
-                <stop offset="0.82" stopColor="#0b40ad" stopOpacity="0.82" />
-                <stop offset="1.00" stopColor="#1256db" stopOpacity="0.35" />
+                <stop offset="0.00" stopColor="#0a1c42" stopOpacity="1" />
+                <stop offset="0.48" stopColor="#052862" stopOpacity="0.97" />
+                <stop offset="0.82" stopColor="#083f9a" stopOpacity="0.82" />
+                <stop offset="1.00" stopColor="#073884" stopOpacity="0.28" />
               </linearGradient>
               <linearGradient id="rbWave1" gradientUnits="userSpaceOnUse" x1="480" y1="0" x2="980" y2="500">
-                <stop offset="0.00" stopColor="#0c42b8" stopOpacity="0.55" />
-                <stop offset="0.50" stopColor="#155ce0" stopOpacity="0.42" />
-                <stop offset="1.00" stopColor="#08286b" stopOpacity="0.72" />
+                <stop offset="0.00" stopColor="#083f9a" stopOpacity="0.62" />
+                <stop offset="0.55" stopColor="#0d52bd" stopOpacity="0.46" />
+                <stop offset="1.00" stopColor="#052862" stopOpacity="0.78" />
               </linearGradient>
               <linearGradient id="rbWave2" gradientUnits="userSpaceOnUse" x1="620" y1="0" x2="1040" y2="500">
-                <stop offset="0.00" stopColor="#2575fc" stopOpacity="0.30" />
-                <stop offset="0.55" stopColor="#1a63eb" stopOpacity="0.22" />
-                <stop offset="1.00" stopColor="#0b3b9e" stopOpacity="0.00" />
+                <stop offset="0.00" stopColor="#1e6ee8" stopOpacity="0.32" />
+                <stop offset="0.55" stopColor="#083f9a" stopOpacity="0.22" />
+                <stop offset="1.00" stopColor="#073884" stopOpacity="0.00" />
               </linearGradient>
             </defs>
             <path fill="url(#rbHeroBase)" d="M 0 0 L 920 0 C 830 160, 720 330, 610 500 L 0 500 Z" />
