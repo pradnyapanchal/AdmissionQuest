@@ -11,7 +11,7 @@
   --gold: #f4c95d;
   --bar: 48px;
   --serif: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: #1d4ed8;
+  background: linear-gradient(180deg, #06183b 0%, #0b3a96 36%, #1459cf 68%, #0a3488 100%);
   color: var(--ink);
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
@@ -36,8 +36,8 @@
 /* top bar */
 .pf-ribbon .top {
   height: var(--bar);
-  border-bottom: 1px solid rgba(147, 197, 253, 0.18);
-  background: rgba(4, 18, 54, 0.94);
+  border-bottom: 1px solid var(--line);
+  background: rgba(11, 20, 38, 0.94);
   position: sticky;
   top: 0;
   z-index: 40;
@@ -105,11 +105,8 @@
   align-items: stretch !important;
   position: relative;
   overflow: hidden;
-  border-bottom: 0;
-  background:
-    radial-gradient(640px 420px at 14% 28%, rgba(37, 99, 235, 0.36), transparent 70%),
-    radial-gradient(520px 360px at 42% 82%, rgba(29, 78, 216, 0.42), transparent 68%),
-    linear-gradient(115deg, #041236 0%, #072264 42%, #0d3a96 74%, #1d4ed8 100%);
+  border-bottom: none;
+  background: linear-gradient(108deg, #05122b 0%, #082359 38%, #0c3d9c 72%, #1357db 100%);
 }
 .pf-ribbon .hero .w {
   position: relative;
@@ -450,9 +447,10 @@
 .pf-ribbon .art .rbx .pic {
   position: absolute;
   inset: 0;
-  clip-path: url(#d0);
   overflow: hidden;
-  background: linear-gradient(135deg, #0c1830 0%, #14356f 55%, #0c1830 100%);
+  background: linear-gradient(135deg, #082359 0%, #0d3d9e 55%, #1357db 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.72) 16%, #000 34%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.72) 16%, #000 34%);
 }
 .pf-ribbon .art .scene-bg {
   position: absolute;
@@ -471,8 +469,8 @@
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: contain;
-  object-position: right center;
+  object-fit: cover;
+  object-position: center center;
   opacity: 1;
   filter: contrast(1.04) saturate(1.06);
 }
@@ -483,14 +481,6 @@
 .pf-ribbon .stars { animation: pfSt 4s ease-in-out infinite alternate; }
 @keyframes pfSt { to { opacity: 0.55; } }
 
-.pf-ribbon .art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(90deg, rgba(7, 34, 100, 0.72) 0%, rgba(13, 58, 150, 0.24) 32%, transparent 64%);
-}
 .pf-ribbon .edge {
   position: absolute;
   inset: 0;
@@ -499,25 +489,25 @@
   overflow: visible;
 }
 .pf-ribbon .edge path { stroke: none; }
-.pf-ribbon .edge .rb-dark { fill: #051640; }
+.pf-ribbon .edge .rb-dark { fill: #111c30; }
 .pf-ribbon .edge .rb-white {
-  fill: rgba(59, 130, 246, 0.28);
-  filter: none;
+  fill: #f4f9fc;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.28));
 }
 .pf-ribbon .edge .rb-blade1 {
-  fill: rgba(29, 78, 216, 0.44);
+  fill: url(#rbCard2Main);
   animation: pfRbBreath 7s ease-in-out infinite alternate;
 }
-.pf-ribbon .edge .rb-blade2 { fill: rgba(56, 189, 248, 0.14); }
+.pf-ribbon .edge .rb-blade2 { fill: url(#rbCard2Sub); }
 .pf-ribbon .edge .ef {
   fill: none;
-  stroke: rgba(96, 165, 250, 0.45);
-  stroke-width: 2.5;
+  stroke: #8fe8f2;
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-dasharray: 65 935;
-  stroke-opacity: 0.7;
+  stroke-opacity: 0.82;
   animation: pfRbFlow 4.6s linear infinite;
-  filter: none;
+  filter: drop-shadow(0 0 7px #38c4d8);
 }
 @keyframes pfRbBreath {
   from { opacity: 0.92; }
@@ -545,17 +535,18 @@
   position: sticky;
   top: var(--bar);
   z-index: 35;
-  background: linear-gradient(180deg, #0c358c 0%, #1d4ed8 100%);
-  padding: 10px clamp(12px, 2.5vw, 36px);
-  border-bottom: 0;
+  background: linear-gradient(180deg, rgba(11, 52, 136, 0.96) 0%, rgba(15, 70, 173, 0.92) 100%);
+  border-bottom: none;
   border-radius: 0;
   box-shadow: none;
+  padding: 10px 0;
+  backdrop-filter: blur(10px);
 }
 .pf-ribbon .tabs .sc {
   width: 100%;
-  max-width: 100%;
-  margin: 0;
-  padding: 0;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 clamp(12px, 2vw, 24px);
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -566,15 +557,14 @@
 .pf-ribbon .tabtrack {
   position: relative;
   display: inline-flex;
-  justify-content: center;
   align-items: center;
-  gap: 6px;
-  min-width: auto;
-  background: rgba(6, 20, 54, 0.94);
-  border: 1px solid rgba(147, 197, 253, 0.25);
+  justify-content: center;
+  gap: 4px;
+  background: #071738;
+  border: 1px solid rgba(147, 197, 253, 0.24);
   border-radius: 9999px;
   padding: 5px 8px;
-  box-shadow: 0 10px 28px rgba(4, 15, 45, 0.42);
+  box-shadow: 0 12px 30px rgba(3, 12, 38, 0.45);
 }
 .pf-ribbon .tabtrack .ind {
   display: none;
@@ -583,17 +573,22 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 13px;
-  font-size: 0.74rem;
+  padding: 7px 14px;
+  font-family: var(--serif);
+  font-size: 0.72rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: #dbeafe;
   white-space: nowrap;
   background: transparent !important;
   border: 0 !important;
   border-radius: 9999px !important;
   box-shadow: none !important;
   cursor: pointer;
-  transition: color 0.25s, background 0.25s;
+  transition: all 0.2s ease;
+}
+.pf-ribbon .tabtrack button:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08) !important;
 }
 .pf-ribbon .tabtrack button svg {
   width: 13px;
@@ -604,11 +599,10 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.pf-ribbon .tabtrack button.hot,
 .pf-ribbon .tabtrack button.on {
-  color: #ffffff;
-  background: linear-gradient(135deg, #14b8a6 0%, #2563eb 100%) !important;
-  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.36) !important;
+  background: linear-gradient(90deg, #14b8a6 0%, #0ea5e9 48%, #2563eb 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.45) !important;
 }
 
 .pf-ribbon .pf-views {
@@ -622,16 +616,16 @@
 }
 .pf-ribbon .pg-wrap {
   width: 100%;
-  background: linear-gradient(180deg, #1d4ed8 0%, #2563eb 45%, #1e40af 100%);
+  background: linear-gradient(180deg, #0f46ad 0%, #155bd4 45%, #0c3b94 100%);
   color: #1e293b;
-  border-top: 0;
+  border-top: none;
 }
 .pf-ribbon .pg {
   width: 100%;
   max-width: 100%;
   margin: 0;
   min-height: 360px;
-  padding: 20px clamp(16px, 2.5vw, 36px) 52px;
+  padding: 16px clamp(16px, 2.5vw, 36px) 52px;
   font-size: 0.76rem;
   color: #334155;
 }
@@ -643,12 +637,12 @@
 .pf-ribbon .pg main > div > section {
   display: block !important;
   min-height: 0 !important;
-  background: #fbf7ef;
-  border: 1px solid #e5dcc8;
-  border-top: 3px solid #1d4ed8;
-  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-top: none;
+  border-radius: 14px;
   padding: 18px 22px !important;
-  box-shadow: 0 3px 12px rgba(29, 78, 216, 0.08);
+  box-shadow: 0 10px 30px rgba(4, 18, 56, 0.22);
   justify-content: flex-start !important;
   align-items: stretch !important;
 }

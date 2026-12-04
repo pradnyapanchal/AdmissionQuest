@@ -3,13 +3,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Eye, Globe, Home, Mail, MapPin, Phone, X } from 'lucide-react';
+import { ArrowLeft, BarChart3, BookOpen, Briefcase, Check, ChevronLeft, ChevronRight, Eye, Globe, Home, IndianRupee, Landmark, Mail, MapPin, Phone, Trophy, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { TicketCard } from './TicketCard';
 import { SiteFooter } from './SiteFooter';
 import '@/styles/profile-ribbon.css';
 
 type TabKey = 'overview' | 'courses' | 'fees' | 'admission' | 'cutoffs' | 'placements' | 'rankings' | 'campus';
+
+const TAB_ICONS: Record<TabKey, React.ReactNode> = {
+  overview: <Home className="w-3.5 h-3.5 shrink-0" />,
+  courses: <BookOpen className="w-3.5 h-3.5 shrink-0" />,
+  fees: <IndianRupee className="w-3.5 h-3.5 shrink-0" />,
+  admission: <Landmark className="w-3.5 h-3.5 shrink-0" />,
+  cutoffs: <BarChart3 className="w-3.5 h-3.5 shrink-0" />,
+  placements: <Briefcase className="w-3.5 h-3.5 shrink-0" />,
+  rankings: <Trophy className="w-3.5 h-3.5 shrink-0" />,
+  campus: <MapPin className="w-3.5 h-3.5 shrink-0" />,
+};
 
 export const ProfileClient: React.FC<{
   kind: 'college' | 'boarding_school';
@@ -1023,26 +1034,25 @@ export const ProfileClient: React.FC<{
 
             <svg className="edge" viewBox="0 0 1336 864" preserveAspectRatio="none" aria-hidden="true">
               <defs>
-                <linearGradient id="rbCard2Main" gradientUnits="userSpaceOnUse" x1="1049" y1="0" x2="180" y2="864">
-                  <stop offset="0.00" stopColor="#8ae9f4" stopOpacity="0.90" />
-                  <stop offset="0.25" stopColor="#48c7db" stopOpacity="0.94" />
-                  <stop offset="0.55" stopColor="#2296b4" stopOpacity="0.92" />
-                  <stop offset="0.82" stopColor="#115975" stopOpacity="0.88" />
-                  <stop offset="1.00" stopColor="#072236" stopOpacity="0.85" />
+                <linearGradient id="rbRoyalDeep" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="720" y2="864">
+                  <stop offset="0.00" stopColor="#05122b" stopOpacity="0.98" />
+                  <stop offset="0.55" stopColor="#09245c" stopOpacity="0.92" />
+                  <stop offset="1.00" stopColor="#0d3d9e" stopOpacity="0.65" />
                 </linearGradient>
-                <linearGradient id="rbCard2Sub" gradientUnits="userSpaceOnUse" x1="1049" y1="0" x2="340" y2="864">
-                  <stop offset="0.00" stopColor="#5cd2e4" stopOpacity="0.55" />
-                  <stop offset="0.35" stopColor="#1e809b" stopOpacity="0.72" />
-                  <stop offset="0.70" stopColor="#11546e" stopOpacity="0.82" />
-                  <stop offset="1.00" stopColor="#072438" stopOpacity="0.80" />
+                <linearGradient id="rbRoyalMid" gradientUnits="userSpaceOnUse" x1="120" y1="0" x2="640" y2="864">
+                  <stop offset="0.00" stopColor="#0b368f" stopOpacity="0.55" />
+                  <stop offset="0.50" stopColor="#1456d4" stopOpacity="0.40" />
+                  <stop offset="1.00" stopColor="#0a2e78" stopOpacity="0.60" />
+                </linearGradient>
+                <linearGradient id="rbRoyalLight" gradientUnits="userSpaceOnUse" x1="260" y1="0" x2="720" y2="864">
+                  <stop offset="0.00" stopColor="#2563eb" stopOpacity="0.28" />
+                  <stop offset="0.55" stopColor="#1d4ed8" stopOpacity="0.18" />
+                  <stop offset="1.00" stopColor="#0e45b5" stopOpacity="0.00" />
                 </linearGradient>
               </defs>
-              <path className="rb-dark" d="M 720 0 C 60 0, 490 864, 0 864 C 540 864, 110 18, 720 0 Z" />
-              <path className="rb-blade2" d="M 720 0 C 170 35, 590 864, 0 864 C 735 864, 320 95, 720 0 Z" />
-              <path className="rb-blade1" d="M 720 0 C 110 18, 540 864, 0 864 C 640 864, 220 55, 720 0 Z" />
-              <path fill="url(#rbCard2Sub)" opacity="0.72" d="M 180 864 C 330 820, 455 775, 575 725 C 510 805, 435 848, 695 864 Z" />
-              <path className="rb-white" d="M 720 0 C 60 0, 490 864, 0 864 C 504 864, 74 8, 720 0 Z" />
-              <path className="ef" pathLength="1000" d="M 720 0 C 165 34, 585 864, 0 864" />
+              <path fill="url(#rbRoyalDeep)" d="M 0 0 L 420 0 C 310 240, 210 520, 480 864 L 0 864 Z" />
+              <path fill="url(#rbRoyalMid)" d="M 320 0 L 580 0 C 440 280, 350 560, 620 864 L 340 864 C 190 560, 240 260, 320 0 Z" />
+              <path fill="url(#rbRoyalLight)" d="M 520 0 L 760 0 C 590 290, 490 580, 740 864 L 540 864 C 360 580, 430 270, 520 0 Z" />
             </svg>
 
             <svg className="edge-mob" viewBox="0 0 800 550" preserveAspectRatio="none" aria-hidden="true">
@@ -1101,6 +1111,7 @@ export const ProfileClient: React.FC<{
                   updateTabIndicator(e.currentTarget);
                 }}
               >
+                {TAB_ICONS[t.id]}
                 <span>{t.label}</span>
               </button>
             ))}
