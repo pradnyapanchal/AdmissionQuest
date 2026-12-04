@@ -1,0 +1,143 @@
+from django.conf import settings
+from django.db import models
+
+
+class UserProfile(models.Model):
+    ROLE_CHOICES = [
+        ('student', 'Student / Parent'),
+        ('owner', 'Institution Owner'),
+        ('admin', 'Super Admin'),
+    ]
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile')
+    role = models.CharField(max_length=24, choices=ROLE_CHOICES, default='student', db_index=True)
+    phone = models.CharField(max_length=32, blank=True, default='')
+    city = models.CharField(max_length=120, blank=True, default='')
+    state = models.CharField(max_length=120, blank=True, default='')
+    target_category = models.CharField(max_length=64, blank=True, default='engineering')
+    is_verified = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_user_profile'
+
+    def __str__(self):
+        return f"{self.user.username} ({self.role})"
+
+
+class InstitutionOwner(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending Approval'),
+        ('approved', 'Approved'),
+        ('suspended', 'Suspended'),
+    ]
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='owner_account')
+    organization_name = models.CharField(max_length=255)
+    phone = models.CharField(max_length=32, blank=True, default='')
+    designation = models.CharField(max_length=120, blank=True, default='Director / Admissions Head')
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='approved', db_index=True)
+    is_verified = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_institution_owner'
+
+    def __str__(self):
+        return f"{self.organization_name} ({self.user.email})"
+
+
+class InstitutionRegistration(models.Model):
+    KIND_CHOICES = [
+        ('college', 'College (Engineering / Management)'),
+        ('boarding_school', 'Boarding School'),
+    ]
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+    owner = models.ForeignKey(InstitutionOwner, on_delete=models.CASCADE, related_name='registrations')
+    kind = models.CharField(max_length=32, choices=KIND_CHOICES, default='college')
+    section = models.CharField(max_length=64, default='engineering')  # engineering | management | boarding_school
+    college = models.ForeignKey('colleges.College', on_delete=models.SET_NULL, null=True, blank=True, related_name='owner_claims')
+    boarding_school = models.ForeignKey('colleges.BoardingSchool', on_delete=models.SET_NULL, null=True, blank=True, related_name='owner_claims')
+    institution_name = models.CharField(max_length=255)
+    city = models.CharField(max_length=120, blank=True, default='')
+    state = models.CharField(max_length=120, blank=True, default='')
+    website = models.CharField(max_length=500, blank=True, default='')
+    contact_email = models.CharField(max_length=255, blank=True, default='')
+    contact_phone = models.CharField(max_length=32, blank=True, default='')
+    notes = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='pending', db_index=True)
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviewed_registrations')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_institution_registration'
+        ordering = ['-created_at']
+
+
+class SupportTicket(models.Model):
+    STATUS_CHOICES = [
+        ('open', 'Open'),
+        ('in_progress', 'In Progress'),
+        ('resolved', 'Resolved'),
+    ]
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='support_tickets')
+    role = models.CharField(max_length=24, default='student')
+    subject = models.CharField(max_length=255)
+    category = models.CharField(max_length=80, default='general')
+    message = models.TextField()
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='open', db_index=True)
+    admin_reply = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_support_ticket'
+        ordering = ['-created_at']
+
+
+class BroadcastMessage(models.Model):
+    AUDIENCE_CHOICES = [
+        ('all', 'All Users'),
+        ('students', 'Students & Parents'),
+        ('owners', 'Institution Owners'),
+    ]
+    title = models.CharField(max_length=255)
+    message = models.TextField()
+    audience = models.CharField(max_length=24, choices=AUDIENCE_CHOICES, default='all')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'accounts_broadcast'
+        ordering = ['-created_at']
+
+
+class UserNotification(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications')
+    title = models.CharField(max_length=255)
+    body = models.TextField(blank=True, default='')
+    link = models.CharField(max_length=500, blank=True, default='')
+    is_read = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'accounts_notification'
+        ordering = ['-created_at']
+
+
+class AuditLog(models.Model):
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    action = models.CharField(max_length=120, db_index=True)
+    target_type = models.CharField(max_length=80, blank=True, default='')
+    target_id = models.CharField(max_length=64, blank=True, default='')
+    details = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = 'accounts_audit_log'
+        ordering = ['-created_at']

@@ -752,9 +752,9 @@ export const ProfileClient: React.FC<{
       const er = r.right - hr.left;
       const yn = Math.max(0, Math.min(1, (r.bottom - hr.top) / H));
       const x = curveX(yn);
-      if (x < 0.99) L = Math.max(L, (er + 36 - x * W) / (1 - x));
+      if (x < 0.99) L = Math.max(L, (er + 80 - x * W) / (1 - x));
     });
-    const minShift = Math.round(W * 0.44);
+    const minShift = Math.round(W * 0.41);
     rbx.style.left = Math.max(minShift, Math.round(L)) + 'px';
   }, []);
 
@@ -1023,29 +1023,24 @@ export const ProfileClient: React.FC<{
 
             <svg className="edge" viewBox="0 0 1336 864" preserveAspectRatio="none" aria-hidden="true">
               <defs>
-                <linearGradient id="rbCard2Main" gradientUnits="userSpaceOnUse" x1="980" y1="0" x2="180" y2="864">
-                  <stop offset="0.00" stopColor="#93eff9" stopOpacity="0.96" />
-                  <stop offset="0.28" stopColor="#38c4d8" stopOpacity="0.96" />
-                  <stop offset="0.58" stopColor="#1c7ed6" stopOpacity="0.94" />
-                  <stop offset="0.85" stopColor="#123d7a" stopOpacity="0.95" />
-                  <stop offset="1.00" stopColor="#091d40" stopOpacity="0.96" />
+                <linearGradient id="rbCard2Main" gradientUnits="userSpaceOnUse" x1="1049" y1="0" x2="180" y2="864">
+                  <stop offset="0.00" stopColor="#8ae9f4" stopOpacity="0.90" />
+                  <stop offset="0.25" stopColor="#48c7db" stopOpacity="0.94" />
+                  <stop offset="0.55" stopColor="#2296b4" stopOpacity="0.92" />
+                  <stop offset="0.82" stopColor="#115975" stopOpacity="0.88" />
+                  <stop offset="1.00" stopColor="#072236" stopOpacity="0.85" />
                 </linearGradient>
                 <linearGradient id="rbCard2Sub" gradientUnits="userSpaceOnUse" x1="1049" y1="0" x2="340" y2="864">
-                  <stop offset="0.00" stopColor="#5cd2e4" stopOpacity="0.72" />
-                  <stop offset="0.38" stopColor="#1d6fa5" stopOpacity="0.86" />
-                  <stop offset="0.74" stopColor="#0f3a6b" stopOpacity="0.92" />
-                  <stop offset="1.00" stopColor="#081a38" stopOpacity="0.95" />
-                </linearGradient>
-                <linearGradient id="rbCornerNavy" gradientUnits="userSpaceOnUse" x1="0" y1="864" x2="780" y2="540">
-                  <stop offset="0.00" stopColor="#0b1f42" stopOpacity="0.98" />
-                  <stop offset="0.55" stopColor="#164e8c" stopOpacity="0.90" />
-                  <stop offset="1.00" stopColor="#38c4d8" stopOpacity="0.72" />
+                  <stop offset="0.00" stopColor="#5cd2e4" stopOpacity="0.55" />
+                  <stop offset="0.35" stopColor="#1e809b" stopOpacity="0.72" />
+                  <stop offset="0.70" stopColor="#11546e" stopOpacity="0.82" />
+                  <stop offset="1.00" stopColor="#072438" stopOpacity="0.80" />
                 </linearGradient>
               </defs>
               <path className="rb-dark" d="M 720 0 C 60 0, 490 864, 0 864 C 540 864, 110 18, 720 0 Z" />
-              <path fill="url(#rbCornerNavy)" opacity="0.92" d="M 720 0 C 260 65, 650 864, 0 864 L 920 864 C 610 815, 420 155, 720 0 Z" />
-              <path className="rb-blade2" d="M 720 0 C 210 45, 635 864, 0 864 C 845 864, 370 115, 720 0 Z" />
-              <path className="rb-blade1" d="M 720 0 C 120 22, 550 864, 0 864 C 690 864, 245 62, 720 0 Z" />
+              <path className="rb-blade2" d="M 720 0 C 170 35, 590 864, 0 864 C 735 864, 320 95, 720 0 Z" />
+              <path className="rb-blade1" d="M 720 0 C 110 18, 540 864, 0 864 C 640 864, 220 55, 720 0 Z" />
+              <path fill="url(#rbCard2Sub)" opacity="0.72" d="M 180 864 C 330 820, 455 775, 575 725 C 510 805, 435 848, 695 864 Z" />
               <path className="rb-white" d="M 720 0 C 60 0, 490 864, 0 864 C 504 864, 74 8, 720 0 Z" />
               <path className="ef" pathLength="1000" d="M 720 0 C 165 34, 585 864, 0 864" />
             </svg>

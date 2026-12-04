@@ -550,7 +550,16 @@ class CounsellingLead(models.Model):
     city_preference = models.CharField(max_length=100, blank=True)
     budget_range = models.CharField(max_length=100, blank=True)
     message = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    stage = models.CharField(max_length=48, default='new', db_index=True)
+    priority = models.CharField(max_length=24, default='medium')
+    source = models.CharField(max_length=64, default='website')
+    college = models.ForeignKey(College, on_delete=models.SET_NULL, null=True, blank=True, related_name='leads')
+    boarding_school = models.ForeignKey(BoardingSchool, on_delete=models.SET_NULL, null=True, blank=True, related_name='leads')
+    assigned_owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_leads')
+    user = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='submitted_leads')
+    notes = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = 'counselling_leads'
@@ -558,3 +567,221 @@ class CounsellingLead(models.Model):
 
     def __str__(self):
         return f"Lead: {self.name} ({self.phone})"
+
+
+class LeadEvent(models.Model):
+    lead = models.ForeignKey(CounsellingLead, on_delete=models.CASCADE, related_name='events')
+    actor = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True)
+    event_type = models.CharField(max_length=48, default='note')
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'lead_events'
+        ordering = ['-created_at']
+
+
+class LeadStageConfig(models.Model):
+    key = models.CharField(max_length=48, unique=True)
+    label = models.CharField(max_length=80)
+    color = models.CharField(max_length=32, default='#2563eb')
+    order = models.IntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'lead_stage_configs'
+        ordering = ['order', 'id']
+
+
+class LeadTemplate(models.Model):
+    title = models.CharField(max_length=120)
+    channel = models.CharField(max_length=32, default='email')
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'lead_templates'
+        ordering = ['-created_at']
+
+
+class SavedInstitution(models.Model):
+    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='saved_institutions')
+    college = models.ForeignKey(College, on_delete=models.CASCADE, null=True, blank=True, related_name='saved_by')
+    boarding_school = models.ForeignKey(BoardingSchool, on_delete=models.CASCADE, null=True, blank=True, related_name='saved_by')
+    in_compare = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'saved_institutions'
+        ordering = ['-created_at']
+
+
+class CampusVisit(models.Model):
+    STATUS_CHOICES = [
+        ('requested', 'Requested'),
+        ('confirmed', 'Confirmed'),
+        ('completed', 'Completed'),
+        ('cancelled', 'Cancelled'),
+    ]
+    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='campus_visits')
+    college = models.ForeignKey(College, on_delete=models.CASCADE, null=True, blank=True, related_name='campus_visits')
+    boarding_school = models.ForeignKey(BoardingSchool, on_delete=models.CASCADE, null=True, blank=True, related_name='campus_visits')
+    visit_date = models.CharField(max_length=64)
+    visitor_name = models.CharField(max_length=150)
+    visitor_phone = models.CharField(max_length=32)
+    notes = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='requested', db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'campus_visits'
+        ordering = ['-created_at']
+
+
+class InstitutionApplication(models.Model):
+    STATUS_CHOICES = [
+        ('submitted', 'Submitted'),
+        ('under_review', 'Under Review'),
+        ('shortlisted', 'Shortlisted'),
+        ('offer_made', 'Offer Made'),
+        ('accepted', 'Accepted'),
+        ('rejected', 'Rejected'),
+    ]
+    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='applications')
+    college = models.ForeignKey(College, on_delete=models.CASCADE, null=True, blank=True, related_name='applications')
+    boarding_school = models.ForeignKey(BoardingSchool, on_delete=models.CASCADE, null=True, blank=True, related_name='applications')
+    applicant_name = models.CharField(max_length=150)
+    phone = models.CharField(max_length=32)
+    email = models.EmailField()
+    target_programme = models.CharField(max_length=150)  # e.g. B.Tech CSE / MBA / Class 6 Boarding
+    exam_score = models.CharField(max_length=120, blank=True, default='')
+    documents_summary = models.JSONField(default=list, blank=True)
+    notes = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='submitted', db_index=True)
+    owner_remarks = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'institution_applications'
+        ordering = ['-created_at']
+
+
+class InstitutionReview(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending Moderation'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+    user = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='reviews')
+    college = models.ForeignKey(College, on_delete=models.CASCADE, null=True, blank=True, related_name='reviews')
+    boarding_school = models.ForeignKey(BoardingSchool, on_delete=models.CASCADE, null=True, blank=True, related_name='reviews')
+    reviewer_name = models.CharField(max_length=120)
+    reviewer_role = models.CharField(max_length=64, default='Student / Parent')
+    rating = models.FloatField(default=4.5)
+    title = models.CharField(max_length=255, blank=True, default='')
+    comment = models.TextField()
+    owner_reply = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='pending', db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'institution_reviews'
+        ordering = ['-created_at']
+
+
+class SubscriptionPlan(models.Model):
+    CYCLE_CHOICES = [
+        ('monthly', 'Monthly'),
+        ('quarterly', 'Quarterly'),
+        ('yearly', 'Yearly'),
+    ]
+    name = models.CharField(max_length=120)
+    slug = models.SlugField(max_length=120, unique=True)
+    price_inr = models.IntegerField(default=0)
+    billing_cycle = models.CharField(max_length=24, choices=CYCLE_CHOICES, default='yearly')
+    max_listings = models.IntegerField(default=1)
+    max_leads = models.IntegerField(default=100)
+    featured_boost = models.BooleanField(default=False)
+    analytics_access = models.BooleanField(default=True)
+    description = models.TextField(blank=True, default='')
+    features = models.JSONField(default=list, blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    order = models.IntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'subscription_plans'
+        ordering = ['order', 'price_inr']
+
+    def __str__(self):
+        return f"{self.name} (₹{self.price_inr}/{self.billing_cycle})"
+
+
+class InstitutionSubscription(models.Model):
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('cancelled', 'Cancelled'),
+        ('expired', 'Expired'),
+    ]
+    owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.CASCADE, related_name='subscriptions')
+    plan = models.ForeignKey(SubscriptionPlan, on_delete=models.PROTECT, related_name='subscriptions')
+    college = models.ForeignKey(College, on_delete=models.SET_NULL, null=True, blank=True, related_name='subscriptions')
+    boarding_school = models.ForeignKey(BoardingSchool, on_delete=models.SET_NULL, null=True, blank=True, related_name='subscriptions')
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='active', db_index=True)
+    started_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    auto_renew = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'institution_subscriptions'
+        ordering = ['-started_at']
+
+
+class PaymentRecord(models.Model):
+    STATUS_CHOICES = [
+        ('paid', 'Paid (Test Mode)'),
+        ('failed', 'Failed'),
+        ('refunded', 'Refunded'),
+    ]
+    owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.CASCADE, related_name='payments')
+    subscription = models.ForeignKey(InstitutionSubscription, on_delete=models.SET_NULL, null=True, blank=True, related_name='payments')
+    plan = models.ForeignKey(SubscriptionPlan, on_delete=models.SET_NULL, null=True, blank=True)
+    amount_inr = models.IntegerField(default=0)
+    payment_method = models.CharField(max_length=48, default='test_sandbox')
+    transaction_id = models.CharField(max_length=120, unique=True)
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='paid', db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'payment_records'
+        ordering = ['-created_at']
+
+
+class InvoiceRecord(models.Model):
+    payment = models.OneToOneField(PaymentRecord, on_delete=models.CASCADE, related_name='invoice')
+    owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.CASCADE, related_name='invoices')
+    invoice_number = models.CharField(max_length=64, unique=True)
+    amount_inr = models.IntegerField(default=0)
+    issued_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'invoice_records'
+        ordering = ['-issued_at']
+
+
+class RefundRecord(models.Model):
+    STATUS_CHOICES = [
+        ('processed', 'Processed'),
+        ('pending', 'Pending'),
+    ]
+    payment = models.ForeignKey(PaymentRecord, on_delete=models.CASCADE, related_name='refunds')
+    amount_inr = models.IntegerField(default=0)
+    reason = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='processed')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'refund_records'
+        ordering = ['-created_at']

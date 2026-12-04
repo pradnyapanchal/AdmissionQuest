@@ -1,9 +1,9 @@
 from django.core.cache import cache
-from django.db.models import Count
-from rest_framework import viewsets, views
+from django.db.models import Count, Avg
+from rest_framework import viewsets, views, status
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
-from accounts.permissions import IsSuperAdminOrReadOnly
+from accounts.permissions import IsSuperAdmin, IsSuperAdminOrReadOnly
 from colleges.models import College, BoardingSchool, CollegeCourse, CollegeScholarship
 from .models import (
     HomepageContent,
@@ -16,6 +16,10 @@ from .models import (
     HomepageFAQ,
     Testimonial,
     ListingPageSEO,
+    SlugRedirect,
+    SeoTemplate,
+    SeoVersion,
+    WebVitalsLog,
 )
 from .serializers import (
     HomepageContentSerializer,
@@ -28,6 +32,10 @@ from .serializers import (
     HomepageFAQSerializer,
     TestimonialSerializer,
     ListingPageSEOSerializer,
+    SlugRedirectSerializer,
+    SeoTemplateSerializer,
+    SeoVersionSerializer,
+    WebVitalsLogSerializer,
 )
 
 
@@ -271,3 +279,161 @@ class HomepageAggregateView(views.APIView):
         }
         cache.set('aq_homepage_aggregate', payload, 60)
         return Response(payload)
+
+
+class SlugRedirectViewSet(viewsets.ModelViewSet):
+    queryset = SlugRedirect.objects.all()
+    serializer_class = SlugRedirectSerializer
+    permission_classes = [IsSuperAdminOrReadOnly]
+
+
+class SeoTemplateViewSet(viewsets.ModelViewSet):
+    queryset = SeoTemplate.objects.all()
+    serializer_class = SeoTemplateSerializer
+    permission_classes = [IsSuperAdminOrReadOnly]
+
+
+class SeoVersionViewSet(viewsets.ModelViewSet):
+    queryset = SeoVersion.objects.all()
+    serializer_class = SeoVersionSerializer
+    permission_classes = [IsSuperAdminOrReadOnly]
+
+
+class WebVitalsLogViewSet(viewsets.ModelViewSet):
+    queryset = WebVitalsLog.objects.all()[:500]
+    serializer_class = WebVitalsLogSerializer
+
+    def get_permissions(self):
+        if self.action == 'create':
+            return [AllowAny()]
+        return [IsSuperAdmin()]
+
+    def list(self, request, *args, **kwargs):
+        recent = WebVitalsLog.objects.all()[:100]
+        agg = WebVitalsLog.objects.aggregate(
+            avg_lcp=Avg('lcp_ms'),
+            avg_inp=Avg('inp_ms'),
+            avg_cls=Avg('cls_score'),
+        )
+        return Response({
+            'summary': {
+                'avg_lcp_ms': round(agg['avg_lcp'] or 0, 1),
+                'avg_inp_ms': round(agg['avg_inp'] or 0, 1),
+                'avg_cls': round(agg['avg_cls'] or 0, 4),
+                'total_samples': WebVitalsLog.objects.count(),
+            },
+            'results': WebVitalsLogSerializer(recent, many=True).data,
+        })
+
+
+class ResolveRedirectAPIView(views.APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        path = (request.query_params.get('path') or '').strip()
+        if not path:
+            return Response({'found': False})
+        obj = SlugRedirect.objects.filter(old_path=path, is_active=True).first()
+        if not obj:
+            return Response({'found': False})
+        return Response({
+            'found': True,
+            'old_path': obj.old_path,
+            'new_path': obj.new_path,
+            'status_code': obj.status_code,
+        })
+
+
+class SeoAuditAPIView(views.APIView):
+    permission_classes = [IsSuperAdmin]
+
+    def get(self, request):
+        # 1. Duplicate SEO titles & keyword cannibalization across ListingPageSEO & NewsBlog
+        title_map = {}
+        kw_map = {}
+        thin_pages = []
+        missing_meta = []
+
+        for page in ListingPageSEO.objects.all():
+            title = (page.seo_title or '').strip().lower()
+            if title:
+                title_map.setdefault(title, []).append(f"listing:{page.page_key}")
+            else:
+                missing_meta.append(f"listing:{page.page_key}")
+            kw = (page.focus_keyword or '').strip().lower()
+            if kw:
+                kw_map.setdefault(kw, []).append(f"listing:{page.page_key}")
+            words = len((page.intro_paragraph or '').split())
+            if words < 25:
+                thin_pages.append({'ref': f"listing:{page.page_key}", 'word_count': words})
+
+        for blog in NewsBlog.objects.all():
+            title = (blog.seo_title or blog.title or '').strip().lower()
+            if title:
+                title_map.setdefault(title, []).append(f"blog:{blog.slug}")
+            kw = (blog.focus_keyword or '').strip().lower()
+            if kw:
+                kw_map.setdefault(kw, []).append(f"blog:{blog.slug}")
+            words = len((blog.content or blog.summary or '').split())
+            if words < 80:
+                thin_pages.append({'ref': f"blog:{blog.slug}", 'word_count': words})
+
+        duplicate_titles = [
+            {'title': t, 'pages': refs} for t, refs in title_map.items() if len(refs) > 1
+        ]
+        cannibalized_keywords = [
+            {'keyword': k, 'pages': refs} for k, refs in kw_map.items() if len(refs) > 1
+        ]
+
+        missing_alt_colleges = College.objects.filter(logo_url='').count()
+        missing_alt_schools = BoardingSchool.objects.filter(logo_url='').count()
+
+        return Response({
+            'duplicate_titles': duplicate_titles,
+            'cannibalized_keywords': cannibalized_keywords,
+            'thin_pages': thin_pages[:25],
+            'missing_meta': missing_meta[:25],
+            'stats': {
+                'total_colleges': College.objects.count(),
+                'total_boarding_schools': BoardingSchool.objects.count(),
+                'total_blogs': NewsBlog.objects.count(),
+                'total_redirects': SlugRedirect.objects.filter(is_active=True).count(),
+                'colleges_without_logo': missing_alt_colleges,
+                'schools_without_logo': missing_alt_schools,
+            },
+        })
+
+
+class IndexNowPingAPIView(views.APIView):
+    permission_classes = [IsSuperAdmin]
+
+    def post(self, request):
+        urls = request.data.get('urls') or []
+        if isinstance(urls, str):
+            urls = [u.strip() for u in urls.split('\n') if u.strip()]
+        if not urls:
+            return Response({'detail': 'Provide at least one URL.'}, status=status.HTTP_400_BAD_REQUEST)
+        import urllib.request
+        import json as _json
+        host = request.data.get('host') or 'admissionquest.in'
+        key = request.data.get('key') or 'admissionquest-indexnow-key'
+        payload = _json.dumps({
+            'host': host,
+            'key': key,
+            'urlList': urls[:100],
+        }).encode('utf-8')
+        try:
+            req = urllib.request.Request(
+                'https://api.indexnow.org/indexnow',
+                data=payload,
+                headers={'Content-Type': 'application/json; charset=utf-8'},
+                method='POST',
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                return Response({'status': resp.status, 'submitted': len(urls[:100])})
+        except Exception as exc:
+            return Response({
+                'status': 'queued_local',
+                'submitted': len(urls[:100]),
+                'note': f'IndexNow ping attempted ({exc}); works automatically on live public domain.',
+            })

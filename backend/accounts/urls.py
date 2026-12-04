@@ -1,4 +1,5 @@
-from django.urls import path
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
     CustomLoginView,
@@ -10,9 +11,35 @@ from .views import (
     UniversalImportView,
     BrokenLinkCheckView,
 )
+from .auth_portal_views import (
+    PortalLoginView,
+    RegisterView,
+    ForgotPasswordView,
+    PortalProfileUpdateView,
+    UserManagementViewSet,
+    InstitutionOwnerViewSet,
+    InstitutionRegistrationViewSet,
+    SupportTicketViewSet,
+    BroadcastMessageViewSet,
+    UserNotificationViewSet,
+    AuditLogViewSet,
+)
+
+router = DefaultRouter()
+router.register(r'users', UserManagementViewSet, basename='admin-user')
+router.register(r'owners', InstitutionOwnerViewSet, basename='admin-owner')
+router.register(r'registrations', InstitutionRegistrationViewSet, basename='institution-registration')
+router.register(r'tickets', SupportTicketViewSet, basename='support-ticket')
+router.register(r'broadcasts', BroadcastMessageViewSet, basename='broadcast')
+router.register(r'notifications', UserNotificationViewSet, basename='notification')
+router.register(r'audit-logs', AuditLogViewSet, basename='audit-log')
 
 urlpatterns = [
     path('login/', CustomLoginView.as_view(), name='auth_login'),
+    path('portal-login/', PortalLoginView.as_view(), name='portal_login'),
+    path('register/', RegisterView.as_view(), name='auth_register'),
+    path('forgot-password/', ForgotPasswordView.as_view(), name='auth_forgot_password'),
+    path('profile/', PortalProfileUpdateView.as_view(), name='auth_profile_update'),
     path('refresh/', TokenRefreshView.as_view(), name='auth_refresh'),
     path('me/', MeView.as_view(), name='auth_me'),
     path('dashboard-stats/', DashboardStatsView.as_view(), name='dashboard_stats'),
@@ -22,4 +49,5 @@ urlpatterns = [
     path('bulk-import/', UniversalImportView.as_view(), name='bulk_import'),
     path('universal-import/', UniversalImportView.as_view(), name='universal_import'),
     path('check-broken-links/', BrokenLinkCheckView.as_view(), name='check_broken_links'),
+    path('', include(router.urls)),
 ]

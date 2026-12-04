@@ -11,7 +11,21 @@ from .views import (
     BoardingSchoolViewSet, BoardingSchoolFeeViewSet, BoardingSchoolFacilityViewSet,
     BoardingSchoolContactViewSet, BoardingSchoolSocialLinkViewSet,
     BoardingSchoolFAQViewSet, BoardingSchoolImageViewSet,
-    CounsellingLeadViewSet,
+)
+from .portal_views import (
+    SavedInstitutionViewSet,
+    CampusVisitViewSet,
+    InstitutionApplicationViewSet,
+    InstitutionReviewViewSet,
+    LeadStageConfigViewSet,
+    LeadTemplateViewSet,
+    CRMLeadViewSet,
+    SubscriptionPlanViewSet,
+    InstitutionSubscriptionViewSet,
+    PaymentRecordViewSet,
+    InvoiceRecordViewSet,
+    RefundRecordViewSet,
+    OwnerOverviewAPIView,
 )
 
 router = DefaultRouter()
@@ -42,8 +56,20 @@ router.register(r'boarding-school-social-links', BoardingSchoolSocialLinkViewSet
 router.register(r'boarding-school-faqs', BoardingSchoolFAQViewSet, basename='boarding-school-faq')
 router.register(r'boarding-school-images', BoardingSchoolImageViewSet, basename='boarding-school-image')
 
-router.register(r'leads', CounsellingLeadViewSet, basename='lead')
+router.register(r'leads', CRMLeadViewSet, basename='lead')
+router.register(r'lead-stages', LeadStageConfigViewSet, basename='lead-stage')
+router.register(r'lead-templates', LeadTemplateViewSet, basename='lead-template')
+router.register(r'saved', SavedInstitutionViewSet, basename='saved-institution')
+router.register(r'visits', CampusVisitViewSet, basename='campus-visit')
+router.register(r'applications', InstitutionApplicationViewSet, basename='institution-application')
+router.register(r'reviews', InstitutionReviewViewSet, basename='institution-review')
+router.register(r'plans', SubscriptionPlanViewSet, basename='subscription-plan')
+router.register(r'subscriptions', InstitutionSubscriptionViewSet, basename='institution-subscription')
+router.register(r'payments', PaymentRecordViewSet, basename='payment-record')
+router.register(r'invoices', InvoiceRecordViewSet, basename='invoice-record')
+router.register(r'refunds', RefundRecordViewSet, basename='refund-record')
 
 urlpatterns = [
+    path('owner/overview/', OwnerOverviewAPIView.as_view(), name='owner_overview'),
     path('', include(router.urls)),
 ]

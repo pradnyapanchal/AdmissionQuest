@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
 import './globals.css';
+import WebVitalsReporter from '@/components/WebVitalsReporter';
 
 export const metadata: Metadata = {
   title: 'AdmissionQuest – Find the right school or college',
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {children}
+        <WebVitalsReporter />
         <Script src="/three.min.js" strategy="beforeInteractive" />
         <Script src="/home-fx.js" strategy="afterInteractive" />
       </body>

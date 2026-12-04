@@ -13,6 +13,13 @@ from .views import (
     ListingPageSEOViewSet,
     HomepageAggregateView,
     SitemapURLsView,
+    SlugRedirectViewSet,
+    SeoTemplateViewSet,
+    SeoVersionViewSet,
+    WebVitalsLogViewSet,
+    ResolveRedirectAPIView,
+    SeoAuditAPIView,
+    IndexNowPingAPIView,
 )
 
 router = DefaultRouter()
@@ -26,9 +33,16 @@ router.register(r'qna', HomepageQnAViewSet, basename='homepage-qna')
 router.register(r'faqs', HomepageFAQViewSet, basename='homepage-faq')
 router.register(r'testimonials', TestimonialViewSet, basename='testimonial')
 router.register(r'seo-pages', ListingPageSEOViewSet, basename='listing-seo')
+router.register(r'slug-redirects', SlugRedirectViewSet, basename='slug-redirect')
+router.register(r'seo-templates', SeoTemplateViewSet, basename='seo-template')
+router.register(r'seo-versions', SeoVersionViewSet, basename='seo-version')
+router.register(r'web-vitals', WebVitalsLogViewSet, basename='web-vitals')
 
 urlpatterns = [
     path('homepage/', HomepageAggregateView.as_view(), name='sections_homepage'),
     path('sitemap-urls/', SitemapURLsView.as_view(), name='sections_sitemap_urls'),
+    path('resolve-redirect/', ResolveRedirectAPIView.as_view(), name='sections_resolve_redirect'),
+    path('seo-audit/', SeoAuditAPIView.as_view(), name='sections_seo_audit'),
+    path('indexnow/', IndexNowPingAPIView.as_view(), name='sections_indexnow'),
     path('', include(router.urls)),
 ]

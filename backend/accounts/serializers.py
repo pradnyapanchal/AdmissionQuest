@@ -1,6 +1,36 @@
-from rest_framework import serializers
 from django.contrib.auth.models import User
+from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from .models import (
+    UserProfile, InstitutionOwner, InstitutionRegistration,
+    SupportTicket, BroadcastMessage, UserNotification, AuditLog,
+)
+
+
+def _serialize_user_bundle(user):
+    prof = getattr(user, 'profile', None)
+    owner = getattr(user, 'owner_account', None)
+    role = 'admin' if (user.is_superuser or user.is_staff) else (prof.role if prof else ('owner' if owner else 'student'))
+    return {
+        'id': user.id,
+        'username': user.username,
+        'email': user.email,
+        'first_name': user.first_name,
+        'last_name': user.last_name,
+        'is_superuser': user.is_superuser,
+        'is_staff': user.is_staff,
+        'role': role,
+        'phone': prof.phone if prof else (owner.phone if owner else ''),
+        'city': prof.city if prof else '',
+        'state': prof.state if prof else '',
+        'target_category': prof.target_category if prof else 'engineering',
+        'owner': {
+            'id': owner.id,
+            'organization_name': owner.organization_name,
+            'status': owner.status,
+            'is_verified': owner.is_verified,
+        } if owner else None,
+    }
 
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -8,17 +38,101 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         data = super().validate(attrs)
         if not self.user.is_superuser and not self.user.is_staff:
             raise serializers.ValidationError("Access restricted to Super Admin only.")
-        data['user'] = {
-            'id': self.user.id,
-            'username': self.user.username,
-            'email': self.user.email,
-            'is_superuser': self.user.is_superuser,
-            'is_staff': self.user.is_staff,
-        }
+        data['user'] = _serialize_user_bundle(self.user)
+        return data
+
+
+class PortalTokenObtainPairSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        data['user'] = _serialize_user_bundle(self.user)
         return data
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
+    role = serializers.SerializerMethodField()
+    phone = serializers.SerializerMethodField()
+    city = serializers.SerializerMethodField()
+    state = serializers.SerializerMethodField()
+    target_category = serializers.SerializerMethodField()
+    owner = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'is_superuser', 'is_staff']
+        fields = [
+            'id', 'username', 'email', 'first_name', 'last_name',
+            'is_superuser', 'is_staff', 'role', 'phone', 'city', 'state',
+            'target_category', 'owner', 'date_joined', 'is_active',
+        ]
+
+    def get_role(self, obj):
+        return _serialize_user_bundle(obj)['role']
+
+    def get_phone(self, obj):
+        return _serialize_user_bundle(obj)['phone']
+
+    def get_city(self, obj):
+        return _serialize_user_bundle(obj)['city']
+
+    def get_state(self, obj):
+        return _serialize_user_bundle(obj)['state']
+
+    def get_target_category(self, obj):
+        return _serialize_user_bundle(obj)['target_category']
+
+    def get_owner(self, obj):
+        return _serialize_user_bundle(obj)['owner']
+
+
+class InstitutionOwnerSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(source='user.email', read_only=True)
+    username = serializers.CharField(source='user.username', read_only=True)
+    full_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = InstitutionOwner
+        fields = ['id', 'user', 'username', 'email', 'full_name', 'organization_name', 'phone', 'designation', 'status', 'is_verified', 'created_at']
+
+    def get_full_name(self, obj):
+        return f"{obj.user.first_name} {obj.user.last_name}".strip() or obj.user.username
+
+
+class InstitutionRegistrationSerializer(serializers.ModelSerializer):
+    owner_name = serializers.CharField(source='owner.organization_name', read_only=True)
+    owner_email = serializers.EmailField(source='owner.user.email', read_only=True)
+
+    class Meta:
+        model = InstitutionRegistration
+        fields = '__all__'
+        read_only_fields = ['owner', 'reviewed_by']
+
+
+class SupportTicketSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source='user.username', read_only=True)
+
+    class Meta:
+        model = SupportTicket
+        fields = '__all__'
+        read_only_fields = ['user', 'role']
+
+
+class BroadcastMessageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BroadcastMessage
+        fields = '__all__'
+        read_only_fields = ['created_by']
+
+
+class UserNotificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserNotification
+        fields = '__all__'
+        read_only_fields = ['user']
+
+
+class AuditLogSerializer(serializers.ModelSerializer):
+    actor_name = serializers.CharField(source='actor.username', read_only=True, default='system')
+
+    class Meta:
+        model = AuditLog
+        fields = '__all__'

@@ -175,6 +175,7 @@ npm run dev
    python manage.py seed_demo_colleges
    python manage.py seed_sections
    ```
+   <!-- Email: admin@admissionquest.com | Password: AdminPassword@123 -->
 
 8. Create / update the Super Admin user:
    ```bash
@@ -223,7 +224,7 @@ Per strict specifications, the default Django Admin web interface (`/admin/`) is
 ### How to Change Super Admin Credentials:
 Run the custom management command with your desired credentials:
 ```bash
-python manage.py create_superadmin --username myadmin --email admin@example.com --password "MySecurePassword123"
+python manage.py create_superadmin --username pradnya --email pradnyapanchal130@gmail.com --password "pradnya@1234"
 ```
 
 ---

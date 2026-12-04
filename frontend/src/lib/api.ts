@@ -7,9 +7,11 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('aq_access_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (typeof window !== 'undefined') {
+    const token = localStorage.getItem('aq_access_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
   const url = config.url || '';
   if (
@@ -27,18 +29,19 @@ api.interceptors.response.use(
   (res) => res,
   async (err) => {
     const original = err.config;
-    if (err.response?.status === 401 && !original._retry) {
+    if (typeof window !== 'undefined' && err.response?.status === 401 && original && !original._retry) {
       original._retry = true;
       const refresh = localStorage.getItem('aq_refresh_token');
       if (refresh) {
         try {
-          const r = await axios.post('/api/auth/refresh/', { refresh });
+          const r = await axios.post(`${api.defaults.baseURL}/auth/refresh/`, { refresh });
           localStorage.setItem('aq_access_token', r.data.access);
           original.headers.Authorization = `Bearer ${r.data.access}`;
           return api(original);
         } catch {
           localStorage.removeItem('aq_access_token');
           localStorage.removeItem('aq_refresh_token');
+          localStorage.removeItem('aq_user');
         }
       }
     }
@@ -101,4 +104,54 @@ export interface BoardingSchoolItem {
   cover_image?: string;
   cover_image_url?: string;
   rating: number;
+}
+
+export interface PortalUser {
+  id: number;
+  username: string;
+  email: string;
+  name: string;
+  first_name?: string;
+  last_name?: string;
+  role: 'student' | 'owner' | 'admin';
+  phone?: string;
+  city?: string;
+  state?: string;
+  target_category?: 'engineering' | 'management' | 'boarding_school';
+  owner_id?: number | null;
+  organization_name?: string;
+  owner_status?: string;
+}
+
+export function getStoredUser(): PortalUser | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem('aq_user');
+    return raw ? (JSON.parse(raw) as PortalUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthSession(payload: { access: string; refresh?: string; user?: PortalUser }) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem('aq_access_token', payload.access);
+  if (payload.refresh) localStorage.setItem('aq_refresh_token', payload.refresh);
+  if (payload.user) localStorage.setItem('aq_user', JSON.stringify(payload.user));
+}
+
+export function clearAuthSession() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem('aq_access_token');
+  localStorage.removeItem('aq_refresh_token');
+  localStorage.removeItem('aq_user');
+}
+
+export async function resolveRedirectPath(path: string): Promise<{ found: boolean; new_path?: string; status_code?: number }> {
+  try {
+    const res = await api.get('/sections/resolve-redirect/', { params: { path } });
+    return res.data;
+  } catch {
+    return { found: false };
+  }
 }

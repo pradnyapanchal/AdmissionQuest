@@ -20,4 +20,19 @@ class IsSuperUserOnly(permissions.BasePermission):
         return bool(request.user and request.user.is_authenticated and (request.user.is_superuser or request.user.is_staff))
 
 
+class IsOwnerOrAdmin(permissions.BasePermission):
+    """
+    Allow authenticated institution owners (profile.role == 'owner' or owner_account) or super admins.
+    """
+    def has_permission(self, request, view):
+        u = request.user
+        if not u or not u.is_authenticated:
+            return False
+        if u.is_superuser or u.is_staff:
+            return True
+        prof = getattr(u, 'profile', None)
+        return bool((prof and prof.role == 'owner') or hasattr(u, 'owner_account'))
+
+
 IsSuperAdminOrReadOnly = IsSuperUserOrReadOnly
+IsSuperAdmin = IsSuperUserOnly

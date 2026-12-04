@@ -25,6 +25,9 @@ import { api } from '@/lib/api';
 import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
 import { AddInstitutionWizard } from './AddInstitutionWizard';
 import { BoardingSchoolWizard } from './BoardingSchoolWizard';
+import { PlansBillingAdmin } from './PlansBillingAdmin';
+import { ApprovalsCrmAdmin } from './ApprovalsCrmAdmin';
+import { SeoSuiteAdmin } from './SeoSuiteAdmin';
 
 const LiveClock: React.FC = React.memo(() => {
   const [now, setNow] = useState<Date | null>(null);
@@ -70,7 +73,10 @@ type TabId =
   | 'leads'
   | 'boarding-schools'
   | 'boarding-fees'
-  | 'boarding-media';
+  | 'boarding-media'
+  | 'plans-billing'
+  | 'approvals'
+  | 'seo-suite';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
 export const SuperAdminDashboard: React.FC = () => {
@@ -563,10 +569,13 @@ export const SuperAdminDashboard: React.FC = () => {
               },
               {
                 id: 'growth',
-                title: 'SEO & Leads',
+                title: 'SEO, Plans & Portal CRM',
                 items: [
                   { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
+                  { id: 'seo-suite', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Free SEO Suite & CWV' },
                   { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `Counselling Leads (${leads.length})` },
+                  { id: 'plans-billing', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Plans CRUD & Billing' },
+                  { id: 'approvals', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Approvals, Users & Tickets' },
                 ],
               },
             ].map((group) => {
@@ -1661,6 +1670,18 @@ export const SuperAdminDashboard: React.FC = () => {
                 </table>
               </div>
             )}
+        </div>
+
+        <div className={tab === 'plans-billing' ? 'space-y-4' : 'hidden'}>
+          <PlansBillingAdmin />
+        </div>
+
+        <div className={tab === 'approvals' ? 'space-y-4' : 'hidden'}>
+          <ApprovalsCrmAdmin />
+        </div>
+
+        <div className={tab === 'seo-suite' ? 'space-y-4' : 'hidden'}>
+          <SeoSuiteAdmin />
         </div>
         </>
         )}

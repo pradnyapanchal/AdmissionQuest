@@ -150,6 +150,10 @@ class NewsBlog(models.Model):
     image_url = models.CharField(max_length=1000, blank=True)
     author = models.CharField(max_length=100, default='AdmissionQuest Editorial Team')
     read_time = models.CharField(max_length=50, default='4 min read')
+    seo_title = models.CharField(max_length=255, blank=True, default='')
+    seo_description = models.TextField(blank=True, default='')
+    focus_keyword = models.CharField(max_length=150, blank=True, default='')
+    related_slugs = models.JSONField(default=list, blank=True)
     published_at = models.DateTimeField(auto_now_add=True)
     order = models.IntegerField(default=0)
     is_active = models.BooleanField(default=True)
@@ -235,3 +239,53 @@ class ListingPageSEO(models.Model):
 
     def __str__(self):
         return f"SEO: {self.page_key}"
+
+
+class SlugRedirect(models.Model):
+    old_path = models.CharField(max_length=500, unique=True)
+    new_path = models.CharField(max_length=500, blank=True, default='')
+    status_code = models.IntegerField(default=301)  # 301 Redirect or 410 Gone
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'sections_slug_redirects'
+        ordering = ['-created_at']
+
+
+class SeoTemplate(models.Model):
+    page_type = models.CharField(max_length=64, unique=True)  # college | boarding_school | blog | listing
+    title_template = models.CharField(max_length=255)
+    description_template = models.TextField()
+    is_active = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'sections_seo_templates'
+
+
+class SeoVersion(models.Model):
+    entity_type = models.CharField(max_length=64)  # college | boarding_school | listing | blog
+    entity_id = models.CharField(max_length=64)
+    seo_title = models.CharField(max_length=255, blank=True, default='')
+    seo_description = models.TextField(blank=True, default='')
+    focus_keyword = models.CharField(max_length=150, blank=True, default='')
+    saved_by = models.CharField(max_length=120, blank=True, default='Super Admin')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'sections_seo_versions'
+        ordering = ['-created_at']
+
+
+class WebVitalsLog(models.Model):
+    route = models.CharField(max_length=255, db_index=True)
+    lcp_ms = models.FloatField(null=True, blank=True)
+    inp_ms = models.FloatField(null=True, blank=True)
+    cls_score = models.FloatField(null=True, blank=True)
+    device = models.CharField(max_length=24, default='desktop')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = 'sections_web_vitals'
+        ordering = ['-created_at']

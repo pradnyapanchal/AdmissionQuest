@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { ProfileClient } from '@/components/ProfileClient';
+import { resolveRedirectPath } from '@/lib/api';
 import { buildHreflang, buildInstitutionJsonLd, buildProfileSEO, fetchInstitutionSEO, parseMetaRobots, parseProfileSlug, SITE_URL } from '@/lib/seo';
 
 export async function generateMetadata({
@@ -11,6 +13,7 @@ export async function generateMetadata({
   const { slug } = parseProfileSlug(rawSlug);
   const data = await fetchInstitutionSEO('college', slug);
   const computed = buildProfileSEO('college', data);
+  const canonical = data?.canonical_url || `${SITE_URL}/college/${slug}`;
 
   return {
     title: computed.title,
@@ -18,8 +21,19 @@ export async function generateMetadata({
     keywords: data?.focus_keyword || undefined,
     robots: parseMetaRobots(data?.meta_robots),
     alternates: {
-      canonical: data?.canonical_url || `${SITE_URL}/college/${slug}`,
+      canonical,
       languages: buildHreflang(`/college/${slug}`, data?.hreflang_tags),
+    },
+    openGraph: {
+      title: computed.title,
+      description: computed.description,
+      url: canonical,
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: computed.title,
+      description: computed.description,
     },
   };
 }
@@ -28,6 +42,12 @@ export default async function CollegeProfilePage({ params }: { params: Promise<{
   const { slug: rawSlug } = await params;
   const { slug, tab } = parseProfileSlug(rawSlug);
   const data = await fetchInstitutionSEO('college', slug);
+  if (!data) {
+    const redir = await resolveRedirectPath(`/college/${slug}`);
+    if (redir.found && redir.new_path && redir.status_code !== 410) {
+      redirect(redir.new_path);
+    }
+  }
   const jsonLd = buildInstitutionJsonLd('college', data, slug);
   return (
     <>

@@ -11,6 +11,10 @@ from .models import (
     HomepageFAQ,
     Testimonial,
     ListingPageSEO,
+    SlugRedirect,
+    SeoTemplate,
+    SeoVersion,
+    WebVitalsLog,
 )
 
 
@@ -83,4 +87,28 @@ class TestimonialSerializer(serializers.ModelSerializer):
 class ListingPageSEOSerializer(serializers.ModelSerializer):
     class Meta:
         model = ListingPageSEO
+        fields = '__all__'
+
+
+class SlugRedirectSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SlugRedirect
+        fields = '__all__'
+
+
+class SeoTemplateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SeoTemplate
+        fields = '__all__'
+
+
+class SeoVersionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SeoVersion
+        fields = '__all__'
+
+
+class WebVitalsLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = WebVitalsLog
         fields = '__all__'
