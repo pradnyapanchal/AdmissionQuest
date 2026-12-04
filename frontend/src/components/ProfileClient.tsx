@@ -1031,31 +1031,33 @@ export const ProfileClient: React.FC<{
               )}
               <span className="shine" />
             </div>
+          </div>
 
-            <svg className="edge" viewBox="0 0 1336 864" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="rbRoyalDeep" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="720" y2="864">
-                  <stop offset="0.00" stopColor="#05122b" stopOpacity="0.98" />
-                  <stop offset="0.55" stopColor="#09245c" stopOpacity="0.92" />
-                  <stop offset="1.00" stopColor="#0d3d9e" stopOpacity="0.65" />
-                </linearGradient>
-                <linearGradient id="rbRoyalMid" gradientUnits="userSpaceOnUse" x1="120" y1="0" x2="640" y2="864">
-                  <stop offset="0.00" stopColor="#0b368f" stopOpacity="0.55" />
-                  <stop offset="0.50" stopColor="#1456d4" stopOpacity="0.40" />
-                  <stop offset="1.00" stopColor="#0a2e78" stopOpacity="0.60" />
-                </linearGradient>
-                <linearGradient id="rbRoyalLight" gradientUnits="userSpaceOnUse" x1="260" y1="0" x2="720" y2="864">
-                  <stop offset="0.00" stopColor="#2563eb" stopOpacity="0.28" />
-                  <stop offset="0.55" stopColor="#1d4ed8" stopOpacity="0.18" />
-                  <stop offset="1.00" stopColor="#0e45b5" stopOpacity="0.00" />
-                </linearGradient>
-              </defs>
-              <path fill="url(#rbRoyalDeep)" d="M 0 0 L 420 0 C 310 240, 210 520, 480 864 L 0 864 Z" />
-              <path fill="url(#rbRoyalMid)" d="M 320 0 L 580 0 C 440 280, 350 560, 620 864 L 340 864 C 190 560, 240 260, 320 0 Z" />
-              <path fill="url(#rbRoyalLight)" d="M 520 0 L 760 0 C 590 290, 490 580, 740 864 L 540 864 C 360 580, 430 270, 520 0 Z" />
-            </svg>
+          <svg className="edge" viewBox="0 0 1440 500" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="rbHeroBase" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="960" y2="500">
+                <stop offset="0.00" stopColor="#041230" stopOpacity="1" />
+                <stop offset="0.45" stopColor="#07286b" stopOpacity="0.96" />
+                <stop offset="0.82" stopColor="#0b40ad" stopOpacity="0.82" />
+                <stop offset="1.00" stopColor="#1256db" stopOpacity="0.35" />
+              </linearGradient>
+              <linearGradient id="rbWave1" gradientUnits="userSpaceOnUse" x1="480" y1="0" x2="980" y2="500">
+                <stop offset="0.00" stopColor="#0c42b8" stopOpacity="0.55" />
+                <stop offset="0.50" stopColor="#155ce0" stopOpacity="0.42" />
+                <stop offset="1.00" stopColor="#08286b" stopOpacity="0.72" />
+              </linearGradient>
+              <linearGradient id="rbWave2" gradientUnits="userSpaceOnUse" x1="620" y1="0" x2="1040" y2="500">
+                <stop offset="0.00" stopColor="#2575fc" stopOpacity="0.30" />
+                <stop offset="0.55" stopColor="#1a63eb" stopOpacity="0.22" />
+                <stop offset="1.00" stopColor="#0b3b9e" stopOpacity="0.00" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#rbHeroBase)" d="M 0 0 L 920 0 C 830 160, 720 330, 610 500 L 0 500 Z" />
+            <path fill="url(#rbWave1)" d="M 520 0 L 960 0 C 860 175, 750 345, 640 500 L 420 500 C 560 325, 590 160, 520 0 Z" />
+            <path fill="url(#rbWave2)" d="M 740 0 L 1030 0 C 920 185, 810 355, 700 500 L 560 500 C 680 340, 745 170, 740 0 Z" />
+          </svg>
 
-            <svg className="edge-mob" viewBox="0 0 800 550" preserveAspectRatio="none" aria-hidden="true">
+          <svg className="edge-mob" viewBox="0 0 800 550" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <linearGradient id="mobTopBlue" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0" stopColor="#38a6ea" />
@@ -1084,7 +1086,6 @@ export const ProfileClient: React.FC<{
               <path d="M 0 420 C 165 495, 480 530, 800 395 L 800 465 C 510 568, 175 540, 0 485 Z" fill="url(#mobWaveBright)" />
               <path d="M 0 468 C 195 430, 455 575, 800 370 L 800 442 C 510 592, 175 495, 0 508 Z" fill="url(#mobWaveDeep)" filter="url(#mobSh)" />
             </svg>
-          </div>
         </div>
       </section>
 
