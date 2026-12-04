@@ -1135,6 +1135,20 @@ export const ProfileClient: React.FC<{
 
       {/* FORMAL LIGHT-DOSSIER FULL-WIDTH CONTENT AREA ACROSS ALL PROFILES */}
       <div className="pg-wrap">
+      <svg className="pg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="pgCurve1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#041d4f" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#0a46b0" stopOpacity="0.12" />
+          </linearGradient>
+          <linearGradient id="pgCurve2" x1="1" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#093b94" stopOpacity="0.00" />
+          </linearGradient>
+        </defs>
+        <path fill="url(#pgCurve1)" d="M 0 0 L 540 0 C 420 280, 260 580, 480 900 L 0 900 Z" />
+        <path fill="url(#pgCurve2)" d="M 1440 0 L 960 0 C 1120 260, 1240 560, 880 900 L 1440 900 Z" />
+      </svg>
       <div className="pg">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 items-start">
           <main role="tabpanel" className="min-w-0 space-y-4">
