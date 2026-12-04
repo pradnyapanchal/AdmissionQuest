@@ -1035,34 +1035,40 @@ export const ProfileClient: React.FC<{
 
           <svg className="edge" viewBox="0 0 1440 500" preserveAspectRatio="none" aria-hidden="true">
             <defs>
-              <filter id="rbFeather" x="-15%" y="-15%" width="130%" height="130%">
+              <filter id="rbFeather" x="-20%" y="-20%" width="140%" height="140%">
                 <feGaussianBlur stdDeviation="24" />
               </filter>
-              <linearGradient id="rbLeftNavy" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="720" y2="500">
-                <stop offset="0.00" stopColor="#081636" />
-                <stop offset="0.55" stopColor="#0a1f4a" />
-                <stop offset="1.00" stopColor="#052a69" />
+              <filter id="rbCurveShadow" x="-15%" y="-15%" width="135%" height="135%">
+                <feDropShadow dx="16" dy="4" stdDeviation="20" floodColor="#020c24" floodOpacity="0.72" />
+              </filter>
+              <linearGradient id="rbLeftNavy" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="720" y2="380">
+                <stop offset="0.00" stopColor="#041840" />
+                <stop offset="0.58" stopColor="#062257" />
+                <stop offset="0.88" stopColor="#072e73" />
+                <stop offset="1.00" stopColor="#093d94" />
               </linearGradient>
-              <linearGradient id="rbCrescent" gradientUnits="userSpaceOnUse" x1="420" y1="0" x2="920" y2="500">
-                <stop offset="0.00" stopColor="#062c6e" stopOpacity="0.96" />
-                <stop offset="0.52" stopColor="#0842a3" stopOpacity="0.92" />
-                <stop offset="1.00" stopColor="#063482" stopOpacity="0.96" />
+              <linearGradient id="rbCrescent" gradientUnits="userSpaceOnUse" x1="480" y1="180" x2="880" y2="320">
+                <stop offset="0.00" stopColor="#052154" stopOpacity="0.96" />
+                <stop offset="0.55" stopColor="#07388a" stopOpacity="0.95" />
+                <stop offset="0.90" stopColor="#0d52bf" stopOpacity="0.94" />
+                <stop offset="1.00" stopColor="#1c6ee8" stopOpacity="0.92" />
               </linearGradient>
-              <linearGradient id="rbSweep" gradientUnits="userSpaceOnUse" x1="620" y1="0" x2="960" y2="500">
-                <stop offset="0.00" stopColor="#0b4ab5" stopOpacity="0.88" />
-                <stop offset="0.48" stopColor="#1664de" stopOpacity="0.72" />
-                <stop offset="1.00" stopColor="#083b91" stopOpacity="0.86" />
+              <linearGradient id="rbSweep" gradientUnits="userSpaceOnUse" x1="650" y1="220" x2="960" y2="260">
+                <stop offset="0.00" stopColor="#063078" stopOpacity="0.88" />
+                <stop offset="0.55" stopColor="#0c4ec2" stopOpacity="0.84" />
+                <stop offset="0.92" stopColor="#2178f0" stopOpacity="0.88" />
+                <stop offset="1.00" stopColor="#3b8eff" stopOpacity="0.80" />
               </linearGradient>
-              <linearGradient id="rbMist" gradientUnits="userSpaceOnUse" x1="720" y1="0" x2="1080" y2="500">
-                <stop offset="0.00" stopColor="#0e51c4" stopOpacity="0.78" />
-                <stop offset="0.55" stopColor="#145dd6" stopOpacity="0.48" />
+              <linearGradient id="rbMist" gradientUnits="userSpaceOnUse" x1="760" y1="120" x2="1080" y2="360">
+                <stop offset="0.00" stopColor="#0e51c4" stopOpacity="0.72" />
+                <stop offset="0.55" stopColor="#145dd6" stopOpacity="0.42" />
                 <stop offset="1.00" stopColor="#0a3b91" stopOpacity="0.00" />
               </linearGradient>
             </defs>
-            <path fill="url(#rbLeftNavy)" d="M 0 0 L 440 0 C 660 130, 820 310, 620 500 L 0 500 Z" />
-            <path fill="url(#rbCrescent)" d="M 420 0 L 730 0 C 890 150, 960 320, 650 500 L 580 500 C 810 310, 650 130, 420 0 Z" />
-            <path fill="url(#rbSweep)" d="M 710 0 L 950 0 C 875 185, 760 365, 590 500 L 480 500 C 710 340, 820 170, 710 0 Z" />
-            <path fill="url(#rbMist)" filter="url(#rbFeather)" d="M 920 0 L 1060 0 C 980 190, 855 365, 700 500 L 560 500 C 740 360, 860 185, 920 0 Z" />
+            <path fill="url(#rbLeftNavy)" filter="url(#rbCurveShadow)" d="M 0 0 L 450 0 C 665 135, 815 315, 620 500 L 0 500 Z" />
+            <path fill="url(#rbCrescent)" filter="url(#rbCurveShadow)" d="M 430 0 L 735 0 C 890 155, 955 320, 645 500 L 580 500 C 805 315, 645 135, 430 0 Z" />
+            <path fill="url(#rbSweep)" filter="url(#rbCurveShadow)" d="M 715 0 L 955 0 C 875 185, 760 365, 590 500 L 485 500 C 710 340, 820 170, 715 0 Z" />
+            <path fill="url(#rbMist)" filter="url(#rbFeather)" d="M 925 0 L 1065 0 C 985 190, 860 365, 705 500 L 565 500 C 745 360, 865 185, 925 0 Z" />
           </svg>
 
           <svg className="edge-mob" viewBox="0 0 800 550" preserveAspectRatio="none" aria-hidden="true">
