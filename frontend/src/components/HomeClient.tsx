@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, CollegeItem, BoardingSchoolItem } from '../lib/api';
 import { TicketCard } from '../components/TicketCard';
+import { SiteFooter } from '../components/SiteFooter';
 
 declare global {
   interface Window {
@@ -310,35 +311,27 @@ export const HomeClient: React.FC<{
           </span>
         </a>
         <nav className="nl" id="nl">
-          <a href="#top">Home</a>
-          <a href="#paths">Choose a path</a>
-          <a href="#journey">Admission journey</a>
-          <a href="#exams">Exams</a>
-          <a href="#browse">Browse</a>
-          <a href="#blogs">Blogs</a>
-          <a className="mx" href="#eligibility">Eligibility</a>
-          <a className="mx" href="#featured">Featured</a>
-          <a className="mx" href="#why">Why us</a>
-          <a className="mx" href="#budget">Budget</a>
-          <a className="mx" href="#rankings">Rankings</a>
-          <a className="mx" href="#help">Counselling</a>
-          <a className="mx" href="#faq">FAQ</a>
+          <Link href="/">Home</Link>
+          <Link href="/about">About Us</Link>
+          <Link href="/compare">Compare</Link>
+          <Link href="/admissions">Admissions Guide</Link>
+          <Link href="/blogs">Resources</Link>
+          <Link href="/institution/register">For Institutions</Link>
           <div className="mx mxb" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            <Link className="mx-gs" href="/login">Student Login</Link>
+            <Link className="mx-gs" href="/login">Login</Link>
             <Link className="mx-gs" href="/owner/login">Owner Portal</Link>
-            <Link className="mx-gs" href="/super-admin">Admin</Link>
-            <Link className="mx-gs" href="/counselling">Counselling</Link>
+            <Link className="mx-gs" href="/register">Get Started</Link>
           </div>
         </nav>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           <Link
             href="/login"
             style={{
-              padding: '7px 12px',
-              borderRadius: '999px',
+              padding: '7px 14px',
+              borderRadius: '10px',
               border: '1px solid rgba(140,175,235,0.35)',
               color: '#e8f0fb',
-              fontSize: '11.5px',
+              fontSize: '12px',
               fontWeight: 600,
               textDecoration: 'none',
               whiteSpace: 'nowrap',
@@ -346,39 +339,8 @@ export const HomeClient: React.FC<{
           >
             Login
           </Link>
-          <Link
-            href="/owner/login"
-            style={{
-              padding: '7px 12px',
-              borderRadius: '999px',
-              border: '1px solid rgba(53,208,192,0.45)',
-              background: 'rgba(53,208,192,0.12)',
-              color: '#35d0c0',
-              fontSize: '11.5px',
-              fontWeight: 600,
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            Owner Portal
-          </Link>
-          <Link
-            href="/super-admin"
-            style={{
-              padding: '7px 11px',
-              borderRadius: '999px',
-              border: '1px solid rgba(255,255,255,0.2)',
-              color: '#cbd5e1',
-              fontSize: '11px',
-              fontWeight: 600,
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            Admin
-          </Link>
-          <Link className="gs" href="/counselling">
-            <span>Get started</span>
+          <Link className="gs" href="/register">
+            <span>Get Started</span>
             <b className="ar">
               <svg viewBox="0 0 24 24">
                 <path d="M5 12h14M13 6l6 6-6 6" />
@@ -1460,40 +1422,7 @@ export const HomeClient: React.FC<{
         </div>
       </section>
 
-      <footer>
-        <div className="w">
-          <div className="fg">
-            <div>
-              <div className="logo">
-                <img className="lg-mark" src="/logo.png" alt="" width={83} height={42} />
-                <span>
-                  Admission<b>Quest</b>
-                </span>
-              </div>
-              <p>{content.footer_tagline || 'Better choices. Brighter futures.'}</p>
-            </div>
-            <div>
-              <h5>Explore</h5>
-              <Link href="/colleges?section=management">Management Colleges</Link>
-              <Link href="/colleges?section=engineering">Engineering Colleges</Link>
-              <Link href="/boarding-schools">Boarding Schools</Link>
-            </div>
-            <div>
-              <h5>For parents &amp; students</h5>
-              <a href="#journey">Admission guide</a>
-              <a href="#exams">Important exams</a>
-              <a href="#blogs">Blogs</a>
-              <a href="#faq">FAQs</a>
-            </div>
-            <div>
-              <h5>For institutions</h5>
-              <a href="#help">Claim your profile</a>
-              <a href="#help">Counselling</a>
-            </div>
-          </div>
-          <div className="cp">© 2026 AdmissionQuest · Privacy · Terms · Refund</div>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 };

@@ -7,70 +7,64 @@ export const SiteFooter: React.FC = () => {
   return (
     <footer className="border-t border-[#8cafeb]/20 bg-[#040d1a]/95 text-[#e8f0fb] py-10 px-4 md:px-8">
       <div className="max-w-[1440px] mx-auto">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-[#8cafeb]/15">
-          <div className="space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-7 pb-8 border-b border-[#8cafeb]/15">
+          <div className="space-y-3 lg:col-span-1">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <img src="/logo.png" alt="AdmissionQuest" width={72} height={36} className="h-8 w-auto" />
-              <span className="text-lg font-bold tracking-tight text-white">
+              <span className="text-base font-bold tracking-tight text-white">
                 Admission<b className="text-[#35d0c0]">Quest</b>
               </span>
             </Link>
-            <p className="text-xs leading-relaxed text-[#9db0ca]">
-              Better choices. Brighter futures. Verified colleges, fees, cutoffs, placements, and boarding schools across India.
+            <p className="text-[11px] leading-relaxed text-[#9db0ca]">
+              Verified fees, cutoffs, placements, and admission guidance across Engineering Colleges, Management Colleges, and Boarding Schools in India.
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 text-xs">
-            <h5 className="text-xs font-semibold uppercase tracking-wider text-white mb-1">Explore</h5>
-            <Link href="/colleges?section=management" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Management Colleges
-            </Link>
-            <Link href="/colleges?section=engineering" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Engineering Colleges
-            </Link>
-            <Link href="/boarding-schools" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Boarding Schools
-            </Link>
+          <div className="flex flex-col gap-1.5 text-[11px]">
+            <h5 className="text-[11px] font-semibold uppercase tracking-wider text-white mb-1">Explore Categories</h5>
+            <Link href="/colleges?section=engineering" className="text-[#9db0ca] hover:text-[#35d0c0]">Engineering Colleges</Link>
+            <Link href="/colleges?section=management" className="text-[#9db0ca] hover:text-[#35d0c0]">Management Colleges</Link>
+            <Link href="/boarding-schools" className="text-[#9db0ca] hover:text-[#35d0c0]">Boarding Schools</Link>
+            <Link href="/top-schools" className="text-[#9db0ca] hover:text-[#35d0c0]">Top Ranked Lists</Link>
+            <Link href="/compare" className="text-[#9db0ca] hover:text-[#35d0c0]">Compare Institutions</Link>
           </div>
 
-          <div className="flex flex-col gap-2 text-xs">
-            <h5 className="text-xs font-semibold uppercase tracking-wider text-white mb-1">
-              For parents &amp; students
-            </h5>
-            <Link href="/login" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Student Login
-            </Link>
-            <Link href="/register" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Create Student Account
-            </Link>
-            <Link href="/account" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Student Dashboard
-            </Link>
-            <Link href="/counselling" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Book Free Counselling
-            </Link>
+          <div className="flex flex-col gap-1.5 text-[11px]">
+            <h5 className="text-[11px] font-semibold uppercase tracking-wider text-white mb-1">Admissions Guide</h5>
+            <Link href="/admissions" className="text-[#9db0ca] hover:text-[#35d0c0]">Admissions Overview</Link>
+            <Link href="/admissions/dates" className="text-[#9db0ca] hover:text-[#35d0c0]">Important Dates</Link>
+            <Link href="/admissions/process" className="text-[#9db0ca] hover:text-[#35d0c0]">Admission Process</Link>
+            <Link href="/admissions/scholarships" className="text-[#9db0ca] hover:text-[#35d0c0]">Scholarships</Link>
+            <Link href="/counselling" className="text-[#9db0ca] hover:text-[#35d0c0]">Free Counselling</Link>
           </div>
 
-          <div className="flex flex-col gap-2 text-xs">
-            <h5 className="text-xs font-semibold uppercase tracking-wider text-white mb-1">For institutions &amp; admin</h5>
-            <Link href="/owner/login" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Institution Owner Login
-            </Link>
-            <Link href="/institution/register" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Register / Claim Institution
-            </Link>
-            <Link href="/owner/subscription" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Partner Plans &amp; Checkout
-            </Link>
-            <Link href="/super-admin" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Super Admin Panel
-            </Link>
+          <div className="flex flex-col gap-1.5 text-[11px]">
+            <h5 className="text-[11px] font-semibold uppercase tracking-wider text-white mb-1">Resources &amp; About</h5>
+            <Link href="/blogs" className="text-[#9db0ca] hover:text-[#35d0c0]">Blogs &amp; Articles</Link>
+            <Link href="/guides" className="text-[#9db0ca] hover:text-[#35d0c0]">Parent &amp; Student Guides</Link>
+            <Link href="/news" className="text-[#9db0ca] hover:text-[#35d0c0]">Education News</Link>
+            <Link href="/videos" className="text-[#9db0ca] hover:text-[#35d0c0]">Videos &amp; Webinars</Link>
+            <Link href="/faq" className="text-[#9db0ca] hover:text-[#35d0c0]">FAQs</Link>
+            <Link href="/about" className="text-[#9db0ca] hover:text-[#35d0c0]">About AdmissionQuest</Link>
+          </div>
+
+          <div className="flex flex-col gap-1.5 text-[11px]">
+            <h5 className="text-[11px] font-semibold uppercase tracking-wider text-white mb-1">For Students &amp; Institutions</h5>
+            <Link href="/login" className="text-[#9db0ca] hover:text-[#35d0c0]">Student / Parent Login</Link>
+            <Link href="/register" className="text-[#9db0ca] hover:text-[#35d0c0]">Create Student Account</Link>
+            <Link href="/owner/login" className="text-[#9db0ca] hover:text-[#35d0c0]">Institution Owner Login</Link>
+            <Link href="/institution/register" className="text-[#9db0ca] hover:text-[#35d0c0]">Register / Claim Institution</Link>
+            <Link href="/list-your-school" className="text-[#9db0ca] hover:text-[#35d0c0]">Partner With Us</Link>
           </div>
         </div>
 
         <div className="pt-5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9db0ca]">
           <span>&copy; 2026 AdmissionQuest. All rights reserved.</span>
-          <span>Privacy · Terms · Refund</span>
+          <div className="flex items-center gap-4">
+            <Link href="/privacy" className="hover:text-[#35d0c0]">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-[#35d0c0]">Terms of Use</Link>
+            <Link href="/refund" className="hover:text-[#35d0c0]">Refund Policy</Link>
+          </div>
         </div>
       </div>
     </footer>

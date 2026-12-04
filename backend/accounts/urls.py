@@ -24,6 +24,14 @@ from .auth_portal_views import (
     UserNotificationViewSet,
     AuditLogViewSet,
 )
+from .security_team_views import (
+    ImageCaptchaView,
+    SendOTPView,
+    VerifyOTPView,
+    TeamMemberViewSet,
+    PermissionRequestViewSet,
+    OwnerChangeRequestViewSet,
+)
 
 router = DefaultRouter()
 router.register(r'users', UserManagementViewSet, basename='admin-user')
@@ -33,8 +41,14 @@ router.register(r'tickets', SupportTicketViewSet, basename='support-ticket')
 router.register(r'broadcasts', BroadcastMessageViewSet, basename='broadcast')
 router.register(r'notifications', UserNotificationViewSet, basename='notification')
 router.register(r'audit-logs', AuditLogViewSet, basename='audit-log')
+router.register(r'team-members', TeamMemberViewSet, basename='team-member')
+router.register(r'permission-requests', PermissionRequestViewSet, basename='permission-request')
+router.register(r'owner-changes', OwnerChangeRequestViewSet, basename='owner-change')
 
 urlpatterns = [
+    path('captcha/', ImageCaptchaView.as_view(), name='auth_captcha'),
+    path('send-otp/', SendOTPView.as_view(), name='auth_send_otp'),
+    path('verify-otp/', VerifyOTPView.as_view(), name='auth_verify_otp'),
     path('login/', CustomLoginView.as_view(), name='auth_login'),
     path('portal-login/', PortalLoginView.as_view(), name='portal_login'),
     path('register/', RegisterView.as_view(), name='auth_register'),

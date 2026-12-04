@@ -215,23 +215,63 @@ class Testimonial(models.Model):
 
 class ListingPageSEO(models.Model):
     """
-    Per-page SEO overrides for homepage and every listing page,
-    editable from the Super Admin panel.
+    Per-page SEO overrides, ranking formula, manual/auto stats, and
+    above/below-listing editorial SEO content for homepage & every listing/landing page.
     """
-    PAGE_CHOICES = [
-        ('home', 'Homepage (/)'),
-        ('colleges', 'All Colleges (/colleges)'),
-        ('management', 'Management Colleges (/colleges?section=management)'),
-        ('engineering', 'Engineering Colleges (/colleges?section=engineering)'),
-        ('boarding_school', 'Boarding Schools (/boarding-schools)'),
-    ]
-    page_key = models.CharField(max_length=64, unique=True, choices=PAGE_CHOICES)
-    seo_title = models.CharField(max_length=255)
-    seo_description = models.TextField()
+    page_key = models.CharField(max_length=120, unique=True)
+    url_path = models.CharField(max_length=255, blank=True, default='', db_index=True)
+    live_href = models.CharField(max_length=255, blank=True, default='')
+    status = models.CharField(max_length=24, default='published', db_index=True)  # published | draft
+    city = models.CharField(max_length=120, blank=True, default='')
+    state = models.CharField(max_length=120, blank=True, default='')
+    institution_type = models.CharField(max_length=64, blank=True, default='')  # engineering | management | boarding_school
+    board_or_stream = models.CharField(max_length=120, blank=True, default='')
+    gender = models.CharField(max_length=32, blank=True, default='')
+    fee_to = models.CharField(max_length=64, blank=True, default='')
+    low_fees = models.BooleanField(default=False)
+    default_sort = models.CharField(max_length=48, blank=True, default='featured')
+    selected_institution_ids = models.JSONField(default=list, blank=True)
+    selected_blog_ids = models.JSONField(default=list, blank=True)
+
+    # Auto-computed + Manual Override Stats & Ranking Formula
+    manual_stats_override = models.BooleanField(default=False)
+    institution_count = models.IntegerField(default=0)
+    fee_min = models.IntegerField(default=0)
+    fee_max = models.IntegerField(default=0)
+    avg_fee = models.IntegerField(default=0)
+    avg_rating = models.FloatField(default=0.0)
+    review_count = models.IntegerField(default=0)
+    ranking_mode = models.CharField(max_length=24, default='weighted')  # weighted | rating_desc | fee_asc
+    rating_weight = models.FloatField(default=0.7)
+    fee_weight = models.FloatField(default=0.3)
+
+    # Meta & Technical SEO
+    seo_title = models.CharField(max_length=255, blank=True, default='')
+    seo_description = models.TextField(blank=True, default='')
     focus_keyword = models.CharField(max_length=150, blank=True, default='')
     canonical_url = models.CharField(max_length=500, blank=True, default='')
     meta_robots = models.CharField(max_length=64, default='index, follow')
+    no_index = models.BooleanField(default=False)
     hreflang_tags = models.JSONField(default=list, blank=True)
+    breadcrumb_label = models.CharField(max_length=120, blank=True, default='')
+    h1 = models.CharField(max_length=255, blank=True, default='')
+
+    # Above-Listing & Below-Listing Editorial SEO Content
+    intro_paragraph = models.TextField(blank=True, default='')
+    overview_text = models.TextField(blank=True, default='')
+    why_popular_text = models.TextField(blank=True, default='')
+    admission_process_text = models.TextField(blank=True, default='')
+    how_to_choose_text = models.TextField(blank=True, default='')
+    methodology_text = models.TextField(blank=True, default='')
+    bottom_text = models.TextField(blank=True, default='')
+
+    # Author E-E-A-T & FAQs
+    author_name = models.CharField(max_length=120, blank=True, default='AdmissionQuest Editorial Team')
+    author_role = models.CharField(max_length=120, blank=True, default='Education Research Desk')
+    author_bio = models.TextField(blank=True, default='')
+    faq_ids = models.JSONField(default=list, blank=True)
+    custom_faqs = models.JSONField(default=list, blank=True)
+
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -289,3 +329,60 @@ class WebVitalsLog(models.Model):
     class Meta:
         db_table = 'sections_web_vitals'
         ordering = ['-created_at']
+
+
+class LandingPageVersion(models.Model):
+    landing_page = models.ForeignKey(ListingPageSEO, on_delete=models.CASCADE, related_name='versions')
+    saved_by = models.CharField(max_length=120, blank=True, default='Super Admin')
+    note = models.CharField(max_length=255, blank=True, default='')
+    snapshot = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'sections_landing_versions'
+        ordering = ['-created_at']
+
+
+class TopRankingList(models.Model):
+    title = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=180, unique=True)
+    category = models.CharField(max_length=64, default='engineering')  # engineering | management | boarding_school
+    description = models.TextField(blank=True, default='')
+    seo_title = models.CharField(max_length=255, blank=True, default='')
+    seo_description = models.TextField(blank=True, default='')
+    items = models.JSONField(default=list, blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'sections_top_ranking_lists'
+        ordering = ['-updated_at']
+
+
+class EditorialContent(models.Model):
+    KIND_CHOICES = [
+        ('guide', 'Admission Guide'),
+        ('video', 'Video'),
+        ('story', 'Success Story'),
+        ('career', 'Career'),
+        ('why_us', 'Why Us'),
+        ('our_story', 'Our Story'),
+        ('page', 'Custom Page'),
+    ]
+    kind = models.CharField(max_length=32, choices=KIND_CHOICES, default='guide', db_index=True)
+    title = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=180, unique=True)
+    summary = models.TextField(blank=True, default='')
+    body = models.TextField(blank=True, default='')
+    media_url = models.CharField(max_length=500, blank=True, default='')
+    seo_title = models.CharField(max_length=255, blank=True, default='')
+    seo_description = models.TextField(blank=True, default='')
+    focus_keyword = models.CharField(max_length=150, blank=True, default='')
+    is_published = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'sections_editorial_content'
+        ordering = ['-updated_at']

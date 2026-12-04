@@ -4,17 +4,20 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import (
     UserProfile, InstitutionOwner, InstitutionRegistration,
     SupportTicket, BroadcastMessage, UserNotification, AuditLog,
+    TeamMember, PermissionRequest, OwnerChangeRequest,
 )
 
 
 def _serialize_user_bundle(user):
     prof = getattr(user, 'profile', None)
     owner = getattr(user, 'owner_account', None)
+    team_rec = TeamMember.objects.filter(user=user, is_active=True).first()
     role = 'admin' if (user.is_superuser or user.is_staff) else (prof.role if prof else ('owner' if owner else 'student'))
     return {
         'id': user.id,
         'username': user.username,
         'email': user.email,
+        'name': f"{user.first_name} {user.last_name}".strip() or user.username,
         'first_name': user.first_name,
         'last_name': user.last_name,
         'is_superuser': user.is_superuser,
@@ -24,6 +27,11 @@ def _serialize_user_bundle(user):
         'city': prof.city if prof else '',
         'state': prof.state if prof else '',
         'target_category': prof.target_category if prof else 'engineering',
+        'owner_id': owner.id if owner else (team_rec.owner_id if team_rec else None),
+        'organization_name': owner.organization_name if owner else '',
+        'team_member_id': team_rec.id if team_rec else None,
+        'team_scope': team_rec.scope if team_rec else None,
+        'team_permissions': team_rec.permissions if team_rec else [],
         'owner': {
             'id': owner.id,
             'organization_name': owner.organization_name,
@@ -136,3 +144,33 @@ class AuditLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = AuditLog
         fields = '__all__'
+
+
+class TeamMemberSerializer(serializers.ModelSerializer):
+    owner_name = serializers.CharField(source='owner.organization_name', read_only=True, default='')
+
+    class Meta:
+        model = TeamMember
+        fields = '__all__'
+        read_only_fields = ['owner', 'user']
+
+
+class PermissionRequestSerializer(serializers.ModelSerializer):
+    member_name = serializers.CharField(source='team_member.name', read_only=True)
+    member_email = serializers.CharField(source='team_member.email', read_only=True)
+    scope = serializers.CharField(source='team_member.scope', read_only=True)
+
+    class Meta:
+        model = PermissionRequest
+        fields = '__all__'
+        read_only_fields = ['team_member', 'reviewed_by', 'status']
+
+
+class OwnerChangeRequestSerializer(serializers.ModelSerializer):
+    owner_name = serializers.CharField(source='owner.organization_name', read_only=True)
+    owner_email = serializers.EmailField(source='owner.user.email', read_only=True)
+
+    class Meta:
+        model = OwnerChangeRequest
+        fields = '__all__'
+        read_only_fields = ['owner', 'reviewed_by']

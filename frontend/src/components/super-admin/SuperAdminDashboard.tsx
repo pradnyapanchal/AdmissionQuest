@@ -28,6 +28,7 @@ import { BoardingSchoolWizard } from './BoardingSchoolWizard';
 import { PlansBillingAdmin } from './PlansBillingAdmin';
 import { ApprovalsCrmAdmin } from './ApprovalsCrmAdmin';
 import { SeoSuiteAdmin } from './SeoSuiteAdmin';
+import { LandingPagesSeoAdmin } from './LandingPagesSeoAdmin';
 import { DataActionsBar } from '../DataActionsBar';
 
 const LiveClock: React.FC = React.memo(() => {
@@ -77,7 +78,8 @@ type TabId =
   | 'boarding-media'
   | 'plans-billing'
   | 'approvals'
-  | 'seo-suite';
+  | 'seo-suite'
+  | 'landing-seo';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
 export const SuperAdminDashboard: React.FC = () => {
@@ -573,6 +575,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 title: 'SEO, Plans & Portal CRM',
                 items: [
                   { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
+                  { id: 'landing-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Listing & Editorial SEO' },
                   { id: 'seo-suite', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Free SEO Suite & CWV' },
                   { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `Counselling Leads (${leads.length})` },
                   { id: 'plans-billing', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Plans CRUD & Billing' },
@@ -1705,6 +1708,10 @@ export const SuperAdminDashboard: React.FC = () => {
 
         <div className={tab === 'seo-suite' ? 'space-y-4' : 'hidden'}>
           <SeoSuiteAdmin />
+        </div>
+
+        <div className={tab === 'landing-seo' ? 'space-y-4' : 'hidden'}>
+          <LandingPagesSeoAdmin />
         </div>
         </>
         )}

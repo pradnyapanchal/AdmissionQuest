@@ -1,6 +1,7 @@
 from django.core.cache import cache
-from django.db.models import Count, Avg
+from django.db.models import Count, Avg, Min, Max
 from rest_framework import viewsets, views, status
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from accounts.permissions import IsSuperAdmin, IsSuperAdminOrReadOnly
@@ -20,6 +21,9 @@ from .models import (
     SeoTemplate,
     SeoVersion,
     WebVitalsLog,
+    LandingPageVersion,
+    TopRankingList,
+    EditorialContent,
 )
 from .serializers import (
     HomepageContentSerializer,
@@ -36,6 +40,9 @@ from .serializers import (
     SeoTemplateSerializer,
     SeoVersionSerializer,
     WebVitalsLogSerializer,
+    LandingPageVersionSerializer,
+    TopRankingListSerializer,
+    EditorialContentSerializer,
 )
 
 
@@ -167,7 +174,100 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
         _ensure_default_listing_seo()
         qs = super().get_queryset()
         pk_key = self.request.query_params.get('page_key')
-        return qs.filter(page_key=pk_key) if pk_key else qs
+        if pk_key:
+            qs = qs.filter(page_key=pk_key)
+        url_p = self.request.query_params.get('url_path')
+        if url_p:
+            qs = qs.filter(url_path=url_p)
+        return qs
+
+    def perform_update(self, serializer):
+        obj = serializer.save()
+        LandingPageVersion.objects.create(
+            landing_page=obj,
+            saved_by=getattr(self.request.user, 'username', 'Super Admin'),
+            note=self.request.data.get('version_note') or 'Updated via Super Admin',
+            snapshot=ListingPageSEOSerializer(obj).data,
+        )
+        cache.delete('aq_homepage_aggregate')
+
+    @action(detail=True, methods=['post'], url_path='recalculate-stats')
+    def recalculate_stats(self, request, pk=None):
+        obj = self.get_object()
+        if obj.institution_type == 'boarding_school' or obj.page_key == 'boarding_school':
+            qs = BoardingSchool.objects.filter(status='published')
+            if obj.city:
+                qs = qs.filter(city__iexact=obj.city)
+            if obj.state:
+                qs = qs.filter(state__iexact=obj.state)
+            agg = qs.aggregate(
+                cnt=Count('id'),
+                fmin=Min('annual_fee_min_inr'),
+                fmax=Max('annual_fee_max_inr'),
+                r_avg=Avg('rating'),
+            )
+            obj.institution_count = agg['cnt'] or 0
+            obj.fee_min = int(agg['fmin'] or 0)
+            obj.fee_max = int(agg['fmax'] or 0)
+            obj.avg_fee = int((obj.fee_min + obj.fee_max) / 2) if (obj.fee_min or obj.fee_max) else 0
+            obj.avg_rating = round(float(agg['r_avg'] or 4.3), 2)
+        else:
+            qs = College.objects.filter(status='published')
+            if obj.institution_type in ('engineering', 'management') or obj.page_key in ('engineering', 'management'):
+                sec = obj.institution_type or obj.page_key
+                qs = qs.filter(sections__contains=[sec])
+            if obj.city:
+                qs = qs.filter(city__iexact=obj.city)
+            if obj.state:
+                qs = qs.filter(state__iexact=obj.state)
+            agg = qs.aggregate(cnt=Count('id'), r_avg=Avg('rating'))
+            obj.institution_count = agg['cnt'] or 0
+            obj.avg_rating = round(float(agg['r_avg'] or 4.4), 2)
+        obj.manual_stats_override = False
+        obj.save()
+        return Response(ListingPageSEOSerializer(obj).data)
+
+    @action(detail=True, methods=['post'], url_path='restore-version')
+    def restore_version(self, request, pk=None):
+        obj = self.get_object()
+        vid = request.data.get('version_id')
+        ver = LandingPageVersion.objects.filter(id=vid, landing_page=obj).first()
+        if not ver:
+            return Response({'error': 'Version not found.'}, status=status.HTTP_404_NOT_FOUND)
+        snap = ver.snapshot or {}
+        for fld in (
+            'seo_title', 'seo_description', 'focus_keyword', 'canonical_url', 'meta_robots',
+            'h1', 'intro_paragraph', 'overview_text', 'why_popular_text',
+            'admission_process_text', 'how_to_choose_text', 'methodology_text', 'bottom_text',
+            'author_name', 'author_role', 'author_bio', 'ranking_mode', 'rating_weight', 'fee_weight',
+        ):
+            if fld in snap:
+                setattr(obj, fld, snap[fld])
+        obj.save()
+        return Response(ListingPageSEOSerializer(obj).data)
+
+
+class LandingPageVersionViewSet(viewsets.ModelViewSet):
+    queryset = LandingPageVersion.objects.all()
+    serializer_class = LandingPageVersionSerializer
+    permission_classes = [IsSuperAdmin]
+
+
+class TopRankingListViewSet(viewsets.ModelViewSet):
+    queryset = TopRankingList.objects.all()
+    serializer_class = TopRankingListSerializer
+    permission_classes = [IsSuperAdminOrReadOnly]
+
+
+class EditorialContentViewSet(viewsets.ModelViewSet):
+    queryset = EditorialContent.objects.all()
+    serializer_class = EditorialContentSerializer
+    permission_classes = [IsSuperAdminOrReadOnly]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        kind = self.request.query_params.get('kind')
+        return qs.filter(kind=kind) if kind else qs
 
 
 class SitemapURLsView(views.APIView):

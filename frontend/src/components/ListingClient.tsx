@@ -7,6 +7,7 @@ import { api, CollegeItem, BoardingSchoolItem } from '@/lib/api';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { TicketCard } from '@/components/TicketCard';
 import { SiteFooter } from '@/components/SiteFooter';
+import { BelowListingSeoBlock } from '@/components/BelowListingSeoBlock';
 import { buildListingSEO } from '@/lib/seo';
 
 export const ListingClient: React.FC<{
@@ -786,6 +787,7 @@ export const ListingClient: React.FC<{
         </div>
       )}
 
+      <BelowListingSeoBlock pageKey={mode === 'boarding_school' ? 'boarding_school' : (searchParams.get('section') || 'colleges')} />
       <SiteFooter />
     </div>
   );

@@ -20,6 +20,9 @@ from .views import (
     ResolveRedirectAPIView,
     SeoAuditAPIView,
     IndexNowPingAPIView,
+    LandingPageVersionViewSet,
+    TopRankingListViewSet,
+    EditorialContentViewSet,
 )
 
 router = DefaultRouter()
@@ -37,6 +40,9 @@ router.register(r'slug-redirects', SlugRedirectViewSet, basename='slug-redirect'
 router.register(r'seo-templates', SeoTemplateViewSet, basename='seo-template')
 router.register(r'seo-versions', SeoVersionViewSet, basename='seo-version')
 router.register(r'web-vitals', WebVitalsLogViewSet, basename='web-vitals')
+router.register(r'landing-versions', LandingPageVersionViewSet, basename='landing-version')
+router.register(r'top-lists', TopRankingListViewSet, basename='top-ranking-list')
+router.register(r'editorial-content', EditorialContentViewSet, basename='editorial-content')
 
 urlpatterns = [
     path('homepage/', HomepageAggregateView.as_view(), name='sections_homepage'),

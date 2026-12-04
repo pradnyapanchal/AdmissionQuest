@@ -4,11 +4,14 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, setAuthSession } from '@/lib/api';
+import { ImageCaptchaField } from '@/components/ImageCaptchaField';
 
 export default function OwnerLoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaCode, setCaptchaCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -21,6 +24,8 @@ export default function OwnerLoginPage() {
         email: identifier.trim(),
         username: identifier.trim(),
         password,
+        captcha_token: captchaToken,
+        captcha_code: captchaCode,
       });
       setAuthSession(res.data);
       const role = res.data?.user?.role;
@@ -35,21 +40,21 @@ export default function OwnerLoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-center px-4 py-8">
-      <div className="max-w-md w-full mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-7 shadow-2xl">
+    <div className="min-h-screen bg-gradient-to-br from-[#031233] via-[#07286b] to-[#0b3e9e] text-slate-100 flex flex-col justify-center px-4 py-8">
+      <div className="max-w-md w-full mx-auto bg-[#071633]/95 border border-blue-400/25 rounded-2xl p-6 sm:p-7 shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <Link href="/" className="text-sm font-bold text-white flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-emerald-600 flex items-center justify-center text-xs font-extrabold">AQ</span>
-            <span>Partner Portal</span>
+            <img src="/logo.png" alt="AdmissionQuest" className="h-7 w-auto" />
+            <span>Admission<b className="text-[#f4c95d]">Quest</b></span>
           </Link>
-          <Link href="/login" className="text-[11px] text-slate-400 hover:text-white">
+          <Link href="/login" className="text-[11px] text-cyan-300 hover:underline">
             Student Login
           </Link>
         </div>
 
-        <h1 className="text-lg font-bold text-white mb-1">Institution Owner Login</h1>
-        <p className="text-xs text-slate-400 mb-5">
-          Manage your Engineering College, Management College, or Boarding School leads, admissions &amp; plans.
+        <h1 className="text-base font-bold text-white mb-1">Institution Owner Login</h1>
+        <p className="text-[11px] text-slate-400 mb-5">
+          Manage your Engineering College, Management College, or Boarding School leads, admissions &amp; team.
         </p>
 
         {error && (
@@ -81,10 +86,16 @@ export default function OwnerLoginPage() {
               className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
             />
           </div>
+          <ImageCaptchaField
+            token={captchaToken}
+            code={captchaCode}
+            onTokenChange={setCaptchaToken}
+            onCodeChange={setCaptchaCode}
+          />
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold"
+            className="w-full py-2.5 rounded-lg bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-semibold"
           >
             {loading ? 'Signing in...' : 'Open Partner Dashboard'}
           </button>
@@ -92,7 +103,7 @@ export default function OwnerLoginPage() {
 
         <div className="mt-4 pt-4 border-t border-slate-800 text-center text-[11px] text-slate-400">
           Don&apos;t have a partner account?{' '}
-          <Link href="/institution/register" className="text-emerald-400 font-semibold hover:underline">
+          <Link href="/institution/register" className="text-cyan-300 font-semibold hover:underline">
             Register your Institution
           </Link>
         </div>

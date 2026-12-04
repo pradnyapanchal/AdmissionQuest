@@ -70,6 +70,7 @@ class InstitutionRegistration(models.Model):
     contact_phone = models.CharField(max_length=32, blank=True, default='')
     notes = models.TextField(blank=True, default='')
     status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='pending', db_index=True)
+    rejection_reason = models.TextField(blank=True, default='')
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviewed_registrations')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -140,4 +141,90 @@ class AuditLog(models.Model):
 
     class Meta:
         db_table = 'accounts_audit_log'
+        ordering = ['-created_at']
+
+
+class EmailOTP(models.Model):
+    email = models.EmailField(db_index=True)
+    code = models.CharField(max_length=12)
+    purpose = models.CharField(max_length=32, default='register')  # register | reset
+    is_used = models.BooleanField(default=False)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'accounts_email_otp'
+        ordering = ['-created_at']
+
+
+class ImageCaptchaChallenge(models.Model):
+    token = models.CharField(max_length=64, unique=True)
+    code = models.CharField(max_length=12)
+    is_used = models.BooleanField(default=False)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'accounts_image_captcha'
+
+
+class TeamMember(models.Model):
+    SCOPE_CHOICES = [
+        ('owner', 'Institution Owner Team'),
+        ('admin', 'Super Admin Staff Team'),
+    ]
+    scope = models.CharField(max_length=16, choices=SCOPE_CHOICES, default='owner', db_index=True)
+    owner = models.ForeignKey(InstitutionOwner, on_delete=models.CASCADE, null=True, blank=True, related_name='team_members')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='team_memberships')
+    name = models.CharField(max_length=150)
+    email = models.EmailField(db_index=True)
+    role_title = models.CharField(max_length=120, default='Coordinator')
+    permissions = models.JSONField(default=list, blank=True)  # e.g. ['view_leads', 'manage_leads']
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'accounts_team_member'
+        ordering = ['-created_at']
+
+
+class PermissionRequest(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+    team_member = models.ForeignKey(TeamMember, on_delete=models.CASCADE, related_name='permission_requests')
+    requested_permission = models.CharField(max_length=80)
+    reason = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='pending', db_index=True)
+    review_note = models.TextField(blank=True, default='')
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'accounts_permission_request'
+        ordering = ['-created_at']
+
+
+class OwnerChangeRequest(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+    owner = models.ForeignKey(InstitutionOwner, on_delete=models.CASCADE, related_name='change_requests')
+    target_type = models.CharField(max_length=48, default='profile')  # profile | college | boarding_school | media | results | announcement
+    target_id = models.CharField(max_length=64, blank=True, default='')
+    action = models.CharField(max_length=24, default='update')  # create | update | delete
+    title = models.CharField(max_length=255)
+    payload = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='pending', db_index=True)
+    rejection_reason = models.TextField(blank=True, default='')
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_owner_change_request'
         ordering = ['-created_at']

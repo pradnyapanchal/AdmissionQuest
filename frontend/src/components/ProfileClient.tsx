@@ -1070,9 +1070,9 @@ export const ProfileClient: React.FC<{
               </linearGradient>
             </defs>
             <path fill="url(#rbLeftNavy)" filter="url(#rbCurveShadow)" d="M 0 0 L 340 0 C 495 135, 610 315, 470 500 L 0 500 Z" />
+            <path fill="url(#rbSmallBottom)" filter="url(#rbCurveShadow)" d="M 380 500 C 455 440, 540 400, 640 375 C 615 430, 590 470, 565 500 Z" />
             <path fill="url(#rbCrescent)" filter="url(#rbCurveShadow)" d="M 330 0 L 560 0 C 675 155, 710 320, 495 500 L 445 500 C 605 315, 490 135, 330 0 Z" />
             <path fill="url(#rbSweep)" filter="url(#rbCurveShadow)" d="M 545 0 L 720 0 C 660 185, 575 365, 455 500 L 385 500 C 545 340, 620 170, 545 0 Z" />
-            <path fill="url(#rbSmallBottom)" filter="url(#rbCurveShadow)" d="M 410 500 C 485 450, 545 415, 625 385 C 585 435, 560 470, 540 500 Z" />
             <path fill="url(#rbMist)" filter="url(#rbFeather)" d="M 705 0 L 790 0 C 730 190, 645 365, 535 500 L 445 500 C 575 360, 655 185, 705 0 Z" />
           </svg>
 

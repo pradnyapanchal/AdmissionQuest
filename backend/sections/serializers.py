@@ -15,6 +15,9 @@ from .models import (
     SeoTemplate,
     SeoVersion,
     WebVitalsLog,
+    LandingPageVersion,
+    TopRankingList,
+    EditorialContent,
 )
 
 
@@ -111,4 +114,22 @@ class SeoVersionSerializer(serializers.ModelSerializer):
 class WebVitalsLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = WebVitalsLog
+        fields = '__all__'
+
+
+class LandingPageVersionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LandingPageVersion
+        fields = '__all__'
+
+
+class TopRankingListSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TopRankingList
+        fields = '__all__'
+
+
+class EditorialContentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EditorialContent
         fields = '__all__'

@@ -5,8 +5,11 @@ import { api } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
 
 export const ApprovalsCrmAdmin: React.FC = () => {
-  const [subTab, setSubTab] = useState<'registrations' | 'reviews' | 'users' | 'tickets' | 'broadcasts' | 'audit'>('registrations');
+  const [subTab, setSubTab] = useState<'registrations' | 'owner-changes' | 'team' | 'reviews' | 'users' | 'tickets' | 'broadcasts' | 'audit'>('registrations');
   const [registrations, setRegistrations] = useState<any[]>([]);
+  const [ownerChanges, setOwnerChanges] = useState<any[]>([]);
+  const [adminTeam, setAdminTeam] = useState<any[]>([]);
+  const [permRequests, setPermRequests] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [tickets, setTickets] = useState<any[]>([]);
@@ -14,6 +17,7 @@ export const ApprovalsCrmAdmin: React.FC = () => {
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
 
+  const [staffForm, setStaffForm] = useState({ name: '', email: '', role_title: 'Content & SEO Editor', password: '', permissions: ['manage_seo', 'manage_blogs'] as string[] });
   const [bTitle, setBTitle] = useState('');
   const [bBody, setBBody] = useState('');
   const [bTarget, setBTarget] = useState('all');
@@ -22,8 +26,11 @@ export const ApprovalsCrmAdmin: React.FC = () => {
 
   async function loadAll() {
     try {
-      const [reg, rev, usr, tkt, brd, aud] = await Promise.all([
+      const [reg, oc, tm, pr, rev, usr, tkt, brd, aud] = await Promise.all([
         api.get('/auth/registrations/').catch(() => ({ data: [] })),
+        api.get('/auth/owner-changes/').catch(() => ({ data: [] })),
+        api.get('/auth/team-members/', { params: { scope: 'admin' } }).catch(() => ({ data: [] })),
+        api.get('/auth/permission-requests/').catch(() => ({ data: [] })),
         api.get('/reviews/').catch(() => ({ data: [] })),
         api.get('/auth/users/').catch(() => ({ data: [] })),
         api.get('/auth/tickets/').catch(() => ({ data: [] })),
@@ -31,6 +38,9 @@ export const ApprovalsCrmAdmin: React.FC = () => {
         api.get('/auth/audit-logs/').catch(() => ({ data: [] })),
       ]);
       setRegistrations(pick(reg.data));
+      setOwnerChanges(pick(oc.data));
+      setAdminTeam(pick(tm.data));
+      setPermRequests(pick(pr.data));
       setReviews(pick(rev.data));
       setUsers(pick(usr.data));
       setTickets(pick(tkt.data));
@@ -64,8 +74,26 @@ export const ApprovalsCrmAdmin: React.FC = () => {
   }
 
   async function handleApproveReg(id: number, action: 'approve' | 'reject') {
-    await api.post(`/auth/registrations/${id}/${action}/`);
+    if (action === 'reject') {
+      const reason = prompt('Enter rejection reason (required):', 'Incomplete institutional details');
+      if (!reason) return;
+      await api.post(`/auth/registrations/${id}/reject/`, { reason });
+    } else {
+      await api.post(`/auth/registrations/${id}/approve/`);
+    }
     setMsg(`Registration #${id} ${action}d.`);
+    loadAll();
+  }
+
+  async function handleOwnerChange(id: number, action: 'approve' | 'reject') {
+    if (action === 'reject') {
+      const reason = prompt('Enter rejection reason (sent to Owner):');
+      if (!reason) return;
+      await api.post(`/auth/owner-changes/${id}/reject/`, { reason });
+    } else {
+      await api.post(`/auth/owner-changes/${id}/approve/`);
+    }
+    setMsg(`Owner change request #${id} ${action}d.`);
     loadAll();
   }
 
@@ -96,12 +124,14 @@ export const ApprovalsCrmAdmin: React.FC = () => {
     <div className="space-y-4 text-xs text-slate-800">
       <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2.5">
         {[
-          { id: 'registrations', label: `Institution Approvals (${registrations.length})` },
+          { id: 'registrations', label: `Institutions (${registrations.length})` },
+          { id: 'owner-changes', label: `Owner Changes (${ownerChanges.length})` },
+          { id: 'team', label: `Admin Team (${adminTeam.length})` },
           { id: 'reviews', label: `Reviews (${reviews.length})` },
           { id: 'users', label: `Users & Owners (${users.length})` },
-          { id: 'tickets', label: `Support Tickets (${tickets.length})` },
+          { id: 'tickets', label: `Enquiry Tickets (${tickets.length})` },
           { id: 'broadcasts', label: `Broadcasts (${broadcasts.length})` },
-          { id: 'audit', label: `Audit Log (${auditLogs.length})` },
+          { id: 'audit', label: `Audit Logs (${auditLogs.length})` },
         ].map((t) => (
           <button
             key={t.id}
@@ -155,6 +185,105 @@ export const ApprovalsCrmAdmin: React.FC = () => {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {subTab === 'owner-changes' && (
+        <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+          <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+            <span className="font-bold">Owner Edit &amp; Change Approvals ({ownerChanges.length})</span>
+            <DataActionsBar rows={ownerChanges} filename="owner_change_requests" title="Owner Change Approvals" onRefresh={loadAll} />
+          </div>
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b text-[10px] uppercase text-slate-500">
+              <tr><th className="px-3 py-2">Owner</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Change Summary</th><th className="px-3 py-2">Status</th><th className="px-3 py-2 text-right">Actions</th></tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {ownerChanges.map((cr) => (
+                <tr key={cr.id}>
+                  <td className="px-3 py-2 font-semibold">{cr.owner_name}</td>
+                  <td className="px-3 py-2">{cr.target_type}</td>
+                  <td className="px-3 py-2">{cr.title}{cr.rejection_reason ? <div className="text-[10px] text-rose-600">Reason: {cr.rejection_reason}</div> : null}</td>
+                  <td className="px-3 py-2 uppercase">{cr.status}</td>
+                  <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
+                    <button onClick={() => handleOwnerChange(cr.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px]">Approve</button>
+                    <button onClick={() => handleOwnerChange(cr.id, 'reject')} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px]">Reject w/ Reason</button>
+                    <button onClick={() => handleDelete('/auth/owner-changes/', cr.id, 'Change Request')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">Delete</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {subTab === 'team' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await api.post('/auth/team-members/', { ...staffForm, scope: 'admin' });
+              setStaffForm({ name: '', email: '', role_title: 'Content & SEO Editor', password: '', permissions: ['manage_seo', 'manage_blogs'] });
+              setMsg('Super Admin team member created.');
+              loadAll();
+            }}
+            className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5"
+          >
+            <h3 className="font-bold">Add Super Admin Team Member</h3>
+            <input type="text" required placeholder="Staff Name" value={staffForm.name} onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
+            <input type="email" required placeholder="Email" value={staffForm.email} onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
+            <input type="text" placeholder="Role Title" value={staffForm.role_title} onChange={(e) => setStaffForm({ ...staffForm, role_title: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
+            <input type="password" placeholder="Password" value={staffForm.password} onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
+            <div className="grid grid-cols-2 gap-1 text-[10px]">
+              {['manage_institutions', 'manage_approvals', 'manage_leads', 'manage_seo', 'manage_blogs', 'manage_plans', 'manage_tickets', 'manage_users'].map((p) => (
+                <label key={p} className="flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    checked={staffForm.permissions.includes(p)}
+                    onChange={(e) => {
+                      const next = e.target.checked ? [...staffForm.permissions, p] : staffForm.permissions.filter((x) => x !== p);
+                      setStaffForm({ ...staffForm, permissions: next });
+                    }}
+                  />
+                  <span>{p}</span>
+                </label>
+              ))}
+            </div>
+            <button type="submit" className="w-full py-2 rounded bg-blue-600 text-white font-semibold">Create Admin Staff</button>
+          </form>
+          <div className="lg:col-span-2 space-y-3">
+            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-bold">Admin Staff Members ({adminTeam.length})</h3>
+                <DataActionsBar rows={adminTeam} filename="admin_team" title="Super Admin Team" onRefresh={loadAll} />
+              </div>
+              {adminTeam.map((tm) => (
+                <div key={tm.id} className="p-2.5 rounded border flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold">{tm.name} ({tm.role_title})</div>
+                    <div className="text-[11px] text-slate-500">{tm.email} &bull; Perms: {(tm.permissions || []).join(', ')}</div>
+                  </div>
+                  <button onClick={() => handleDelete('/auth/team-members/', tm.id, 'Staff')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">Remove</button>
+                </div>
+              ))}
+            </div>
+            {permRequests.length > 0 && (
+              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+                <h3 className="font-bold">Permission Requests ({permRequests.length})</h3>
+                {permRequests.map((pr) => (
+                  <div key={pr.id} className="p-2.5 rounded border flex items-center justify-between">
+                    <div><div className="font-semibold">{pr.member_name} &rarr; {pr.requested_permission}</div><div className="text-[11px] text-slate-500">{pr.reason} [{pr.status}]</div></div>
+                    {pr.status === 'pending' && (
+                      <div className="space-x-1">
+                        <button onClick={async () => { await api.post(`/auth/permission-requests/${pr.id}/approve/`); loadAll(); }} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px]">Approve</button>
+                        <button onClick={async () => { await api.post(`/auth/permission-requests/${pr.id}/reject/`); loadAll(); }} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">Reject</button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

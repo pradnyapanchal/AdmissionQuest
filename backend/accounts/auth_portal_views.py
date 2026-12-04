@@ -11,7 +11,10 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .models import (
     UserProfile, InstitutionOwner, InstitutionRegistration,
     SupportTicket, BroadcastMessage, UserNotification, AuditLog,
+    EmailOTP,
 )
+from .email_service import send_brevo_email
+from .security_team_views import verify_captcha_challenge
 from .permissions import IsOwnerOrAdmin, IsSuperUserOnly
 from .serializers import (
     PortalTokenObtainPairSerializer, UserProfileSerializer,
@@ -72,6 +75,20 @@ class RegisterView(views.APIView):
 
         if not email or len(password) < 6:
             return Response({'error': 'Valid email and password (min 6 chars) are required.'}, status=status.HTTP_400_BAD_REQUEST)
+        captcha_token = request.data.get('captcha_token') or ''
+        captcha_code = request.data.get('captcha_code') or ''
+        if captcha_token and not verify_captcha_challenge(captcha_token, captcha_code):
+            return Response({'error': 'Invalid or expired image security code.'}, status=status.HTTP_400_BAD_REQUEST)
+        otp_code = (request.data.get('otp_code') or '').strip()
+        if otp_code:
+            from django.utils import timezone
+            otp = EmailOTP.objects.filter(
+                email=email, code=otp_code, purpose='register', is_used=False, expires_at__gt=timezone.now()
+            ).first()
+            if not otp:
+                return Response({'error': 'Invalid or expired email OTP code.'}, status=status.HTTP_400_BAD_REQUEST)
+            otp.is_used = True
+            otp.save(update_fields=['is_used'])
         if User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists():
             return Response({'error': 'An account with this email already exists.'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -116,6 +133,12 @@ class RegisterView(views.APIView):
             title='Welcome to AdmissionQuest',
             body='Your account is active. Explore Engineering, Management Colleges & Boarding Schools.',
             link='/owner/dashboard' if role == 'owner' else '/account',
+        )
+        send_brevo_email(
+            to_email=email,
+            subject='Welcome to AdmissionQuest',
+            html_content=f'<p>Hi {full_name or email},</p><p>Your AdmissionQuest {role} account is now active.</p>',
+            to_name=full_name,
         )
         return Response(_issue_tokens_for(user), status=status.HTTP_201_CREATED)
 
@@ -213,10 +236,23 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'], url_path='reject')
     def reject(self, request, pk=None):
         reg = self.get_object()
+        reason = (request.data.get('reason') or request.data.get('rejection_reason') or 'Rejected by Super Admin').strip()
         reg.status = 'rejected'
+        reg.rejection_reason = reason
         reg.reviewed_by = request.user
-        reg.save(update_fields=['status', 'reviewed_by', 'updated_at'])
-        return Response({'status': 'rejected'})
+        reg.save(update_fields=['status', 'rejection_reason', 'reviewed_by', 'updated_at'])
+        UserNotification.objects.create(
+            user=reg.owner.user,
+            title=f'Institution Submission Rejected: {reg.institution_name}',
+            body=f'Reason: {reason}',
+            link='/owner/approvals',
+        )
+        send_brevo_email(
+            to_email=reg.owner.user.email,
+            subject=f'AdmissionQuest Submission Rejected: {reg.institution_name}',
+            html_content=f'<p>Your submission for <strong>{reg.institution_name}</strong> was rejected.</p><p><strong>Reason:</strong> {reason}</p>',
+        )
+        return Response({'status': 'rejected', 'rejection_reason': reason})
 
 
 class SupportTicketViewSet(viewsets.ModelViewSet):
