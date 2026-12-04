@@ -10,7 +10,6 @@ const NAV_ITEMS = [
   { href: '/owner/institutions', label: 'Institutions' },
   { href: '/owner/leads', label: 'Leads CRM' },
   { href: '/owner/admissions', label: 'Admissions' },
-  { href: '/owner/visits', label: 'Visits' },
   { href: '/owner/reviews', label: 'Reviews' },
   { href: '/owner/subscription', label: 'Plans & Checkout' },
   { href: '/owner/billing', label: 'Invoices' },

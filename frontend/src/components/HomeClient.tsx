@@ -317,21 +317,68 @@ export const HomeClient: React.FC<{
           <a className="mx" href="#rankings">Rankings</a>
           <a className="mx" href="#help">Counselling</a>
           <a className="mx" href="#faq">FAQ</a>
-          <div className="mx mxb">
-            <a className="mx-gs" href="#help">
-              Get started
-            </a>
+          <div className="mx mxb" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <Link className="mx-gs" href="/login">Student Login</Link>
+            <Link className="mx-gs" href="/owner/login">Owner Portal</Link>
+            <Link className="mx-gs" href="/super-admin">Admin</Link>
+            <Link className="mx-gs" href="/counselling">Counselling</Link>
           </div>
         </nav>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <a className="gs" href="#help">
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <Link
+            href="/login"
+            style={{
+              padding: '7px 12px',
+              borderRadius: '999px',
+              border: '1px solid rgba(140,175,235,0.35)',
+              color: '#e8f0fb',
+              fontSize: '11.5px',
+              fontWeight: 600,
+              textDecoration: 'none',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Login
+          </Link>
+          <Link
+            href="/owner/login"
+            style={{
+              padding: '7px 12px',
+              borderRadius: '999px',
+              border: '1px solid rgba(53,208,192,0.45)',
+              background: 'rgba(53,208,192,0.12)',
+              color: '#35d0c0',
+              fontSize: '11.5px',
+              fontWeight: 600,
+              textDecoration: 'none',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Owner Portal
+          </Link>
+          <Link
+            href="/super-admin"
+            style={{
+              padding: '7px 11px',
+              borderRadius: '999px',
+              border: '1px solid rgba(255,255,255,0.2)',
+              color: '#cbd5e1',
+              fontSize: '11px',
+              fontWeight: 600,
+              textDecoration: 'none',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Admin
+          </Link>
+          <Link className="gs" href="/counselling">
             <span>Get started</span>
             <b className="ar">
               <svg viewBox="0 0 24 24">
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </b>
-          </a>
+          </Link>
           <button className="mb" id="mb" aria-label="Menu" aria-expanded="false" aria-controls="nl">
             <span></span>
             <span></span>

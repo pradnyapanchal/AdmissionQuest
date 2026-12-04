@@ -37,27 +37,33 @@ export const SiteFooter: React.FC = () => {
             <h5 className="text-xs font-semibold uppercase tracking-wider text-white mb-1">
               For parents &amp; students
             </h5>
-            <Link href="/#journey" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Admission guide
+            <Link href="/login" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
+              Student Login
             </Link>
-            <Link href="/#exams" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Important exams
+            <Link href="/register" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
+              Create Student Account
             </Link>
-            <Link href="/#blogs" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Blogs
+            <Link href="/account" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
+              Student Dashboard
             </Link>
-            <Link href="/#faq" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              FAQs
+            <Link href="/counselling" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
+              Book Free Counselling
             </Link>
           </div>
 
           <div className="flex flex-col gap-2 text-xs">
-            <h5 className="text-xs font-semibold uppercase tracking-wider text-white mb-1">For institutions</h5>
-            <Link href="/#help" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Claim your profile
+            <h5 className="text-xs font-semibold uppercase tracking-wider text-white mb-1">For institutions &amp; admin</h5>
+            <Link href="/owner/login" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
+              Institution Owner Login
             </Link>
-            <Link href="/#help" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
-              Counselling
+            <Link href="/institution/register" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
+              Register / Claim Institution
+            </Link>
+            <Link href="/owner/subscription" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
+              Partner Plans &amp; Checkout
+            </Link>
+            <Link href="/super-admin" className="text-[#9db0ca] hover:text-[#35d0c0] transition">
+              Super Admin Panel
             </Link>
           </div>
         </div>

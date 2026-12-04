@@ -4,14 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getStoredUser, PortalUser, setAuthSession } from '@/lib/api';
 
-type TabKey = 'overview' | 'saved' | 'applications' | 'visits' | 'counselling' | 'reviews' | 'support' | 'profile';
+type TabKey = 'overview' | 'saved' | 'applications' | 'counselling' | 'reviews' | 'support' | 'profile';
 
 export default function StudentAccountPage() {
   const [tab, setTab] = useState<TabKey>('overview');
   const [user, setUser] = useState<PortalUser | null>(null);
   const [saved, setSaved] = useState<any[]>([]);
   const [apps, setApps] = useState<any[]>([]);
-  const [visits, setVisits] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
   const [tickets, setTickets] = useState<any[]>([]);
@@ -19,8 +18,6 @@ export default function StudentAccountPage() {
   const [msg, setMsg] = useState('');
 
   // Quick form states
-  const [visitDate, setVisitDate] = useState('');
-  const [visitNotes, setVisitNotes] = useState('');
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketMessage, setTicketMessage] = useState('');
   const [reviewTitle, setReviewTitle] = useState('');
@@ -38,10 +35,9 @@ export default function StudentAccountPage() {
 
   async function loadAll() {
     try {
-      const [sRes, aRes, vRes, lRes, rRes, tRes, nRes] = await Promise.all([
+      const [sRes, aRes, lRes, rRes, tRes, nRes] = await Promise.all([
         api.get('/saved/').catch(() => ({ data: [] })),
         api.get('/applications/').catch(() => ({ data: [] })),
-        api.get('/visits/').catch(() => ({ data: [] })),
         api.get('/leads/').catch(() => ({ data: [] })),
         api.get('/reviews/').catch(() => ({ data: [] })),
         api.get('/auth/tickets/').catch(() => ({ data: [] })),
@@ -50,7 +46,6 @@ export default function StudentAccountPage() {
       const pick = (d: any) => (Array.isArray(d) ? d : d?.results || []);
       setSaved(pick(sRes.data));
       setApps(pick(aRes.data));
-      setVisits(pick(vRes.data));
       setLeads(pick(lRes.data));
       setReviews(pick(rRes.data));
       setTickets(pick(tRes.data));
@@ -102,21 +97,6 @@ export default function StudentAccountPage() {
     loadAll();
   }
 
-  async function handleRequestVisit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!visitDate) return;
-    await api.post('/visits/', {
-      visit_date: visitDate,
-      visitor_name: user?.name || 'Student',
-      visitor_phone: user?.phone || '9999999999',
-      notes: visitNotes,
-    });
-    setVisitDate('');
-    setVisitNotes('');
-    setMsg('Campus visit requested.');
-    loadAll();
-  }
-
   async function handleRemoveSaved(id: number) {
     await api.delete(`/saved/${id}/`);
     setSaved((prev) => prev.filter((x) => x.id !== id));
@@ -144,7 +124,6 @@ export default function StudentAccountPage() {
     { key: 'overview', label: 'Overview' },
     { key: 'saved', label: `Saved & Compare (${saved.length})` },
     { key: 'applications', label: `Applications (${apps.length})` },
-    { key: 'visits', label: `Visits (${visits.length})` },
     { key: 'counselling', label: `Enquiries (${leads.length})` },
     { key: 'reviews', label: `Reviews (${reviews.length})` },
     { key: 'support', label: `Support (${tickets.length})` },
@@ -182,7 +161,7 @@ export default function StudentAccountPage() {
             {[
               { label: 'Saved Shortlist', val: saved.length, color: 'text-blue-400' },
               { label: 'Applications', val: apps.length, color: 'text-emerald-400' },
-              { label: 'Campus Visits', val: visits.length, color: 'text-amber-400' },
+              { label: 'Enquiries', val: leads.length, color: 'text-amber-400' },
               { label: 'Notifications', val: notifications.length, color: 'text-violet-400' },
             ].map((k) => (
               <div key={k.label} className="bg-slate-900 border border-slate-800 rounded-xl p-4">
@@ -299,51 +278,6 @@ export default function StudentAccountPage() {
               </table>
             </div>
           )}
-        </div>
-      )}
-
-      {tab === 'visits' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <form onSubmit={handleRequestVisit} className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-            <h2 className="text-xs font-bold text-white">Schedule Campus Visit</h2>
-            <input
-              type="date"
-              required
-              value={visitDate}
-              onChange={(e) => setVisitDate(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
-            />
-            <textarea
-              rows={3}
-              value={visitNotes}
-              onChange={(e) => setVisitNotes(e.target.value)}
-              placeholder="Mention institution name & preferred time..."
-              className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
-            />
-            <button type="submit" className="w-full py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold">
-              Request Visit
-            </button>
-          </form>
-          <div className="md:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <h2 className="text-xs font-bold text-white mb-3">Scheduled Visits</h2>
-            {visits.length === 0 ? (
-              <p className="text-xs text-slate-400">No campus visits scheduled yet.</p>
-            ) : (
-              <div className="space-y-2">
-                {visits.map((v) => (
-                  <div key={v.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
-                    <div>
-                      <div className="font-semibold text-white">{v.institution_name || 'Campus Visit'}</div>
-                      <div className="text-[11px] text-slate-400">{v.visit_date} &bull; {v.notes}</div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300 uppercase">
-                      {v.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       )}
 

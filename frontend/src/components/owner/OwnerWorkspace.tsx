@@ -8,7 +8,6 @@ export type OwnerSection =
   | 'institutions'
   | 'leads'
   | 'admissions'
-  | 'visits'
   | 'reviews'
   | 'subscription'
   | 'billing'
@@ -19,7 +18,6 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
   const [apps, setApps] = useState<any[]>([]);
-  const [visits, setVisits] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const [subs, setSubs] = useState<any[]>([]);
@@ -52,8 +50,6 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
         tasks.push(api.get('/leads/').then((r) => setLeads(pick(r.data))));
       if (section === 'admissions')
         tasks.push(api.get('/applications/').then((r) => setApps(pick(r.data))));
-      if (section === 'visits')
-        tasks.push(api.get('/visits/').then((r) => setVisits(pick(r.data))));
       if (section === 'reviews')
         tasks.push(api.get('/reviews/').then((r) => setReviews(pick(r.data))));
       if (section === 'subscription') {
@@ -118,11 +114,6 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     setApps((prev) => prev.map((a) => (a.id === id ? { ...a, status: statusVal } : a)));
   }
 
-  async function handleVisitStatus(id: number, statusVal: string) {
-    await api.patch(`/visits/${id}/`, { status: statusVal });
-    setVisits((prev) => prev.map((v) => (v.id === id ? { ...v, status: statusVal } : v)));
-  }
-
   async function handleCreateTicket(e: React.FormEvent) {
     e.preventDefault();
     await api.post('/auth/tickets/', { ...ticketForm, category: 'owner' });
@@ -146,7 +137,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
             {[
               { label: 'Total Leads', val: overview?.total_leads ?? leads.length, color: 'text-blue-400' },
               { label: 'Applications', val: overview?.total_applications ?? 0, color: 'text-emerald-400' },
-              { label: 'Campus Visits', val: overview?.total_visits ?? 0, color: 'text-amber-400' },
+              { label: 'Submissions', val: registrations.length, color: 'text-amber-400' },
               { label: 'Active Plan', val: overview?.active_plan || 'None', color: 'text-violet-400' },
             ].map((k) => (
               <div key={k.label} className="bg-slate-900 border border-slate-800 rounded-xl p-4">
@@ -322,35 +313,6 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                     className="px-2 py-1 text-[11px] rounded bg-slate-900 border border-slate-700 text-white"
                   >
                     {['submitted', 'under_review', 'shortlisted', 'offer_issued', 'enrolled', 'rejected'].map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {section === 'visits' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h2 className="text-xs font-bold text-white mb-3">Campus Visits</h2>
-          {visits.length === 0 ? (
-            <p className="text-xs text-slate-400">No campus visit requests yet.</p>
-          ) : (
-            <div className="space-y-2">
-              {visits.map((v) => (
-                <div key={v.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
-                  <div>
-                    <div className="font-semibold text-white">{v.visitor_name} ({v.visit_date})</div>
-                    <div className="text-[11px] text-slate-400">{v.visitor_phone} &bull; {v.notes}</div>
-                  </div>
-                  <select
-                    value={v.status}
-                    onChange={(e) => handleVisitStatus(v.id, e.target.value)}
-                    className="px-2 py-1 text-[11px] rounded bg-slate-900 border border-slate-700 text-white"
-                  >
-                    {['requested', 'confirmed', 'completed', 'cancelled'].map((s) => (
                       <option key={s} value={s}>{s}</option>
                     ))}
                   </select>
