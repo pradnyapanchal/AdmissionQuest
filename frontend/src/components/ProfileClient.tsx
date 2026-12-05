@@ -853,7 +853,7 @@ export const ProfileClient: React.FC<{
           <Link href="/" className="brand">
             <img src="/logo.png" alt="AdmissionQuest" width={56} height={28} className="h-7 w-auto" />
             <span>
-              Admission<b>Quest</b>
+              Admission<b style={{ color: '#7db4ff' }}>Quest</b>
             </span>
           </Link>
           <nav>

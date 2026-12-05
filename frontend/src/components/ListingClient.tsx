@@ -224,7 +224,7 @@ export const ListingClient: React.FC<{
         <Link className="logo shrink-0" href="/">
           <img className="lg-mark" src="/logo.png" alt="AdmissionQuest" width={83} height={42} />
           <span>
-            Admission<b>Quest</b>
+            Admission<b style={{ color: '#7db4ff' }}>Quest</b>
           </span>
         </Link>
         <div className="hidden sm:flex items-center gap-4">

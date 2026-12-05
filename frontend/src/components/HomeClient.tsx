@@ -437,20 +437,48 @@ export const HomeClient: React.FC<{
 
       <div className="jt">
         <div className="w">
-          <Link href="/">Home</Link>
-          <Link href="/colleges?section=engineering">Engineering</Link>
-          <Link href="/colleges?section=management">Management</Link>
-          <Link href="/boarding-schools">Boarding Schools</Link>
-          <Link href="/compare">Compare</Link>
-          <Link href="/top-schools">Rankings</Link>
-          <Link href="/admissions">Admissions</Link>
-          <Link href="/admissions/dates">Important Dates</Link>
-          <Link href="/admissions/scholarships">Scholarships</Link>
-          <Link href="/about">About Us</Link>
-          <Link href="/blogs">Blogs</Link>
-          <Link href="/guides">Guides</Link>
-          <Link href="/counselling">Counselling</Link>
-          <Link href="/faq">FAQ</Link>
+          {[
+            ['top', 'Home'],
+            ['paths', 'Choose a path'],
+            ['browse', 'Browse'],
+            ['journey', 'Journey'],
+            ['eligibility', 'Eligibility'],
+            ['featured', 'Featured'],
+            ['rankings', 'Rankings'],
+            ['packages', 'Packages'],
+            ['places', 'Locations'],
+            ['courses', 'Courses'],
+            ['exams', 'Exams'],
+            ['scholarships', 'Scholarships'],
+            ['why', 'Why us'],
+            ['budget', 'Budget'],
+            ['blogs', 'Blogs'],
+            ['help', 'Counselling'],
+            ['faq', 'FAQ'],
+          ].map(([secId, label]) => (
+            <button
+              key={secId}
+              type="button"
+              onClick={() => {
+                if (secId === 'top') {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                  document.getElementById(secId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'inherit',
+                font: 'inherit',
+                cursor: 'pointer',
+                padding: '6px 10px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 

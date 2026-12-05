@@ -59,7 +59,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           </button>
           <Link href="/" className="text-xs font-bold text-white flex items-center gap-2">
             <img src="/logo.png" alt="AdmissionQuest" className="h-6 w-auto" />
-            <span>Admission<b className="text-[#f4c95d]">Quest</b></span>
+            <span>Admission<b className="text-[#7db4ff]">Quest</b></span>
           </Link>
           <span className="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-cyan-300 border border-cyan-400/25">
             Student Panel

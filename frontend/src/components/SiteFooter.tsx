@@ -12,7 +12,7 @@ export const SiteFooter: React.FC = () => {
             <Link href="/" className="inline-flex items-center gap-2.5">
               <img src="/logo.png" alt="AdmissionQuest" width={72} height={36} className="h-8 w-auto" />
               <span className="text-base font-bold tracking-tight text-white">
-                Admission<b className="text-[#35d0c0]">Quest</b>
+                Admission<b className="text-[#7db4ff]">Quest</b>
               </span>
             </Link>
             <p className="text-[11px] leading-relaxed text-[#9db0ca]">

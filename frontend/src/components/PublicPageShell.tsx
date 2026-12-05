@@ -23,7 +23,7 @@ export function PublicPageShell({ title, subtitle, badge, children }: PublicPage
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <img src="/logo.png" alt="AdmissionQuest" className="h-9 w-auto object-contain" />
             <span className="font-extrabold text-lg tracking-tight text-white">
-              Admission<b className="text-cyan-300">Quest</b>
+              Admission<b className="text-[#7db4ff]">Quest</b>
             </span>
           </Link>
 

@@ -59,7 +59,7 @@ export function AuthShell({
             className="h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
           />
           <span className="font-extrabold text-lg tracking-tight text-white">
-            Admission<b className="text-cyan-300">Quest</b>
+            Admission<b className="text-[#7db4ff]">Quest</b>
           </span>
         </Link>
 

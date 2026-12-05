@@ -491,7 +491,7 @@ export const SuperAdminDashboard: React.FC = () => {
         <div className="flex items-center gap-3">
           <img src="/logo.png" alt="AdmissionQuest" className="h-8 w-auto object-contain" />
           <span className="font-semibold text-sm tracking-tight text-white">
-            Admission<b className="text-blue-200">Quest</b>
+            Admission<b className="text-[#7db4ff]">Quest</b>
           </span>
           <span className="text-xs px-2.5 py-1 rounded-full bg-blue-800 border border-blue-500 text-blue-100 font-semibold">
             Super Admin
