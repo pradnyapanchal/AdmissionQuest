@@ -2211,12 +2211,20 @@ export const ProfileClient: React.FC<{
                 )}
 
                 {data.faqs?.length > 0 && (
-                  <section className="py-5 first:pt-0 last:pb-0 space-y-2">
+                  <section className="py-5 first:pt-0 last:pb-0 space-y-2.5">
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3 mb-2">Frequently Asked Questions</h2>
                     {data.faqs.map((fq: any) => (
-                      <details key={fq.id} className="border-b border-[#c7d8f5] py-3 last:border-0">
-                        <summary className="cursor-pointer font-semibold text-sm text-[#0f1f3d]">{fq.question}</summary>
-                        <p className="text-sm text-slate-700 mt-2 leading-relaxed">{fq.answer}</p>
+                      <details
+                        key={fq.id}
+                        className="rounded-xl border border-[#bfdbfe] px-4 py-3 transition-colors"
+                        style={{ backgroundColor: '#eef4ff', color: '#0f1f3d' }}
+                      >
+                        <summary className="cursor-pointer font-semibold text-sm" style={{ color: '#0f1f3d' }}>
+                          {cleanText(fq.question)}
+                        </summary>
+                        <p className="text-sm mt-2 leading-relaxed" style={{ color: '#334155' }}>
+                          {cleanText(fq.answer)}
+                        </p>
                       </details>
                     ))}
                   </section>
@@ -2648,8 +2656,11 @@ export const ProfileClient: React.FC<{
         {(similarItems.length > 0 || recommendedItems.length > 0) && (
           <div className="mt-6 space-y-5">
             {similarItems.length > 0 && (
-              <section className="bg-[#f8fbff] border border-[#c7d8f5] rounded-2xl p-5 shadow-sm space-y-4">
-                <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#1d4ed8] pl-3">
+              <section
+                className="border rounded-2xl p-5 shadow-sm space-y-4"
+                style={{ backgroundColor: '#f8fbff', borderColor: '#c7d8f5' }}
+              >
+                <h2 className="text-base font-bold border-l-2 border-[#1d4ed8] pl-3" style={{ color: '#0f1f3d' }}>
                   Similar {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'} in {data.city || data.state}
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -2678,8 +2689,11 @@ export const ProfileClient: React.FC<{
             )}
 
             {recommendedItems.length > 0 && (
-              <section className="bg-[#f8fbff] border border-[#c7d8f5] rounded-2xl p-5 shadow-sm space-y-4">
-                <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#0f766e] pl-3">
+              <section
+                className="border rounded-2xl p-5 shadow-sm space-y-4"
+                style={{ backgroundColor: '#f8fbff', borderColor: '#c7d8f5' }}
+              >
+                <h2 className="text-base font-bold border-l-2 border-[#0f766e] pl-3" style={{ color: '#0f1f3d' }}>
                   Recommended {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'}
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
