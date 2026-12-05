@@ -301,10 +301,46 @@ export const ApprovalsCrmAdmin: React.FC = () => {
       )}
 
       {subTab === 'reviews' && (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <div className="bg-white border border-slate-200 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
             <span className="font-bold">Reviews ({reviews.length})</span>
-            <DataActionsBar rows={reviews} filename="reviews" title="Reviews Moderation" onRefresh={loadAll} />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const kind = prompt('Institution type: enter "college" or "boarding_school":', 'college');
+                  if (!kind) return;
+                  const instId = prompt('Enter Institution ID (numeric):');
+                  if (!instId || isNaN(Number(instId))) return;
+                  const reviewerName = prompt('Reviewer Name:', 'Verified Student');
+                  if (!reviewerName) return;
+                  const title = prompt('Review Headline:', 'Great campus & infrastructure') || '';
+                  const rating = Number(prompt('Rating (1-5):', '4.5') || '4.5');
+                  const pros = prompt('Likes / Pros:', 'Good infrastructure and faculty') || '';
+                  const cons = prompt('Dislikes / Cons (optional):', '') || '';
+                  const comment = prompt('Review Comment:');
+                  if (!comment) return;
+                  await api.post('/reviews/', {
+                    [kind === 'boarding_school' ? 'boarding_school' : 'college']: Number(instId),
+                    reviewer_name: reviewerName,
+                    reviewer_role: 'Verified User',
+                    rating,
+                    rating_parameters: { academics: rating, faculty: rating, infrastructure: rating, outcomes: rating, value: rating },
+                    title,
+                    pros,
+                    cons,
+                    comment,
+                    status: 'approved',
+                  });
+                  setMsg('New user review added & published.');
+                  loadAll();
+                }}
+                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold"
+              >
+                + Add User Review
+              </button>
+              <DataActionsBar rows={reviews} filename="reviews" title="Reviews Moderation" onRefresh={loadAll} />
+            </div>
           </div>
           {reviews.map((r) => (
             <div key={r.id} className="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">

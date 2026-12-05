@@ -152,7 +152,12 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
         return qs.filter(status='approved')
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user, status='pending', is_verified_student=True)
+        u = self.request.user
+        if u.is_superuser or u.is_staff:
+            st = (self.request.data.get('status') or 'approved').strip()
+            serializer.save(user=u, status=st, is_verified_student=True)
+        else:
+            serializer.save(user=u, status='pending', is_verified_student=True)
 
     @action(detail=True, methods=['post'], url_path='helpful')
     def helpful(self, request, pk=None):
