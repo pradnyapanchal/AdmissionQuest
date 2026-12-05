@@ -136,11 +136,14 @@
 2. Go to **SMTP & API** -> **API Keys** -> **Generate a new API key** (copy the `xkeysib-...` key).
 3. Go to **Senders, Domains & Dedicated IPs** -> verify your sender email address (e.g., `noreply@admissionquest.in`).
 
-### Step 2: Configure Environment Variables
+### Step 2: Configure Environment Variables (All APIs & `.env` Locations)
 
-#### A. Localhost (`backend/.env`)
-Add or update the following keys in `backend/.env`:
+#### A. Localhost Backend (`backend/.env`)
 ```env
+SECRET_KEY=your-django-secret-key
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1
+DATABASE_URL=postgresql://postgres:password@localhost:5432/admissionquest
 BREVO_API_KEY=xkeysib-your-actual-brevo-api-key
 BREVO_SENDER_EMAIL=noreply@yourdomain.com
 BREVO_SENDER_NAME=AdmissionQuest
@@ -148,16 +151,43 @@ BREVO_SENDER_NAME=AdmissionQuest
 Restart the Django server (`python manage.py runserver 127.0.0.1:8000`) after saving.
 *(Note: When `BREVO_API_KEY` is blank in `DEBUG=True`, the backend uses `dev_fallback` mode and returns `dev_otp` in the `/api/auth/send-otp/` response for local testing.)*
 
-#### B. Render (Backend Production)
+#### B. Localhost Frontend (`frontend/.env.local`)
+```env
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api
+```
+
+#### C. Render (Backend Production)
 1. Open your **Render Dashboard** -> select the **AdmissionQuest Django Backend** Web Service.
 2. Go to **Environment** -> **Add Environment Variable**:
+   - `DATABASE_URL` = your PostgreSQL connection string
+   - `SECRET_KEY` = strong random production secret
+   - `DEBUG` = `False`
+   - `ALLOWED_HOSTS` = `your-backend.onrender.com`
+   - `CORS_ALLOWED_ORIGINS` = `https://your-frontend.vercel.app`
    - `BREVO_API_KEY` = `xkeysib-...`
    - `BREVO_SENDER_EMAIL` = `noreply@yourdomain.com`
    - `BREVO_SENDER_NAME` = `AdmissionQuest`
-3. Click **Save Changes** (Render will automatically redeploy with live Brevo email delivery).
+3. Click **Save Changes** (Render automatically redeploys with live Brevo email delivery).
 
-#### C. Vercel (Frontend Production)
+#### D. Vercel (Frontend Production)
 1. Open your **Vercel Dashboard** -> select the **AdmissionQuest Frontend** project.
-2. Go to **Settings** -> **Environment Variables** and verify:
-   - `NEXT_PUBLIC_API_URL` = `https://your-render-backend-url.onrender.com/api`
-3. Redeploy if you updated `NEXT_PUBLIC_API_URL`. (Brevo keys stay strictly on the Django backend, never in `NEXT_PUBLIC_*`.)
+2. Go to **Settings** -> **Environment Variables** and set:
+   - `NEXT_PUBLIC_API_URL` = `https://your-backend.onrender.com/api`
+3. Redeploy after saving. (Keep `BREVO_API_KEY` strictly on the Django backend — never put secret API keys in `NEXT_PUBLIC_*`.)
+
+---
+
+## 7. Smart Search, Real-Time Notifications, Ranking, Recommendations & Revert
+
+- **Multilingual & SEO Smart Search (`GET /api/search/?q=...`):**
+  - Implemented in `backend/colleges/smart_search.py` (`SmartSearchAPIView`).
+  - Normalizes Unicode, translates Hindi/Devanagari/Hinglish concepts (`इंजीनियरिंग`, `प्रबंधन`, `बोर्डिंग`, `टॉप 10`, etc.), matches word-by-word and partial alphabets across `College`, `BoardingSchool`, and `ListingPageSEO`, and returns `"No results found"` when nothing matches in PostgreSQL.
+- **Real-Time Notification Bell + Sound (`frontend/src/components/NotificationBell.tsx`):**
+  - Polls `/api/auth/notifications/` every 5 seconds without page refresh, displays unread count badge, and plays a Web Audio chime when new notifications arrive.
+- **Super Admin Rank & Personalized Recommendations (`POST /api/set-rank/`, `GET /api/recommendations/`):**
+  - Super Admin can set `manual_rank` and `is_featured` on any College or Boarding School via `InstitutionRankerAdmin.tsx`.
+  - Recommendations personalize from the user's viewed/saved/applied institutions and fall back to Default Best, Ranked, and Featured institutions when no history exists.
+- **Website Entry Popup (`frontend/src/components/EntryPromoModal.tsx`):**
+  - Opens on first homepage visit with **Free Counselling** (`POST /api/leads/`) and **Quick Student Register** (Captcha + Brevo Email OTP).
+- **Revert System (`POST /api/auth/owner-changes/{id}/revert/`, `POST /api/auth/registrations/{id}/revert/`):**
+  - Super Admin can revert approved/rejected owner changes or institution registrations back to `pending`, with `AuditLog` tracking and owner notifications.

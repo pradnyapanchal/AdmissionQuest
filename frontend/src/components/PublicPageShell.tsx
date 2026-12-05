@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { GraduationCap, ArrowRight } from 'lucide-react';
 import { SiteFooter } from './SiteFooter';
+import { NotificationBell } from './NotificationBell';
 
 interface PublicPageShellProps {
   title: string;
@@ -38,6 +39,7 @@ export function PublicPageShell({ title, subtitle, badge, children }: PublicPage
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <NotificationBell />
             <Link
               href="/login"
               className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"

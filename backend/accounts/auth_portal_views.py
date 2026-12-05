@@ -254,6 +254,29 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
         )
         return Response({'status': 'rejected', 'rejection_reason': reason})
 
+    @action(detail=True, methods=['post'], url_path='revert')
+    def revert(self, request, pk=None):
+        reg = self.get_object()
+        prev_status = reg.status
+        reg.status = 'pending'
+        reg.rejection_reason = ''
+        reg.reviewed_by = request.user
+        reg.save(update_fields=['status', 'rejection_reason', 'reviewed_by', 'updated_at'])
+        AuditLog.objects.create(
+            actor=request.user,
+            action='institution_registration_reverted',
+            target_type='InstitutionRegistration',
+            target_id=str(reg.id),
+            details={'institution_name': reg.institution_name, 'previous_status': prev_status},
+        )
+        UserNotification.objects.create(
+            user=reg.owner.user,
+            title=f'Submission Reverted to Pending: {reg.institution_name}',
+            body=f'Your submission status was reverted from {prev_status} to pending for re-review.',
+            link='/owner/approvals',
+        )
+        return Response({'status': 'pending', 'previous_status': prev_status})
+
 
 class SupportTicketViewSet(viewsets.ModelViewSet):
     queryset = SupportTicket.objects.all().select_related('user')

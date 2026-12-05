@@ -84,8 +84,16 @@ export const ProfileClient: React.FC<{
       .finally(() => setLoading(false));
   }, [kind, slug, initialData]);
 
-  // Increment real dynamic view count on every page open
+  // Increment real dynamic view count on every page open + track for personalized recommendations
   useEffect(() => {
+    if (typeof window !== 'undefined' && data?.id) {
+      try {
+        const key = kind === 'boarding_school' ? 'aq_viewed_schools' : 'aq_viewed_colleges';
+        const prev = (localStorage.getItem(key) || '').split(',').filter(Boolean);
+        const next = [String(data.id), ...prev.filter((x) => x !== String(data.id))].slice(0, 10);
+        localStorage.setItem(key, next.join(','));
+      } catch {}
+    }
     const viewEp = kind === 'boarding_school' ? `/boarding-schools/${slug}/view/` : `/colleges/${slug}/view/`;
     api
       .post(viewEp)
@@ -95,7 +103,7 @@ export const ProfileClient: React.FC<{
         }
       })
       .catch(() => {});
-  }, [kind, slug]);
+  }, [kind, slug, data?.id]);
 
   // Fetch Similar Colleges/Schools (strictly 6 from the same region: city first, then same state) and Recommended
   useEffect(() => {
@@ -1156,7 +1164,7 @@ export const ProfileClient: React.FC<{
         <path fill="url(#pgCurve2)" d="M 1440 0 L 960 0 C 1120 260, 1240 560, 880 900 L 1440 900 Z" />
       </svg>
       <div className="pg">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
           <main role="tabpanel" className="min-w-0 space-y-4">
             {/* TAB 1: OVERVIEW — CLEAN BORDERLESS EDITORIAL SECTIONS */}
             {currentTab === 'overview' && (

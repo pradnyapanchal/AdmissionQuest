@@ -1,0 +1,199 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { Award, Search, Star } from 'lucide-react';
+import { api } from '@/lib/api';
+
+interface RankItem {
+  id: number;
+  name: string;
+  city?: string;
+  state?: string;
+  rating?: number;
+  manual_rank?: number | null;
+  is_featured?: boolean;
+}
+
+export function InstitutionRankerAdmin() {
+  const [kind, setKind] = useState<'college' | 'boarding_school'>('college');
+  const [q, setQ] = useState('');
+  const [items, setItems] = useState<RankItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [savingId, setSavingId] = useState<number | null>(null);
+  const [rankDrafts, setRankDrafts] = useState<Record<number, string>>({});
+  const [msg, setMsg] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const endpoint = kind === 'college' ? '/colleges/' : '/boarding-schools/';
+      const res = await api.get(`${endpoint}?search=${encodeURIComponent(q)}&limit=30`);
+      const list: RankItem[] = Array.isArray(res.data) ? res.data : res.data?.results || [];
+      setItems(list);
+      const drafts: Record<number, string> = {};
+      list.forEach((it) => {
+        drafts[it.id] = it.manual_rank ? String(it.manual_rank) : '';
+      });
+      setRankDrafts(drafts);
+    } catch {
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, [kind]);
+
+  const saveRank = async (item: RankItem, featuredOverride?: boolean) => {
+    setSavingId(item.id);
+    setMsg('');
+    try {
+      const raw = (rankDrafts[item.id] || '').trim();
+      const res = await api.post('/set-rank/', {
+        kind,
+        id: item.id,
+        manual_rank: raw ? Number(raw) : null,
+        is_featured: featuredOverride !== undefined ? featuredOverride : item.is_featured,
+      });
+      setItems((prev) =>
+        prev.map((x) =>
+          x.id === item.id
+            ? { ...x, manual_rank: res.data.manual_rank, is_featured: res.data.is_featured }
+            : x
+        )
+      );
+      setMsg(`Updated rank/featured status for ${item.name}`);
+    } catch (e: any) {
+      setMsg(e?.response?.data?.error || 'Could not update rank.');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <Award className="w-4 h-4 text-blue-600" /> Rank Any Institution &amp; Featured Priority
+          </h2>
+          <p className="text-xs text-slate-500">
+            Explicit ranks and Featured flags control default recommendations and Smart Search priority.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setKind('college')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+              kind === 'college' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            Engineering &amp; Management
+          </button>
+          <button
+            type="button"
+            onClick={() => setKind('boarding_school')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+              kind === 'boarding_school' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            Boarding Schools
+          </button>
+        </div>
+      </div>
+
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && load()}
+            placeholder="Search institution by name or city..."
+            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={load}
+          className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold"
+        >
+          Search
+        </button>
+      </div>
+
+      {msg && <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">{msg}</div>}
+
+      <div className="overflow-x-auto border border-slate-200 rounded-xl">
+        <table className="w-full text-left text-xs">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <tr>
+              <th className="px-4 py-2.5">Institution</th>
+              <th className="px-4 py-2.5">Location</th>
+              <th className="px-4 py-2.5">Rating</th>
+              <th className="px-4 py-2.5">Manual Rank (#)</th>
+              <th className="px-4 py-2.5">Featured</th>
+              <th className="px-4 py-2.5 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {loading ? (
+              <tr>
+                <td colSpan={6} className="p-6 text-center text-slate-400">Loading institutions...</td>
+              </tr>
+            ) : items.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="p-6 text-center text-slate-400">No matching institutions found.</td>
+              </tr>
+            ) : (
+              items.map((item) => (
+                <tr key={item.id} className="hover:bg-slate-50/70">
+                  <td className="px-4 py-2.5 font-semibold text-slate-900">{item.name}</td>
+                  <td className="px-4 py-2.5 text-slate-600">{[item.city, item.state].filter(Boolean).join(', ')}</td>
+                  <td className="px-4 py-2.5 text-amber-600 font-semibold">
+                    <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {item.rating || 4.5}</span>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <input
+                      type="number"
+                      min={1}
+                      placeholder="Auto"
+                      value={rankDrafts[item.id] ?? ''}
+                      onChange={(e) => setRankDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                      className="w-20 px-2.5 py-1 rounded-lg border border-slate-200 text-xs"
+                    />
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <button
+                      type="button"
+                      onClick={() => saveRank(item, !item.is_featured)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                        item.is_featured ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {item.is_featured ? 'Featured ★' : 'Standard'}
+                    </button>
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
+                    <button
+                      type="button"
+                      disabled={savingId === item.id}
+                      onClick={() => saveRank(item)}
+                      className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] disabled:opacity-50"
+                    >
+                      {savingId === item.id ? 'Saving...' : 'Save Rank'}
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

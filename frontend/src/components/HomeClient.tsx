@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { api, CollegeItem, BoardingSchoolItem } from '../lib/api';
 import { TicketCard } from '../components/TicketCard';
 import { SiteFooter } from '../components/SiteFooter';
+import { NotificationBell } from '../components/NotificationBell';
+import { EntryPromoModal } from '../components/EntryPromoModal';
 
 declare global {
   interface Window {
@@ -182,10 +184,66 @@ export const HomeClient: React.FC<{
     return raw.filter((item) => item.section === featTab).slice(0, 3);
   }, [homepage, featTab]);
 
+  const [smartHits, setSmartHits] = useState<any[]>([]);
+  const [smartSeoPages, setSmartSeoPages] = useState<any[]>([]);
+  const [smartLoading, setSmartLoading] = useState(false);
+  const [smartNotFound, setSmartNotFound] = useState(false);
+  const [smartOpen, setSmartOpen] = useState(false);
+  const [personalizedRecs, setPersonalizedRecs] = useState<any[]>([]);
+
+  useEffect(() => {
+    const q = searchQ.trim();
+    if (!q) {
+      setSmartHits([]);
+      setSmartSeoPages([]);
+      setSmartNotFound(false);
+      setSmartOpen(false);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setSmartLoading(true);
+      setSmartOpen(true);
+      try {
+        const res = await api.get(`/search/?q=${encodeURIComponent(q)}&section=all&limit=8`);
+        setSmartHits(res.data?.results || []);
+        setSmartSeoPages(res.data?.seo_pages || []);
+        setSmartNotFound(!res.data?.found);
+      } catch {
+        setSmartHits([]);
+        setSmartSeoPages([]);
+        setSmartNotFound(true);
+      } finally {
+        setSmartLoading(false);
+      }
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [searchQ]);
+
+  useEffect(() => {
+    let active = true;
+    const loadRecs = async () => {
+      try {
+        const vc = typeof window !== 'undefined' ? localStorage.getItem('aq_viewed_colleges') || '' : '';
+        const vs = typeof window !== 'undefined' ? localStorage.getItem('aq_viewed_schools') || '' : '';
+        const res = await api.get(
+          `/recommendations/?section=${encodeURIComponent(recTab)}&viewed_colleges=${encodeURIComponent(vc)}&viewed_schools=${encodeURIComponent(vs)}&limit=3`
+        );
+        if (active && Array.isArray(res.data?.results)) {
+          setPersonalizedRecs(res.data.results);
+        }
+      } catch {
+        if (active) setPersonalizedRecs([]);
+      }
+    };
+    loadRecs();
+    return () => { active = false; };
+  }, [recTab]);
+
   const recommendedItems = useMemo(() => {
+    if (personalizedRecs.length > 0) return personalizedRecs.slice(0, 3);
     const raw = (homepage?.recommended || []) as any[];
     return raw.filter((item) => item.section === recTab).slice(0, 3);
-  }, [homepage, recTab]);
+  }, [personalizedRecs, homepage, recTab]);
 
   const rankingItems = useMemo(() => {
     const raw = (homepage?.rankings || []) as any[];
@@ -281,6 +339,26 @@ export const HomeClient: React.FC<{
         />
       );
     }
+    if (entry.kind === 'boarding_school' || entry.kind === 'college') {
+      const isBs = entry.kind === 'boarding_school';
+      return (
+        <TicketCard
+          key={`rec-${entry.kind}-${entry.id}`}
+          id={entry.id}
+          slug={entry.slug}
+          name={entry.name}
+          city={entry.city}
+          state={entry.state}
+          badge={entry.manual_rank ? `Rank #${entry.manual_rank}` : entry.is_featured ? 'Featured' : 'Recommended'}
+          isFeatured={Boolean(entry.is_featured)}
+          rankLabel={entry.manual_rank ? `#${entry.manual_rank}` : rankFallback}
+          chips={entry.streams?.length ? entry.streams : entry.sections || [isBs ? 'Boarding' : 'College']}
+          feeText={entry.annual_fee_inr ? `₹${(entry.annual_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+          href={entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`)}
+          imageUrl={entry.cover_image_url}
+        />
+      );
+    }
     return null;
   };
 
@@ -304,12 +382,12 @@ export const HomeClient: React.FC<{
       <div id="sp"></div>
 
       <header className="nv" id="nv">
-        <a className="logo" href="#top" aria-label="AdmissionQuest home">
+        <Link className="logo" href="/" aria-label="AdmissionQuest home">
           <img className="lg-mark" src="/logo.png" alt="AdmissionQuest" width={83} height={42} />
           <span>
             Admission<b>Quest</b>
           </span>
-        </a>
+        </Link>
         <nav className="nl" id="nl">
           <Link href="/">Home</Link>
           <Link href="/about">About Us</Link>
@@ -324,6 +402,7 @@ export const HomeClient: React.FC<{
           </div>
         </nav>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <NotificationBell dark />
           <Link
             href="/login"
             style={{
@@ -357,23 +436,20 @@ export const HomeClient: React.FC<{
 
       <div className="jt">
         <div className="w">
-          <a href="#top">Home</a>
-          <a href="#paths">Choose a path</a>
-          <a href="#browse">Browse</a>
-          <a href="#journey">Journey</a>
-          <a href="#eligibility">Eligibility</a>
-          <a href="#featured">Featured</a>
-          <a href="#rankings">Rankings</a>
-          <a href="#packages">Packages</a>
-          <a href="#places">Locations</a>
-          <a href="#courses">Courses</a>
-          <a href="#exams">Exams</a>
-          <a href="#scholarships">Scholarships</a>
-          <a href="#why">Why us</a>
-          <a href="#budget">Budget</a>
-          <a href="#blogs">Blogs</a>
-          <a href="#help">Counselling</a>
-          <a href="#faq">FAQ</a>
+          <Link href="/">Home</Link>
+          <Link href="/colleges?section=engineering">Engineering</Link>
+          <Link href="/colleges?section=management">Management</Link>
+          <Link href="/boarding-schools">Boarding Schools</Link>
+          <Link href="/compare">Compare</Link>
+          <Link href="/top-schools">Rankings</Link>
+          <Link href="/admissions">Admissions</Link>
+          <Link href="/admissions/dates">Important Dates</Link>
+          <Link href="/admissions/scholarships">Scholarships</Link>
+          <Link href="/about">About Us</Link>
+          <Link href="/blogs">Blogs</Link>
+          <Link href="/guides">Guides</Link>
+          <Link href="/counselling">Counselling</Link>
+          <Link href="/faq">FAQ</Link>
         </div>
       </div>
 
@@ -464,6 +540,90 @@ export const HomeClient: React.FC<{
                 </svg>
               </button>
             </form>
+            {smartOpen && searchQ.trim().length > 0 && (
+              <div
+                style={{
+                  marginTop: '10px',
+                  background: '#0b1b3a',
+                  border: '1px solid rgba(125,211,252,0.28)',
+                  borderRadius: '16px',
+                  padding: '10px',
+                  maxHeight: '340px',
+                  overflowY: 'auto',
+                  boxShadow: '0 20px 50px rgba(0,0,0,0.45)',
+                  position: 'relative',
+                  zIndex: 30,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', padding: '0 6px' }}>
+                  <span style={{ fontSize: '11px', color: '#7dd3fc', fontWeight: 700, textTransform: 'uppercase' }}>
+                    {smartLoading ? 'Searching database...' : `Smart Search (${smartHits.length} results)`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSmartOpen(false)}
+                    style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '12px', cursor: 'pointer' }}
+                  >
+                    Close ✕
+                  </button>
+                </div>
+                {!smartLoading && smartNotFound && (
+                  <div style={{ padding: '14px 10px', textAlign: 'center', color: '#cbd5e1', fontSize: '13px' }}>
+                    No results found in database for &ldquo;{searchQ}&rdquo;.
+                  </div>
+                )}
+                {smartSeoPages.length > 0 && (
+                  <div style={{ marginBottom: '8px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {smartSeoPages.map((p) => (
+                      <Link
+                        key={`seo-${p.id}`}
+                        href={p.url_path || '/colleges'}
+                        style={{
+                          padding: '5px 10px',
+                          borderRadius: '999px',
+                          background: 'rgba(56,189,248,0.16)',
+                          border: '1px solid rgba(56,189,248,0.35)',
+                          color: '#bae6fd',
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        SEO Guide: {p.h1 || p.url_path}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {smartHits.map((h) => (
+                  <Link
+                    key={`${h.kind}-${h.id}`}
+                    href={h.href}
+                    onClick={() => setSmartOpen(false)}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '8px 10px',
+                      borderRadius: '10px',
+                      color: '#f1f5f9',
+                      textDecoration: 'none',
+                      borderBottom: '1px solid rgba(255,255,255,0.06)',
+                      fontSize: '13px',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700 }}>{h.name}</div>
+                      <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                        {[h.city, h.state].filter(Boolean).join(', ')} · {h.kind === 'boarding_school' ? 'Boarding School' : (h.sections || []).join(', ') || 'College'}
+                      </div>
+                    </div>
+                    <span style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700 }}>
+                      {h.manual_rank ? `#${h.manual_rank}` : `★ ${h.rating || '4.5'}`}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
           <div className="hart14" aria-hidden="true">
             <canvas id="hc2"></canvas>
@@ -1143,7 +1303,7 @@ export const HomeClient: React.FC<{
                   <small>{ex.stream}</small>
                   <h3>{ex.title}</h3>
                   <p>{ex.description}</p>
-                  <em>{ex.is_highlight ? <a href="#help">{ex.footer_note}</a> : ex.footer_note}</em>
+                  <em>{ex.is_highlight ? <Link href="/counselling">{ex.footer_note}</Link> : ex.footer_note}</em>
                 </div>
               ))}
             </div>
@@ -1302,14 +1462,14 @@ export const HomeClient: React.FC<{
                   },
                 ]
             ).map((b: any, i: number) => (
-              <a key={b.id} className="bc rv" href="#blogs" style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>
+              <Link key={b.id} className="bc rv" href="/blogs" style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>
                 <small>{b.category}</small>
                 <h4>{b.title}</h4>
                 <p>{b.snippet}</p>
                 <span className="rm">
                   Read article <i>→</i>
                 </span>
-              </a>
+              </Link>
             ))}
           </div>
         </div>
@@ -1378,9 +1538,9 @@ export const HomeClient: React.FC<{
                 {content.about_desc ||
                   'AdmissionQuest brings school and college discovery, comparison and admissions guidance together. Explore by category, state and city, compare options side by side and send enquiries from one place.'}
               </p>
-              <a className="btn o" href="#help">
+              <Link className="btn o" href="/counselling">
                 Talk to our team <i>→</i>
-              </a>
+              </Link>
             </div>
           </div>
           <div id="faq" style={{ scrollMarginTop: '110px' }}>
@@ -1423,6 +1583,7 @@ export const HomeClient: React.FC<{
       </section>
 
       <SiteFooter />
+      <EntryPromoModal />
     </>
   );
 };

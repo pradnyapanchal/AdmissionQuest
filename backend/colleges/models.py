@@ -51,6 +51,8 @@ class College(models.Model):
     rating = models.FloatField(default=4.5)
     view_count = models.PositiveIntegerField(default=0)
     is_verified = models.BooleanField(default=False)
+    is_featured = models.BooleanField(default=False, db_index=True)
+    manual_rank = models.PositiveIntegerField(blank=True, null=True, db_index=True)
     status = models.CharField(max_length=32, default='published')
 
     # SEO fields
@@ -430,6 +432,8 @@ class BoardingSchool(models.Model):
     rating = models.FloatField(default=4.5)
     view_count = models.PositiveIntegerField(default=0)
     is_verified = models.BooleanField(default=False)
+    is_featured = models.BooleanField(default=False, db_index=True)
+    manual_rank = models.PositiveIntegerField(blank=True, null=True, db_index=True)
     status = models.CharField(max_length=32, default='published')
 
     # SEO fields

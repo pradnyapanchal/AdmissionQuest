@@ -643,8 +643,8 @@
   position: relative;
   overflow: hidden;
   width: 100%;
-  margin-top: -32px;
-  padding-top: 38px;
+  margin-top: -24px;
+  padding-top: 28px;
   background:
     radial-gradient(620px 300px at 92% 18%, rgba(147, 197, 253, 0.52) 0%, rgba(96, 165, 250, 0.22) 45%, transparent 78%),
     linear-gradient(180deg, #073894 0%, #0e52c4 38%, #2570db 76%, #5b93db 100%);
@@ -665,8 +665,7 @@
   width: 100%;
   max-width: 100%;
   margin: 0;
-  min-height: 360px;
-  padding: 16px clamp(16px, 2.5vw, 36px) 52px;
+  padding: 12px clamp(16px, 2.2vw, 32px) 32px;
   font-size: 0.76rem;
   color: #334155;
 }

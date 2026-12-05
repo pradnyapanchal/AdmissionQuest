@@ -244,7 +244,7 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
     serializer_class = OwnerChangeRequestSerializer
 
     def get_permissions(self):
-        if self.action in ('approve', 'reject'):
+        if self.action in ('approve', 'reject', 'revert'):
             return [IsSuperUserOnly()]
         return [IsOwnerOrAdmin()]
 
@@ -330,3 +330,26 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             html_content=f'<p>Your change request <strong>{cr.title}</strong> was rejected.</p><p><strong>Reason:</strong> {reason}</p>',
         )
         return Response({'status': 'rejected', 'rejection_reason': reason})
+
+    @action(detail=True, methods=['post'], url_path='revert')
+    def revert(self, request, pk=None):
+        cr = self.get_object()
+        prev_status = cr.status
+        note = (request.data.get('reason') or request.data.get('note') or 'Reverted by Super Admin').strip()
+        cr.status = 'pending'
+        cr.rejection_reason = ''
+        cr.reviewed_by = request.user
+        cr.save(update_fields=['status', 'rejection_reason', 'reviewed_by', 'updated_at'])
+        AuditLog.objects.create(
+            actor=request.user,
+            action='owner_change_reverted',
+            target_type=cr.target_type,
+            target_id=str(cr.id),
+            details={'title': cr.title, 'previous_status': prev_status, 'note': note},
+        )
+        UserNotification.objects.create(
+            user=cr.owner.user,
+            title=f'Change Reverted to Pending: {cr.title}',
+            body=f'Previous status "{prev_status}" was reverted. Note: {note}',
+        )
+        return Response({'status': 'pending', 'previous_status': prev_status})

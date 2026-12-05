@@ -73,27 +73,32 @@ export const ApprovalsCrmAdmin: React.FC = () => {
     loadAll();
   }
 
-  async function handleApproveReg(id: number, action: 'approve' | 'reject') {
+  async function handleApproveReg(id: number, action: 'approve' | 'reject' | 'revert') {
     if (action === 'reject') {
       const reason = prompt('Enter rejection reason (required):', 'Incomplete institutional details');
       if (!reason) return;
       await api.post(`/auth/registrations/${id}/reject/`, { reason });
+    } else if (action === 'revert') {
+      await api.post(`/auth/registrations/${id}/revert/`, {});
     } else {
       await api.post(`/auth/registrations/${id}/approve/`);
     }
-    setMsg(`Registration #${id} ${action}d.`);
+    setMsg(`Registration #${id} ${action === 'revert' ? 'reverted to pending' : action + 'd'}.`);
     loadAll();
   }
 
-  async function handleOwnerChange(id: number, action: 'approve' | 'reject') {
+  async function handleOwnerChange(id: number, action: 'approve' | 'reject' | 'revert') {
     if (action === 'reject') {
       const reason = prompt('Enter rejection reason (sent to Owner):');
       if (!reason) return;
       await api.post(`/auth/owner-changes/${id}/reject/`, { reason });
+    } else if (action === 'revert') {
+      const note = prompt('Enter revert note (optional):', 'Reverted by Super Admin') || 'Reverted by Super Admin';
+      await api.post(`/auth/owner-changes/${id}/revert/`, { note });
     } else {
       await api.post(`/auth/owner-changes/${id}/approve/`);
     }
-    setMsg(`Owner change request #${id} ${action}d.`);
+    setMsg(`Owner change request #${id} ${action === 'revert' ? 'reverted to pending' : action + 'd'}.`);
     loadAll();
   }
 
@@ -177,6 +182,11 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                     <button onClick={() => handleApproveReg(r.id, 'reject')} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px]">
                       Reject
                     </button>
+                    {r.status !== 'pending' && (
+                      <button onClick={() => handleApproveReg(r.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px]">
+                        Revert
+                      </button>
+                    )}
                     <button onClick={() => handleDelete('/auth/registrations/', r.id, 'Registration')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">
                       Delete
                     </button>
@@ -208,6 +218,9 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                   <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
                     <button onClick={() => handleOwnerChange(cr.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px]">Approve</button>
                     <button onClick={() => handleOwnerChange(cr.id, 'reject')} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px]">Reject w/ Reason</button>
+                    {cr.status !== 'pending' && (
+                      <button onClick={() => handleOwnerChange(cr.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px]">Revert</button>
+                    )}
                     <button onClick={() => handleDelete('/auth/owner-changes/', cr.id, 'Change Request')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">Delete</button>
                   </td>
                 </tr>

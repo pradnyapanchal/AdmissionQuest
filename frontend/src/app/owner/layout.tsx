@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { clearAuthSession, getStoredUser, PortalUser } from '@/lib/api';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
+import { NotificationBell } from '@/components/NotificationBell';
 
 const OWNER_SIDEBAR = [
   { href: '/owner/dashboard', label: 'Dashboard', perm: null },
@@ -79,6 +80,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
           </span>
         </div>
         <div className="flex items-center gap-2 text-[11px]">
+          <NotificationBell dark />
           <Link href="/" className="hidden sm:inline-block px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">
             Public Site
           </Link>

@@ -27,6 +27,11 @@ from .portal_views import (
     RefundRecordViewSet,
     OwnerOverviewAPIView,
 )
+from .smart_search import (
+    SmartSearchAPIView,
+    RecommendationsAPIView,
+    SetInstitutionRankAPIView,
+)
 
 router = DefaultRouter()
 router.register(r'colleges', CollegeViewSet, basename='college')
@@ -71,5 +76,8 @@ router.register(r'refunds', RefundRecordViewSet, basename='refund-record')
 
 urlpatterns = [
     path('owner/overview/', OwnerOverviewAPIView.as_view(), name='owner_overview'),
+    path('search/', SmartSearchAPIView.as_view(), name='smart_search'),
+    path('recommendations/', RecommendationsAPIView.as_view(), name='smart_recommendations'),
+    path('set-rank/', SetInstitutionRankAPIView.as_view(), name='set_institution_rank'),
     path('', include(router.urls)),
 ]
