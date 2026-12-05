@@ -1418,34 +1418,32 @@ export const ProfileClient: React.FC<{
                             <th className="py-2.5 px-3.5 text-right border border-[#2b4c80]">Tuition Fee</th>
                           </tr>
                         </thead>
-                        <tbody>
-                          {rows.map((c: any) => (
-                            <React.Fragment key={c.id}>
-                              <tr className={`hover:bg-[#eef5ff] transition-colors duration-150 ${!c.eligibility ? 'border-b-2 border-[#94b2e3]' : ''}`}>
-                                <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d] border border-[#c7d8f5]">
-                                  {c.display_name || `${c.degree || ''} ${c.specialization || ''}`.trim()}
-                                </td>
-                                <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap border border-[#c7d8f5]">{c.level || '—'}</td>
-                                <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap border border-[#c7d8f5]">{c.duration || '—'}</td>
-                                <td className="py-2.5 px-3.5 text-center text-slate-700 tabular-nums border border-[#c7d8f5]">{c.seats || '—'}</td>
-                                <td className="py-2.5 px-3.5 text-slate-600 border border-[#c7d8f5]">
-                                  {(c.exams_accepted || []).length > 0 ? c.exams_accepted.join(', ') : '—'}
-                                </td>
-                                <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] whitespace-nowrap tabular-nums border border-[#c7d8f5]">
-                                  {c.fee_raw_text || (c.fee_min_inr ? inr(c.fee_min_inr) : 'On request')}
+                        {rows.map((c: any) => (
+                          <tbody key={c.id} className="course-group-box">
+                            <tr className="course-main-row hover:bg-[#e3eeff] transition-colors duration-150">
+                              <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d] border-r border-[#bfd6f6]">
+                                {c.display_name || `${c.degree || ''} ${c.specialization || ''}`.trim()}
+                              </td>
+                              <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap border-r border-[#bfd6f6]">{c.level || '—'}</td>
+                              <td className="py-2.5 px-3.5 text-slate-600 whitespace-nowrap border-r border-[#bfd6f6]">{c.duration || '—'}</td>
+                              <td className="py-2.5 px-3.5 text-center text-slate-700 tabular-nums border-r border-[#bfd6f6]">{c.seats || '—'}</td>
+                              <td className="py-2.5 px-3.5 text-slate-600 border-r border-[#bfd6f6]">
+                                {(c.exams_accepted || []).length > 0 ? c.exams_accepted.join(', ') : '—'}
+                              </td>
+                              <td className="py-2.5 px-3.5 text-right font-semibold text-[#0f766e] whitespace-nowrap tabular-nums">
+                                {c.fee_raw_text || (c.fee_min_inr ? inr(c.fee_min_inr) : 'On request')}
+                              </td>
+                            </tr>
+                            {c.eligibility && (
+                              <tr className="course-sub-row">
+                                <td colSpan={6} className="py-2 px-3.5 text-xs text-slate-700 leading-relaxed">
+                                  <span className="font-semibold text-[#0f1f3d]">Eligibility: </span>
+                                  {c.eligibility}
                                 </td>
                               </tr>
-                              {c.eligibility && (
-                                <tr className="bg-[#f3ecde]/60 border-b-2 border-[#94b2e3]">
-                                  <td colSpan={6} className="py-2 px-3.5 text-xs text-slate-600 leading-relaxed border border-[#c7d8f5]">
-                                    <span className="font-semibold text-[#0f1f3d]">Eligibility: </span>
-                                    {c.eligibility}
-                                  </td>
-                                </tr>
-                              )}
-                            </React.Fragment>
-                          ))}
-                        </tbody>
+                            )}
+                          </tbody>
+                        ))}
                       </table>
                     </div>
                   </section>
