@@ -1243,12 +1243,12 @@ button {
 
 .nv .nl a {
   position: relative;
-  font-size: 0.78rem !important;
+  font-size: 0.88rem !important;
   font-weight: 600 !important;
   letter-spacing: 0.01em;
   padding: 6px 2px;
   color: #dbeafe !important;
-  transition: color 0.22s ease, transform 0.22s ease !important;
+  transition: color 0.22s ease !important;
 }
 .nv .nl a::after {
   content: '';
@@ -1258,14 +1258,13 @@ button {
   width: 100%;
   height: 2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #14b8a6, #38bdf8, #3b82f6);
+  background: linear-gradient(90deg, #38bdf8, #3b82f6);
   transform: scaleX(0);
-  transform-origin: center;
+  transform-origin: left;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .nv .nl a:hover {
   color: #ffffff !important;
-  transform: translateY(-1px);
 }
 .nv .nl a:hover::after {
   transform: scaleX(1);
@@ -1274,31 +1273,48 @@ button {
 .jt .w {
   display: flex !important;
   align-items: center;
-  gap: 4px !important;
+  justify-content: space-between;
+  gap: 14px !important;
+  width: min(1360px, 96vw) !important;
 }
 .jt .jt-btn {
   position: relative;
-  background: transparent;
-  border: 1px solid transparent;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
   color: #cbd5e1;
-  font-size: 0.72rem !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.015em;
-  padding: 5px 11px !important;
-  border-radius: 999px;
+  font-size: 0.82rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.01em;
+  padding: 8px 2px !important;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.2s ease, background 0.22s ease, border-color 0.22s ease, transform 0.2s ease, box-shadow 0.22s ease;
+  transition: color 0.2s ease;
+}
+.jt .jt-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #60a5fa);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .jt .jt-btn:hover {
   color: #ffffff;
-  background: rgba(56, 189, 248, 0.14);
-  border-color: rgba(125, 211, 252, 0.32);
-  transform: translateY(-1px);
+}
+.jt .jt-btn:hover::after {
+  transform: scaleX(1);
 }
 .jt .jt-btn.active {
   color: #ffffff;
-  background: linear-gradient(135deg, rgba(20, 184, 166, 0.32), rgba(37, 99, 235, 0.45));
-  border-color: rgba(125, 211, 252, 0.55);
-  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.28);
+  font-weight: 600 !important;
+}
+.jt .jt-btn.active::after {
+  transform: scaleX(1);
 }
