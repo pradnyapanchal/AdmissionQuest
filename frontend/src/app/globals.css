@@ -11,3 +11,15 @@ body {
 h1, h2, h3, h4, .pf-ribbon h1 {
   font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
+
+
+/* Hide visible scrollbars globally while keeping smooth scrolling active everywhere */
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}

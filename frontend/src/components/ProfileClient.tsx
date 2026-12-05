@@ -2503,7 +2503,7 @@ export const ProfileClient: React.FC<{
           </main>
 
           {/* STICKY RIGHT SIDEBAR — INDEPENDENTLY SCROLLABLE WHEN TALLER THAN VIEWPORT */}
-          <aside className="lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto space-y-4 pr-1 [scrollbar-width:thin]">
+          <aside className="lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto space-y-4">
             <form
               onSubmit={handleLeadSubmit}
               className="bg-[#fbf7ef] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm"
