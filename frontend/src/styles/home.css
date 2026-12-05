@@ -1221,3 +1221,10 @@ section .sub,
   line-height: 1.65 !important;
   padding-top: 8px !important;
 }
+
+/* Uniform 42% Image Panel Width Across All Cards */
+.tk,
+.gr .tk,
+.gr.listing-one-col .tk {
+  --ps: 42% !important;
+}

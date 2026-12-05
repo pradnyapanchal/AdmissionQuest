@@ -735,7 +735,7 @@
   transform: none !important;
 }
 .pf-ribbon .pg .tk {
-  --ps: 31%;
+  --ps: 42% !important;
   height: 218px;
   min-height: 218px;
   max-height: 218px;
