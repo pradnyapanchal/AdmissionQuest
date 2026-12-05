@@ -2,7 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { GraduationCap, ArrowRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { SiteFooter } from './SiteFooter';
 import { NotificationBell } from './NotificationBell';
 
@@ -14,35 +15,40 @@ interface PublicPageShellProps {
 }
 
 export function PublicPageShell({ title, subtitle, badge, children }: PublicPageShellProps) {
+  const router = useRouter();
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+      <header className="sticky top-0 z-40 bg-[#071739]/95 backdrop-blur border-b border-blue-400/20 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0B1C3D] to-[#2563EB] text-white flex items-center justify-center shadow-sm">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="font-extrabold text-lg tracking-tight text-slate-900">Admission</span>
-              <span className="font-extrabold text-lg tracking-tight text-cyan-600">Quest</span>
-            </div>
+            <img src="/logo.png" alt="AdmissionQuest" className="h-9 w-auto object-contain" />
+            <span className="font-extrabold text-lg tracking-tight text-white">
+              Admission<b className="text-cyan-300">Quest</b>
+            </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-            <Link href="/" className="hover:text-blue-600 transition-colors">Home</Link>
-            <Link href="/colleges?stream=Engineering" className="hover:text-blue-600 transition-colors">Engineering</Link>
-            <Link href="/colleges?stream=Management" className="hover:text-blue-600 transition-colors">Management</Link>
-            <Link href="/boarding-schools" className="hover:text-blue-600 transition-colors">Boarding Schools</Link>
-            <Link href="/compare" className="hover:text-blue-600 transition-colors">Compare</Link>
-            <Link href="/admissions" className="hover:text-blue-600 transition-colors">Admissions</Link>
-            <Link href="/blogs" className="hover:text-blue-600 transition-colors">Resources</Link>
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200">
+            <Link href="/" className="hover:text-cyan-300 transition-colors">Home</Link>
+            <Link href="/colleges?stream=Engineering" className="hover:text-cyan-300 transition-colors">Engineering</Link>
+            <Link href="/colleges?stream=Management" className="hover:text-cyan-300 transition-colors">Management</Link>
+            <Link href="/boarding-schools" className="hover:text-cyan-300 transition-colors">Boarding Schools</Link>
+            <Link href="/compare" className="hover:text-cyan-300 transition-colors">Compare</Link>
+            <Link href="/admissions" className="hover:text-cyan-300 transition-colors">Admissions</Link>
+            <Link href="/blogs" className="hover:text-cyan-300 transition-colors">Resources</Link>
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <NotificationBell />
+            <NotificationBell dark />
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-blue-400/30 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Back
+            </button>
             <Link
               href="/login"
-              className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+              className="px-4 py-2 rounded-xl border border-blue-400/35 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
             >
               Login
             </Link>

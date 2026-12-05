@@ -313,6 +313,25 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                 <div className="text-[11px] text-slate-500">{r.comment}</div>
               </div>
               <div className="space-x-1.5 shrink-0">
+                <button
+                  onClick={async () => {
+                    const newRating = prompt('Edit rating (1-5):', String(r.rating || 4.5));
+                    if (newRating === null) return;
+                    const newComment = prompt('Edit review comment:', r.comment || '');
+                    if (newComment === null) return;
+                    const newReply = prompt('Edit official reply (optional):', r.owner_reply || '');
+                    await api.patch(`/reviews/${r.id}/`, {
+                      rating: Number(newRating) || r.rating,
+                      comment: newComment,
+                      owner_reply: newReply ?? r.owner_reply,
+                    });
+                    setMsg(`Review #${r.id} updated.`);
+                    loadAll();
+                  }}
+                  className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px]"
+                >
+                  Edit
+                </button>
                 <button onClick={() => handleReviewAction(r.id, 'approved')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px]">Approve</button>
                 <button onClick={() => handleReviewAction(r.id, 'rejected')} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px]">Reject</button>
                 <button onClick={() => handleDelete('/reviews/', r.id, 'Review')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">Delete</button>

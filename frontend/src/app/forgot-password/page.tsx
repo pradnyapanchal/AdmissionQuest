@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { ImageCaptchaField } from '@/components/ImageCaptchaField';
+import { AuthShell } from '@/components/AuthShell';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -51,17 +52,15 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#031233] via-[#07286b] to-[#0b3e9e] text-slate-100 flex flex-col justify-center px-4 py-8">
-      <div className="max-w-md w-full mx-auto bg-[#071633]/95 border border-blue-400/25 rounded-2xl p-6 shadow-2xl">
-        <div className="flex items-center justify-between mb-4">
-          <Link href="/" className="text-sm font-bold text-white flex items-center gap-2">
-            <img src="/logo.png" alt="AdmissionQuest" className="h-7 w-auto" />
-            <span>Admission<b className="text-[#f4c95d]">Quest</b></span>
-          </Link>
-          <Link href="/login" className="text-[11px] text-cyan-300 hover:underline">&larr; Back to Login</Link>
-        </div>
-        <h1 className="text-base font-bold text-white mb-1">Reset Password with Email OTP</h1>
-        <p className="text-[11px] text-slate-400 mb-4">Verify your registered email using the security code &amp; Brevo OTP.</p>
+    <AuthShell
+      badge="Account Recovery"
+      title="Reset Password with Email OTP"
+      subtitle="Verify your registered email using the security code & Brevo OTP."
+      maxWidthClass="max-w-md"
+    >
+      <div className="flex justify-end mb-4">
+        <Link href="/login" className="text-[11px] font-semibold text-cyan-300 hover:underline">&larr; Back to Login</Link>
+      </div>
         {msg && <div className="mb-3 px-3 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs">{msg}</div>}
         {err && <div className="mb-3 px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">{err}</div>}
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -76,7 +75,6 @@ export default function ForgotPasswordPage() {
             {loading ? 'Updating...' : 'Update Password'}
           </button>
         </form>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

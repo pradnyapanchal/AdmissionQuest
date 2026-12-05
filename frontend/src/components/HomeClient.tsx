@@ -190,6 +190,7 @@ export const HomeClient: React.FC<{
   const [smartNotFound, setSmartNotFound] = useState(false);
   const [smartOpen, setSmartOpen] = useState(false);
   const [personalizedRecs, setPersonalizedRecs] = useState<any[]>([]);
+  const [openFaqId, setOpenFaqId] = useState<number | string | null>(null);
 
   useEffect(() => {
     const q = searchQ.trim();
@@ -395,7 +396,7 @@ export const HomeClient: React.FC<{
           <Link href="/admissions">Admissions Guide</Link>
           <Link href="/blogs">Resources</Link>
           <Link href="/institution/register">For Institutions</Link>
-          <div className="mx mxb" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <div className="mx mxb">
             <Link className="mx-gs" href="/login">Login</Link>
             <Link className="mx-gs" href="/owner/login">Owner Portal</Link>
             <Link className="mx-gs" href="/register">Get Started</Link>
@@ -1299,7 +1300,7 @@ export const HomeClient: React.FC<{
                     },
                   ]
               ).map((ex: any) => (
-                <div key={ex.id} className={`xc ${ex.is_highlight ? 'n' : ''}`}>
+                <div key={ex.id} className="xc">
                   <small>{ex.stream}</small>
                   <h3>{ex.title}</h3>
                   <p>{ex.description}</p>
@@ -1573,8 +1574,19 @@ export const HomeClient: React.FC<{
                   },
                 ]
             ).map((f: any) => (
-              <details key={f.id} className="rv">
-                <summary>{f.question}</summary>
+              <details
+                key={f.id}
+                className="rv"
+                open={openFaqId === f.id}
+              >
+                <summary
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setOpenFaqId((prev) => (prev === f.id ? null : f.id));
+                  }}
+                >
+                  {f.question}
+                </summary>
                 <p>{f.answer}</p>
               </details>
             ))}

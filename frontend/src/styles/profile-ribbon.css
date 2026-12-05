@@ -11,7 +11,7 @@
   --gold: #f4c95d;
   --bar: 48px;
   --serif: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: #f2f9ff;
+  background: #041330;
   color: var(--ink);
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
@@ -548,12 +548,12 @@
   position: sticky;
   top: var(--bar);
   z-index: 35;
-  margin-top: -24px;
+  margin-top: -28px;
   background: transparent;
   border-bottom: none;
   border-radius: 0;
   box-shadow: none;
-  padding: 0 16px 14px;
+  padding: 0 16px 6px;
   backdrop-filter: none;
   pointer-events: none;
 }
@@ -643,8 +643,8 @@
   position: relative;
   overflow-x: clip;
   width: 100%;
-  margin-top: -24px;
-  padding-top: 28px;
+  margin-top: -36px;
+  padding-top: 44px;
   background:
     radial-gradient(700px 340px at 92% 14%, rgba(56, 189, 248, 0.22) 0%, rgba(29, 78, 216, 0.14) 45%, transparent 78%),
     radial-gradient(640px 360px at 12% 72%, rgba(37, 99, 235, 0.22) 0%, transparent 72%),
@@ -687,6 +687,11 @@
   box-shadow: 0 10px 30px rgba(4, 18, 56, 0.22);
   justify-content: flex-start !important;
   align-items: stretch !important;
+}
+.pf-ribbon .pg main .overflow-x-auto {
+  max-height: 460px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .pf-ribbon .pg table {
   border-collapse: collapse;

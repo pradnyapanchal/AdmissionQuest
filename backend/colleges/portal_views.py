@@ -122,9 +122,9 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
     pagination_class = StandardPagination
 
     def get_permissions(self):
-        if self.action in ('list', 'retrieve'):
+        if self.action in ('list', 'retrieve', 'helpful'):
             return [AllowAny()]
-        if self.action in ('approve', 'reject', 'destroy'):
+        if self.action in ('approve', 'reject', 'destroy', 'update', 'partial_update'):
             return [IsSuperUserOnly()]
         return [IsAuthenticated()]
 
@@ -140,11 +140,26 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
         if school_id:
             qs = qs.filter(boarding_school_id=school_id)
         if u.is_authenticated:
+            owner = getattr(u, 'owner_account', None)
+            if owner:
+                return qs.filter(
+                    Q(status='approved')
+                    | Q(user=u)
+                    | Q(college__in=owner.colleges.all())
+                    | Q(boarding_school__in=owner.boarding_schools.all())
+                ).distinct()
             return qs.filter(Q(status='approved') | Q(user=u))
         return qs.filter(status='approved')
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user, status='pending')
+        serializer.save(user=self.request.user, status='pending', is_verified_student=True)
+
+    @action(detail=True, methods=['post'], url_path='helpful')
+    def helpful(self, request, pk=None):
+        rv = self.get_object()
+        rv.helpful_count = (rv.helpful_count or 0) + 1
+        rv.save(update_fields=['helpful_count'])
+        return Response({'helpful_count': rv.helpful_count})
 
     @action(detail=True, methods=['post'], url_path='approve')
     def approve(self, request, pk=None):

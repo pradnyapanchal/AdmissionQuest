@@ -67,6 +67,13 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
         </div>
         <div className="flex items-center gap-2 text-[11px]">
           <NotificationBell dark />
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+          >
+            &larr; Back
+          </button>
           <Link href="/colleges" className="hidden sm:inline-block px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">
             Colleges
           </Link>

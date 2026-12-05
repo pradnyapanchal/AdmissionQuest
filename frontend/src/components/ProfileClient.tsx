@@ -3,13 +3,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, BarChart3, BookOpen, Briefcase, Check, ChevronLeft, ChevronRight, Eye, Globe, Home, IndianRupee, Landmark, Mail, MapPin, Phone, Trophy, X } from 'lucide-react';
+import { ArrowLeft, BarChart3, BookOpen, Briefcase, Check, ChevronLeft, ChevronRight, Eye, Globe, Home, IndianRupee, Landmark, Mail, MapPin, Phone, Star, Trophy, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { TicketCard } from './TicketCard';
 import { SiteFooter } from './SiteFooter';
+import { ProfileReviewsSection } from './ProfileReviewsSection';
 import '@/styles/profile-ribbon.css';
 
-type TabKey = 'overview' | 'courses' | 'fees' | 'admission' | 'cutoffs' | 'placements' | 'rankings' | 'campus';
+type TabKey = 'overview' | 'courses' | 'fees' | 'admission' | 'cutoffs' | 'placements' | 'rankings' | 'reviews' | 'campus';
 
 function cleanText(raw?: string | null): string {
   if (!raw) return '';
@@ -30,6 +31,7 @@ const TAB_ICONS: Record<TabKey, React.ReactNode> = {
   cutoffs: <BarChart3 className="w-3.5 h-3.5 shrink-0" />,
   placements: <Briefcase className="w-3.5 h-3.5 shrink-0" />,
   rankings: <Trophy className="w-3.5 h-3.5 shrink-0" />,
+  reviews: <Star className="w-3.5 h-3.5 shrink-0" />,
   campus: <MapPin className="w-3.5 h-3.5 shrink-0" />,
 };
 
@@ -56,6 +58,7 @@ export const ProfileClient: React.FC<{
   const [showFacilityDetails, setShowFacilityDetails] = useState(false);
   const [showFullAbout, setShowFullAbout] = useState(false);
   const [showFullCampusDesc, setShowFullCampusDesc] = useState(false);
+  const [openProfileFaq, setOpenProfileFaq] = useState<number | string | null>(null);
   const [showAllSpecialties, setShowAllSpecialties] = useState(false);
   const [shortlisted, setShortlisted] = useState(false);
   const [viewCount, setViewCount] = useState<number>(initialData?.view_count ?? 0);
@@ -182,6 +185,7 @@ export const ProfileClient: React.FC<{
                   data.reviews_list?.length
               ),
             },
+            { id: 'reviews', label: 'Reviews', show: true },
             {
               id: 'campus',
               label: 'Campus & Contact',
@@ -223,6 +227,11 @@ export const ProfileClient: React.FC<{
               show: Boolean(data.rankings?.length || data.scholarships?.length || data.faqs?.length),
             },
             {
+              id: 'reviews',
+              label: 'Reviews',
+              show: true,
+            },
+            {
               id: 'campus',
               label: 'Campus & Contact',
               show: Boolean(
@@ -248,6 +257,7 @@ export const ProfileClient: React.FC<{
       const basePath = kind === 'boarding_school' ? `/boarding-school/${slug}` : `/college/${slug}`;
       const nextPath = id === 'overview' ? basePath : `${basePath}-${id}`;
       window.history.replaceState(null, '', nextPath);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -1163,21 +1173,28 @@ export const ProfileClient: React.FC<{
       <svg className="pg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="pgCurve1" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#020c24" stopOpacity="0.65" />
-            <stop offset="100%" stopColor="#0c42a3" stopOpacity="0.16" />
+            <stop offset="0%" stopColor="#020b22" stopOpacity="0.82" />
+            <stop offset="100%" stopColor="#1e40af" stopOpacity="0.28" />
           </linearGradient>
           <linearGradient id="pgCurve2" x1="1" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.24" />
-            <stop offset="100%" stopColor="#062259" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.42" />
+            <stop offset="100%" stopColor="#0a2e73" stopOpacity="0.08" />
           </linearGradient>
           <linearGradient id="pgCurve3" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0%" stopColor="#1d4ed8" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#041538" stopOpacity="0.04" />
+            <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#041538" stopOpacity="0.06" />
+          </linearGradient>
+          <linearGradient id="pgCurve4" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.30" />
+            <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.05" />
           </linearGradient>
         </defs>
-        <path fill="url(#pgCurve1)" d="M 0 0 L 540 0 C 420 280, 260 580, 480 900 L 0 900 Z" />
-        <path fill="url(#pgCurve2)" d="M 1440 0 L 960 0 C 1120 260, 1240 560, 880 900 L 1440 900 Z" />
-        <path fill="url(#pgCurve3)" d="M 0 420 C 380 340, 820 680, 1440 460 L 1440 900 L 0 900 Z" />
+        <path fill="url(#pgCurve1)" d="M 0 0 L 580 0 C 440 260, 220 560, 520 900 L 0 900 Z" />
+        <path fill="url(#pgCurve2)" d="M 1440 0 L 920 0 C 1140 250, 1260 540, 840 900 L 1440 900 Z" />
+        <path fill="url(#pgCurve3)" d="M 0 460 C 380 320, 860 700, 1440 420 L 1440 900 L 0 900 Z" />
+        <path fill="url(#pgCurve4)" d="M 0 180 C 420 40, 960 360, 1440 160 L 1440 310 C 940 500, 400 180, 0 340 Z" />
+        <path fill="none" stroke="rgba(125,211,252,0.28)" strokeWidth="2" d="M 0 240 C 420 90, 960 400, 1440 200" />
+        <path fill="none" stroke="rgba(56,189,248,0.22)" strokeWidth="1.5" d="M 0 640 C 460 480, 920 820, 1440 560" />
       </svg>
       <div className="pg">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
@@ -2216,10 +2233,18 @@ export const ProfileClient: React.FC<{
                     {data.faqs.map((fq: any) => (
                       <details
                         key={fq.id}
+                        open={openProfileFaq === fq.id}
                         className="rounded-xl border border-[#bfdbfe] px-4 py-3 transition-colors"
                         style={{ backgroundColor: '#eef4ff', color: '#0f1f3d' }}
                       >
-                        <summary className="cursor-pointer font-semibold text-sm" style={{ color: '#0f1f3d' }}>
+                        <summary
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setOpenProfileFaq((prev) => (prev === fq.id ? null : fq.id));
+                          }}
+                          className="cursor-pointer font-semibold text-sm"
+                          style={{ color: '#0f1f3d' }}
+                        >
                           {cleanText(fq.question)}
                         </summary>
                         <p className="text-sm mt-2 leading-relaxed" style={{ color: '#334155' }}>
@@ -2229,6 +2254,17 @@ export const ProfileClient: React.FC<{
                     ))}
                   </section>
                 )}
+              </div>
+            )}
+
+            {/* TAB 7B: VERIFIED REVIEWS — GURUKUL GATEWAY MULTI-PARAMETER REVIEW SYSTEM */}
+            {currentTab === 'reviews' && data?.id && (
+              <div className="divide-y divide-[#c7d8f5]">
+                <ProfileReviewsSection
+                  kind={kind}
+                  institutionId={data.id}
+                  institutionName={data.popular_name || data.name}
+                />
               </div>
             )}
 

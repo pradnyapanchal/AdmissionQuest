@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, setAuthSession } from '@/lib/api';
 import { ImageCaptchaField } from '@/components/ImageCaptchaField';
+import { AuthShell } from '@/components/AuthShell';
 
 export default function OwnerLoginPage() {
   const router = useRouter();
@@ -40,22 +41,17 @@ export default function OwnerLoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#031233] via-[#07286b] to-[#0b3e9e] text-slate-100 flex flex-col justify-center px-4 py-8">
-      <div className="max-w-md w-full mx-auto bg-[#071633]/95 border border-blue-400/25 rounded-2xl p-6 sm:p-7 shadow-2xl">
-        <div className="flex items-center justify-between mb-5">
-          <Link href="/" className="text-sm font-bold text-white flex items-center gap-2">
-            <img src="/logo.png" alt="AdmissionQuest" className="h-7 w-auto" />
-            <span>Admission<b className="text-[#f4c95d]">Quest</b></span>
-          </Link>
-          <Link href="/login" className="text-[11px] text-cyan-300 hover:underline">
-            Student Login
-          </Link>
-        </div>
-
-        <h1 className="text-base font-bold text-white mb-1">Institution Owner Login</h1>
-        <p className="text-[11px] text-slate-400 mb-5">
-          Manage your Engineering College, Management College, or Boarding School leads, admissions &amp; team.
-        </p>
+    <AuthShell
+      badge="Institution Partner Portal"
+      title="Institution Owner Login"
+      subtitle="Manage your Engineering College, Management College, or Boarding School leads, admissions & team."
+      maxWidthClass="max-w-md"
+    >
+      <div className="flex justify-end mb-4">
+        <Link href="/login" className="text-[11px] font-semibold text-cyan-300 hover:underline">
+          Student Login &rarr;
+        </Link>
+      </div>
 
         {error && (
           <div className="mb-4 px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">
@@ -107,7 +103,6 @@ export default function OwnerLoginPage() {
             Register your Institution
           </Link>
         </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }
