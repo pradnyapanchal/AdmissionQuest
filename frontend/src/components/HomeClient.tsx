@@ -1371,6 +1371,12 @@ export const HomeClient: React.FC<{
               <div>
                 <b data-n={stats.categories_count}>{stats.categories_count}</b>Categories
               </div>
+              <div>
+                <b>100%</b>Verified Data
+              </div>
+              <div>
+                <b>Free</b>Counselling
+              </div>
             </div>
           </div>
         </div>
@@ -1483,26 +1489,33 @@ export const HomeClient: React.FC<{
               <span className="eb">{content.counselling_eyebrow || 'Free counselling'}</span>
               <h2>{content.counselling_title || 'Your next campus is one conversation away.'}</h2>
               <p>{content.counselling_desc || 'Share a few details and a counsellor will reach out to guide your shortlist.'}</p>
+              <ul className="cf-perks">
+                <li>✓ 1-on-1 Shortlisting for Engineering, MBA &amp; Boarding Schools</li>
+                <li>✓ Verified Fee Structures, Cutoffs &amp; Scholarship Guidance</li>
+                <li>✓ 100% Free — Zero Spam Calls Guarantee</li>
+              </ul>
             </div>
             <form className="r" id="cform" onSubmit={handleLeadSubmit} noValidate>
-              <input
-                name="n"
-                placeholder="Your name"
-                value={leadForm.name}
-                onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
-                autoComplete="name"
-              />
-              <input
-                name="p"
-                placeholder="Phone"
-                value={leadForm.phone}
-                onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
-                inputMode="tel"
-                autoComplete="tel"
-              />
+              <div className="cf-row2">
+                <input
+                  name="n"
+                  placeholder="Your full name"
+                  value={leadForm.name}
+                  onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
+                  autoComplete="name"
+                />
+                <input
+                  name="p"
+                  placeholder="Phone number"
+                  value={leadForm.phone}
+                  onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
+                  inputMode="tel"
+                  autoComplete="tel"
+                />
+              </div>
               <input
                 name="e"
-                placeholder="Email"
+                placeholder="Email address"
                 type="email"
                 value={leadForm.email}
                 onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
@@ -1513,12 +1526,12 @@ export const HomeClient: React.FC<{
                 value={leadForm.stream_interest}
                 onChange={(e) => setLeadForm({ ...leadForm, stream_interest: e.target.value })}
               >
-                <option value="Management Colleges">Management Colleges</option>
-                <option value="Engineering Colleges">Engineering Colleges</option>
-                <option value="Boarding Schools">Boarding Schools</option>
+                <option value="Management Colleges">Management Colleges (MBA / PGDM)</option>
+                <option value="Engineering Colleges">Engineering Colleges (B.Tech / M.Tech)</option>
+                <option value="Boarding Schools">Residential Boarding Schools</option>
               </select>
-              <button className="btn" type="submit">
-                Get free counselling
+              <button className="btn cf-submit" type="submit">
+                Get Free Counselling &rarr;
               </button>
               <p className="fm" id="fm" role="status">
                 {leadStatus}

@@ -1061,3 +1061,163 @@ html{scroll-padding-top:calc(var(--nvh,60px) + var(--jh,46px))}
 #p-bs .win.bsc{border:1px solid rgba(53,208,192,.35);box-shadow:0 24px 60px rgba(4,13,26,.78),0 0 36px rgba(61,123,255,.2)}
 #p-bs .win.bsc .bs-img{filter:brightness(1.08) contrast(1.06) saturate(1.16)}
 #p-bs .win.bsc .bs-tint{background:radial-gradient(circle at center,transparent 46%,rgba(4,13,26,.68) 100%),linear-gradient(135deg,rgba(53,208,192,.14),rgba(61,123,255,.16))}
+
+
+/* === AdmissionQuest UI Polish: Editorial Spacing, Gradient Buttons, Compact Dropdowns & Premium Counselling Form === */
+section .eb {
+  display: inline-block !important;
+  margin-bottom: 10px !important;
+  letter-spacing: 0.14em !important;
+  line-height: 1.4 !important;
+}
+section h2 {
+  line-height: 1.25 !important;
+  margin: 0 0 12px !important;
+}
+section .sub,
+.cf .l p,
+.ab .sub {
+  line-height: 1.72 !important;
+  margin: 0 0 20px !important;
+}
+.tb {
+  margin: 14px 0 18px !important;
+  gap: 10px !important;
+}
+.tb button {
+  padding: 7px 16px !important;
+  border-radius: 999px !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease !important;
+}
+.tb button.on {
+  background: linear-gradient(135deg, #14b8a6 0%, #0ea5e9 48%, #2563eb 100%) !important;
+  border-color: rgba(125, 211, 252, 0.5) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.35) !important;
+}
+
+/* Sleek Compact Professional Gradient Buttons */
+.btn,
+.btn.o {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: fit-content !important;
+  padding: 9px 18px !important;
+  min-height: 38px !important;
+  border-radius: 11px !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 55%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(125, 211, 252, 0.38) !important;
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.32) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease !important;
+}
+.btn:hover,
+.btn.o:hover {
+  transform: translateY(-1px) !important;
+  filter: brightness(1.08) !important;
+  box-shadow: 0 10px 26px rgba(14, 165, 233, 0.45) !important;
+}
+
+/* Compact Filter Bar & Styled Dropdown */
+.fl {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 12px !important;
+  margin-bottom: 22px !important;
+}
+.fl select {
+  width: auto !important;
+  min-width: 205px !important;
+  max-width: 240px !important;
+  padding: 9px 32px 9px 14px !important;
+  min-height: 38px !important;
+  border-radius: 11px !important;
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  background-color: #0b1f47 !important;
+  border: 1px solid rgba(96, 165, 250, 0.42) !important;
+  color: #f1f5f9 !important;
+  box-shadow: 0 4px 14px rgba(2, 10, 30, 0.35) !important;
+}
+
+/* Premium Counselling Form (#help) */
+.cf {
+  border-radius: 22px !important;
+  border: 1px solid rgba(96, 165, 250, 0.3) !important;
+  background: linear-gradient(145deg, rgba(8, 23, 56, 0.92), rgba(5, 15, 38, 0.96)) !important;
+  box-shadow: 0 24px 64px rgba(2, 10, 30, 0.6) !important;
+}
+.cf .l {
+  background: linear-gradient(145deg, rgba(14, 165, 233, 0.22), rgba(29, 78, 216, 0.28), rgba(7, 23, 57, 0.6)) !important;
+  padding: 42px 38px !important;
+  gap: 4px;
+}
+.cf-perks {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: #dbeafe;
+  line-height: 1.5;
+}
+.cf .r {
+  padding: 36px 34px !important;
+  gap: 14px !important;
+}
+.cf-row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .cf-row2 { grid-template-columns: 1fr; }
+}
+.cf input,
+.cf select {
+  padding: 11px 14px !important;
+  border-radius: 12px !important;
+  background: rgba(6, 18, 44, 0.85) !important;
+  border: 1px solid rgba(96, 165, 250, 0.28) !important;
+  color: #f8fafc !important;
+  font-size: 0.84rem !important;
+}
+.cf .cf-submit {
+  width: 100% !important;
+  padding: 12px 20px !important;
+  font-size: 0.86rem !important;
+  background: linear-gradient(135deg, #14b8a6 0%, #0ea5e9 48%, #2563eb 100%) !important;
+}
+
+/* About & FAQ Grid — Prevent Right-Edge Clipping & Add Clean Spacing */
+.ab {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) !important;
+  gap: 40px !important;
+  align-items: start !important;
+}
+@media (max-width: 900px) {
+  .ab { grid-template-columns: 1fr !important; }
+}
+#faq {
+  min-width: 0 !important;
+  width: 100% !important;
+}
+#faq details {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  margin-bottom: 10px !important;
+}
+#faq details p {
+  line-height: 1.65 !important;
+  padding-top: 8px !important;
+}
