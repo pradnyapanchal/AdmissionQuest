@@ -13,12 +13,30 @@ h1, h2, h3, h4, .pf-ribbon h1 {
 }
 
 
-/* Hide visible scrollbars globally while keeping smooth scrolling active everywhere */
+/* Sleek ultra-thin translucent blue scrollbar so users see scrollable content, hidden on profile right sidebar */
 * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(96, 165, 250, 0.45) transparent;
+}
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(96, 165, 250, 0.42);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.7);
+}
+.pf-ribbon aside {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }
-*::-webkit-scrollbar {
+.pf-ribbon aside::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
