@@ -1,5 +1,5 @@
-import { ListingSkeleton } from '@/components/PageSkeletons';
+import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 
-export default function Loading() {
-  return <ListingSkeleton />;
+export default function CollegesLoading() {
+  return <PortalLoadingLogo label="Loading Engineering & Management Colleges..." />;
 }

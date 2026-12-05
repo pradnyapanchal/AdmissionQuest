@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { BookOpen, Calendar, Tag, Search, PlayCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PublicPageShell } from './PublicPageShell';
+import { PortalLoadingLogo } from './PortalLoadingLogo';
 
 interface EditorialItem {
   id: number | string;
@@ -95,11 +96,7 @@ export function EditorialHubClient({ title, subtitle, badge, contentType }: Edit
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-64 rounded-2xl bg-white border border-slate-200 animate-pulse p-6" />
-          ))}
-        </div>
+        <PortalLoadingLogo inline light label={`Loading ${title}...`} />
       ) : filtered.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center">
           <BookOpen className="w-10 h-10 text-blue-500 mx-auto mb-3" />

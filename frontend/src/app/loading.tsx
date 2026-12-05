@@ -1,5 +1,5 @@
-import { HomeSkeleton } from '@/components/PageSkeletons';
+import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 
-export default function Loading() {
-  return <HomeSkeleton />;
+export default function GlobalLoading() {
+  return <PortalLoadingLogo label="Loading AdmissionQuest..." />;
 }

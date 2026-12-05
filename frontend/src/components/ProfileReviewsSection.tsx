@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Star, ThumbsUp, ShieldCheck, X, LogIn } from 'lucide-react';
 import { api, getStoredUser, setAuthSession } from '@/lib/api';
 import { ImageCaptchaField } from './ImageCaptchaField';
+import { PortalLoadingLogo } from './PortalLoadingLogo';
 
 interface ReviewItem {
   id: number;
@@ -364,7 +365,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
       </div>
 
       {loading ? (
-        <div className="p-6 text-center text-xs text-slate-500">Loading verified reviews...</div>
+        <PortalLoadingLogo inline light label="Loading verified reviews..." />
       ) : sortedReviews.length === 0 ? (
         <div
           className="p-6 rounded-2xl border border-[#bfdbfe] text-center text-xs text-slate-600"

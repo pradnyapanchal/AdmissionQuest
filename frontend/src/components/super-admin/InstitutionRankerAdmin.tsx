@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Award, Search, Star } from 'lucide-react';
 import { api } from '@/lib/api';
+import { PortalLoadingLogo } from '../PortalLoadingLogo';
 
 interface RankItem {
   id: number;
@@ -143,7 +144,7 @@ export function InstitutionRankerAdmin() {
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={6} className="p-6 text-center text-slate-400">Loading institutions...</td>
+                <td colSpan={6}><PortalLoadingLogo inline light label="Loading institutions..." /></td>
               </tr>
             ) : items.length === 0 ? (
               <tr>

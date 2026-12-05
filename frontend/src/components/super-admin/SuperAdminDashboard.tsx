@@ -31,6 +31,7 @@ import { SeoSuiteAdmin } from './SeoSuiteAdmin';
 import { LandingPagesSeoAdmin } from './LandingPagesSeoAdmin';
 import { InstitutionRankerAdmin } from './InstitutionRankerAdmin';
 import { NotificationBell } from '../NotificationBell';
+import { PortalLoadingLogo } from '../PortalLoadingLogo';
 import { DataActionsBar } from '../DataActionsBar';
 
 const LiveClock: React.FC = React.memo(() => {
@@ -654,22 +655,7 @@ export const SuperAdminDashboard: React.FC = () => {
         {/* FULL-WIDTH MAIN CONTENT AREA */}
         <main className="flex-1 min-w-0 p-4 md:p-6 space-y-4 bg-[#f1f5f9] text-xs">
         {initialLoading && (
-          <div className="space-y-6 animate-pulse" aria-label="Loading Super Admin workspace">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="bg-white border border-blue-100 rounded-xl p-5 space-y-3">
-                  <div className="h-3 w-28 bg-blue-100 rounded" />
-                  <div className="h-8 w-16 bg-slate-200 rounded" />
-                </div>
-              ))}
-            </div>
-            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-3">
-              <div className="h-5 w-48 bg-blue-100 rounded" />
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="h-10 w-full bg-slate-100 rounded-lg" />
-              ))}
-            </div>
-          </div>
+          <PortalLoadingLogo inline light label="Loading Super Admin Workspace..." />
         )}
         {!initialLoading && (
         <>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Award, ArrowRight, Building2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PublicPageShell } from '@/components/PublicPageShell';
+import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 
 interface TopList {
   id: number | string;
@@ -58,7 +59,7 @@ export default function TopSchoolsPage() {
       </div>
 
       {loading ? (
-        <div className="h-40 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+        <PortalLoadingLogo inline light label="Loading top ranked institutions..." />
       ) : lists.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {lists.map((item) => (
