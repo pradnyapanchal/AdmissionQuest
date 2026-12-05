@@ -2500,71 +2500,6 @@ export const ProfileClient: React.FC<{
                 )}
               </div>
             )}
-
-            {/* SIMILAR & RECOMMENDED COLLEGES — INSIDE MAIN SO ZERO BLANK SPACE */}
-            {(similarItems.length > 0 || recommendedItems.length > 0) && (
-              <div className="space-y-4">
-                {similarItems.length > 0 && (
-                  <section className="space-y-3">
-                    <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#1d4ed8] pl-3">
-                      Similar {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'} in {data.city || data.state}
-                    </h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                      {similarItems.map((item: any) => (
-                        <TicketCard
-                          key={item.id}
-                          id={item.id}
-                          slug={item.slug}
-                          name={item.name}
-                          city={item.city}
-                          state={item.state}
-                          badge={item.ownership || item.boarding_type || 'College'}
-                          chips={item.top_courses?.length ? item.top_courses : item.boards || ['Degree']}
-                          feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
-                          href={kind === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`}
-                          imageUrl={item.cover_image || item.cover_image_url}
-                          rating={item.rating}
-                          establishedYear={item.established_year}
-                          coursesCount={item.courses_count}
-                          shortDescription={item.short_description}
-                          compact
-                        />
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {recommendedItems.length > 0 && (
-                  <section className="space-y-3">
-                    <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#0f766e] pl-3">
-                      Recommended {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'}
-                    </h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                      {recommendedItems.map((item: any) => (
-                        <TicketCard
-                          key={item.id}
-                          id={item.id}
-                          slug={item.slug}
-                          name={item.name}
-                          city={item.city}
-                          state={item.state}
-                          badge={item.ownership || item.boarding_type || 'Recommended'}
-                          chips={item.top_courses?.length ? item.top_courses : item.boards || ['Degree']}
-                          feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
-                          href={kind === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`}
-                          imageUrl={item.cover_image || item.cover_image_url}
-                          rating={item.rating}
-                          establishedYear={item.established_year}
-                          coursesCount={item.courses_count}
-                          shortDescription={item.short_description}
-                          compact
-                        />
-                      ))}
-                    </div>
-                  </section>
-                )}
-              </div>
-            )}
           </main>
 
           {/* STICKY RIGHT SIDEBAR */}
@@ -2708,6 +2643,71 @@ export const ProfileClient: React.FC<{
             </div>
           </aside>
         </div>
+
+        {/* FULL-WIDTH SIMILAR & RECOMMENDED COLLEGES (NO SIDEBAR FORM BESIDE THEM) */}
+        {(similarItems.length > 0 || recommendedItems.length > 0) && (
+          <div className="mt-6 space-y-5">
+            {similarItems.length > 0 && (
+              <section className="bg-[#f8fbff] border border-[#c7d8f5] rounded-2xl p-5 shadow-sm space-y-4">
+                <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#1d4ed8] pl-3">
+                  Similar {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'} in {data.city || data.state}
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {similarItems.map((item: any) => (
+                    <TicketCard
+                      key={item.id}
+                      id={item.id}
+                      slug={item.slug}
+                      name={item.name}
+                      city={item.city}
+                      state={item.state}
+                      badge={item.ownership || item.boarding_type || 'College'}
+                      chips={item.top_courses?.length ? item.top_courses : item.boards || ['Degree']}
+                      feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+                      href={kind === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`}
+                      imageUrl={item.cover_image || item.cover_image_url}
+                      rating={item.rating}
+                      establishedYear={item.established_year}
+                      coursesCount={item.courses_count}
+                      shortDescription={item.short_description}
+                      compact
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {recommendedItems.length > 0 && (
+              <section className="bg-[#f8fbff] border border-[#c7d8f5] rounded-2xl p-5 shadow-sm space-y-4">
+                <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#0f766e] pl-3">
+                  Recommended {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'}
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {recommendedItems.map((item: any) => (
+                    <TicketCard
+                      key={item.id}
+                      id={item.id}
+                      slug={item.slug}
+                      name={item.name}
+                      city={item.city}
+                      state={item.state}
+                      badge={item.ownership || item.boarding_type || 'Recommended'}
+                      chips={item.top_courses?.length ? item.top_courses : item.boards || ['Degree']}
+                      feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+                      href={kind === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`}
+                      imageUrl={item.cover_image || item.cover_image_url}
+                      rating={item.rating}
+                      establishedYear={item.established_year}
+                      coursesCount={item.courses_count}
+                      shortDescription={item.short_description}
+                      compact
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
       </div>
       </div>
 
