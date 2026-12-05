@@ -57,8 +57,8 @@ export const ProfileClient: React.FC<{
   const [cutoffQuery, setCutoffQuery] = useState('');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [showFacilityDetails, setShowFacilityDetails] = useState(false);
-  const [showFullAbout, setShowFullAbout] = useState(false);
-  const [showFullCampusDesc, setShowFullCampusDesc] = useState(false);
+  const [showFullAbout, setShowFullAbout] = useState(true);
+  const [showFullCampusDesc, setShowFullCampusDesc] = useState(true);
   const [openProfileFaq, setOpenProfileFaq] = useState<number | string | null>(null);
   const [showAllSpecialties, setShowAllSpecialties] = useState(false);
   const [shortlisted, setShortlisted] = useState(false);
@@ -1155,11 +1155,11 @@ export const ProfileClient: React.FC<{
         <path fill="none" stroke="rgba(56,189,248,0.22)" strokeWidth="1.5" d="M 0 640 C 460 480, 920 820, 1440 560" />
       </svg>
       <div className="pg">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
-          <main role="tabpanel" className="min-w-0 space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-stretch">
+          <main role="tabpanel" className="min-w-0 flex flex-col space-y-4">
             {/* TAB 1: OVERVIEW — CLEAN BORDERLESS EDITORIAL SECTIONS */}
             {currentTab === 'overview' && (
-              <div className="divide-y divide-[#c7d8f5]">
+              <div className="divide-y divide-[#c7d8f5] flex-1">
                 {data.description && (
                   <section className="py-5 first:pt-0 space-y-2.5">
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
