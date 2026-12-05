@@ -641,21 +641,23 @@
 }
 .pf-ribbon .pg-wrap {
   position: relative;
-  overflow: hidden;
+  overflow-x: clip;
   width: 100%;
   margin-top: -24px;
   padding-top: 28px;
   background:
-    radial-gradient(620px 300px at 92% 18%, rgba(147, 197, 253, 0.52) 0%, rgba(96, 165, 250, 0.22) 45%, transparent 78%),
-    linear-gradient(180deg, #073894 0%, #0e52c4 38%, #2570db 76%, #5b93db 100%);
+    radial-gradient(700px 340px at 92% 14%, rgba(56, 189, 248, 0.22) 0%, rgba(29, 78, 216, 0.14) 45%, transparent 78%),
+    radial-gradient(640px 360px at 12% 72%, rgba(37, 99, 235, 0.22) 0%, transparent 72%),
+    linear-gradient(180deg, #041330 0%, #071e4b 34%, #092968 70%, #0b3380 100%);
   color: #1e293b;
   border-top: none;
 }
 .pf-ribbon .pg-curves {
-  position: absolute;
-  inset: 0;
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: 100vh;
   z-index: 0;
   pointer-events: none;
 }
@@ -728,13 +730,13 @@
   transform: none !important;
 }
 .pf-ribbon .pg .tk {
-  --ps: 34%;
-  height: 216px;
-  min-height: 216px;
-  max-height: 216px;
+  --ps: 31%;
+  height: 194px;
+  min-height: 194px;
+  max-height: 194px;
 }
 .pf-ribbon .pg .tk-i {
-  padding: 10px 12px 9px;
+  padding: 8px 10px 7px;
   gap: 2px;
 }
 .pf-ribbon .pg .tk-i h4 {

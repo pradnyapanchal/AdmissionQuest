@@ -11,6 +11,17 @@ import '@/styles/profile-ribbon.css';
 
 type TabKey = 'overview' | 'courses' | 'fees' | 'admission' | 'cutoffs' | 'placements' | 'rankings' | 'campus';
 
+function cleanText(raw?: string | null): string {
+  if (!raw) return '';
+  return String(raw)
+    .replace(/ðŸ[\u0080-\uFFFF]{1,3}/g, '')
+    .replace(/â[\u0080-\uFFFF]{1,3}/g, ' ')
+    .replace(/Â/g, '')
+    .replace(/[\u200B-\u200D\uFEFF\uFFFD]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 const TAB_ICONS: Record<TabKey, React.ReactNode> = {
   overview: <Home className="w-3.5 h-3.5 shrink-0" />,
   courses: <BookOpen className="w-3.5 h-3.5 shrink-0" />,
@@ -1152,16 +1163,21 @@ export const ProfileClient: React.FC<{
       <svg className="pg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="pgCurve1" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#041d4f" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#0a46b0" stopOpacity="0.12" />
+            <stop offset="0%" stopColor="#020c24" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#0c42a3" stopOpacity="0.16" />
           </linearGradient>
           <linearGradient id="pgCurve2" x1="1" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#093b94" stopOpacity="0.00" />
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.24" />
+            <stop offset="100%" stopColor="#062259" stopOpacity="0.02" />
+          </linearGradient>
+          <linearGradient id="pgCurve3" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stopColor="#1d4ed8" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#041538" stopOpacity="0.04" />
           </linearGradient>
         </defs>
         <path fill="url(#pgCurve1)" d="M 0 0 L 540 0 C 420 280, 260 580, 480 900 L 0 900 Z" />
         <path fill="url(#pgCurve2)" d="M 1440 0 L 960 0 C 1120 260, 1240 560, 880 900 L 1440 900 Z" />
+        <path fill="url(#pgCurve3)" d="M 0 420 C 380 340, 820 680, 1440 460 L 1440 900 L 0 900 Z" />
       </svg>
       <div className="pg">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
@@ -1825,9 +1841,9 @@ export const ProfileClient: React.FC<{
                         <tbody className="divide-y divide-[#dbeafe]">
                           {data.entrance_exams.map((ex: any) => (
                             <tr key={ex.id} className="hover:bg-[#e8f0fe]/70">
-                              <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{ex.exam}</td>
-                              <td className="py-2.5 px-3.5 text-slate-500">{ex.event || 'Admission / Selection'}</td>
-                              <td className="py-2.5 px-3.5 text-right font-medium text-[#0f766e]">{ex.date_text || '—'}</td>
+                              <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d]">{cleanText(ex.exam)}</td>
+                              <td className="py-2.5 px-3.5 text-slate-500">{cleanText(ex.event) || 'Admission / Selection'}</td>
+                              <td className="py-2.5 px-3.5 text-right font-medium text-[#0f766e]">{cleanText(ex.date_text) || '—'}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1854,9 +1870,9 @@ export const ProfileClient: React.FC<{
                         <tbody className="divide-y divide-[#dbeafe]">
                           {data.important_dates.map((dt: any) => (
                             <tr key={dt.id} className="hover:bg-[#e8f0fe]/70">
-                              <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">{dt.event}</td>
-                              <td className="py-2.5 px-3.5 text-slate-500">{[dt.course, dt.exam].filter(Boolean).join(' · ') || 'All Programmes'}</td>
-                              <td className="py-2.5 px-3.5 text-[#0f1f3d]">{dt.date_text || '—'}</td>
+                              <td className="py-2.5 px-3.5 font-medium text-[#0f1f3d]">{cleanText(dt.event)}</td>
+                              <td className="py-2.5 px-3.5 text-slate-500">{cleanText([dt.course, dt.exam].filter(Boolean).join(' · ')) || 'All Programmes'}</td>
+                              <td className="py-2.5 px-3.5 text-[#0f1f3d]">{cleanText(dt.date_text) || '—'}</td>
                               <td className="py-2.5 px-3.5 text-right">
                                 <span className="px-2.5 py-0.5 text-[11px] rounded-full border border-[#bfdbfe] text-[#1e3a8a] capitalize">
                                   {dt.status || 'upcoming'}
@@ -2493,7 +2509,7 @@ export const ProfileClient: React.FC<{
                     <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#1d4ed8] pl-3">
                       Similar {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'} in {data.city || data.state}
                     </h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                       {similarItems.map((item: any) => (
                         <TicketCard
                           key={item.id}
@@ -2523,7 +2539,7 @@ export const ProfileClient: React.FC<{
                     <h2 className="text-base font-bold text-[#0f1f3d] border-l-2 border-[#0f766e] pl-3">
                       Recommended {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'}
                     </h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                       {recommendedItems.map((item: any) => (
                         <TicketCard
                           key={item.id}
@@ -2552,7 +2568,7 @@ export const ProfileClient: React.FC<{
           </main>
 
           {/* STICKY RIGHT SIDEBAR */}
-          <aside className="lg:sticky lg:top-[116px] space-y-4">
+          <aside className="lg:sticky lg:top-[84px] space-y-4">
             <form
               onSubmit={handleLeadSubmit}
               className="bg-[#fbf7ef] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm"
