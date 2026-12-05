@@ -646,72 +646,6 @@ export const ProfileClient: React.FC<{
     }
   };
 
-  if (loading) {
-    return <PortalLoadingLogo label="Loading Institution Profile..." />;
-  }
-  if (error || !data) {
-    return (
-      <div className="min-h-screen bg-[#0e1b33] text-[#e8f0fb] flex flex-col items-center justify-center gap-4">
-        <p className="text-red-400">{error || 'Profile not found'}</p>
-        <Link href="/" className="btn">&larr; Back Home</Link>
-      </div>
-    );
-  }
-
-  const initials = (data.popular_name || data.name || 'AQ')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 4)
-    .map((w: string) => w[0])
-    .join('')
-    .toUpperCase();
-
-  // Resolve Profile Picture (Logo) and Cover Banner from direct fields OR images array
-  const logoImg =
-    data.logo ||
-    data.logo_url ||
-    data.images?.find((img: any) => img.kind === 'logo')?.image ||
-    data.images?.find((img: any) => img.kind === 'logo')?.url;
-
-  const coverImg =
-    data.cover_image ||
-    data.cover_image_url ||
-    data.images?.find((img: any) => img.kind === 'cover')?.image ||
-    data.images?.find((img: any) => img.kind === 'cover')?.url ||
-    data.images?.find((img: any) => img.kind !== 'logo')?.image ||
-    data.images?.find((img: any) => img.kind !== 'logo')?.url;
-
-  const phoneVal = data.phone || data.contacts?.find((c: any) => c.type === 'phone')?.value;
-  const emailVal = data.email || data.contacts?.find((c: any) => c.type === 'email')?.value;
-  const examsSummary = Array.from(new Set((data.entrance_exams || []).map((x: any) => x.exam).filter(Boolean))).join(', ');
-
-  const topStats: { label: string; value: string }[] = [];
-  if (data.rankings?.length > 0) {
-    const r0 = data.rankings[0];
-    topStats.push({ label: `${r0.agency} ${r0.category || ''}`.trim(), value: `#${r0.rank}` });
-  }
-  if (data.highest_package_lpa) topStats.push({ label: 'Highest package', value: `₹${data.highest_package_lpa} LPA` });
-  if (data.average_package_lpa) topStats.push({ label: 'Average package', value: `₹${data.average_package_lpa} LPA` });
-  if (data.placement_percent) topStats.push({ label: 'Placement rate', value: `${data.placement_percent}%` });
-  if (kind === 'boarding_school' && data.annual_fee_min_inr) {
-    topStats.push({ label: 'Annual fee from', value: inr(data.annual_fee_min_inr) });
-  }
-  if (data.established_year) topStats.push({ label: 'Established', value: String(data.established_year) });
-
-  const courseLevels = ['All', ...Array.from(new Set<string>(effectiveCourses.map((c: any) => c.level).filter(Boolean)))];
-  const filteredCourses = effectiveCourses.filter(
-    (c: any) => courseLevel === 'All' || (c.level || '').toLowerCase() === courseLevel.toLowerCase()
-  );
-
-  const filteredCutoffs = (data.cutoffs || []).filter((ct: any) => {
-    if (!cutoffQuery.trim()) return true;
-    const q = cutoffQuery.toLowerCase();
-    return `${ct.course || ''} ${ct.exam || ''} ${ct.category || ''} ${ct.source_table || ''}`.toLowerCase().includes(q);
-  });
-
-  const backHref = kind === 'boarding_school' ? '/boarding-schools' : '/colleges';
-  const backLabel = kind === 'boarding_school' ? 'Back to boarding schools' : 'Back to colleges';
-
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('aq_shortlisted_slugs') || '[]');
@@ -800,6 +734,79 @@ export const ProfileClient: React.FC<{
     return () => window.removeEventListener('resize', onResize);
   }, [fitRibbon, updateTabIndicator, currentTab, data]);
 
+  const shortDesc = useMemo(() => {
+    if (!data) return '';
+    const raw = String(data.description || '').replace(/\s+/g, ' ').trim();
+    if (raw) return raw.length > 185 ? `${raw.slice(0, 185).trim()}…` : raw;
+    return `${data.ownership || 'Leading'} ${data.institution_type || 'institution'} in ${[data.city, data.state].filter(Boolean).join(', ')}${data.established_year ? `, established in ${data.established_year}` : ''}.`;
+  }, [data]);
+
+  if (loading) {
+    return <PortalLoadingLogo label="Loading Institution Profile..." />;
+  }
+  if (error || !data) {
+    return (
+      <div className="min-h-screen bg-[#0e1b33] text-[#e8f0fb] flex flex-col items-center justify-center gap-4">
+        <p className="text-red-400">{error || 'Profile not found'}</p>
+        <Link href="/" className="btn">&larr; Back Home</Link>
+      </div>
+    );
+  }
+
+  const initials = (data.popular_name || data.name || 'AQ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 4)
+    .map((w: string) => w[0])
+    .join('')
+    .toUpperCase();
+
+  // Resolve Profile Picture (Logo) and Cover Banner from direct fields OR images array
+  const logoImg =
+    data.logo ||
+    data.logo_url ||
+    data.images?.find((img: any) => img.kind === 'logo')?.image ||
+    data.images?.find((img: any) => img.kind === 'logo')?.url;
+
+  const coverImg =
+    data.cover_image ||
+    data.cover_image_url ||
+    data.images?.find((img: any) => img.kind === 'cover')?.image ||
+    data.images?.find((img: any) => img.kind === 'cover')?.url ||
+    data.images?.find((img: any) => img.kind !== 'logo')?.image ||
+    data.images?.find((img: any) => img.kind !== 'logo')?.url;
+
+  const phoneVal = data.phone || data.contacts?.find((c: any) => c.type === 'phone')?.value;
+  const emailVal = data.email || data.contacts?.find((c: any) => c.type === 'email')?.value;
+  const examsSummary = Array.from(new Set((data.entrance_exams || []).map((x: any) => x.exam).filter(Boolean))).join(', ');
+
+  const topStats: { label: string; value: string }[] = [];
+  if (data.rankings?.length > 0) {
+    const r0 = data.rankings[0];
+    topStats.push({ label: `${r0.agency} ${r0.category || ''}`.trim(), value: `#${r0.rank}` });
+  }
+  if (data.highest_package_lpa) topStats.push({ label: 'Highest package', value: `₹${data.highest_package_lpa} LPA` });
+  if (data.average_package_lpa) topStats.push({ label: 'Average package', value: `₹${data.average_package_lpa} LPA` });
+  if (data.placement_percent) topStats.push({ label: 'Placement rate', value: `${data.placement_percent}%` });
+  if (kind === 'boarding_school' && data.annual_fee_min_inr) {
+    topStats.push({ label: 'Annual fee from', value: inr(data.annual_fee_min_inr) });
+  }
+  if (data.established_year) topStats.push({ label: 'Established', value: String(data.established_year) });
+
+  const courseLevels = ['All', ...Array.from(new Set<string>(effectiveCourses.map((c: any) => c.level).filter(Boolean)))];
+  const filteredCourses = effectiveCourses.filter(
+    (c: any) => courseLevel === 'All' || (c.level || '').toLowerCase() === courseLevel.toLowerCase()
+  );
+
+  const filteredCutoffs = (data.cutoffs || []).filter((ct: any) => {
+    if (!cutoffQuery.trim()) return true;
+    const q = cutoffQuery.toLowerCase();
+    return `${ct.course || ''} ${ct.exam || ''} ${ct.category || ''} ${ct.source_table || ''}`.toLowerCase().includes(q);
+  });
+
+  const backHref = kind === 'boarding_school' ? '/boarding-schools' : '/colleges';
+  const backLabel = kind === 'boarding_school' ? 'Back to boarding schools' : 'Back to colleges';
+
   const eyebrowText = [
     data.ownership,
     data.institution_type,
@@ -808,12 +815,6 @@ export const ProfileClient: React.FC<{
   ]
     .filter(Boolean)
     .join(' · ');
-
-  const shortDesc = useMemo(() => {
-    const raw = String(data.description || '').replace(/\s+/g, ' ').trim();
-    if (raw) return raw.length > 185 ? `${raw.slice(0, 185).trim()}…` : raw;
-    return `${data.ownership || 'Leading'} ${data.institution_type || 'institution'} in ${[data.city, data.state].filter(Boolean).join(', ')}${data.established_year ? `, established in ${data.established_year}` : ''}.`;
-  }, [data.description, data.ownership, data.institution_type, data.city, data.state, data.established_year]);
 
   const brochureUrl = data.documents?.[0]?.file || data.documents?.[0]?.url || '';
 

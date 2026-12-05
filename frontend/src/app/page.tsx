@@ -25,7 +25,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = 'force-dynamic';
 
 async function fetchInitialHomeData() {
-  const origin = process.env.NEXT_PUBLIC_API_ORIGIN || 'http://127.0.0.1:8000';
+  const origin =
+    process.env.NEXT_PUBLIC_API_ORIGIN ||
+    (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8000');
   try {
     const [hpRes, colRes, bsRes] = await Promise.allSettled([
       fetch(`${origin}/api/sections/homepage/`, { next: { revalidate: 60 } }),
