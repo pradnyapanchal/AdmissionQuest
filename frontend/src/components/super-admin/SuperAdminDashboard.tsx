@@ -30,6 +30,7 @@ import { ApprovalsCrmAdmin } from './ApprovalsCrmAdmin';
 import { SeoSuiteAdmin } from './SeoSuiteAdmin';
 import { LandingPagesSeoAdmin } from './LandingPagesSeoAdmin';
 import { InstitutionRankerAdmin } from './InstitutionRankerAdmin';
+import { BlogCmsAdmin } from './BlogCmsAdmin';
 import { NotificationBell } from '../NotificationBell';
 import { PortalLoadingLogo } from '../PortalLoadingLogo';
 import { DataActionsBar } from '../DataActionsBar';
@@ -83,7 +84,8 @@ type TabId =
   | 'approvals'
   | 'seo-suite'
   | 'landing-seo'
-  | 'rank-institutions';
+  | 'rank-institutions'
+  | 'blogs-cms';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
 export const SuperAdminDashboard: React.FC = () => {
@@ -582,6 +584,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
                   { id: 'landing-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Listing & Editorial SEO' },
                   { id: 'rank-institutions', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Rank Institutions' },
+                  { id: 'blogs-cms', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Blogs & Scheduler CMS' },
                   { id: 'seo-suite', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Free SEO Suite & CWV' },
                   { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `Counselling Leads (${leads.length})` },
                   { id: 'plans-billing', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Plans CRUD & Billing' },
@@ -1707,6 +1710,10 @@ export const SuperAdminDashboard: React.FC = () => {
 
         <div className={tab === 'rank-institutions' ? 'space-y-4' : 'hidden'}>
           <InstitutionRankerAdmin />
+        </div>
+
+        <div className={tab === 'blogs-cms' ? 'space-y-4' : 'hidden'}>
+          <BlogCmsAdmin />
         </div>
         </>
         )}

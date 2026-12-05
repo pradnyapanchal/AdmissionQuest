@@ -129,6 +129,37 @@ class NewsBlogViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminOrReadOnly]
     lookup_field = 'slug'
 
+    def get_queryset(self):
+        from django.utils import timezone
+        from django.db.models import Q
+        qs = NewsBlog.objects.all()
+        u = getattr(self.request, 'user', None)
+        if u and u.is_authenticated and (u.is_superuser or u.is_staff):
+            return qs
+        now = timezone.now()
+        return qs.filter(is_active=True).filter(Q(scheduled_publish_at__isnull=True) | Q(scheduled_publish_at__lte=now))
+
+    def perform_create(self, serializer):
+        import uuid
+        from django.utils.text import slugify
+        slug = serializer.validated_data.get('slug')
+        if not slug:
+            title = serializer.validated_data.get('title') or 'blog-post'
+            base = slugify(title)[:200] or 'blog-post'
+            slug = base if not NewsBlog.objects.filter(slug=base).exists() else f'{base}-{uuid.uuid4().hex[:6]}'
+            serializer.save(slug=slug)
+        else:
+            serializer.save()
+        cache.delete('aq_homepage_aggregate')
+
+    def perform_update(self, serializer):
+        serializer.save()
+        cache.delete('aq_homepage_aggregate')
+
+    def perform_destroy(self, instance):
+        instance.delete()
+        cache.delete('aq_homepage_aggregate')
+
 
 class HomepageQnAViewSet(viewsets.ModelViewSet):
     queryset = HomepageQnA.objects.all()
@@ -314,8 +345,13 @@ class HomepageAggregateView(views.APIView):
         featured_qs = _top_per_section(FeaturedInstitution, 6)
         recommended_qs = _top_per_section(RecommendedInstitution, 6)
         rankings_qs = _top_per_section(TransparentRanking, 6)
+        from django.utils import timezone
+        from django.db.models import F, Q
+        now = timezone.now()
         exams_qs = EntranceExamItem.objects.filter(is_active=True)
-        blogs_qs = NewsBlog.objects.filter(is_active=True)
+        blogs_qs = NewsBlog.objects.filter(is_active=True).filter(
+            Q(scheduled_publish_at__isnull=True) | Q(scheduled_publish_at__lte=now)
+        )
         qna_qs = HomepageQnA.objects.filter(is_published=True)
         faqs_qs = HomepageFAQ.objects.filter(is_active=True)
         testimonials_qs = Testimonial.objects.filter(is_active=True)
@@ -355,10 +391,21 @@ class HomepageAggregateView(views.APIView):
             .values('id', 'name', 'slug', 'city', 'state', 'sections', 'highest_package_lpa', 'average_package_lpa')
         )
 
-        # Scholarships
+        # Scholarships (Super Admin pinned/ordered first, then featured/ranked institutions)
         scholarships_list = list(
-            CollegeScholarship.objects.select_related('college')[:9]
-            .values('id', 'name', 'amount_raw', 'eligibility', 'college__id', 'college__name', 'college__slug', 'college__city', 'college__sections')
+            CollegeScholarship.objects.select_related('college')
+            .order_by(
+                '-is_featured_homepage',
+                'display_order',
+                F('college__manual_rank').asc(nulls_last=True),
+                '-college__is_featured',
+                '-college__rating',
+            )[:9]
+            .values(
+                'id', 'name', 'amount_raw', 'eligibility',
+                'is_featured_homepage', 'display_order',
+                'college__id', 'college__name', 'college__slug', 'college__city', 'college__sections',
+            )
         )
 
         payload = {

@@ -394,8 +394,8 @@ export const HomeClient: React.FC<{
           <Link href="/about">About Us</Link>
           <Link href="/compare">Compare</Link>
           <Link href="/admissions">Admissions Guide</Link>
-          <Link href="/blogs">Resources</Link>
-          <Link href="/institution/register">For Institutions</Link>
+          <Link href="/blogs">Blogs</Link>
+          <Link href="/list-your-school">For Institutions</Link>
           <div className="mx mxb">
             <Link className="mx-gs" href="/login">Login</Link>
             <Link className="mx-gs" href="/owner/login">Owner Portal</Link>
@@ -463,7 +463,11 @@ export const HomeClient: React.FC<{
                 if (secId === 'top') {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 } else {
-                  document.getElementById(secId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  const el = document.getElementById(secId);
+                  if (el) {
+                    const y = el.getBoundingClientRect().top + window.scrollY - 122;
+                    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+                  }
                 }
               }}
               style={{
@@ -1365,7 +1369,7 @@ export const HomeClient: React.FC<{
               (homepage.scholarships as any[])
                 .slice(0, showAllScholarships ? undefined : 6)
                 .map((s: any) => (
-                  <Link key={s.id} className="hx-card" href={`/college/${s.college__slug}`}>
+                  <Link key={s.id} className="hx-card" href={`/college/${s.college__slug}-rankings`}>
                     <small>{s.college__city}</small>
                     <h4>{s.name}</h4>
                     <p>{s.college__name}</p>
@@ -1397,13 +1401,13 @@ export const HomeClient: React.FC<{
                 <b data-n={stats.states_count}>{stats.states_count}</b>States
               </div>
               <div>
-                <b data-n={stats.categories_count}>{stats.categories_count}</b>Categories
+                <b data-n={stats.engineering_count ?? 0}>{stats.engineering_count ?? 0}</b>Engineering
               </div>
               <div>
-                <b>100%</b>Verified Data
+                <b data-n={stats.management_count ?? 0}>{stats.management_count ?? 0}</b>Management
               </div>
               <div>
-                <b>Free</b>Counselling
+                <b data-n={stats.boarding_school_count ?? 0}>{stats.boarding_school_count ?? 0}</b>Boarding Schools
               </div>
             </div>
           </div>
@@ -1497,7 +1501,7 @@ export const HomeClient: React.FC<{
                   },
                 ]
             ).map((b: any, i: number) => (
-              <Link key={b.id} className="bc rv" href="/blogs" style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>
+              <Link key={b.id} className="bc rv" href={b.slug ? `/blogs/${b.slug}` : '/blogs'} style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>
                 <small>{b.category}</small>
                 <h4>{b.title}</h4>
                 <p>{b.snippet}</p>

@@ -227,6 +227,8 @@ class CollegeScholarship(models.Model):
     amount_raw = models.TextField(blank=True, null=True)
     eligibility = models.TextField(blank=True, null=True)
     details = models.TextField(blank=True, null=True)
+    is_featured_homepage = models.BooleanField(default=False, db_index=True)
+    display_order = models.PositiveIntegerField(default=100, db_index=True)
 
     class Meta:
         db_table = 'college_scholarships'

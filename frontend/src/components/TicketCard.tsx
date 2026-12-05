@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { api, getStoredUser } from '@/lib/api';
 
 export interface TicketCardProps {
   id: number;
@@ -33,6 +35,7 @@ export interface TicketCardProps {
 }
 
 export const TicketCard: React.FC<TicketCardProps> = ({
+  id,
   name,
   city,
   state,
@@ -58,7 +61,23 @@ export const TicketCard: React.FC<TicketCardProps> = ({
   medium,
   compact = false,
 }) => {
+  const router = useRouter();
   const [saved, setSaved] = useState(false);
+
+  const handleToggleLike = async () => {
+    const user = getStoredUser();
+    if (!user) {
+      router.push('/login');
+      return;
+    }
+    const isBoarding = href.startsWith('/boarding-school/');
+    try {
+      const res = await api.post('/saved/toggle/', isBoarding ? { boarding_school: id } : { college: id });
+      setSaved(Boolean(res.data?.saved));
+    } catch {
+      setSaved((v) => !v);
+    }
+  };
   const metaParts: string[] = [];
   if (establishedYear) metaParts.push(`Est. ${establishedYear}`);
   if (accreditation?.length) metaParts.push(accreditation.slice(0, 3).join(' · '));
@@ -106,9 +125,9 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           <button
             type="button"
             className={`tk-h ${saved ? 'on' : ''}`}
-            onClick={() => setSaved((v) => !v)}
+            onClick={handleToggleLike}
             aria-label="Save to shortlist"
-            title="Save to shortlist"
+            title="Login required to like & save to your portal"
           >
             ♥
           </button>

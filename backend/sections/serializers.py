@@ -64,6 +64,9 @@ class NewsBlogSerializer(serializers.ModelSerializer):
     class Meta:
         model = NewsBlog
         fields = '__all__'
+        extra_kwargs = {
+            'slug': {'required': False, 'allow_blank': True},
+        }
 
 
 class HomepageQnASerializer(serializers.ModelSerializer):

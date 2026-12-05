@@ -11,14 +11,21 @@ interface PublicPageShellProps {
   title: string;
   subtitle?: string;
   badge?: string;
+  hideStudentAuth?: boolean;
   children: React.ReactNode;
 }
 
-export function PublicPageShell({ title, subtitle, badge, children }: PublicPageShellProps) {
+export function PublicPageShell({
+  title,
+  subtitle,
+  badge,
+  hideStudentAuth = false,
+  children,
+}: PublicPageShellProps) {
   const router = useRouter();
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-40 bg-[#071739]/95 backdrop-blur border-b border-blue-400/20 text-white">
+    <div className="min-h-screen flex flex-col bg-[#040d1f] text-slate-100">
+      <header className="sticky top-0 z-40 bg-[#051028]/95 backdrop-blur border-b border-blue-400/20 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <img src="/logo.png" alt="AdmissionQuest" className="h-9 w-auto object-contain" />
@@ -27,17 +34,16 @@ export function PublicPageShell({ title, subtitle, badge, children }: PublicPage
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200">
-            <Link href="/" className="hover:text-cyan-300 transition-colors">Home</Link>
-            <Link href="/colleges?stream=Engineering" className="hover:text-cyan-300 transition-colors">Engineering</Link>
-            <Link href="/colleges?stream=Management" className="hover:text-cyan-300 transition-colors">Management</Link>
-            <Link href="/boarding-schools" className="hover:text-cyan-300 transition-colors">Boarding Schools</Link>
-            <Link href="/compare" className="hover:text-cyan-300 transition-colors">Compare</Link>
-            <Link href="/admissions" className="hover:text-cyan-300 transition-colors">Admissions</Link>
-            <Link href="/blogs" className="hover:text-cyan-300 transition-colors">Resources</Link>
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200 whitespace-nowrap">
+            <Link href="/" className="hover:text-[#7db4ff] transition-colors">Home</Link>
+            <Link href="/about" className="hover:text-[#7db4ff] transition-colors">About Us</Link>
+            <Link href="/compare" className="hover:text-[#7db4ff] transition-colors">Compare</Link>
+            <Link href="/admissions" className="hover:text-[#7db4ff] transition-colors">Admissions Guide</Link>
+            <Link href="/blogs" className="hover:text-[#7db4ff] transition-colors">Blogs</Link>
+            <Link href="/list-your-school" className="hover:text-[#7db4ff] transition-colors">For Institutions</Link>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <NotificationBell dark />
             <button
               type="button"
@@ -46,24 +52,43 @@ export function PublicPageShell({ title, subtitle, badge, children }: PublicPage
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back
             </button>
-            <Link
-              href="/login"
-              className="px-4 py-2 rounded-xl border border-blue-400/35 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
-            >
-              Login
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition-colors"
-            >
-              Get Started <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            {hideStudentAuth ? (
+              <>
+                <Link
+                  href="/owner/login"
+                  className="px-3.5 py-2 rounded-xl border border-blue-400/35 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+                >
+                  Owner Login
+                </Link>
+                <Link
+                  href="/institution/register"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold shadow-sm transition-all hover:brightness-110"
+                >
+                  Register Institution <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="px-3.5 py-2 rounded-xl border border-blue-400/35 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+                >
+                  Login
+                </Link>
+                <Link
+                  href="/register"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold shadow-sm transition-all hover:brightness-110"
+                >
+                  Get Started <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
 
-      <section className="bg-gradient-to-br from-[#081530] via-[#0B2351] to-[#0E3A78] text-white py-12 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#04112c] via-[#082052] to-[#0c3178] border-b border-blue-400/20 text-white py-12 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
           {badge && (
             <span className="inline-block px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-cyan-200 text-xs font-semibold uppercase tracking-wider mb-3">
               {badge}

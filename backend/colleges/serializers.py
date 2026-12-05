@@ -208,6 +208,25 @@ class CollegeDetailSerializer(serializers.ModelSerializer):
         model = College
         fields = '__all__'
         read_only_fields = ['created_at', 'updated_at']
+        extra_kwargs = {
+            'canonical_key': {'required': False, 'allow_blank': True},
+            'slug': {'required': False, 'allow_blank': True},
+        }
+
+    def create(self, validated_data):
+        import uuid
+        from django.utils.text import slugify
+        name = validated_data.get('name') or 'college'
+        city = validated_data.get('city') or ''
+        base = slugify(f'{name}-{city}')[:180] or 'college'
+        if not validated_data.get('slug'):
+            cand = base
+            if College.objects.filter(slug=cand).exists():
+                cand = f'{base}-{uuid.uuid4().hex[:6]}'
+            validated_data['slug'] = cand
+        if not validated_data.get('canonical_key'):
+            validated_data['canonical_key'] = f"{validated_data['slug']}-{uuid.uuid4().hex[:6]}"
+        return super().create(validated_data)
 
 
 # Boarding School Serializers
@@ -280,6 +299,25 @@ class BoardingSchoolDetailSerializer(serializers.ModelSerializer):
         model = BoardingSchool
         fields = '__all__'
         read_only_fields = ['created_at', 'updated_at']
+        extra_kwargs = {
+            'canonical_key': {'required': False, 'allow_blank': True},
+            'slug': {'required': False, 'allow_blank': True},
+        }
+
+    def create(self, validated_data):
+        import uuid
+        from django.utils.text import slugify
+        name = validated_data.get('name') or 'boarding-school'
+        city = validated_data.get('city') or ''
+        base = slugify(f'{name}-{city}')[:180] or 'boarding-school'
+        if not validated_data.get('slug'):
+            cand = base
+            if BoardingSchool.objects.filter(slug=cand).exists():
+                cand = f'{base}-{uuid.uuid4().hex[:6]}'
+            validated_data['slug'] = cand
+        if not validated_data.get('canonical_key'):
+            validated_data['canonical_key'] = f"{validated_data['slug']}-{uuid.uuid4().hex[:6]}"
+        return super().create(validated_data)
 
 
 class CounsellingLeadSerializer(serializers.ModelSerializer):

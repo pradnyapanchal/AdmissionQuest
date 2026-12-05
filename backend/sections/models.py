@@ -155,6 +155,7 @@ class NewsBlog(models.Model):
     focus_keyword = models.CharField(max_length=150, blank=True, default='')
     related_slugs = models.JSONField(default=list, blank=True)
     published_at = models.DateTimeField(auto_now_add=True)
+    scheduled_publish_at = models.DateTimeField(null=True, blank=True, db_index=True)
     order = models.IntegerField(default=0)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -944,30 +944,31 @@
 }
 
 
-/* Balanced Medium-Blue Course Grouping Boxes Across All Multi-Course Tables */
+/* Clear Alternating Light-Blue / White Course Grouping Boxes Across All Multi-Course Tables */
 .pf-ribbon .pg table {
   border-collapse: collapse;
 }
 .pf-ribbon .pg table tbody.course-group-box {
-  border: 2px solid #7aa7e8;
-  border-left: 3.5px solid #4f86d9;
+  border: 2px solid #60a5fa;
+  border-left: 4px solid #2563eb;
 }
-.pf-ribbon .pg table tbody.course-group-box:nth-of-type(odd) tr {
-  background-color: #ffffff;
+.pf-ribbon .pg table tbody.course-group-box:nth-of-type(odd) tr,
+.pf-ribbon .pg table tbody.course-group-box:nth-of-type(odd) tr td {
+  background-color: #dbeafe !important;
 }
-.pf-ribbon .pg table tbody.course-group-box:nth-of-type(even) tr {
-  background-color: #edf4ff;
+.pf-ribbon .pg table tbody.course-group-box:nth-of-type(even) tr,
+.pf-ribbon .pg table tbody.course-group-box:nth-of-type(even) tr td {
+  background-color: #ffffff !important;
 }
 .pf-ribbon .pg table tbody.course-group-box tr.course-sub-row td {
-  border-top: 1px dashed #b6cef2;
-  background-color: rgba(219, 234, 254, 0.35);
+  border-top: 1px dashed #93c5fd !important;
 }
 .pf-ribbon .pg table tbody:not(.course-group-box) tr {
-  border-bottom: 1.5px solid #93b7ea;
+  border-bottom: 1.5px solid #60a5fa;
 }
-.pf-ribbon .pg table tbody:not(.course-group-box) tr:nth-child(odd) {
-  background-color: #ffffff;
+.pf-ribbon .pg table tbody:not(.course-group-box) tr:nth-child(odd) td {
+  background-color: #dbeafe !important;
 }
-.pf-ribbon .pg table tbody:not(.course-group-box) tr:nth-child(even) {
-  background-color: #edf4ff;
+.pf-ribbon .pg table tbody:not(.course-group-box) tr:nth-child(even) td {
+  background-color: #ffffff !important;
 }
