@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, CalendarClock, Code2, ImagePlus, Plus, Trash2, Edit3 } from 'lucide-react';
+import { BookOpen, CalendarClock, Code2, ImagePlus, Plus, Trash2, Edit3, Megaphone } from 'lucide-react';
 import { api } from '@/lib/api';
 import { DataActionsBar } from '../DataActionsBar';
 import { PortalLoadingLogo } from '../PortalLoadingLogo';
+import { ImageUploadField } from '../ImageUploadField';
 
 export function BlogCmsAdmin() {
   const [blogs, setBlogs] = useState<any[]>([]);
@@ -20,11 +21,18 @@ export function BlogCmsAdmin() {
   const [isActive, setIsActive] = useState(true);
   const [htmlImportOpen, setHtmlImportOpen] = useState(false);
   const [rawHtmlInput, setRawHtmlInput] = useState('');
+  const [bannerOpen, setBannerOpen] = useState(false);
+  const [bannerTitle, setBannerTitle] = useState('Get Free Admission Counselling 2026–27');
+  const [bannerDesc, setBannerDesc] = useState('Compare verified fees, cutoffs & scholarships across top campuses.');
+  const [bannerBtnText, setBannerBtnText] = useState('Talk to a Counsellor');
+  const [bannerBtnLink, setBannerBtnLink] = useState('/counselling');
+  const [bannerImg, setBannerImg] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
 
   const editorRef = useRef<HTMLDivElement>(null);
+  const inlineImgInputRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
     setLoading(true);
@@ -42,15 +50,50 @@ export function BlogCmsAdmin() {
     load();
   }, []);
 
-  const exec = (cmd: string, val?: string) => {
+  const applyFormat = (cmd: string, val?: string) => {
     editorRef.current?.focus();
-    document.execCommand(cmd, false, val);
+    try {
+      document.execCommand(cmd, false, val);
+    } catch {
+      // fallback
+    }
   };
 
-  const insertImage = () => {
-    const url = prompt('Enter Image URL to insert into article:');
-    if (!url) return;
-    exec('insertHTML', `<figure style="margin:16px 0;"><img src="${url}" alt="Blog image" style="max-width:100%;border-radius:12px;" /></figure><p></p>`);
+  const handleInlineImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await api.post('/sections/upload-media/', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      if (res.data?.url) {
+        applyFormat(
+          'insertHTML',
+          `<figure style="margin:16px 0;"><img src="${res.data.url}" alt="Blog image" style="max-width:100%;border-radius:12px;" /></figure><p><br/></p>`
+        );
+      }
+    } catch (error: any) {
+      setErr(error?.response?.data?.error || 'Image upload failed.');
+    } finally {
+      if (inlineImgInputRef.current) inlineImgInputRef.current.value = '';
+    }
+  };
+
+  const insertBannerBlock = () => {
+    const html = `
+      <div style="margin:24px 0;padding:20px 24px;border-radius:16px;background:linear-gradient(135deg,#071e4b,#1d4ed8);color:#ffffff;border:1px solid rgba(125,211,252,0.4);">
+        ${bannerImg ? `<img src="${bannerImg}" alt="Banner" style="max-height:140px;width:100%;object-fit:cover;border-radius:10px;margin-bottom:12px;" />` : ''}
+        <h3 style="margin:0 0 6px;font-size:1.2rem;font-weight:800;color:#ffffff;">${bannerTitle}</h3>
+        <p style="margin:0 0 12px;font-size:0.9rem;color:#dbeafe;">${bannerDesc}</p>
+        <a href="${bannerBtnLink}" style="display:inline-block;padding:8px 16px;border-radius:10px;background:#38bdf8;color:#04112c;font-weight:700;font-size:0.85rem;text-decoration:none;">${bannerBtnText} &rarr;</a>
+      </div><p><br/></p>
+    `;
+    if (editorRef.current) {
+      editorRef.current.innerHTML = `${editorRef.current.innerHTML}${html}`;
+    }
+    setBannerOpen(false);
   };
 
   const applyHtmlImport = () => {
@@ -79,7 +122,7 @@ export function BlogCmsAdmin() {
     setTitle(b.title || '');
     setCategory(b.category || 'Engineering');
     setSnippet(b.snippet || '');
-    setImageUrl(b.image_url || '');
+    setImageUrl(b.image_url || b.image || '');
     setAuthor(b.author || 'AdmissionQuest Editorial Team');
     setReadTime(b.read_time || '4 min read');
     setScheduledPublishAt(b.scheduled_publish_at ? b.scheduled_publish_at.slice(0, 16) : '');
@@ -135,6 +178,14 @@ export function BlogCmsAdmin() {
 
   return (
     <div className="space-y-4">
+      <style>{`
+        .aq-blog-editor h1 { font-size: 1.85rem; font-weight: 800; line-height: 1.25; margin: 12px 0 8px; color: #0f172a; }
+        .aq-blog-editor h2 { font-size: 1.4rem; font-weight: 700; line-height: 1.3; margin: 10px 0 6px; color: #1e293b; }
+        .aq-blog-editor h3 { font-size: 1.12rem; font-weight: 700; line-height: 1.35; margin: 8px 0 4px; color: #1e3a8a; }
+        .aq-blog-editor p { font-size: 0.92rem; line-height: 1.65; margin: 6px 0; color: #334155; }
+        .aq-blog-editor ul { list-style: disc; padding-left: 22px; margin: 8px 0; }
+      `}</style>
+
       <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -142,7 +193,7 @@ export function BlogCmsAdmin() {
               <BookOpen className="w-4 h-4 text-blue-600" /> {editingSlug ? 'Edit Blog Article' : 'Create / Schedule New Blog'}
             </h2>
             <p className="text-xs text-slate-500">
-              Use the visual editor (H1/H2/H3/Paragraph, Images, or Import HTML) and set an optional publish timer.
+              Select text and click H1, H2, H3, or Paragraph; upload JPG/PNG images; insert promo banners; or schedule publish time.
             </p>
           </div>
           {editingSlug && (
@@ -155,87 +206,135 @@ export function BlogCmsAdmin() {
         {msg && <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">{msg}</div>}
         {err && <div className="p-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">{err}</div>}
 
-        <form onSubmit={handleSave} className="space-y-3">
+        <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <input
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Blog Title *"
-              className="md:col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-xs"
-            />
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
-            >
-              <option value="Engineering">Engineering</option>
-              <option value="Management">Management</option>
-              <option value="Boarding Schools">Boarding Schools</option>
-              <option value="Admissions">Admissions</option>
-              <option value="Scholarships">Scholarships</option>
-            </select>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <input
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="Cover Image URL (https://...)"
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
-            />
-            <input
-              value={author}
-              onChange={(e) => setAuthor(e.target.value)}
-              placeholder="Author Name"
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
-            />
-            <div className="flex items-center gap-2">
-              <CalendarClock className="w-4 h-4 text-blue-600 shrink-0" />
+            <div className="md:col-span-2">
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Blog Title *</label>
               <input
-                type="datetime-local"
-                value={scheduledPublishAt}
-                onChange={(e) => setScheduledPublishAt(e.target.value)}
-                title="Schedule Publish Timer (leave blank to publish immediately)"
-                className="flex-1 px-2.5 py-2 rounded-xl border border-slate-200 text-xs"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Enter blog headline"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
               />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Category</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+              >
+                <option value="Engineering">Engineering</option>
+                <option value="Management">Management</option>
+                <option value="Boarding Schools">Boarding Schools</option>
+                <option value="Admissions">Admissions</option>
+                <option value="Scholarships">Scholarships</option>
+              </select>
             </div>
           </div>
 
-          <input
-            value={snippet}
-            onChange={(e) => setSnippet(e.target.value)}
-            placeholder="Short summary / snippet shown on cards"
-            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
+            <ImageUploadField label="Cover Image (Upload JPG/PNG or URL)" value={imageUrl} onChange={setImageUrl} />
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Author Name</label>
+              <input
+                value={author}
+                onChange={(e) => setAuthor(e.target.value)}
+                placeholder="Author Name"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Schedule Publish Timer (Optional)</label>
+              <div className="flex items-center gap-2">
+                <CalendarClock className="w-4 h-4 text-blue-600 shrink-0" />
+                <input
+                  type="datetime-local"
+                  value={scheduledPublishAt}
+                  onChange={(e) => setScheduledPublishAt(e.target.value)}
+                  className="flex-1 px-2.5 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Short Summary / Snippet</label>
+            <input
+              value={snippet}
+              onChange={(e) => setSnippet(e.target.value)}
+              placeholder="Short 1-2 line summary shown on blog cards"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
 
           {/* Visual Formatting Toolbar */}
-          <div className="rounded-xl border border-slate-200 overflow-hidden">
+          <div className="rounded-xl border border-slate-300 overflow-hidden">
             <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 bg-slate-50 border-b border-slate-200">
-              <select
-                defaultValue="P"
-                onChange={(e) => exec('formatBlock', e.target.value)}
-                className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
-              >
-                <option value="P">Paragraph (Normal)</option>
-                <option value="H1">Heading 1 (Big Font)</option>
-                <option value="H2">Heading 2 (Section)</option>
-                <option value="H3">Heading 3 (Subheading)</option>
-              </select>
-              <button type="button" onClick={() => exec('bold')} className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold">B</button>
-              <button type="button" onClick={() => exec('italic')} className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs italic">I</button>
-              <button type="button" onClick={() => exec('insertUnorderedList')} className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs">• List</button>
-              <button type="button" onClick={insertImage} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-blue-700">
-                <ImagePlus className="w-3.5 h-3.5" /> Add Image
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('formatBlock', '<h1>'); }} className="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-300 text-xs font-extrabold text-slate-900 cursor-pointer">
+                H1 Big
               </button>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('formatBlock', '<h2>'); }} className="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-300 text-xs font-bold text-slate-800 cursor-pointer">
+                H2 Heading
+              </button>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('formatBlock', '<h3>'); }} className="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-300 text-xs font-semibold text-blue-900 cursor-pointer">
+                H3 Subhead
+              </button>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('formatBlock', '<p>'); }} className="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-300 text-xs text-slate-700 cursor-pointer">
+                Paragraph
+              </button>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('bold'); }} className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold cursor-pointer">B</button>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('italic'); }} className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs italic cursor-pointer">I</button>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('insertUnorderedList'); }} className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs cursor-pointer">• List</button>
+
+              <input
+                ref={inlineImgInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
+                onChange={handleInlineImageFile}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => inlineImgInputRef.current?.click()}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-700 cursor-pointer"
+              >
+                <ImagePlus className="w-3.5 h-3.5" /> Upload Image (JPG/PNG)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBannerOpen((v) => !v)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-xs font-semibold text-teal-800 cursor-pointer"
+              >
+                <Megaphone className="w-3.5 h-3.5" /> + Insert Banner After Content
+              </button>
+
               <button
                 type="button"
                 onClick={() => setHtmlImportOpen((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-700"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-700 cursor-pointer"
               >
                 <Code2 className="w-3.5 h-3.5" /> Import HTML
               </button>
             </div>
+
+            {bannerOpen && (
+              <div className="p-3 bg-teal-50/60 border-b border-teal-200 space-y-2.5">
+                <div className="text-xs font-bold text-teal-900">Insert Promotional / Counselling Banner After Content</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input value={bannerTitle} onChange={(e) => setBannerTitle(e.target.value)} placeholder="Banner Title" className="px-3 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
+                  <input value={bannerDesc} onChange={(e) => setBannerDesc(e.target.value)} placeholder="Banner Description" className="px-3 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
+                  <input value={bannerBtnText} onChange={(e) => setBannerBtnText(e.target.value)} placeholder="Button Text" className="px-3 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
+                  <input value={bannerBtnLink} onChange={(e) => setBannerBtnLink(e.target.value)} placeholder="Button Link (e.g. /counselling)" className="px-3 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
+                </div>
+                <ImageUploadField label="Banner Image (Optional)" value={bannerImg} onChange={setBannerImg} />
+                <button type="button" onClick={insertBannerBlock} className="px-4 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold cursor-pointer">
+                  Insert Banner Into Article
+                </button>
+              </div>
+            )}
 
             {htmlImportOpen && (
               <div className="p-3 bg-indigo-50/50 border-b border-indigo-200 space-y-2">
@@ -256,7 +355,7 @@ export function BlogCmsAdmin() {
               ref={editorRef}
               contentEditable
               suppressContentEditableWarning
-              className="min-h-[200px] p-4 text-sm text-slate-800 bg-white focus:outline-none prose max-w-none"
+              className="aq-blog-editor min-h-[220px] p-4 bg-white focus:outline-none"
             >
               <p>Start writing your AdmissionQuest blog article here...</p>
             </div>

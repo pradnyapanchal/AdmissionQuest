@@ -94,7 +94,6 @@ export function EditorialHubClient({ title, subtitle, badge, contentType }: Edit
         <div className="flex flex-wrap gap-2 text-xs font-semibold">
           <Link href="/blogs" className="px-3 py-1.5 rounded-lg bg-[#08193d] border border-blue-400/30 text-slate-200 hover:border-[#7db4ff]">Blogs</Link>
           <Link href="/guides" className="px-3 py-1.5 rounded-lg bg-[#08193d] border border-blue-400/30 text-slate-200 hover:border-[#7db4ff]">Guides</Link>
-          <Link href="/news" className="px-3 py-1.5 rounded-lg bg-[#08193d] border border-blue-400/30 text-slate-200 hover:border-[#7db4ff]">News</Link>
           <Link href="/videos" className="px-3 py-1.5 rounded-lg bg-[#08193d] border border-blue-400/30 text-slate-200 hover:border-[#7db4ff]">Videos</Link>
           <Link href="/stories" className="px-3 py-1.5 rounded-lg bg-[#08193d] border border-blue-400/30 text-slate-200 hover:border-[#7db4ff]">Stories</Link>
         </div>

@@ -39,8 +39,6 @@ export const LandingPagesSeoAdmin: React.FC = () => {
     seo_title: '',
     seo_description: '',
     focus_keyword: '',
-    canonical_url: '',
-    meta_robots: 'index, follow',
     no_index: false,
     breadcrumb_label: '',
     h1: '',
@@ -265,11 +263,10 @@ export const LandingPagesSeoAdmin: React.FC = () => {
             </div>
 
             {/* Meta & Technical SEO */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input type="text" placeholder="SEO Title" value={form.seo_title} onChange={(e) => setForm({ ...form, seo_title: e.target.value })} className="px-2.5 py-1.5 border rounded" />
               <input type="text" placeholder="H1 Heading" value={form.h1} onChange={(e) => setForm({ ...form, h1: e.target.value })} className="px-2.5 py-1.5 border rounded" />
               <input type="text" placeholder="Focus Keyword" value={form.focus_keyword} onChange={(e) => setForm({ ...form, focus_keyword: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-              <input type="text" placeholder="Canonical URL" value={form.canonical_url} onChange={(e) => setForm({ ...form, canonical_url: e.target.value })} className="px-2.5 py-1.5 border rounded" />
             </div>
             <textarea rows={2} placeholder="Meta Description" value={form.seo_description} onChange={(e) => setForm({ ...form, seo_description: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
 

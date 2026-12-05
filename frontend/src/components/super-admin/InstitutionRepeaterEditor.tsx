@@ -1,11 +1,12 @@
 'use client';
 import React, { useState } from 'react';
 import { api } from '@/lib/api';
+import { ImageUploadField } from '../ImageUploadField';
 
 interface FieldSpec {
   key: string;
   label: string;
-  type?: 'text' | 'number' | 'textarea' | 'select';
+  type?: 'text' | 'number' | 'textarea' | 'select' | 'image';
   options?: string[];
   placeholder?: string;
 }
@@ -132,40 +133,49 @@ const ChildRepeater: React.FC<{
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-2 pt-2 border-t border-slate-200">
-        {fields.map((f) =>
-          f.type === 'select' ? (
-            <select
-              key={f.key}
-              value={draft[f.key]}
-              onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
-              className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
-            >
-              <option value="">{f.label}</option>
-              {(f.options || []).map((opt) => (
-                <option key={opt} value={opt}>{opt}</option>
-              ))}
-            </select>
-          ) : f.type === 'textarea' ? (
-            <textarea
-              key={f.key}
-              placeholder={f.placeholder || f.label}
-              value={draft[f.key]}
-              onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
-              className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 h-10"
-            />
-          ) : (
-            <input
-              key={f.key}
-              type={f.type || 'text'}
-              placeholder={f.placeholder || f.label}
-              value={draft[f.key]}
-              onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
-              className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
-            />
-          )
-        )}
-        <div className="flex items-center gap-2">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-3 pt-3 border-t border-slate-200">
+        {fields.map((f) => (
+          <div key={f.key} className={f.type === 'textarea' || f.type === 'image' ? 'md:col-span-2' : ''}>
+            {f.type !== 'image' && (
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">{f.label}</label>
+            )}
+            {f.type === 'image' ? (
+              <ImageUploadField
+                label={f.label}
+                value={draft[f.key] || ''}
+                onChange={(val) => setDraft({ ...draft, [f.key]: val })}
+                placeholder={f.placeholder || f.label}
+              />
+            ) : f.type === 'select' ? (
+              <select
+                value={draft[f.key]}
+                onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
+                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+              >
+                <option value="">Select {f.label}...</option>
+                {(f.options || []).map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            ) : f.type === 'textarea' ? (
+              <textarea
+                placeholder={f.placeholder || f.label}
+                value={draft[f.key]}
+                onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
+                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 h-16"
+              />
+            ) : (
+              <input
+                type={f.type || 'text'}
+                placeholder={f.placeholder || f.label}
+                value={draft[f.key]}
+                onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
+                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+              />
+            )}
+          </div>
+        ))}
+        <div className="md:col-span-4 flex items-center gap-2 pt-1">
           <button type="submit" disabled={saving} className="btn text-xs py-1.5 px-3 w-fit">
             {saving ? 'Saving...' : editingId !== null ? 'Save Changes' : '+ Add Row'}
           </button>
@@ -392,11 +402,31 @@ export const InstitutionRepeaterEditor: React.FC<{
               <input value={item.annual_fee_max_inr || ''} onChange={(e) => onChange({ ...item, annual_fee_max_inr: e.target.value })} placeholder="Annual Fee Max (INR)" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </>
           )}
-          <input value={item.logo_url || ''} onChange={(e) => onChange({ ...item, logo_url: e.target.value })} placeholder="Logo URL" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.cover_image_url || ''} onChange={(e) => onChange({ ...item, cover_image_url: e.target.value })} placeholder="Cover Image URL" className="md:col-span-2 bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <textarea value={item.description || ''} onChange={(e) => onChange({ ...item, description: e.target.value })} placeholder="Overview Description *" className="md:col-span-3 bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm h-20" />
+          <div className="md:col-span-1">
+            <ImageUploadField
+              label="Institution Logo (JPG/PNG/WebP)"
+              value={item.logo_url || ''}
+              onChange={(val) => onChange({ ...item, logo_url: val })}
+              placeholder="Logo URL or upload image"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <ImageUploadField
+              label="Cover / Banner Image (JPG/PNG/WebP)"
+              value={item.cover_image_url || ''}
+              onChange={(val) => onChange({ ...item, cover_image_url: val })}
+              placeholder="Cover Image URL or upload image"
+            />
+          </div>
+          <div className="md:col-span-3">
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Overview Description *</label>
+            <textarea value={item.description || ''} onChange={(e) => onChange({ ...item, description: e.target.value })} placeholder="Overview Description *" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm h-20" />
+          </div>
           {kind === 'college' && (
-            <textarea value={item.campus_description || ''} onChange={(e) => onChange({ ...item, campus_description: e.target.value })} placeholder="Campus Description" className="md:col-span-3 bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm h-16" />
+            <div className="md:col-span-3">
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Campus &amp; Environment Description</label>
+              <textarea value={item.campus_description || ''} onChange={(e) => onChange({ ...item, campus_description: e.target.value })} placeholder="Campus Description" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm h-16" />
+            </div>
           )}
           <div className="md:col-span-3 flex justify-end">
             <button type="submit" className="btn">Save Basic Info</button>
@@ -420,70 +450,302 @@ export const InstitutionRepeaterEditor: React.FC<{
       )}
 
       {tab === 'courses' && kind === 'college' && (
-        <ChildRepeater
-          title="Courses & Eligibility"
-          endpoint="/courses/"
-          fkField="college"
-          parentId={item.id}
-          rows={item.courses || []}
-          onRefresh={onRefresh}
-          fields={[
-            { key: 'degree', label: 'Degree (B.Tech, MBA)' },
-            { key: 'specialization', label: 'Specialization' },
-            { key: 'display_name', label: 'Display Name' },
-            { key: 'level', label: 'Level', type: 'select', options: ['UG', 'PG', 'PG Diploma', 'Integrated', 'Doctorate'] },
-            { key: 'stream', label: 'Stream', type: 'select', options: ['Engineering', 'Management'] },
-            { key: 'duration', label: 'Duration (e.g. 4 Years)' },
-            { key: 'seats', label: 'Seats', type: 'number' },
-            { key: 'exams_accepted', label: 'Exams Accepted (JEE Main, CAT)' },
-            { key: 'fee_min_inr', label: 'Fee Min (INR)', type: 'number' },
-            { key: 'fee_max_inr', label: 'Fee Max (INR)', type: 'number' },
-            { key: 'fee_period', label: 'Fee Period', type: 'select', options: ['per_year', 'total', 'per_semester'] },
-            { key: 'fee_raw_text', label: 'Fee Text (e.g. ₹1.31L/yr)' },
-            { key: 'eligibility', label: 'Eligibility Criteria', type: 'textarea' },
-          ]}
-        />
+        <div className="space-y-4">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-end gap-3">
+            <div className="flex-1 min-w-[220px]">
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Public Courses Section Heading (Optional Override)</label>
+              <input
+                value={item.section_headings?.courses || ''}
+                onChange={(e) => onChange({ ...item, section_headings: { ...(item.section_headings || {}), courses: e.target.value } })}
+                placeholder={`${item.popular_name || item.name} Courses & Eligibility`}
+                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+              />
+            </div>
+            <button type="button" onClick={onSaveBasic as any} className="btn text-xs py-1.5 px-3">Save Heading</button>
+          </div>
+          <ChildRepeater
+            title="Courses & Eligibility"
+            endpoint="/courses/"
+            fkField="college"
+            parentId={item.id}
+            rows={item.courses || []}
+            onRefresh={onRefresh}
+            fields={[
+              { key: 'degree', label: 'Degree (B.Tech, MBA)' },
+              { key: 'specialization', label: 'Specialization' },
+              { key: 'display_name', label: 'Display Name' },
+              { key: 'level', label: 'Level', type: 'select', options: ['UG', 'PG', 'PG Diploma', 'Integrated', 'Doctorate'] },
+              { key: 'stream', label: 'Stream', type: 'select', options: ['Engineering', 'Management'] },
+              { key: 'duration', label: 'Duration (e.g. 4 Years)' },
+              { key: 'seats', label: 'Seats / Intake', type: 'number' },
+              { key: 'exams_accepted', label: 'Exams Accepted (JEE Main, CAT)' },
+              { key: 'fee_min_inr', label: 'Fee Min (INR)', type: 'number' },
+              { key: 'fee_max_inr', label: 'Fee Max (INR)', type: 'number' },
+              { key: 'fee_period', label: 'Fee Period', type: 'select', options: ['per_year', 'total', 'per_semester'] },
+              { key: 'fee_raw_text', label: 'Tuition Fee Text (e.g. ₹1.31L/yr)' },
+              { key: 'eligibility', label: 'Eligibility Criteria', type: 'textarea' },
+            ]}
+          />
+          {(item.courses || []).length > 0 && (
+            <div className="bg-white border border-blue-200 rounded-xl p-4 space-y-2">
+              <div className="text-xs font-bold text-blue-900">
+                Public Profile Preview — {item.section_headings?.courses || `${item.popular_name || item.name} Courses & Eligibility`} ({(item.courses || []).length})
+              </div>
+              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#0b1f44] text-white">
+                    <tr>
+                      <th className="py-2 px-3">PROGRAMME / SPECIALIZATION</th>
+                      <th className="py-2 px-3">LEVEL</th>
+                      <th className="py-2 px-3">DURATION</th>
+                      <th className="py-2 px-3">INTAKE</th>
+                      <th className="py-2 px-3">EXAMS ACCEPTED</th>
+                      <th className="py-2 px-3 text-right">TUITION FEE</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {(item.courses || []).slice(0, 8).map((c: any) => (
+                      <tr key={c.id}>
+                        <td className="py-2 px-3 font-medium text-slate-900">{c.display_name || [c.degree, c.specialization].filter(Boolean).join(' in ')}</td>
+                        <td className="py-2 px-3 text-slate-600">{c.level || '—'}</td>
+                        <td className="py-2 px-3 text-slate-600">{c.duration || '—'}</td>
+                        <td className="py-2 px-3 text-slate-600">{c.seats || '—'}</td>
+                        <td className="py-2 px-3 text-slate-600">{Array.isArray(c.exams_accepted) ? c.exams_accepted.join(', ') : c.exams_accepted || '—'}</td>
+                        <td className="py-2 px-3 text-right font-semibold text-teal-700">{c.fee_raw_text || (c.fee_min_inr ? `${inr(c.fee_min_inr)}` : 'On request')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {tab === 'fees' && (
-        <ChildRepeater
-          title={kind === 'college' ? 'Complete Fee Structure' : 'Boarding School Fee Structure'}
-          endpoint={kind === 'college' ? '/fees/' : '/boarding-school-fees/'}
-          fkField={kind === 'college' ? 'college' : 'school'}
-          parentId={item.id}
-          rows={item.fees || []}
-          onRefresh={onRefresh}
-          fields={
-            kind === 'college'
-              ? [
-                  { key: 'fee_type', label: 'Fee Type', type: 'select', options: ['tuition', 'hostel', 'mess', 'security_deposit', 'application', 'exam', 'registration', 'other'] },
-                  { key: 'label', label: 'Label (e.g. B.Tech)' },
-                  { key: 'category', label: 'Category (All, General)' },
-                  { key: 'period', label: 'Period', type: 'select', options: ['per_year', 'total', 'per_semester', 'one_time', 'per_year_and_total'] },
-                  { key: 'duration_years', label: 'Duration (Years)', type: 'number' },
-                  { key: 'amount_min_inr', label: 'Amount Min (INR)', type: 'number' },
-                  { key: 'amount_max_inr', label: 'Amount Max (INR)', type: 'number' },
-                  { key: 'annual_fee_min_inr', label: 'Annual Fee Min (INR)', type: 'number' },
-                  { key: 'annual_fee_max_inr', label: 'Annual Fee Max (INR)', type: 'number' },
-                  { key: 'total_fee_min_inr', label: 'Total Fee Min (INR)', type: 'number' },
-                  { key: 'total_fee_max_inr', label: 'Total Fee Max (INR)', type: 'number' },
-                  { key: 'raw_text', label: 'Raw Fee Text' },
-                ]
-              : [
-                  { key: 'fee_type', label: 'Fee Type', type: 'select', options: ['tuition', 'boarding', 'admission', 'caution_deposit'] },
-                  { key: 'grade_group', label: 'Grade Group (Primary, Middle, Senior)' },
-                  { key: 'boarding_type', label: 'Boarding Type' },
-                  { key: 'period', label: 'Period', type: 'select', options: ['per_year', 'one_time'] },
-                  { key: 'amount_min_inr', label: 'Amount Min (INR)', type: 'number' },
-                  { key: 'amount_max_inr', label: 'Amount Max (INR)', type: 'number' },
-                  { key: 'raw_text', label: 'Raw Fee Text' },
-                ]
-          }
-        />
+        <div className="space-y-4">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-end gap-3">
+            <div className="flex-1 min-w-[220px]">
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Public Fees Section Heading (Optional Override)</label>
+              <input
+                value={item.section_headings?.fees || ''}
+                onChange={(e) => onChange({ ...item, section_headings: { ...(item.section_headings || {}), fees: e.target.value } })}
+                placeholder="Fee Structure & Breakdown"
+                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+              />
+            </div>
+            <button type="button" onClick={onSaveBasic as any} className="btn text-xs py-1.5 px-3">Save Heading &amp; Breakdown</button>
+          </div>
+
+          <ChildRepeater
+            title={kind === 'college' ? 'Complete Fee Structure' : 'Boarding School Fee Structure'}
+            endpoint={kind === 'college' ? '/fees/' : '/boarding-school-fees/'}
+            fkField={kind === 'college' ? 'college' : 'school'}
+            parentId={item.id}
+            rows={item.fees || []}
+            onRefresh={onRefresh}
+            fields={
+              kind === 'college'
+                ? [
+                    { key: 'fee_type', label: 'Fee Type', type: 'select', options: ['tuition', 'hostel', 'mess', 'security_deposit', 'application', 'exam', 'registration', 'other'] },
+                    { key: 'label', label: 'Label (e.g. B.Tech)' },
+                    { key: 'category', label: 'Category (All, General)' },
+                    { key: 'period', label: 'Period', type: 'select', options: ['per_year', 'total', 'per_semester', 'one_time', 'per_year_and_total'] },
+                    { key: 'duration_years', label: 'Duration (Years)', type: 'number' },
+                    { key: 'amount_min_inr', label: 'Amount Min (INR)', type: 'number' },
+                    { key: 'amount_max_inr', label: 'Amount Max (INR)', type: 'number' },
+                    { key: 'annual_fee_min_inr', label: 'Annual Fee Min (INR)', type: 'number' },
+                    { key: 'annual_fee_max_inr', label: 'Annual Fee Max (INR)', type: 'number' },
+                    { key: 'total_fee_min_inr', label: 'Total Fee Min (INR)', type: 'number' },
+                    { key: 'total_fee_max_inr', label: 'Total Fee Max (INR)', type: 'number' },
+                    { key: 'raw_text', label: 'Raw Fee Text' },
+                  ]
+                : [
+                    { key: 'fee_type', label: 'Fee Type', type: 'select', options: ['tuition', 'boarding', 'admission', 'caution_deposit'] },
+                    { key: 'grade_group', label: 'Grade Group (Primary, Middle, Senior)' },
+                    { key: 'boarding_type', label: 'Boarding Type' },
+                    { key: 'period', label: 'Period', type: 'select', options: ['per_year', 'one_time'] },
+                    { key: 'amount_min_inr', label: 'Amount Min (INR)', type: 'number' },
+                    { key: 'amount_max_inr', label: 'Amount Max (INR)', type: 'number' },
+                    { key: 'raw_text', label: 'Raw Fee Text' },
+                  ]
+            }
+          />
+
+          {kind === 'college' && (() => {
+            const ov = item.fee_breakdown_override || {};
+            const recurring: any[] = Array.isArray(ov.recurring) ? ov.recurring : [];
+            const oneTime: any[] = Array.isArray(ov.one_time) ? ov.one_time : [];
+            const yearlyTotals: any[] = Array.isArray(ov.yearly_totals) ? ov.yearly_totals : [];
+            const updateOv = (patch: Record<string, any>) =>
+              onChange({ ...item, fee_breakdown_override: { ...ov, ...patch } });
+            const autoCalculate = () => {
+              const tuitionRow = (item.fees || []).find((f: any) => f.fee_type === 'tuition') || (item.fees || [])[0];
+              const yrs = Number(tuitionRow?.duration_years || 4) || 4;
+              const rec = (item.fees || [])
+                .filter((f: any) => f.period !== 'one_time')
+                .map((f: any) => {
+                  const ann = Number(f.annual_fee_min_inr || f.amount_min_inr || 0);
+                  const d = Number(f.duration_years || yrs) || yrs;
+                  return { component: f.label || f.fee_type, annual_amount: ann, years: d, total_amount: ann * d };
+                });
+              const ot = (item.fees || [])
+                .filter((f: any) => f.period === 'one_time' || f.fee_type === 'security_deposit' || f.fee_type === 'registration')
+                .map((f: any) => ({ component: f.label || f.fee_type, amount: Number(f.amount_min_inr || 0) }));
+              const annSum = rec.reduce((s: number, r: any) => s + Number(r.annual_amount || 0), 0);
+              const otSum = ot.reduce((s: number, r: any) => s + Number(r.amount || 0), 0);
+              const yt = Array.from({ length: yrs }, (_, i) => ({
+                year_label: `Year ${i + 1}`,
+                amount: annSum + (i === 0 ? otSum : 0),
+              }));
+              updateOv({ course_label: tuitionRow?.label || 'B.Tech', recurring: rec, one_time: ot, yearly_totals: yt });
+            };
+            const recTotal = recurring.reduce((s, r) => s + Number(r.total_amount || 0), 0);
+            const otTotal = oneTime.reduce((s, r) => s + Number(r.amount || 0), 0);
+            const grandTotal = yearlyTotals.length > 0 ? yearlyTotals.reduce((s, r) => s + Number(r.amount || 0), 0) : recTotal + otTotal;
+
+            return (
+              <div className="bg-white border border-blue-200 rounded-xl p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">Detailed Fee Breakdown (A. Recurring, B. One-Time, C. Year-by-Year)</h4>
+                    <p className="text-[11px] text-slate-500">Leave empty to hide on public profile, or click Auto-Calculate / add rows manually and click Save Heading &amp; Breakdown.</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={autoCalculate} className="px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100">
+                      Auto-Calculate from Fees
+                    </button>
+                    <button type="button" onClick={onSaveBasic as any} className="btn text-xs py-1.5 px-3">Save Breakdown</button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Programme Label (e.g. B.Tech, MBA)</label>
+                  <input
+                    value={ov.course_label || ''}
+                    onChange={(e) => updateOv({ course_label: e.target.value })}
+                    placeholder="e.g. B.Tech"
+                    className="w-full md:w-64 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+
+                {/* A. Recurring Annual Fees */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800">A. Recurring Annual Fees</span>
+                    <button
+                      type="button"
+                      onClick={() => updateOv({ recurring: [...recurring, { component: '', annual_amount: 0, years: 4, total_amount: 0 }] })}
+                      className="text-xs text-blue-600 font-semibold hover:underline"
+                    >
+                      + Add Recurring Component
+                    </button>
+                  </div>
+                  {recurring.map((row, idx) => (
+                    <div key={idx} className="grid grid-cols-1 md:grid-cols-5 gap-2 items-end bg-slate-50 p-2 rounded-lg">
+                      <div className="md:col-span-2">
+                        <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Component</label>
+                        <input value={row.component || ''} onChange={(e) => { const n = [...recurring]; n[idx] = { ...row, component: e.target.value }; updateOv({ recurring: n }); }} className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Annual Amount (INR)</label>
+                        <input type="number" value={row.annual_amount ?? 0} onChange={(e) => { const ann = Number(e.target.value); const yrs = Number(row.years || 1); const n = [...recurring]; n[idx] = { ...row, annual_amount: ann, total_amount: ann * yrs }; updateOv({ recurring: n }); }} className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Years</label>
+                        <input type="number" value={row.years ?? 4} onChange={(e) => { const yrs = Number(e.target.value); const ann = Number(row.annual_amount || 0); const n = [...recurring]; n[idx] = { ...row, years: yrs, total_amount: ann * yrs }; updateOv({ recurring: n }); }} className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs" />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1">
+                          <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Total (INR)</label>
+                          <input type="number" value={row.total_amount ?? 0} onChange={(e) => { const n = [...recurring]; n[idx] = { ...row, total_amount: Number(e.target.value) }; updateOv({ recurring: n }); }} className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs" />
+                        </div>
+                        <button type="button" onClick={() => updateOv({ recurring: recurring.filter((_, i) => i !== idx) })} className="text-xs text-red-600 pb-1">✕</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* B. One-Time Charges */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800">B. One-Time Charges (Paid Once at Admission Only)</span>
+                    <button
+                      type="button"
+                      onClick={() => updateOv({ one_time: [...oneTime, { component: '', amount: 0 }] })}
+                      className="text-xs text-blue-600 font-semibold hover:underline"
+                    >
+                      + Add One-Time Charge
+                    </button>
+                  </div>
+                  {oneTime.map((row, idx) => (
+                    <div key={idx} className="grid grid-cols-1 md:grid-cols-3 gap-2 items-end bg-slate-50 p-2 rounded-lg">
+                      <div className="md:col-span-2">
+                        <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Component</label>
+                        <input value={row.component || ''} onChange={(e) => { const n = [...oneTime]; n[idx] = { ...row, component: e.target.value }; updateOv({ one_time: n }); }} className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs" />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1">
+                          <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Amount (INR)</label>
+                          <input type="number" value={row.amount ?? 0} onChange={(e) => { const n = [...oneTime]; n[idx] = { ...row, amount: Number(e.target.value) }; updateOv({ one_time: n }); }} className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs" />
+                        </div>
+                        <button type="button" onClick={() => updateOv({ one_time: oneTime.filter((_, i) => i !== idx) })} className="text-xs text-red-600 pb-1">✕</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* C. Year-by-Year Payment & Total */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800">C. Year-by-Year Payment &amp; Total ({ov.course_label || 'Programme'})</span>
+                    <button
+                      type="button"
+                      onClick={() => updateOv({ yearly_totals: [...yearlyTotals, { year_label: `Year ${yearlyTotals.length + 1}`, amount: 0 }] })}
+                      className="text-xs text-blue-600 font-semibold hover:underline"
+                    >
+                      + Add Year Row
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                    {yearlyTotals.map((row, idx) => (
+                      <div key={idx} className="bg-slate-50 p-2 rounded-lg space-y-1">
+                        <div className="flex justify-between items-center">
+                          <input value={row.year_label || ''} onChange={(e) => { const n = [...yearlyTotals]; n[idx] = { ...row, year_label: e.target.value }; updateOv({ yearly_totals: n }); }} className="w-24 bg-white border border-slate-300 rounded px-1.5 py-0.5 text-[11px] font-semibold" />
+                          <button type="button" onClick={() => updateOv({ yearly_totals: yearlyTotals.filter((_, i) => i !== idx) })} className="text-xs text-red-600">✕</button>
+                        </div>
+                        <input type="number" value={row.amount ?? 0} onChange={(e) => { const n = [...yearlyTotals]; n[idx] = { ...row, amount: Number(e.target.value) }; updateOv({ yearly_totals: n }); }} className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {(recurring.length > 0 || oneTime.length > 0 || yearlyTotals.length > 0) && (
+                  <div className="bg-blue-50/70 border border-blue-200 rounded-lg p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-blue-900">Live Total Preview ({ov.course_label || 'Programme'}):</span>
+                    <span className="font-bold text-blue-950">Recurring: {inr(recTotal)} · One-Time: {inr(otTotal)} · Grand Total: {inr(grandTotal)}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+        </div>
       )}
 
       {tab === 'exams-dates' && kind === 'college' && (
         <div className="space-y-4">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-end gap-3">
+            <div className="flex-1 min-w-[220px]">
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Public Admissions Section Heading (Optional Override)</label>
+              <input
+                value={item.section_headings?.admissions || ''}
+                onChange={(e) => onChange({ ...item, section_headings: { ...(item.section_headings || {}), admissions: e.target.value } })}
+                placeholder={`${item.popular_name || item.name} — Entrance Exams Accepted`}
+                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+              />
+            </div>
+            <button type="button" onClick={onSaveBasic as any} className="btn text-xs py-1.5 px-3">Save Heading</button>
+          </div>
           <ChildRepeater
             title="Entrance Exams Accepted"
             endpoint="/entrance-exams/"
@@ -493,8 +755,8 @@ export const InstitutionRepeaterEditor: React.FC<{
             onRefresh={onRefresh}
             fields={[
               { key: 'exam', label: 'Exam (JEE Main, CAT)' },
-              { key: 'event', label: 'Event (Exam Date)' },
-              { key: 'date_text', label: 'Date Text (Jan 2026)' },
+              { key: 'event', label: 'Event / Stage (Exam Date)' },
+              { key: 'date_text', label: 'Schedule / Date Text (Jan 2026)' },
             ]}
           />
           <ChildRepeater
@@ -515,41 +777,144 @@ export const InstitutionRepeaterEditor: React.FC<{
               { key: 'heading', label: 'Heading' },
             ]}
           />
+          {((item.entrance_exams || []).length > 0 || (item.important_dates || []).length > 0) && (
+            <div className="bg-white border border-blue-200 rounded-xl p-4 space-y-2">
+              <div className="text-xs font-bold text-blue-900">
+                Public Profile Preview — {item.section_headings?.admissions || `${item.popular_name || item.name} — Entrance Exams & Important Dates`}
+              </div>
+              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#0b1f44] text-white">
+                    <tr>
+                      <th className="py-2 px-3">ENTRANCE EXAM / EVENT</th>
+                      <th className="py-2 px-3">EVENT / STAGE</th>
+                      <th className="py-2 px-3 text-right">SCHEDULE / DATE</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {(item.entrance_exams || []).slice(0, 6).map((ex: any) => (
+                      <tr key={`ex-${ex.id}`}>
+                        <td className="py-1.5 px-3 font-medium text-slate-900">{ex.exam}</td>
+                        <td className="py-1.5 px-3 text-slate-600">{ex.event || 'Admission / Selection'}</td>
+                        <td className="py-1.5 px-3 text-right font-medium text-teal-700">{ex.date_text || '—'}</td>
+                      </tr>
+                    ))}
+                    {(item.important_dates || []).slice(0, 6).map((dt: any) => (
+                      <tr key={`dt-${dt.id}`}>
+                        <td className="py-1.5 px-3 font-medium text-slate-900">{dt.event}</td>
+                        <td className="py-1.5 px-3 text-slate-600">{dt.course || dt.exam || dt.date_type || 'Admission'}</td>
+                        <td className="py-1.5 px-3 text-right font-medium text-blue-700">{dt.date_text || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {tab === 'cutoffs' && kind === 'college' && (
-        <ChildRepeater
-          title="Cutoffs"
-          endpoint="/cutoffs/"
-          fkField="college"
-          parentId={item.id}
-          rows={item.cutoffs || []}
-          onRefresh={onRefresh}
-          fields={[
-            { key: 'exam', label: 'Exam (JEE Main, KCET, CAT)' },
-            { key: 'year', label: 'Year', type: 'number' },
-            { key: 'round', label: 'Round (Round 1)' },
-            { key: 'course', label: 'Course' },
-            { key: 'quota', label: 'Quota (AI, HS, OS)' },
-            { key: 'category', label: 'Category (General, OBC-NCL, SC)' },
-            { key: 'gender', label: 'Gender (Gender-Neutral, Female-only)' },
-            { key: 'opening_rank', label: 'Opening Rank', type: 'number' },
-            { key: 'closing_rank', label: 'Closing Rank / Score', type: 'number' },
-            { key: 'metric_type', label: 'Metric Type', type: 'select', options: ['rank', 'percentile', 'marks'] },
-            { key: 'metric_label', label: 'Metric Label' },
-            { key: 'source_table', label: 'Source Table' },
-          ]}
-        />
+        <div className="space-y-4">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-end gap-3">
+            <div className="flex-1 min-w-[220px]">
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Public Cutoffs Section Heading (Optional Override)</label>
+              <input
+                value={item.section_headings?.cutoffs || ''}
+                onChange={(e) => onChange({ ...item, section_headings: { ...(item.section_headings || {}), cutoffs: e.target.value } })}
+                placeholder={`${item.popular_name || item.name} Cutoffs`}
+                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+              />
+            </div>
+            <button type="button" onClick={onSaveBasic as any} className="btn text-xs py-1.5 px-3">Save Heading</button>
+          </div>
+          <ChildRepeater
+            title="Cutoffs"
+            endpoint="/cutoffs/"
+            fkField="college"
+            parentId={item.id}
+            rows={item.cutoffs || []}
+            onRefresh={onRefresh}
+            fields={[
+              { key: 'exam', label: 'Exam (JEE Main, KCET, CAT)' },
+              { key: 'year', label: 'Year', type: 'number' },
+              { key: 'round', label: 'Round (Round 1)' },
+              { key: 'course', label: 'Course' },
+              { key: 'quota', label: 'Quota (AI, HS, OS)' },
+              { key: 'category', label: 'Category (General, OBC-NCL, SC)' },
+              { key: 'gender', label: 'Gender (Gender-Neutral, Female-only)' },
+              { key: 'opening_rank', label: 'Opening Rank', type: 'number' },
+              { key: 'closing_rank', label: 'Closing Rank / Score', type: 'number' },
+              { key: 'metric_type', label: 'Metric Type', type: 'select', options: ['rank', 'percentile', 'marks'] },
+              { key: 'metric_label', label: 'Metric Label' },
+              { key: 'source_table', label: 'Source Table' },
+            ]}
+          />
+          {(item.cutoffs || []).length > 0 && (
+            <div className="bg-white border border-blue-200 rounded-xl p-4 space-y-2">
+              <div className="text-xs font-bold text-blue-900">
+                Public Profile Preview — {item.section_headings?.cutoffs || `${item.popular_name || item.name} Cutoffs`} ({(item.cutoffs || []).length})
+              </div>
+              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#0b1f44] text-white">
+                    <tr>
+                      <th className="py-2 px-3">EXAM</th>
+                      <th className="py-2 px-3">COURSE</th>
+                      <th className="py-2 px-3">YEAR / ROUND</th>
+                      <th className="py-2 px-3">CATEGORY</th>
+                      <th className="py-2 px-3 text-right">OPENING / CLOSING</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {(item.cutoffs || []).slice(0, 8).map((cf: any) => (
+                      <tr key={cf.id}>
+                        <td className="py-1.5 px-3 font-medium text-slate-900">{cf.exam}</td>
+                        <td className="py-1.5 px-3 text-slate-600">{cf.course || '—'}</td>
+                        <td className="py-1.5 px-3 text-slate-600">{[cf.year, cf.round].filter(Boolean).join(' · ') || '—'}</td>
+                        <td className="py-1.5 px-3 text-slate-600">{cf.category || 'General'}</td>
+                        <td className="py-1.5 px-3 text-right font-semibold text-teal-700">{cf.opening_rank ?? '—'} / {cf.closing_rank ?? '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {tab === 'placements' && kind === 'college' && (
         <div className="space-y-4">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-end gap-3">
+            <div className="flex-1 min-w-[220px]">
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Public Placements Section Heading (Optional Override)</label>
+              <input
+                value={item.section_headings?.placements || ''}
+                onChange={(e) => onChange({ ...item, section_headings: { ...(item.section_headings || {}), placements: e.target.value } })}
+                placeholder={`${item.popular_name || item.name} Placements & Recruiters`}
+                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+              />
+            </div>
+            <button type="button" onClick={onSaveBasic as any} className="btn text-xs py-1.5 px-3">Save Heading</button>
+          </div>
           <form onSubmit={onSaveBasic} className="bg-white shadow-sm border border-blue-100 rounded-xl p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
-            <input value={item.highest_package_lpa || ''} onChange={(e) => onChange({ ...item, highest_package_lpa: e.target.value })} placeholder="Highest Package (LPA)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <input value={item.average_package_lpa || ''} onChange={(e) => onChange({ ...item, average_package_lpa: e.target.value })} placeholder="Average Package (LPA)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <input value={item.median_package_lpa || ''} onChange={(e) => onChange({ ...item, median_package_lpa: e.target.value })} placeholder="Median Package (LPA)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <input value={item.placement_percent || ''} onChange={(e) => onChange({ ...item, placement_percent: e.target.value })} placeholder="Placement %" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Highest Package (LPA)</label>
+              <input value={item.highest_package_lpa || ''} onChange={(e) => onChange({ ...item, highest_package_lpa: e.target.value })} placeholder="Highest Package (LPA)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Average Package (LPA)</label>
+              <input value={item.average_package_lpa || ''} onChange={(e) => onChange({ ...item, average_package_lpa: e.target.value })} placeholder="Average Package (LPA)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Median Package (LPA)</label>
+              <input value={item.median_package_lpa || ''} onChange={(e) => onChange({ ...item, median_package_lpa: e.target.value })} placeholder="Median Package (LPA)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Placement %</label>
+              <input value={item.placement_percent || ''} onChange={(e) => onChange({ ...item, placement_percent: e.target.value })} placeholder="Placement %" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
             <div className="md:col-span-4 flex justify-end">
               <button type="submit" className="btn text-xs">Save KPI Summary</button>
             </div>
@@ -743,7 +1108,7 @@ export const InstitutionRepeaterEditor: React.FC<{
                 onRefresh={onRefresh}
                 fields={[
                   { key: 'kind', label: 'Kind', type: 'select', options: ['gallery', 'cover', 'logo'] },
-                  { key: 'url', label: 'Image URL' },
+                  { key: 'url', label: 'Gallery Image (JPG/PNG/WebP)', type: 'image' },
                 ]}
               />
               <ChildRepeater
@@ -764,36 +1129,126 @@ export const InstitutionRepeaterEditor: React.FC<{
       )}
 
       {tab === 'seo' && (
-        <form onSubmit={onSaveBasic} className="space-y-4">
+        <form onSubmit={onSaveBasic} className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <select value={item.status || 'published'} onChange={(e) => onChange({ ...item, status: e.target.value })} className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm">
-              <option value="published">Status: Published</option>
-              <option value="draft">Status: Draft</option>
-              <option value="archived">Status: Archived</option>
-            </select>
-            <label className="flex items-center gap-2 text-sm px-2">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Publishing Status</label>
+              <select value={item.status || 'published'} onChange={(e) => onChange({ ...item, status: e.target.value })} className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <option value="published">Status: Published</option>
+                <option value="draft">Status: Draft</option>
+                <option value="archived">Status: Archived</option>
+              </select>
+            </div>
+            <label className="flex items-center gap-2 text-sm px-2 pt-5">
               <input type="checkbox" checked={Boolean(item.is_verified)} onChange={(e) => onChange({ ...item, is_verified: e.target.checked })} />
               Verified Institution
             </label>
-            <input value={item.seo_title || ''} onChange={(e) => onChange({ ...item, seo_title: e.target.value })} placeholder="SEO Title Override (<= 65 chars)" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <input value={item.canonical_url || ''} onChange={(e) => onChange({ ...item, canonical_url: e.target.value })} placeholder="Canonical URL" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <input value={item.focus_keyword || ''} onChange={(e) => onChange({ ...item, focus_keyword: e.target.value })} placeholder="Focus Keyword" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <input value={item.meta_robots || 'index, follow'} onChange={(e) => onChange({ ...item, meta_robots: e.target.value })} placeholder="Meta Robots (index, follow)" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <input value={item.image_alt_text || ''} onChange={(e) => onChange({ ...item, image_alt_text: e.target.value })} placeholder="Image Alt Text" className="md:col-span-2 bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            <textarea value={item.seo_description || ''} onChange={(e) => onChange({ ...item, seo_description: e.target.value })} placeholder="Meta Description Override (<= 155 chars)" className="md:col-span-2 bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm h-16" />
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">SEO Title Override (&le; 65 chars)</label>
+              <input value={item.seo_title || ''} onChange={(e) => onChange({ ...item, seo_title: e.target.value })} placeholder="SEO Title Override (<= 65 chars)" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Focus Keyword</label>
+              <input value={item.focus_keyword || ''} onChange={(e) => onChange({ ...item, focus_keyword: e.target.value })} placeholder="Focus Keyword" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Image Alt Text</label>
+              <input value={item.image_alt_text || ''} onChange={(e) => onChange({ ...item, image_alt_text: e.target.value })} placeholder="Image Alt Text" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Meta Description Override (&le; 155 chars)</label>
+              <textarea value={item.seo_description || ''} onChange={(e) => onChange({ ...item, seo_description: e.target.value })} placeholder="Meta Description Override (<= 155 chars)" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm h-16" />
+            </div>
           </div>
+
+          {kind === 'college' && (
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Custom Profile Navigation Tabs</h4>
+                  <p className="text-[11px] text-slate-500">Add extra tabs to the public profile navigation bar (e.g. Hostel Life, Research, Alumni).</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const prev = Array.isArray(item.custom_tabs) ? item.custom_tabs : [];
+                    onChange({
+                      ...item,
+                      custom_tabs: [...prev, { key: `tab_${prev.length + 1}`, label: 'New Tab', title: 'Section Title', content: '' }],
+                    });
+                  }}
+                  className="text-xs text-blue-600 font-semibold hover:underline"
+                >
+                  + Add Custom Profile Tab
+                </button>
+              </div>
+              {(Array.isArray(item.custom_tabs) ? item.custom_tabs : []).map((ct: any, idx: number) => (
+                <div key={idx} className="bg-white border border-slate-200 rounded-lg p-3 grid grid-cols-1 md:grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Nav Tab Label</label>
+                    <input
+                      value={ct.label || ''}
+                      onChange={(e) => {
+                        const next = [...(item.custom_tabs || [])];
+                        next[idx] = { ...ct, label: e.target.value };
+                        onChange({ ...item, custom_tabs: next });
+                      }}
+                      placeholder="e.g. Hostel Life"
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Section Heading</label>
+                    <input
+                      value={ct.title || ''}
+                      onChange={(e) => {
+                        const next = [...(item.custom_tabs || [])];
+                        next[idx] = { ...ct, title: e.target.value };
+                        onChange({ ...item, custom_tabs: next });
+                      }}
+                      placeholder="e.g. Hostel & Mess Facilities"
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1 text-xs"
+                    />
+                  </div>
+                  <div className="flex items-end justify-end">
+                    <button
+                      type="button"
+                      onClick={() => onChange({ ...item, custom_tabs: (item.custom_tabs || []).filter((_: any, i: number) => i !== idx) })}
+                      className="text-xs text-red-600 hover:underline"
+                    >
+                      Remove Tab
+                    </button>
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Content</label>
+                    <textarea
+                      value={ct.content || ''}
+                      onChange={(e) => {
+                        const next = [...(item.custom_tabs || [])];
+                        next[idx] = { ...ct, content: e.target.value };
+                        onChange({ ...item, custom_tabs: next });
+                      }}
+                      placeholder="Write details for this custom tab..."
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs h-16"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {kind === 'college' && (item.data_warnings || []).length > 0 && (
             <div className="space-y-1.5">
               <div className="text-xs font-semibold uppercase text-amber-700">Data Warnings (Read-Only)</div>
               {item.data_warnings.map((w: any, idx: number) => (
-                <div key={idx} className="p-2 rounded bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+                <div key={idx} className="p-2 rounded bg-amber-500/10 border border-amber-500/30 text-xs text-amber-900">
                   {typeof w === 'string' ? w : JSON.stringify(w)}
                 </div>
               ))}
             </div>
           )}
           <div className="flex justify-end">
-            <button type="submit" className="btn">Save Workflow &amp; SEO</button>
+            <button type="submit" className="btn">Save Workflow, Tabs &amp; SEO</button>
           </div>
         </form>
       )}

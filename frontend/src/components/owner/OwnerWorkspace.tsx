@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api, getStoredUser } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
@@ -61,6 +62,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [changeRequests, setChangeRequests] = useState<any[]>([]);
   const [leads, setLeads] = useState<any[]>([]);
+  const [leadsUpgradeRequired, setLeadsUpgradeRequired] = useState(false);
   const [apps, setApps] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
@@ -100,7 +102,14 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       if (section === 'approvals' || section === 'profile' || section === 'media' || section === 'results' || section === 'announcements')
         tasks.push(api.get('/auth/owner-changes/').then((r) => setChangeRequests(pick(r.data))));
       if (section === 'leads' || section === 'enquiries' || section === 'overview' || section === 'analytics')
-        tasks.push(api.get('/leads/').then((r) => setLeads(pick(r.data))));
+        tasks.push(
+          api.get('/leads/').then((r) => {
+            setLeads(pick(r.data));
+            setLeadsUpgradeRequired(Boolean(r.data?.upgrade_required));
+          })
+        );
+      if (section === 'enquiries')
+        tasks.push(api.get('/auth/tickets/').then((r) => setTickets(pick(r.data))));
       if (section === 'admissions' || section === 'selection')
         tasks.push(api.get('/applications/').then((r) => setApps(pick(r.data))));
       if (section === 'reviews')
@@ -365,33 +374,76 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       )}
 
       {(section === 'leads' || section === 'enquiries') && (
-        <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 className="text-xs font-bold text-white">Leads &amp; Enquiries CRM ({leads.length})</h2>
-            <DataActionsBar rows={leads} filename="owner_leads" title="Leads CRM" onRefresh={loadSectionData} dark />
+        <div className="space-y-4">
+          {leadsUpgradeRequired && (
+            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-400/40 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-bold text-amber-200">Free Plan — Lead Contact Details Locked</div>
+                <p className="text-[11px] text-amber-100/80 mt-0.5">
+                  On the Free plan you can preview only 1 institution counselling lead and student phone/email are hidden. Upgrade your subscription plan to unlock all leads &amp; contact details.
+                </p>
+              </div>
+              <Link href="/owner/subscription" className="px-3.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-bold text-xs hover:bg-amber-300">
+                Upgrade Plan →
+              </Link>
+            </div>
+          )}
+          <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="text-xs font-bold text-white">
+                {section === 'enquiries' ? `Counselling Enquiries (${leads.length})` : `Leads CRM (${leads.length})`}
+              </h2>
+              <DataActionsBar rows={leads} filename="owner_leads" title="Leads CRM" onRefresh={loadSectionData} dark />
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-[11px] text-slate-400 border-b border-slate-800">
+                  <tr><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Phone</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Interest</th><th className="py-2 pr-3">Stage</th><th className="py-2 text-right">Action</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800">
+                  {leads.map((l) => (
+                    <tr key={l.id}>
+                      <td className="py-2 pr-3 font-medium text-white">{l.name}</td>
+                      <td className="py-2 pr-3 text-slate-300">
+                        {l.contact_locked ? <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px]">Upgrade plan to view</span> : l.phone}
+                      </td>
+                      <td className="py-2 pr-3 text-slate-300">
+                        {l.contact_locked ? <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px]">Upgrade plan to view</span> : (l.email || '—')}
+                      </td>
+                      <td className="py-2 pr-3 text-slate-400">{l.stream_interest || l.message || '—'}</td>
+                      <td className="py-2 pr-3">
+                        <select value={l.stage} onChange={async (e) => { await api.patch(`/leads/${l.id}/`, { stage: e.target.value }); loadSectionData(); }} className="px-2 py-1 text-[11px] rounded bg-slate-950 border border-slate-700 text-white">
+                          {['new', 'contacted', 'counselled', 'applied', 'enrolled'].map((st) => <option key={st} value={st}>{st}</option>)}
+                        </select>
+                      </td>
+                      <td className="py-2 text-right"><button onClick={() => handleDeleteRow('/leads/', l.id, 'Lead')} className="px-2 py-1 rounded bg-rose-600/20 text-rose-300 text-[10px]">Delete</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-[11px] text-slate-400 border-b border-slate-800">
-                <tr><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Contact</th><th className="py-2 pr-3">Interest</th><th className="py-2 pr-3">Stage</th><th className="py-2 text-right">Action</th></tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800">
-                {leads.map((l) => (
-                  <tr key={l.id}>
-                    <td className="py-2 pr-3 font-medium text-white">{l.name}</td>
-                    <td className="py-2 pr-3 text-slate-300">{l.phone}</td>
-                    <td className="py-2 pr-3 text-slate-400">{l.stream_interest}</td>
-                    <td className="py-2 pr-3">
-                      <select value={l.stage} onChange={async (e) => { await api.patch(`/leads/${l.id}/`, { stage: e.target.value }); loadSectionData(); }} className="px-2 py-1 text-[11px] rounded bg-slate-950 border border-slate-700 text-white">
-                        {['new', 'contacted', 'counselled', 'applied', 'enrolled'].map((st) => <option key={st} value={st}>{st}</option>)}
-                      </select>
-                    </td>
-                    <td className="py-2 text-right"><button onClick={() => handleDeleteRow('/leads/', l.id, 'Lead')} className="px-2 py-1 rounded bg-rose-600/20 text-rose-300 text-[10px]">Delete</button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {section === 'enquiries' && (
+            <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold text-white">Direct Support &amp; Partner Enquiries ({tickets.length})</h3>
+                <Link href="/owner/support" className="text-xs text-cyan-300 hover:underline">+ New Enquiry Ticket</Link>
+              </div>
+              {tickets.length === 0 ? (
+                <p className="text-xs text-slate-400">No support enquiries yet. Click &ldquo;+ New Enquiry Ticket&rdquo; to submit one.</p>
+              ) : (
+                tickets.map((t) => (
+                  <div key={t.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs flex justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-white">{t.subject}</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">{t.message}</div>
+                    </div>
+                    <span className="px-2 py-0.5 h-fit rounded bg-blue-500/20 text-blue-300 uppercase text-[10px]">{t.status}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
         </div>
       )}
 

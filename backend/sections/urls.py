@@ -20,6 +20,7 @@ from .views import (
     ResolveRedirectAPIView,
     SeoAuditAPIView,
     IndexNowPingAPIView,
+    MediaUploadAPIView,
     LandingPageVersionViewSet,
     TopRankingListViewSet,
     EditorialContentViewSet,
@@ -50,5 +51,6 @@ urlpatterns = [
     path('resolve-redirect/', ResolveRedirectAPIView.as_view(), name='sections_resolve_redirect'),
     path('seo-audit/', SeoAuditAPIView.as_view(), name='sections_seo_audit'),
     path('indexnow/', IndexNowPingAPIView.as_view(), name='sections_indexnow'),
+    path('upload-media/', MediaUploadAPIView.as_view(), name='sections_upload_media'),
     path('', include(router.urls)),
 ]

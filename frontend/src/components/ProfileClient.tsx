@@ -11,7 +11,7 @@ import { ProfileReviewsSection } from './ProfileReviewsSection';
 import { PortalLoadingLogo } from './PortalLoadingLogo';
 import '@/styles/profile-ribbon.css';
 
-type TabKey = 'overview' | 'courses' | 'fees' | 'admission' | 'cutoffs' | 'placements' | 'rankings' | 'reviews' | 'campus';
+type TabKey = string;
 
 function cleanText(raw?: string | null): string {
   if (!raw) return '';
@@ -32,6 +32,7 @@ const TAB_ICONS: Record<TabKey, React.ReactNode> = {
   cutoffs: <BarChart3 className="w-3.5 h-3.5 shrink-0" />,
   placements: <Briefcase className="w-3.5 h-3.5 shrink-0" />,
   rankings: <Trophy className="w-3.5 h-3.5 shrink-0" />,
+  scholarships: <Landmark className="w-3.5 h-3.5 shrink-0" />,
   reviews: <Star className="w-3.5 h-3.5 shrink-0" />,
   campus: <MapPin className="w-3.5 h-3.5 shrink-0" />,
 };
@@ -224,17 +225,22 @@ export const ProfileClient: React.FC<{
             },
             {
               id: 'rankings',
-              label: 'Rankings & FAQs',
-              show: Boolean(data.rankings?.length || data.scholarships?.length || data.faqs?.length),
+              label: data.section_headings?.rankings || 'Rankings & FAQs',
+              show: Boolean(data.rankings?.length || data.faqs?.length),
+            },
+            {
+              id: 'scholarships',
+              label: data.section_headings?.scholarships || 'Scholarships',
+              show: Boolean(data.scholarships?.length),
             },
             {
               id: 'reviews',
-              label: 'Reviews',
+              label: data.section_headings?.reviews || 'Reviews',
               show: true,
             },
             {
               id: 'campus',
-              label: 'Campus & Contact',
+              label: data.section_headings?.campus || 'Campus & Contact',
               show: Boolean(
                 data.facilities?.length ||
                   data.images?.length ||
@@ -247,7 +253,15 @@ export const ProfileClient: React.FC<{
               ),
             },
           ];
-    return list.filter((t) => t.show);
+    const customList = Array.isArray(data.custom_tabs)
+      ? data.custom_tabs
+          .filter((ct: any) => ct && ct.key && ct.label)
+          .map((ct: any) => ({ id: `custom_${ct.key}`, label: ct.label, show: true }))
+      : [];
+    return [...list.filter((t) => t.show), ...customList].map((t) => ({
+      ...t,
+      label: data.section_headings?.[t.id] || t.label,
+    }));
   }, [data, kind]);
 
   const currentTab: TabKey = availableTabs.some((t) => t.id === activeTab) ? activeTab : 'overview';
@@ -1410,11 +1424,11 @@ export const ProfileClient: React.FC<{
             )}
 
             {/* TAB 3: FEES — 3-PART PER-PROGRAMME BREAKDOWN */}
-            {currentTab === 'fees' && (kind === 'boarding_school' ? data.fees?.length > 0 : feeSections.hasAny) && (
+            {currentTab === 'fees' && (kind === 'boarding_school' ? data.fees?.length > 0 : (feeSections.hasAny || Boolean(data.fee_breakdown_override?.recurring?.length || data.fee_breakdown_override?.one_time?.length || data.fee_breakdown_override?.yearly_totals?.length))) && (
               <div className="divide-y divide-[#c7d8f5]">
                 <section className="pb-4 space-y-1">
                   <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
-                    {data.popular_name || data.name} — Fee Structure ({data.fees?.length || feeSections.programmeBreakdowns.length})
+                    {data.section_headings?.fees || `${data.popular_name || data.name} — Fee Structure (${data.fees?.length || feeSections.programmeBreakdowns.length})`}
                   </h2>
                   <p className="text-xs text-slate-500 pl-3.5">
                     {kind === 'boarding_school'
@@ -1470,6 +1484,104 @@ export const ProfileClient: React.FC<{
                   </section>
                 ) : (
                   <>
+                    {(() => {
+                      const ov = data.fee_breakdown_override || {};
+                      const rec = Array.isArray(ov.recurring) ? ov.recurring : [];
+                      const ot = Array.isArray(ov.one_time) ? ov.one_time : [];
+                      const yt = Array.isArray(ov.yearly_totals) ? ov.yearly_totals : [];
+                      if (rec.length === 0 && ot.length === 0 && yt.length === 0) return null;
+                      const recSum = rec.reduce((s: number, r: any) => s + Number(r.total_amount || 0), 0);
+                      const otSum = ot.reduce((s: number, r: any) => s + Number(r.amount || 0), 0);
+                      const grandSum = yt.length > 0 ? yt.reduce((s: number, r: any) => s + Number(r.amount || 0), 0) : recSum + otSum;
+                      return (
+                        <section className="py-6 space-y-4">
+                          <h3 className="text-base font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
+                            {ov.course_label || 'Programme'} — Detailed Fee Breakdown
+                          </h3>
+                          {rec.length > 0 && (
+                            <div className="space-y-1.5">
+                              <div className="text-xs font-semibold uppercase tracking-wider text-[#11213d] pl-1">
+                                A. Recurring Annual Fees
+                              </div>
+                              <div className="overflow-x-auto border border-[#94b2e3] rounded-xl bg-[#fbf7ef]">
+                                <table className="w-full border-collapse text-sm">
+                                  <thead>
+                                    <tr className="text-[11px] uppercase tracking-wider">
+                                      <th className="py-2.5 px-3.5 text-left border border-[#2b4c80]">Component</th>
+                                      <th className="py-2.5 px-3.5 text-right border border-[#2b4c80]">Per Year</th>
+                                      <th className="py-2.5 px-3.5 text-right border border-[#2b4c80]">Total</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {rec.map((it: any, idx: number) => (
+                                      <tr key={idx}>
+                                        <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d] border border-[#c7d8f5]">{it.component}</td>
+                                        <td className="py-2.5 px-3.5 text-right tabular-nums border border-[#c7d8f5]">{inr(it.annual_amount)}</td>
+                                        <td className="py-2.5 px-3.5 text-right tabular-nums font-semibold text-[#0f766e] border border-[#c7d8f5]">{inr(it.total_amount)}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          )}
+                          {ot.length > 0 && (
+                            <div className="space-y-1.5">
+                              <div className="text-xs font-semibold uppercase tracking-wider text-[#11213d] pl-1">
+                                B. One-Time Charges (Paid Once at Admission Only)
+                              </div>
+                              <div className="overflow-x-auto border border-[#94b2e3] rounded-xl bg-[#fbf7ef]">
+                                <table className="w-full border-collapse text-sm">
+                                  <thead>
+                                    <tr className="text-[11px] uppercase tracking-wider">
+                                      <th className="py-2.5 px-3.5 text-left border border-[#2b4c80]">Component</th>
+                                      <th className="py-2.5 px-3.5 text-right border border-[#2b4c80]">One-Time Amount</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {ot.map((it: any, idx: number) => (
+                                      <tr key={idx}>
+                                        <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d] border border-[#c7d8f5]">{it.component}</td>
+                                        <td className="py-2.5 px-3.5 text-right tabular-nums font-semibold text-[#0f766e] border border-[#c7d8f5]">{inr(it.amount)}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          )}
+                          {yt.length > 0 && (
+                            <div className="space-y-1.5">
+                              <div className="text-xs font-semibold uppercase tracking-wider text-[#11213d] pl-1">
+                                C. Year-by-Year Payment &amp; Total ({ov.course_label || 'Programme'})
+                              </div>
+                              <div className="overflow-x-auto border border-[#94b2e3] rounded-xl bg-[#fbf7ef]">
+                                <table className="w-full border-collapse text-sm">
+                                  <thead>
+                                    <tr className="text-[11px] uppercase tracking-wider">
+                                      <th className="py-2.5 px-3.5 text-left border border-[#2b4c80]">Academic Year</th>
+                                      <th className="py-2.5 px-3.5 text-right border border-[#2b4c80]">Payable Amount</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {yt.map((it: any, idx: number) => (
+                                      <tr key={idx}>
+                                        <td className="py-2.5 px-3.5 font-semibold text-[#0f1f3d] border border-[#c7d8f5]">{it.year_label}</td>
+                                        <td className="py-2.5 px-3.5 text-right tabular-nums font-semibold text-[#0f1f3d] border border-[#c7d8f5]">{inr(it.amount)}</td>
+                                      </tr>
+                                    ))}
+                                    <tr className="bg-[#eef5ff] font-bold">
+                                      <td className="py-2.5 px-3.5 text-[#0f1f3d] border border-[#c7d8f5]">Total Payable</td>
+                                      <td className="py-2.5 px-3.5 text-right tabular-nums text-[#0f766e] border border-[#c7d8f5]">{inr(grandSum)}</td>
+                                    </tr>
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          )}
+                        </section>
+                      );
+                    })()}
                     {feeSections.programmeBreakdowns.map((prog: any) => (
                       <section key={`prog-fee-${prog.id}`} className="py-6 last:pb-0 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2162,27 +2274,6 @@ export const ProfileClient: React.FC<{
                   </section>
                 )}
 
-                {data.scholarships?.length > 0 && (
-                  <section className="py-5 first:pt-0 last:pb-0 space-y-3">
-                    <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">Scholarships</h2>
-                    <div className="divide-y divide-[#dbeafe]">
-                      {data.scholarships.map((sc: any) => (
-                        <div
-                          key={sc.id}
-                          className="py-3 first:pt-0 last:pb-0 space-y-1"
-                        >
-                          <div className="flex justify-between gap-2">
-                            <b className="text-[#0f1f3d] text-sm">{sc.name}</b>
-                            {sc.amount_raw && <span className="text-xs text-[#0f766e] font-semibold shrink-0">{sc.amount_raw}</span>}
-                          </div>
-                          {sc.eligibility && <p className="text-xs text-slate-700 leading-relaxed">{sc.eligibility}</p>}
-                          {sc.details && <p className="text-xs text-slate-500 leading-relaxed">{sc.details}</p>}
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
                 {data.faqs?.length > 0 && (
                   <section className="py-5 first:pt-0 last:pb-0 space-y-2.5">
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3 mb-2">Frequently Asked Questions</h2>
@@ -2212,6 +2303,41 @@ export const ProfileClient: React.FC<{
                 )}
               </div>
             )}
+
+            {/* TAB 7A: DEDICATED SCHOLARSHIPS TAB */}
+            {currentTab === 'scholarships' && data.scholarships?.length > 0 && (
+              <div className="divide-y divide-[#c7d8f5]">
+                <section className="py-5 first:pt-0 last:pb-0 space-y-3">
+                  <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">
+                    {data.section_headings?.scholarships || 'Scholarships & Financial Aid'} ({data.scholarships.length})
+                  </h2>
+                  <div className="divide-y divide-[#dbeafe]">
+                    {data.scholarships.map((sc: any) => (
+                      <div key={sc.id} className="py-3 first:pt-0 last:pb-0 space-y-1">
+                        <div className="flex justify-between gap-2">
+                          <b className="text-[#0f1f3d] text-sm">{sc.name}</b>
+                          {sc.amount_raw && <span className="text-xs text-[#0f766e] font-semibold shrink-0">{sc.amount_raw}</span>}
+                        </div>
+                        {sc.eligibility && <p className="text-xs text-slate-700 leading-relaxed">{sc.eligibility}</p>}
+                        {sc.details && <p className="text-xs text-slate-500 leading-relaxed">{sc.details}</p>}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {/* CUSTOM SUPER ADMIN TABS */}
+            {currentTab.startsWith('custom_') && Array.isArray(data.custom_tabs) && (() => {
+              const ct = data.custom_tabs.find((x: any) => `custom_${x.key}` === currentTab);
+              if (!ct) return null;
+              return (
+                <div className="py-4 space-y-3">
+                  <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">{ct.title || ct.label}</h2>
+                  <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">{ct.content}</div>
+                </div>
+              );
+            })()}
 
             {/* TAB 7B: VERIFIED REVIEWS — GURUKUL GATEWAY MULTI-PARAMETER REVIEW SYSTEM */}
             {currentTab === 'reviews' && data?.id && (

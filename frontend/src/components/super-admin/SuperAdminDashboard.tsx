@@ -91,6 +91,12 @@ type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 export const SuperAdminDashboard: React.FC = () => {
   const router = useRouter();
   const [tab, setTab] = useState<TabId>('overview');
+  const [tabHistory, setTabHistory] = useState<TabId[]>([]);
+  const navigateTab = (nextTab: TabId) => {
+    if (nextTab === tab) return;
+    setTabHistory((prev) => [...prev.slice(-15), tab]);
+    setTab(nextTab);
+  };
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     overview: true,
@@ -121,6 +127,7 @@ export const SuperAdminDashboard: React.FC = () => {
   const [instStatusFilter, setInstStatusFilter] = useState('');
   const [instPage, setInstPage] = useState(1);
   const [instTotal, setInstTotal] = useState(0);
+  const [instLoading, setInstLoading] = useState(false);
   const [editingCollege, setEditingCollege] = useState<any>(null);
   const [editingSchool, setEditingSchool] = useState<any>(null);
   const [selectedCollegeIds, setSelectedCollegeIds] = useState<number[]>([]);
@@ -213,10 +220,24 @@ export const SuperAdminDashboard: React.FC = () => {
     seo_title: '',
     seo_description: '',
     focus_keyword: '',
-    canonical_url: '',
-    meta_robots: 'index, follow',
     image_alt_text: '',
   });
+
+  const loadCollegesPage = async (pageNum: number) => {
+    setInstLoading(true);
+    try {
+      const p = new URLSearchParams({ page: String(pageNum), page_size: '50' });
+      if (instSearch.trim()) p.set('search', instSearch.trim());
+      if (instSectionFilter && instSectionFilter !== 'boarding_school') p.set('section', instSectionFilter);
+      if (instStatusFilter) p.set('status', instStatusFilter);
+      const cRes = await api.get(`/colleges/?${p.toString()}`);
+      setColleges(cRes.data?.results || cRes.data || []);
+      setInstTotal(cRes.data?.count ?? (cRes.data?.results || cRes.data || []).length);
+      setInstPage(pageNum);
+    } finally {
+      setInstLoading(false);
+    }
+  };
 
   const loadAll = async (pageNum = instPage) => {
     try {
@@ -298,9 +319,10 @@ export const SuperAdminDashboard: React.FC = () => {
       seo_title: editingCollege.seo_title,
       seo_description: editingCollege.seo_description,
       focus_keyword: editingCollege.focus_keyword,
-      canonical_url: editingCollege.canonical_url,
-      meta_robots: editingCollege.meta_robots,
       image_alt_text: editingCollege.image_alt_text,
+      custom_tabs: editingCollege.custom_tabs || [],
+      section_headings: editingCollege.section_headings || {},
+      fee_breakdown_override: editingCollege.fee_breakdown_override || {},
     });
     setMsg(`Saved changes for ${editingCollege.name}!`);
     setEditingCollege(null);
@@ -426,8 +448,6 @@ export const SuperAdminDashboard: React.FC = () => {
       seo_title: page.seo_title,
       seo_description: page.seo_description,
       focus_keyword: page.focus_keyword,
-      canonical_url: page.canonical_url,
-      meta_robots: page.meta_robots,
     });
     setMsg(`Saved SEO metadata for "${page.page_key}"!`);
   };
@@ -441,8 +461,6 @@ export const SuperAdminDashboard: React.FC = () => {
       seo_title: res.data.seo_title || '',
       seo_description: res.data.seo_description || '',
       focus_keyword: res.data.focus_keyword || '',
-      canonical_url: res.data.canonical_url || '',
-      meta_robots: res.data.meta_robots || 'index, follow',
       image_alt_text: res.data.image_alt_text || '',
     });
   };
@@ -504,7 +522,21 @@ export const SuperAdminDashboard: React.FC = () => {
           <NotificationBell dark />
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={() => {
+              if (tab === 'edit-institution') {
+                setEditingCollege(null);
+                setEditingSchool(null);
+              }
+              if (tabHistory.length > 0) {
+                const prevTab = tabHistory[tabHistory.length - 1];
+                setTabHistory((h) => h.slice(0, -1));
+                setTab(prevTab);
+              } else if (tab !== 'overview') {
+                setTab('overview');
+              } else {
+                router.back();
+              }
+            }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/60 bg-blue-800/60 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -571,7 +603,6 @@ export const SuperAdminDashboard: React.FC = () => {
                 id: 'boarding',
                 title: 'Boarding Schools',
                 items: [
-                  { id: 'boarding-schools', icon: <GraduationCap className="w-3.5 h-3.5" />, label: `Boarding Directory (${stats?.boarding_schools_count ?? schools.length})` },
                   { id: 'add-boarding', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add Boarding School' },
                   { id: 'boarding-fees', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Class Fees & Admissions' },
                   { id: 'boarding-media', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Results, Alumni & Media' },
@@ -622,12 +653,12 @@ export const SuperAdminDashboard: React.FC = () => {
                               if (t.id === 'add-boarding') {
                                 setTargetSection('boarding_school');
                                 setImportMode('form');
-                                setTab('add-new');
+                                navigateTab('add-new');
                               } else if (t.id === 'add-new') {
                                 setTargetSection('management');
-                                setTab('add-new');
+                                navigateTab('add-new');
                               } else {
-                                setTab(t.id as TabId);
+                                navigateTab(t.id as TabId);
                               }
                             }}
                             title={t.label}
@@ -893,20 +924,6 @@ export const SuperAdminDashboard: React.FC = () => {
                         placeholder="Focus Keyword"
                         className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
                       />
-                      <select
-                        value={p.meta_robots || 'index, follow'}
-                        onChange={(e) => {
-                          const next = [...seoPages];
-                          next[idx] = { ...p, meta_robots: e.target.value };
-                          setSeoPages(next);
-                        }}
-                        className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                      >
-                        <option value="index, follow">index, follow</option>
-                        <option value="noindex, follow">noindex, follow</option>
-                        <option value="index, nofollow">index, nofollow</option>
-                        <option value="noindex, nofollow">noindex, nofollow</option>
-                      </select>
                       <input
                         value={p.seo_description || ''}
                         onChange={(e) => {
@@ -915,17 +932,7 @@ export const SuperAdminDashboard: React.FC = () => {
                           setSeoPages(next);
                         }}
                         placeholder="Meta Description"
-                        className="md:col-span-2 bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                      />
-                      <input
-                        value={p.canonical_url || ''}
-                        onChange={(e) => {
-                          const next = [...seoPages];
-                          next[idx] = { ...p, canonical_url: e.target.value };
-                          setSeoPages(next);
-                        }}
-                        placeholder="Custom Canonical URL (optional)"
-                        className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                        className="md:col-span-3 bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
                       />
                     </div>
                   </div>
@@ -950,11 +957,22 @@ export const SuperAdminDashboard: React.FC = () => {
               </div>
               {seoInstId && (
                 <form onSubmit={handleSaveInstSEO} className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <input value={seoInstForm.seo_title} onChange={(e) => setSeoInstForm({ ...seoInstForm, seo_title: e.target.value })} placeholder="Custom SEO Title Override" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-                  <input value={seoInstForm.focus_keyword} onChange={(e) => setSeoInstForm({ ...seoInstForm, focus_keyword: e.target.value })} placeholder="Focus Keyword" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-                  <input value={seoInstForm.canonical_url} onChange={(e) => setSeoInstForm({ ...seoInstForm, canonical_url: e.target.value })} placeholder="Canonical URL Override" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-                  <input value={seoInstForm.image_alt_text} onChange={(e) => setSeoInstForm({ ...seoInstForm, image_alt_text: e.target.value })} placeholder="Image Alt Text" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-                  <textarea value={seoInstForm.seo_description} onChange={(e) => setSeoInstForm({ ...seoInstForm, seo_description: e.target.value })} placeholder="Custom Meta Description Override" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Custom SEO Title</label>
+                    <input value={seoInstForm.seo_title} onChange={(e) => setSeoInstForm({ ...seoInstForm, seo_title: e.target.value })} placeholder="Custom SEO Title Override" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Focus Keyword</label>
+                    <input value={seoInstForm.focus_keyword} onChange={(e) => setSeoInstForm({ ...seoInstForm, focus_keyword: e.target.value })} placeholder="Focus Keyword" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Image Alt Text</label>
+                    <input value={seoInstForm.image_alt_text} onChange={(e) => setSeoInstForm({ ...seoInstForm, image_alt_text: e.target.value })} placeholder="Image Alt Text" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Meta Description</label>
+                    <textarea value={seoInstForm.seo_description} onChange={(e) => setSeoInstForm({ ...seoInstForm, seo_description: e.target.value })} placeholder="Custom Meta Description Override" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                  </div>
                   <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs w-fit">Save Institution SEO</button>
                 </form>
               )}
@@ -1236,8 +1254,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setInstPage(1);
-                      loadAll(1);
+                      loadCollegesPage(1);
                     }}
                     className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs px-3"
                   >
@@ -1299,7 +1316,7 @@ export const SuperAdminDashboard: React.FC = () => {
                                   const res = await api.get(`/colleges/${c.id}/`);
                                   setEditingSchool(null);
                                   setEditingCollege(res.data);
-                                  setTab('edit-institution');
+                                  navigateTab('edit-institution');
                                 }}
                                 className="text-xs text-blue-600 hover:underline font-medium"
                               >
@@ -1323,34 +1340,42 @@ export const SuperAdminDashboard: React.FC = () => {
                       </tbody>
                     </table>
                   </div>
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-600">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 text-xs text-slate-600">
                     <span>
-                      Page {instPage} · Showing {colleges.length} of {instTotal} institutions
+                      Page {instPage} of {Math.max(1, Math.ceil(instTotal / 50))} · Showing {colleges.length} of {instTotal} institutions {instLoading ? '(Loading...)' : ''}
                     </span>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        disabled={instPage <= 1}
-                        onClick={() => {
-                          const next = Math.max(1, instPage - 1);
-                          setInstPage(next);
-                          loadAll(next);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs py-1 px-3 disabled:opacity-40"
+                        disabled={instPage <= 1 || instLoading}
+                        onClick={() => loadCollegesPage(1)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-2.5 py-1 transition cursor-pointer text-xs disabled:opacity-40"
+                      >
+                        « First
+                      </button>
+                      <button
+                        type="button"
+                        disabled={instPage <= 1 || instLoading}
+                        onClick={() => loadCollegesPage(Math.max(1, instPage - 1))}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1 transition cursor-pointer text-xs disabled:opacity-40"
                       >
                         ← Prev
                       </button>
                       <button
                         type="button"
-                        disabled={instPage * 50 >= instTotal}
-                        onClick={() => {
-                          const next = instPage + 1;
-                          setInstPage(next);
-                          loadAll(next);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs py-1 px-3 disabled:opacity-40"
+                        disabled={instPage * 50 >= instTotal || instLoading}
+                        onClick={() => loadCollegesPage(instPage + 1)}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1 transition cursor-pointer text-xs disabled:opacity-40"
                       >
                         Next →
+                      </button>
+                      <button
+                        type="button"
+                        disabled={instPage * 50 >= instTotal || instLoading}
+                        onClick={() => loadCollegesPage(Math.max(1, Math.ceil(instTotal / 50)))}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-2.5 py-1 transition cursor-pointer text-xs disabled:opacity-40"
+                      >
+                        Last »
                       </button>
                     </div>
                   </div>

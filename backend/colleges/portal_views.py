@@ -225,6 +225,46 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
             return qs.filter(Q(assigned_owner=owner) | Q(college_id__in=owned_col_ids) | Q(boarding_school_id__in=owned_sch_ids) | Q(user=u))
         return qs.filter(user=u)
 
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        u = request.user
+        is_free_owner = False
+        if not (u.is_superuser or u.is_staff):
+            owner = getattr(u, 'owner_account', None)
+            if owner:
+                has_paid = InstitutionSubscription.objects.filter(
+                    owner=owner,
+                    status='active',
+                    expires_at__gt=timezone.now(),
+                    plan__price_inr__gt=0,
+                ).exists()
+                if not has_paid:
+                    is_free_owner = True
+
+        if is_free_owner:
+            queryset = queryset.order_by('-created_at')[:1]
+            serializer = self.get_serializer(queryset, many=True)
+            rows = []
+            for item in serializer.data:
+                row = dict(item)
+                row['phone'] = 'Upgrade plan to view phone'
+                row['email'] = 'Upgrade plan to view email'
+                row['contact_locked'] = True
+                rows.append(row)
+            return Response({
+                'count': len(rows),
+                'plan_tier': 'free',
+                'upgrade_required': True,
+                'results': rows,
+            })
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
+
     def perform_create(self, serializer):
         u = self.request.user if self.request.user.is_authenticated else None
         lead = serializer.save(user=u)

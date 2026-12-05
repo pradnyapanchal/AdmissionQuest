@@ -63,6 +63,9 @@ class College(models.Model):
     meta_robots = models.CharField(max_length=64, default='index, follow', blank=True)
     hreflang_tags = models.JSONField(default=list, blank=True)
     image_alt_text = models.TextField(blank=True, null=True)
+    custom_tabs = models.JSONField(default=list, blank=True)
+    section_headings = models.JSONField(default=dict, blank=True)
+    fee_breakdown_override = models.JSONField(default=dict, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -446,6 +449,9 @@ class BoardingSchool(models.Model):
     meta_robots = models.CharField(max_length=64, default='index, follow', blank=True)
     hreflang_tags = models.JSONField(default=list, blank=True)
     image_alt_text = models.TextField(blank=True, null=True)
+    custom_tabs = models.JSONField(default=list, blank=True)
+    section_headings = models.JSONField(default=dict, blank=True)
+    fee_breakdown_override = models.JSONField(default=dict, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

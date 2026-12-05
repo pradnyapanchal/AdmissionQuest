@@ -3,7 +3,7 @@ from django.db.models import Count, Avg, Min, Max
 from rest_framework import viewsets, views, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from accounts.permissions import IsSuperAdmin, IsSuperAdminOrReadOnly
 from colleges.models import College, BoardingSchool, CollegeCourse, CollegeScholarship
 from .models import (
@@ -596,3 +596,26 @@ class IndexNowPingAPIView(views.APIView):
                 'submitted': len(urls[:100]),
                 'note': f'IndexNow ping attempted ({exc}); works automatically on live public domain.',
             })
+
+
+
+class MediaUploadAPIView(views.APIView):
+    """Upload JPG, PNG, WebP, or GIF image files and return a public URL."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        import os, uuid
+        from django.core.files.storage import default_storage
+        from django.conf import settings
+
+        file_obj = request.FILES.get('file') or request.FILES.get('image')
+        if not file_obj:
+            return Response({'error': 'No image file provided.'}, status=status.HTTP_400_BAD_REQUEST)
+        ext = os.path.splitext(file_obj.name)[1].lower()
+        if ext not in ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg'):
+            return Response({'error': 'Unsupported image format. Use JPG, PNG, WebP, GIF, or SVG.'}, status=status.HTTP_400_BAD_REQUEST)
+        rel_path = f"uploads/{uuid.uuid4().hex}{ext}"
+        saved_path = default_storage.save(rel_path, file_obj)
+        media_url = f"{settings.MEDIA_URL}{saved_path}".replace('//', '/')
+        abs_url = request.build_absolute_uri(media_url)
+        return Response({'url': abs_url, 'path': media_url}, status=status.HTTP_201_CREATED)

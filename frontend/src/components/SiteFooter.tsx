@@ -42,7 +42,6 @@ export const SiteFooter: React.FC = () => {
             <h5 className="text-[11px] font-semibold uppercase tracking-wider text-white mb-1">Resources &amp; About</h5>
             <Link href="/blogs" className="text-[#9db0ca] hover:text-[#35d0c0]">Blogs &amp; Articles</Link>
             <Link href="/guides" className="text-[#9db0ca] hover:text-[#35d0c0]">Parent &amp; Student Guides</Link>
-            <Link href="/news" className="text-[#9db0ca] hover:text-[#35d0c0]">Education News</Link>
             <Link href="/videos" className="text-[#9db0ca] hover:text-[#35d0c0]">Videos &amp; Webinars</Link>
             <Link href="/faq" className="text-[#9db0ca] hover:text-[#35d0c0]">FAQs</Link>
             <Link href="/about" className="text-[#9db0ca] hover:text-[#35d0c0]">About AdmissionQuest</Link>

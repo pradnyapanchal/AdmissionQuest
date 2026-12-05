@@ -60,9 +60,27 @@ export const SeoSuiteAdmin: React.FC = () => {
 
   async function handleAddRedirect(e: React.FormEvent) {
     e.preventDefault();
-    await api.post('/sections/slug-redirects/', redirForm);
-    setRedirForm({ old_path: '', new_path: '', status_code: 301 });
-    setMsg('Redirect rule saved.');
+    try {
+      const oldPath = redirForm.old_path.trim().startsWith('/') ? redirForm.old_path.trim() : `/${redirForm.old_path.trim()}`;
+      const rawNew = redirForm.new_path.trim();
+      const newPath = !rawNew || rawNew.startsWith('/') || rawNew.startsWith('http') ? rawNew : `/${rawNew}`;
+      await api.post('/sections/slug-redirects/', {
+        ...redirForm,
+        old_path: oldPath,
+        new_path: newPath,
+        is_active: true,
+      });
+      setRedirForm({ old_path: '', new_path: '', status_code: 301 });
+      setMsg(`Redirect rule saved: ${oldPath} → ${newPath || '410 Gone'}`);
+      loadAll();
+    } catch (err: any) {
+      setMsg(err?.response?.data?.detail || JSON.stringify(err?.response?.data || 'Could not save redirect rule.'));
+    }
+  }
+
+  async function handleToggleRedirect(r: any) {
+    await api.patch(`/sections/slug-redirects/${r.id}/`, { is_active: !r.is_active });
+    setMsg(`Redirect ${r.old_path} ${!r.is_active ? 'activated' : 'paused'}.`);
     loadAll();
   }
 
@@ -137,62 +155,103 @@ export const SeoSuiteAdmin: React.FC = () => {
 
       {subTab === 'redirects' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <form onSubmit={handleAddRedirect} className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
-            <h3 className="font-bold">Add 301 / 410 Rule</h3>
-            <input
-              type="text"
-              required
-              placeholder="Old Path (e.g. /college/old-slug)"
-              value={redirForm.old_path}
-              onChange={(e) => setRedirForm({ ...redirForm, old_path: e.target.value })}
-              className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
-            />
-            <input
-              type="text"
-              placeholder="New Path (leave blank for 410 Gone)"
-              value={redirForm.new_path}
-              onChange={(e) => setRedirForm({ ...redirForm, new_path: e.target.value })}
-              className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
-            />
-            <select
-              value={redirForm.status_code}
-              onChange={(e) => setRedirForm({ ...redirForm, status_code: Number(e.target.value) })}
-              className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
-            >
-              <option value={301}>301 Permanent Redirect</option>
-              <option value={410}>410 Permanently Gone</option>
-            </select>
-            <button type="submit" className="w-full py-2 rounded bg-blue-600 text-white font-semibold">
-              Save Rule
+          <form onSubmit={handleAddRedirect} className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div>
+              <h3 className="font-bold text-slate-900 text-sm">Add URL Redirect Rule</h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">Automatically send visitors from an old or broken URL to the updated page.</p>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">From Old URL Path *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. /college/old-college-name"
+                value={redirForm.old_path}
+                onChange={(e) => setRedirForm({ ...redirForm, old_path: e.target.value })}
+                className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">To New URL Path</label>
+              <input
+                type="text"
+                placeholder="e.g. /college/new-college-name (blank for 410)"
+                value={redirForm.new_path}
+                onChange={(e) => setRedirForm({ ...redirForm, new_path: e.target.value })}
+                className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Redirect Type</label>
+              <select
+                value={redirForm.status_code}
+                onChange={(e) => setRedirForm({ ...redirForm, status_code: Number(e.target.value) })}
+                className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
+              >
+                <option value={301}>301 Permanent Redirect (Recommended)</option>
+                <option value={302}>302 Temporary Redirect</option>
+                <option value={410}>410 Permanently Gone (Deleted)</option>
+              </select>
+            </div>
+            <button type="submit" className="w-full py-2 rounded-lg bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-semibold cursor-pointer">
+              + Save Redirect Rule
             </button>
           </form>
           <div className="md:col-span-2 bg-white border border-slate-200 rounded-xl overflow-x-auto">
             <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
-              <span className="font-bold">301 / 410 Redirects ({redirects.length})</span>
+              <span className="font-bold">URL Redirect Rules ({redirects.length})</span>
               <DataActionsBar rows={redirects} filename="slug_redirects" title="Slug Redirects" onRefresh={loadAll} />
             </div>
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
                 <tr>
-                  <th className="px-3 py-2">Old Path</th>
-                  <th className="px-3 py-2">New Path</th>
+                  <th className="px-3 py-2">From Old Path</th>
+                  <th className="px-3 py-2">To New Path</th>
                   <th className="px-3 py-2">Code</th>
-                  <th className="px-3 py-2 text-right">Action</th>
+                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {redirects.map((r) => (
-                  <tr key={r.id}>
-                    <td className="px-3 py-2 font-mono text-[11px]">{r.old_path}</td>
-                    <td className="px-3 py-2 font-mono text-[11px]">{r.new_path || '—'}</td>
-                    <td className="px-3 py-2">{r.status_code}</td>
-                    <td className="px-3 py-2 text-right">
-                      <button onClick={() => handleDeleteRedirect(r.id)} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">
-                        Delete
-                      </button>
+                {redirects.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-3 py-6 text-center text-slate-400">
+                      No redirect rules added yet. Add your first redirect on the left.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  redirects.map((r) => (
+                    <tr key={r.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-2 font-mono text-[11px] text-slate-900">{r.old_path}</td>
+                      <td className="px-3 py-2 font-mono text-[11px] text-blue-700">{r.new_path || '410 Gone'}</td>
+                      <td className="px-3 py-2 font-semibold">{r.status_code}</td>
+                      <td className="px-3 py-2">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleRedirect(r)}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                            r.is_active !== false ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {r.is_active !== false ? 'Active' : 'Paused'}
+                        </button>
+                      </td>
+                      <td className="px-3 py-2 text-right space-x-2 whitespace-nowrap">
+                        <a
+                          href={r.old_path}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-2 py-1 rounded bg-blue-50 text-blue-700 text-[11px] font-medium hover:bg-blue-100"
+                        >
+                          Test ↗
+                        </a>
+                        <button onClick={() => handleDeleteRedirect(r.id)} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

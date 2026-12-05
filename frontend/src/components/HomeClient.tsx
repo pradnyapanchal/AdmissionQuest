@@ -1367,7 +1367,7 @@ export const HomeClient: React.FC<{
               (homepage.scholarships as any[])
                 .slice(0, showAllScholarships ? undefined : 6)
                 .map((s: any) => (
-                  <Link key={s.id} className="hx-card" href={`/college/${s.college__slug}-rankings`}>
+                  <Link key={s.id} className="hx-card" href={`/college/${s.college__slug}-scholarships`}>
                     <small>{s.college__city}</small>
                     <h4>{s.name}</h4>
                     <p>{s.college__name}</p>
