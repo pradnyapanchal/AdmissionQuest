@@ -40,7 +40,7 @@ export function PublicPageShell({
             <Link href="/compare" className="hover:text-[#7db4ff] transition-colors">Compare</Link>
             <Link href="/admissions" className="hover:text-[#7db4ff] transition-colors">Admissions Guide</Link>
             <Link href="/blogs" className="hover:text-[#7db4ff] transition-colors">Blogs</Link>
-            <Link href="/list-your-school" className="hover:text-[#7db4ff] transition-colors">For Institutions</Link>
+            <Link href="/institution/register" className="hover:text-[#7db4ff] transition-colors">For Institutions</Link>
           </nav>
 
           <div className="flex items-center gap-2">

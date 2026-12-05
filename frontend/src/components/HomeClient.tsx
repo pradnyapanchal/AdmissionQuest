@@ -396,7 +396,7 @@ export const HomeClient: React.FC<{
           <Link href="/compare">Compare</Link>
           <Link href="/admissions">Admissions Guide</Link>
           <Link href="/blogs">Blogs</Link>
-          <Link href="/list-your-school">For Institutions</Link>
+          <Link href="/institution/register">For Institutions</Link>
           <div className="mx mxb">
             <Link className="mx-gs" href="/login">Login</Link>
             <Link className="mx-gs" href="/owner/login">Owner Portal</Link>
