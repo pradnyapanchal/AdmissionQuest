@@ -191,6 +191,7 @@ export const HomeClient: React.FC<{
   const [smartOpen, setSmartOpen] = useState(false);
   const [personalizedRecs, setPersonalizedRecs] = useState<any[]>([]);
   const [openFaqId, setOpenFaqId] = useState<number | string | null>(null);
+  const [activeSec, setActiveSec] = useState<string>('top');
 
   useEffect(() => {
     const q = searchQ.trim();
@@ -459,7 +460,9 @@ export const HomeClient: React.FC<{
             <button
               key={secId}
               type="button"
+              className={`jt-btn ${activeSec === secId ? 'active' : ''}`}
               onClick={() => {
+                setActiveSec(secId);
                 if (secId === 'top') {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 } else {
@@ -469,15 +472,6 @@ export const HomeClient: React.FC<{
                     window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
                   }
                 }
-              }}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'inherit',
-                font: 'inherit',
-                cursor: 'pointer',
-                padding: '6px 10px',
-                whiteSpace: 'nowrap',
               }}
             >
               {label}
