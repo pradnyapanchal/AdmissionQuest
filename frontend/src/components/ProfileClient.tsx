@@ -781,13 +781,21 @@ export const ProfileClient: React.FC<{
   const examsSummary = Array.from(new Set((data.entrance_exams || []).map((x: any) => x.exam).filter(Boolean))).join(', ');
 
   const topStats: { label: string; value: string }[] = [];
-  if (data.rankings?.length > 0) {
-    const r0 = data.rankings[0];
-    topStats.push({ label: `${r0.agency} ${r0.category || ''}`.trim(), value: `#${r0.rank}` });
-  }
   if (data.highest_package_lpa) topStats.push({ label: 'Highest package', value: `₹${data.highest_package_lpa} LPA` });
   if (data.average_package_lpa) topStats.push({ label: 'Average package', value: `₹${data.average_package_lpa} LPA` });
   if (data.placement_percent) topStats.push({ label: 'Placement rate', value: `${data.placement_percent}%` });
+  if (data.rankings?.length > 0) {
+    const cleanRank = data.rankings.find(
+      (r: any) =>
+        r?.agency &&
+        String(r.agency).trim().length <= 24 &&
+        !/cutoff|courses|eapcet|seat|admission/i.test(String(r.agency))
+    );
+    if (cleanRank) {
+      const cat = cleanRank.category && String(cleanRank.category).length <= 20 ? cleanRank.category : '';
+      topStats.push({ label: `${cleanRank.agency} ${cat}`.trim(), value: `#${cleanRank.rank}` });
+    }
+  }
   if (kind === 'boarding_school' && data.annual_fee_min_inr) {
     topStats.push({ label: 'Annual fee from', value: inr(data.annual_fee_min_inr) });
   }
@@ -807,11 +815,16 @@ export const ProfileClient: React.FC<{
   const backHref = kind === 'boarding_school' ? '/boarding-schools' : '/colleges';
   const backLabel = kind === 'boarding_school' ? 'Back to boarding schools' : 'Back to colleges';
 
+  const cleanAcc = (data.accreditation || [])
+    .slice(0, 3)
+    .map((a: any) => String(a).replace(/^\[|\]$/g, '').replace(/['"]/g, '').trim())
+    .filter(Boolean);
+
   const eyebrowText = [
     data.ownership,
     data.institution_type,
     data.established_year ? `Est. ${data.established_year}` : null,
-    ...(data.accreditation || []).slice(0, 3),
+    ...cleanAcc,
   ]
     .filter(Boolean)
     .join(' · ');
