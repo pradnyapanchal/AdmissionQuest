@@ -92,11 +92,49 @@ export const SuperAdminDashboard: React.FC = () => {
   const router = useRouter();
   const [tab, setTab] = useState<TabId>('overview');
   const [tabHistory, setTabHistory] = useState<TabId[]>([]);
+  const [editorInitialTab, setEditorInitialTab] = useState<string>('basic');
+
   const navigateTab = (nextTab: TabId) => {
     if (nextTab === tab) return;
-    setTabHistory((prev) => [...prev.slice(-15), tab]);
+    setTabHistory((prev) => [...prev.slice(-20), tab]);
     setTab(nextTab);
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ aqAdminTab: nextTab }, '');
+    }
   };
+
+  const handleAdminBack = () => {
+    if (tab === 'edit-institution') {
+      setEditingCollege(null);
+      setEditingSchool(null);
+    }
+    if (tabHistory.length > 0) {
+      const prevTab = tabHistory[tabHistory.length - 1];
+      setTabHistory((h) => h.slice(0, -1));
+      setTab(prevTab);
+    } else if (tab !== 'overview') {
+      setTab('overview');
+    } else {
+      router.back();
+    }
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      setTabHistory((prev) => {
+        if (prev.length === 0) return prev;
+        const prevTab = prev[prev.length - 1];
+        if (prevTab !== 'edit-institution') {
+          setEditingCollege(null);
+          setEditingSchool(null);
+        }
+        setTab(prevTab);
+        return prev.slice(0, -1);
+      });
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     overview: true,
@@ -522,21 +560,7 @@ export const SuperAdminDashboard: React.FC = () => {
           <NotificationBell dark />
           <button
             type="button"
-            onClick={() => {
-              if (tab === 'edit-institution') {
-                setEditingCollege(null);
-                setEditingSchool(null);
-              }
-              if (tabHistory.length > 0) {
-                const prevTab = tabHistory[tabHistory.length - 1];
-                setTabHistory((h) => h.slice(0, -1));
-                setTab(prevTab);
-              } else if (tab !== 'overview') {
-                setTab('overview');
-              } else {
-                router.back();
-              }
-            }}
+            onClick={handleAdminBack}
             className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/60 bg-blue-800/60 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -1078,20 +1102,17 @@ export const SuperAdminDashboard: React.FC = () => {
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => {
-                  setEditingCollege(null);
-                  setEditingSchool(null);
-                  setTab('colleges');
-                }}
+                onClick={handleAdminBack}
                 className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back to All Institutions
+                <ArrowLeft className="w-3.5 h-3.5" /> Back
               </button>
             </div>
             {editingCollege && (
               <InstitutionRepeaterEditor
                 kind="college"
                 item={editingCollege}
+                initialTab={editorInitialTab}
                 onChange={setEditingCollege}
                 onRefresh={async () => {
                   const res = await api.get(`/colleges/${editingCollege.id}/`);
@@ -1099,10 +1120,12 @@ export const SuperAdminDashboard: React.FC = () => {
                   await loadAll();
                 }}
                 onSaveBasic={handleSaveCollegeEdit}
-                onClose={() => {
-                  setEditingCollege(null);
-                  setTab('colleges');
+                onClearWarnings={async (markVerified) => {
+                  await handleResolveWarning(editingCollege.id, markVerified);
+                  const res = await api.get(`/colleges/${editingCollege.id}/`);
+                  setEditingCollege(res.data);
                 }}
+                onClose={handleAdminBack}
               />
             )}
             {editingSchool && (
@@ -1316,6 +1339,7 @@ export const SuperAdminDashboard: React.FC = () => {
                                   const res = await api.get(`/colleges/${c.id}/`);
                                   setEditingSchool(null);
                                   setEditingCollege(res.data);
+                                  setEditorInitialTab('basic');
                                   navigateTab('edit-institution');
                                 }}
                                 className="text-xs text-blue-600 hover:underline font-medium"
@@ -1467,13 +1491,24 @@ export const SuperAdminDashboard: React.FC = () => {
                         type="button"
                         onClick={async () => {
                           const res = await api.get(`/colleges/${c.id}/`);
+                          const txt = (res.data?.data_warnings || []).map((w: any) => (typeof w === 'string' ? w : JSON.stringify(w))).join(' ').toLowerCase();
+                          const target =
+                            /fee|tuition|hostel|mess|deposit/.test(txt) ? 'fees' :
+                            /course|degree|seat|intake|eligib/.test(txt) ? 'courses' :
+                            /placement|package|lpa|recruiter/.test(txt) ? 'placements' :
+                            /cutoff|rank|percentile/.test(txt) ? 'cutoffs' :
+                            /exam|date|admission|schedule/.test(txt) ? 'exams-dates' :
+                            /ranking|scholarship|faq/.test(txt) ? 'rankings' :
+                            /image|logo|cover|media|facility|contact|phone|email/.test(txt) ? 'campus' :
+                            /name|city|state|address|slug|website|description|location/.test(txt) ? 'basic' : 'seo';
+                          setEditingSchool(null);
                           setEditingCollege(res.data);
-                          setEditTab('warnings');
-                          setTab('colleges');
+                          setEditorInitialTab(target);
+                          navigateTab('edit-institution');
                         }}
-                        className="px-3 py-1.5 rounded-lg text-xs bg-white shadow-sm border border-slate-300 text-slate-500"
+                        className="px-3 py-1.5 rounded-lg text-xs bg-white shadow-sm border border-slate-300 text-blue-600 font-medium hover:bg-blue-50"
                       >
-                        Edit
+                        Edit Flagged Field
                       </button>
                     </div>
                   </div>

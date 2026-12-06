@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { ImageUploadField } from '../ImageUploadField';
 
@@ -197,12 +197,31 @@ const ChildRepeater: React.FC<{
 export const InstitutionRepeaterEditor: React.FC<{
   kind: 'college' | 'boarding_school';
   item: any;
+  initialTab?: string;
   onChange: (updated: any) => void;
   onRefresh: () => Promise<void>;
   onSaveBasic: (e: React.FormEvent) => Promise<void>;
+  onClearWarnings?: (markVerified: boolean) => Promise<void>;
   onClose: () => void;
-}> = ({ kind, item, onChange, onRefresh, onSaveBasic, onClose }) => {
-  const [tab, setTab] = useState<string>('basic');
+}> = ({ kind, item, initialTab, onChange, onRefresh, onSaveBasic, onClearWarnings, onClose }) => {
+  const [tab, setTab] = useState<string>(initialTab || 'basic');
+
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [item?.id, initialTab]);
+
+  const detectWarningTargetTab = (w: any): string => {
+    const txt = (typeof w === 'string' ? w : JSON.stringify(w)).toLowerCase();
+    if (/fee|tuition|hostel|mess|deposit/.test(txt)) return 'fees';
+    if (/course|degree|seat|intake|eligib/.test(txt)) return 'courses';
+    if (/placement|package|lpa|recruiter/.test(txt)) return 'placements';
+    if (/cutoff|rank|percentile/.test(txt)) return 'cutoffs';
+    if (/exam|date|admission|schedule/.test(txt)) return 'exams-dates';
+    if (/ranking|scholarship|faq/.test(txt)) return 'rankings';
+    if (/image|logo|cover|media|facility|contact|phone|email/.test(txt)) return 'campus';
+    if (/name|city|state|address|slug|website|description|location/.test(txt)) return 'basic';
+    return 'seo';
+  };
 
   const extractDegreeKey = (rawLabel: string) => {
     const s = String(rawLabel || '').trim();
@@ -288,6 +307,52 @@ export const InstitutionRepeaterEditor: React.FC<{
           </button>
         </div>
       </div>
+
+      {kind === 'college' && Array.isArray(item.data_warnings) && item.data_warnings.length > 0 && (
+        <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-amber-900 uppercase tracking-wider">
+              ⚠ Flagged Data Warnings ({item.data_warnings.length})
+            </div>
+            {onClearWarnings && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => onClearWarnings(true)}
+                  className="px-3 py-1 rounded-md bg-[#0f1e3d] text-white text-[11px] font-semibold hover:bg-[#1a3366]"
+                >
+                  Accept &amp; Mark Verified
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onClearWarnings(false)}
+                  className="px-3 py-1 rounded-md bg-white border border-amber-400 text-amber-900 text-[11px] font-semibold hover:bg-amber-100"
+                >
+                  Clear Warnings
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {item.data_warnings.map((w: any, idx: number) => {
+              const targetTab = detectWarningTargetTab(w);
+              const label = tabs.find((t) => t[0] === targetTab)?.[1] || targetTab;
+              return (
+                <div key={idx} className="flex items-center gap-2 bg-white border border-amber-200 rounded-lg px-3 py-1.5 text-xs text-amber-950">
+                  <span>{typeof w === 'string' ? w : JSON.stringify(w)}</span>
+                  <button
+                    type="button"
+                    onClick={() => setTab(targetTab)}
+                    className="text-[11px] font-semibold text-blue-700 hover:underline whitespace-nowrap"
+                  >
+                    Go to {label} →
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-1.5">
         {tabs.map(([id, label]) => (
