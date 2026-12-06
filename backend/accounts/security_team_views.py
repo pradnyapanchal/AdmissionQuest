@@ -35,22 +35,57 @@ from .serializers import (
 
 def _render_svg_captcha(code: str) -> str:
     chars_svg = []
-    colors = ['#38bdf8', '#facc15', '#34d399', '#f472b6', '#a78bfa']
+    colors = ['#38bdf8', '#7dd3fc', '#22d3ee', '#a5f3fc', '#60a5fa', '#e0f2fe']
+    fonts = ['Georgia, serif', 'Courier New, monospace', 'Trebuchet MS, sans-serif']
     for idx, ch in enumerate(code):
-        x = 18 + idx * 28
-        y = random.randint(28, 36)
-        rot = random.randint(-14, 14)
+        x = 16 + idx * 27 + random.randint(-2, 2)
+        y = random.randint(29, 39)
+        rot = random.randint(-26, 26)
+        skew = random.randint(-14, 14)
+        fsize = random.randint(21, 25)
         col = colors[idx % len(colors)]
+        fnt = fonts[(idx + random.randint(0, 2)) % len(fonts)]
         chars_svg.append(
-            f'<text x="{x}" y="{y}" fill="{col}" font-family="monospace" font-size="22" '
-            f'font-weight="bold" transform="rotate({rot} {x} {y})">{ch}</text>'
+            f'<text x="{x}" y="{y}" fill="{col}" font-family="{fnt}" font-size="{fsize}" '
+            f'font-weight="800" opacity="0.95" transform="rotate({rot} {x} {y}) skewX({skew})">{ch}</text>'
         )
+
+    noise_dots = []
+    for _ in range(28):
+        cx = random.randint(4, 184)
+        cy = random.randint(4, 48)
+        r = round(random.uniform(0.6, 1.8), 1)
+        op = round(random.uniform(0.25, 0.75), 2)
+        noise_dots.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#38bdf8" opacity="{op}"/>')
+
+    curves = []
+    curve_colors = ['#1d4ed8', '#0284c7', '#22d3ee', '#3b82f6']
+    for i in range(4):
+        y1 = random.randint(6, 46)
+        y2 = random.randint(6, 46)
+        cy1 = random.randint(2, 50)
+        cy2 = random.randint(2, 50)
+        c = curve_colors[i % len(curve_colors)]
+        curves.append(
+            f'<path d="M2 {y1} C 60 {cy1}, 125 {cy2}, 186 {y2}" stroke="{c}" stroke-width="1.4" opacity="0.7" fill="none"/>'
+        )
+
     svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="48" viewBox="0 0 160 48">'
-        f'<rect width="160" height="48" rx="8" fill="#081636"/>'
-        f'<path d="M5 14 Q 50 38, 100 12 T 155 30" stroke="#1e3a8a" stroke-width="2" fill="none"/>'
-        f'<path d="M8 36 Q 60 8, 115 34 T 152 16" stroke="#1d4ed8" stroke-width="1.5" fill="none"/>'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="188" height="52" viewBox="0 0 188 52">'
+        f'<defs>'
+        f'<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
+        f'<stop offset="0%" stop-color="#04102b"/>'
+        f'<stop offset="100%" stop-color="#0b2358"/>'
+        f'</linearGradient>'
+        f'<filter id="warp"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" result="noise"/>'
+        f'<feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>'
+        f'</defs>'
+        f'<rect width="188" height="52" rx="8" fill="url(#bg)"/>'
+        f'<g filter="url(#warp)">'
+        f'{"".join(noise_dots)}'
         f'{"".join(chars_svg)}'
+        f'{"".join(curves)}'
+        f'</g>'
         f'</svg>'
     )
     b64 = base64.b64encode(svg.encode('utf-8')).decode('ascii')
@@ -79,7 +114,7 @@ class ImageCaptchaView(views.APIView):
 
     def get(self, request):
         alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-        code = ''.join(random.choices(alphabet, k=5))
+        code = ''.join(random.choices(alphabet, k=6))
         token = uuid.uuid4().hex
         ImageCaptchaChallenge.objects.create(
             token=token,

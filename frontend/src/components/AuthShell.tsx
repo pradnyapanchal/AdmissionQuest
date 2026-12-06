@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
@@ -21,34 +21,117 @@ export function AuthShell({
   maxWidthClass = 'max-w-lg',
 }: AuthShellProps) {
   const router = useRouter();
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animId = 0;
+    let w = (canvas.width = window.innerWidth);
+    let h = (canvas.height = window.innerHeight);
+
+    const onResize = () => {
+      if (!canvas) return;
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    };
+    window.addEventListener('resize', onResize);
+
+    // Floating bokeh particles
+    const stars = Array.from({ length: 42 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 0.8 + Math.random() * 2.2,
+      vy: 0.12 + Math.random() * 0.35,
+      vx: (Math.random() - 0.5) * 0.15,
+      alpha: 0.25 + Math.random() * 0.65,
+    }));
+
+    let t = 0;
+    const render = () => {
+      t += 0.016;
+
+      // Deep royal-blue radial gradient base
+      const bg = ctx.createRadialGradient(w * 0.12, h * 0.08, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.95);
+      bg.addColorStop(0, '#1344a6');
+      bg.addColorStop(0.35, '#07215c');
+      bg.addColorStop(0.75, '#031238');
+      bg.addColorStop(1, '#020a22');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Top-left cyan/blue ambient flare
+      const flare = ctx.createRadialGradient(w * 0.06, h * 0.06, 0, w * 0.06, h * 0.06, w * 0.45);
+      flare.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+      flare.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = flare;
+      ctx.fillRect(0, 0, w, h);
+
+      // Animated 3D cyan-blue particle wave mesh
+      const rows = 26;
+      const cols = 64;
+      for (let r = 0; r < rows; r++) {
+        const depth = r / (rows - 1); // 0 far -> 1 near
+        const baseY = h * (0.58 + depth * 0.38);
+        const amp = 22 + depth * 36;
+        for (let c = 0; c < cols; c++) {
+          const xn = c / (cols - 1);
+          const x = xn * (w + 120) - 60;
+          const diagonalLift = (1 - xn) * h * 0.18 - xn * h * 0.14;
+          const wave1 = Math.sin(xn * 5.2 + t * 1.15 + depth * 2.4) * amp;
+          const wave2 = Math.cos(xn * 8.5 - t * 0.8 + depth * 3.1) * (amp * 0.35);
+          const y = baseY + diagonalLift + wave1 + wave2;
+
+          const glow = 0.22 + depth * 0.65;
+          const radius = 0.8 + depth * 1.45;
+          ctx.fillStyle = depth > 0.65 ? `rgba(56, 224, 255, ${glow})` : `rgba(59, 130, 246, ${glow})`;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Floating glowing particles
+      for (const s of stars) {
+        s.y -= s.vy;
+        s.x += s.vx;
+        if (s.y < -10) {
+          s.y = h + 10;
+          s.x = Math.random() * w;
+        }
+        if (s.x < -10) s.x = w + 10;
+        if (s.x > w + 10) s.x = -10;
+
+        ctx.fillStyle = `rgba(125, 211, 252, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      animId = requestAnimationFrame(render);
+    };
+
+    animId = requestAnimationFrame(render);
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
 
   return (
-    <div className="min-h-screen relative overflow-hidden bg-[#04112c] text-white flex flex-col">
-      {/* Animated layered royal-blue & cyan curve background */}
-      <svg
-        className="pointer-events-none fixed inset-0 w-full h-full opacity-90"
-        viewBox="0 0 1440 900"
-        preserveAspectRatio="none"
+    <div
+      className="min-h-screen relative overflow-hidden bg-[#020a22] text-white flex flex-col antialiased"
+      style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif" }}
+    >
+      {/* Live animated 3D particle wave & floating bokeh background */}
+      <canvas
+        ref={canvasRef}
+        className="pointer-events-none fixed inset-0 w-full h-full"
         aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="authC1" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#07225c" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#0d3b91" stopOpacity="0.2" />
-          </linearGradient>
-          <linearGradient id="authC2" x1="1" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.32" />
-            <stop offset="100%" stopColor="#1e3a8a" stopOpacity="0.04" />
-          </linearGradient>
-          <linearGradient id="authC3" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.24" />
-            <stop offset="100%" stopColor="#04112c" stopOpacity="0.02" />
-          </linearGradient>
-        </defs>
-        <path fill="url(#authC1)" d="M0,0 L620,0 C480,260 320,560 540,900 L0,900 Z" />
-        <path fill="url(#authC2)" d="M1440,0 L920,0 C1100,260 1200,560 860,900 L1440,900 Z" />
-        <path fill="url(#authC3)" d="M0,520 C420,380 960,720 1440,460 L1440,900 L0,900 Z" />
-      </svg>
+      />
 
       {/* Top bar with exact homepage logo + Back button */}
       <header className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
@@ -58,7 +141,7 @@ export function AuthShell({
             alt="AdmissionQuest"
             className="h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
           />
-          <span className="font-extrabold text-lg tracking-tight text-white">
+          <span className="font-bold text-lg tracking-tight text-white">
             Admission<b className="text-[#7db4ff]">Quest</b>
           </span>
         </Link>
@@ -74,16 +157,18 @@ export function AuthShell({
 
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
         <div
-          className={`w-full ${maxWidthClass} rounded-3xl bg-[#071739]/90 backdrop-blur-xl border border-blue-400/25 shadow-[0_24px_80px_rgba(2,10,30,0.65)] p-6 sm:p-8 transition-all duration-500 animate-in fade-in slide-in-from-bottom-4`}
+          className={`aq-auth-card w-full ${maxWidthClass} rounded-3xl bg-[#061433]/82 backdrop-blur-xl border border-cyan-400/25 shadow-[0_24px_80px_rgba(2,10,30,0.72)] p-6 sm:p-8 transition-all duration-500`}
         >
           <div className="mb-6">
-            <span className="inline-block px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 text-[11px] font-bold uppercase tracking-wider mb-2.5">
+            <span className="inline-block px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 text-[11px] font-bold uppercase tracking-wider mb-2.5">
               {badge}
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">{title}</h1>
-            {subtitle && <p className="text-xs sm:text-sm text-slate-300 mt-1.5">{subtitle}</p>}
+            <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-white leading-snug">{title}</h1>
+            {subtitle && <p className="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">{subtitle}</p>}
           </div>
-          {children}
+          <div className="space-y-4 [&>form]:space-y-4 [&_input]:rounded-xl [&_select]:rounded-xl [&_textarea]:rounded-xl [&_label]:text-[11px] [&_label]:font-semibold [&_label]:tracking-wide">
+            {children}
+          </div>
         </div>
       </main>
     </div>
