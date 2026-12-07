@@ -203,16 +203,16 @@ export const ListingClient: React.FC<{
 
   return (
     <div
-      className="min-h-screen bg-[#1b386b] text-[#f1f6ff]"
+      className="min-h-screen bg-[#09162e] text-[#f1f6ff]"
       style={{
         fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
-        backgroundColor: '#1b386b',
+        backgroundColor: '#09162e',
         backgroundImage: [
-          'radial-gradient(640px 460px at 8% 42%, rgba(56, 189, 248, 0.22), transparent 65%)',
-          'radial-gradient(620px 440px at 88% 18%, rgba(59, 130, 246, 0.22), transparent 65%)',
-          'radial-gradient(540px 420px at 55% 88%, rgba(20, 184, 166, 0.14), transparent 65%)',
-          'linear-gradient(to right, rgba(147, 197, 253, 0.12) 1px, transparent 1px)',
-          'linear-gradient(to bottom, rgba(147, 197, 253, 0.12) 1px, transparent 1px)',
+          'radial-gradient(640px 460px at 8% 42%, rgba(56, 189, 248, 0.12), transparent 65%)',
+          'radial-gradient(620px 440px at 88% 18%, rgba(59, 130, 246, 0.12), transparent 65%)',
+          'radial-gradient(540px 420px at 55% 88%, rgba(20, 184, 166, 0.08), transparent 65%)',
+          'linear-gradient(to right, rgba(147, 197, 253, 0.08) 1px, transparent 1px)',
+          'linear-gradient(to bottom, rgba(147, 197, 253, 0.08) 1px, transparent 1px)',
           'linear-gradient(180deg, #24488a 0%, #1d3b72 52%, #183261 100%)',
         ].join(', '),
         backgroundSize: 'auto, auto, auto, 44px 44px, 44px 44px, auto',
