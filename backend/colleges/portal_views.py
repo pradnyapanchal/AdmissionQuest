@@ -241,39 +241,59 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                 s = params.get('search').strip()
                 qs = qs.filter(Q(name__icontains=s) | Q(phone__icontains=s) | Q(email__icontains=s) | Q(city_preference__icontains=s))
             return qs
-        owner = getattr(u, 'owner_account', None)
+        owner = self._resolve_owner(u)
         if owner:
             owned_col_ids = list(owner.registrations.filter(status='approved', college__isnull=False).values_list('college_id', flat=True))
             owned_sch_ids = list(owner.registrations.filter(status='approved', boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
-            return qs.filter(Q(assigned_owner=owner) | Q(college_id__in=owned_col_ids) | Q(boarding_school_id__in=owned_sch_ids) | Q(user=u))
+            if not owned_col_ids and not owned_sch_ids:
+                return qs.none()
+            return qs.filter(Q(college_id__in=owned_col_ids) | Q(boarding_school_id__in=owned_sch_ids))
         return qs.filter(user=u)
+
+    def _resolve_owner(self, u):
+        owner = getattr(u, 'owner_account', None)
+        if owner:
+            return owner
+        from accounts.models import TeamMember
+        tm = TeamMember.objects.select_related('owner').filter(user=u, scope='owner', is_active=True).first()
+        return tm.owner if tm else None
+
+    def _is_free_owner(self, u):
+        if u.is_superuser or u.is_staff:
+            return False
+        owner = self._resolve_owner(u)
+        if not owner:
+            return False
+        has_paid = InstitutionSubscription.objects.filter(
+            owner=owner,
+            status='active',
+            expires_at__gt=timezone.now(),
+            plan__price_inr__gt=0,
+        ).exists()
+        return not has_paid
+
+    def _mask_lead(self, item):
+        row = dict(item)
+        row['phone'] = 'Subscribe to unlock phone'
+        row['email'] = 'Subscribe to unlock email'
+        row['contact_locked'] = True
+        return row
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        data = self.get_serializer(instance).data
+        if self._is_free_owner(request.user):
+            data = self._mask_lead(data)
+        return Response(data)
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
-        u = request.user
-        is_free_owner = False
-        if not (u.is_superuser or u.is_staff):
-            owner = getattr(u, 'owner_account', None)
-            if owner:
-                has_paid = InstitutionSubscription.objects.filter(
-                    owner=owner,
-                    status='active',
-                    expires_at__gt=timezone.now(),
-                    plan__price_inr__gt=0,
-                ).exists()
-                if not has_paid:
-                    is_free_owner = True
+        is_free_owner = self._is_free_owner(request.user)
 
         if is_free_owner:
             queryset = queryset.order_by('-created_at')[:100]
             serializer = self.get_serializer(queryset, many=True)
-            rows = []
-            for item in serializer.data:
-                row = dict(item)
-                row['phone'] = 'Subscribe to unlock phone'
-                row['email'] = 'Subscribe to unlock email'
-                row['contact_locked'] = True
-                rows.append(row)
+            rows = [self._mask_lead(item) for item in serializer.data]
             return Response({
                 'count': len(rows),
                 'plan_tier': 'free',

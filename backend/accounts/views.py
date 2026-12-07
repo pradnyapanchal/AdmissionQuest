@@ -93,7 +93,20 @@ def _safe_get_or_create(model, defaults=None, **lookup):
     return model.objects.create(**params), True
 
 
-def _upsert_institution_row(row, target_section='management', add_to_featured=False, featured_badge='Featured'):
+def _safe_update_or_create(model, defaults=None, **lookup):
+    """Update the first matching row if it exists, otherwise create it."""
+    obj = model.objects.filter(**lookup).first()
+    if obj is not None:
+        if defaults:
+            for k, v in defaults.items():
+                setattr(obj, k, v)
+            obj.save()
+        return obj, False
+    params = {**lookup, **(defaults or {})}
+    return model.objects.create(**params), True
+
+
+def _upsert_institution_row(row, target_section='management', add_to_featured=False, featured_badge='Featured', update_existing=False):
     norm_row = {str(k).strip().lower().replace(' ', '_'): v for k, v in row.items() if k is not None}
     name = str(norm_row.get('name') or norm_row.get('college_name') or norm_row.get('school_name') or '').strip()
     if not name:
@@ -226,6 +239,8 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
     def _add_or_upsert(model, bulk_list, lookup, row_defaults=None):
         if created:
             bulk_list.append(model(**{**lookup, **(row_defaults or {})}))
+        elif update_existing:
+            _safe_update_or_create(model, defaults=row_defaults, **lookup)
         else:
             _safe_get_or_create(model, defaults=row_defaults, **lookup)
 

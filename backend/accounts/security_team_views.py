@@ -589,7 +589,7 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
                         if reg.college and (not payload.get('institution_id') or reg.college.id == payload.get('institution_id')):
                             row_copy['canonical_key'] = reg.college.canonical_key
                             break
-                    _upsert_institution_row(row_copy, target_section=target_sec)
+                    _upsert_institution_row(row_copy, target_section=target_sec, update_existing=True)
         elif isinstance(payload.get('boarding_schools'), list) and payload['boarding_schools']:
             for row in payload['boarding_schools']:
                 if isinstance(row, dict):
@@ -598,52 +598,52 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
                         if reg.boarding_school and (not payload.get('institution_id') or reg.boarding_school.id == payload.get('institution_id')):
                             row_copy['canonical_key'] = reg.boarding_school.canonical_key
                             break
-                    _upsert_institution_row(row_copy, target_section='boarding_school')
-
-        for reg in regs:
-            inst = reg.college or reg.boarding_school
-            if not inst:
-                continue
-            for field in (
-                'name', 'popular_name', 'institution_type', 'affiliation', 'ownership',
-                'description', 'campus_description', 'website', 'phone', 'email',
-                'address', 'city', 'state', 'pincode', 'locality',
-                'logo_url', 'cover_image_url', 'boarding_type', 'gender_type', 'grades_offered',
-            ):
-                if field in payload and payload[field] not in (None, '') and hasattr(inst, field):
-                    setattr(inst, field, payload[field])
-            if payload.get('established_year') and hasattr(inst, 'established_year'):
-                try:
-                    inst.established_year = int(payload['established_year'])
-                except Exception:
-                    pass
-            if reg.college:
-                for num_fld in ('highest_package_lpa', 'average_package_lpa', 'placement_percent'):
-                    if payload.get(num_fld) not in (None, '') and hasattr(inst, num_fld):
-                        try:
-                            setattr(inst, num_fld, float(payload[num_fld]))
-                        except Exception:
-                            pass
-            if reg.boarding_school:
-                if payload.get('about'):
-                    inst.about = payload['about']
-                if payload.get('annual_fee_min_inr'):
-                    inst.annual_fee_min_inr = int(payload['annual_fee_min_inr'])
-                if payload.get('annual_fee_max_inr'):
-                    inst.annual_fee_max_inr = int(payload['annual_fee_max_inr'])
-                if isinstance(payload.get('results'), list) and payload['results']:
-                    inst.results = payload['results']
-            inst.save()
-            gallery_urls = payload.get('gallery_urls')
-            if isinstance(gallery_urls, list) and gallery_urls:
-                for url in gallery_urls:
-                    u_str = str(url).strip()
-                    if not u_str:
-                        continue
-                    if reg.college:
-                        CollegeImage.objects.get_or_create(college=reg.college, kind='gallery', url=u_str)
-                    elif reg.boarding_school:
-                        BoardingSchoolImage.objects.get_or_create(school=reg.boarding_school, kind='gallery', url=u_str)
+                    _upsert_institution_row(row_copy, target_section='boarding_school', update_existing=True)
+        else:
+            for reg in regs:
+                inst = reg.college or reg.boarding_school
+                if not inst:
+                    continue
+                for field in (
+                    'name', 'popular_name', 'institution_type', 'affiliation', 'ownership',
+                    'description', 'campus_description', 'website', 'phone', 'email',
+                    'address', 'city', 'state', 'pincode', 'locality',
+                    'logo_url', 'cover_image_url', 'boarding_type', 'gender_type', 'grades_offered',
+                ):
+                    if field in payload and payload[field] not in (None, '') and hasattr(inst, field):
+                        setattr(inst, field, payload[field])
+                if payload.get('established_year') and hasattr(inst, 'established_year'):
+                    try:
+                        inst.established_year = int(payload['established_year'])
+                    except Exception:
+                        pass
+                if reg.college:
+                    for num_fld in ('highest_package_lpa', 'average_package_lpa', 'placement_percent'):
+                        if payload.get(num_fld) not in (None, '') and hasattr(inst, num_fld):
+                            try:
+                                setattr(inst, num_fld, float(payload[num_fld]))
+                            except Exception:
+                                pass
+                if reg.boarding_school:
+                    if payload.get('about'):
+                        inst.about = payload['about']
+                    if payload.get('annual_fee_min_inr'):
+                        inst.annual_fee_min_inr = int(payload['annual_fee_min_inr'])
+                    if payload.get('annual_fee_max_inr'):
+                        inst.annual_fee_max_inr = int(payload['annual_fee_max_inr'])
+                    if isinstance(payload.get('results'), list) and payload['results']:
+                        inst.results = payload['results']
+                inst.save()
+                gallery_urls = payload.get('gallery_urls')
+                if isinstance(gallery_urls, list) and gallery_urls:
+                    for url in gallery_urls:
+                        u_str = str(url).strip()
+                        if not u_str:
+                            continue
+                        if reg.college:
+                            CollegeImage.objects.get_or_create(college=reg.college, kind='gallery', url=u_str)
+                        elif reg.boarding_school:
+                            BoardingSchoolImage.objects.get_or_create(school=reg.boarding_school, kind='gallery', url=u_str)
         cache.clear()
 
         AuditLog.objects.create(
