@@ -6,6 +6,7 @@ import { api, getStoredUser } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
 import { AddInstitutionWizard } from '@/components/super-admin/AddInstitutionWizard';
 import { BoardingSchoolWizard } from '@/components/super-admin/BoardingSchoolWizard';
+import { ImageUploadField } from '@/components/ImageUploadField';
 
 export type OwnerSection =
   | 'overview'
@@ -116,7 +117,11 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     annual_fee_min_inr: '',
     annual_fee_max_inr: '',
     description: '',
+    highest_package_lpa: '',
+    average_package_lpa: '',
+    placement_percent: '',
   });
+  const [preFilledInstId, setPreFilledInstId] = useState<number | null>(null);
   const [teamForm, setTeamForm] = useState({ name: '', email: '', role_title: 'Admissions Counsellor', password: '', permissions: ['view_leads'] as string[] });
   const [permReason, setPermReason] = useState('');
   const [ticketForm, setTicketForm] = useState({ subject: '', category: 'enquiry', message: '' });
@@ -132,35 +137,62 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       const tasks: Promise<any>[] = [
         api.get('/owner/overview/').then((r) => setOverview(r.data)).catch(() => null),
       ];
-      if (section === 'institutions' || section === 'overview' || section === 'approvals' || section === 'profile')
-        tasks.push(
-          api.get('/auth/registrations/').then(async (r) => {
-            const regs = pick(r.data);
-            setRegistrations(regs);
-            const approved = regs.find((x: any) => x.status === 'approved') || regs[0];
-            if (approved && (section === 'institutions' || section === 'profile')) {
-              const kind: 'college' | 'boarding_school' = approved.kind === 'boarding_school' || approved.section === 'boarding_school' ? 'boarding_school' : 'college';
-              setMyInstKind(kind);
-              try {
-                if (kind === 'boarding_school' && approved.boarding_school) {
-                  const d = await api.get(`/boarding-schools/${approved.boarding_school}/`);
-                  setMyInstDetail(d.data);
-                } else if (kind === 'college' && approved.college) {
-                  const d = await api.get(`/colleges/${approved.college}/`);
-                  setMyInstDetail(d.data);
-                } else if (approved.institution_name) {
-                  const ep = kind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
-                  const sRes = await api.get(`${ep}?search=${encodeURIComponent(approved.institution_name)}&page_size=1`);
-                  const first = pick(sRes.data)[0];
-                  if (first?.id) {
-                    const d = await api.get(`${ep}${first.id}/`);
-                    setMyInstDetail(d.data);
-                  }
+      tasks.push(
+        api.get('/subscriptions/').then((r) => setSubs(pick(r.data))).catch(() => null),
+        api.get('/auth/registrations/').then(async (r) => {
+          const regs = pick(r.data);
+          setRegistrations(regs);
+          const approved = regs.find((x: any) => x.status === 'approved') || regs[0];
+          if (approved) {
+            const kind: 'college' | 'boarding_school' = approved.kind === 'boarding_school' || approved.section === 'boarding_school' ? 'boarding_school' : 'college';
+            setMyInstKind(kind);
+            try {
+              let detail: any = null;
+              if (kind === 'boarding_school' && approved.boarding_school) {
+                const d = await api.get(`/boarding-schools/${approved.boarding_school}/`);
+                detail = d.data;
+              } else if (kind === 'college' && approved.college) {
+                const d = await api.get(`/colleges/${approved.college}/`);
+                detail = d.data;
+              } else if (approved.institution_name) {
+                const ep = kind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
+                const sRes = await api.get(`${ep}?search=${encodeURIComponent(approved.institution_name)}&page_size=1`);
+                const first = pick(sRes.data)[0];
+                if (first?.id) {
+                  const d = await api.get(`${ep}${first.id}/`);
+                  detail = d.data;
                 }
-              } catch {}
-            }
-          })
-        );
+              }
+              if (detail) {
+                setMyInstDetail(detail);
+                if (preFilledInstId !== detail.id) {
+                  setPreFilledInstId(detail.id);
+                  const galleryList = (detail.images || [])
+                    .filter((im: any) => im.kind !== 'logo' && im.kind !== 'cover')
+                    .map((im: any) => im.url || im.image)
+                    .filter(Boolean);
+                  setChangeForm((prev) => ({
+                    ...prev,
+                    logo_url: prev.logo_url || detail.logo_url || '',
+                    cover_image_url: prev.cover_image_url || detail.cover_image_url || '',
+                    gallery_urls: prev.gallery_urls || galleryList.join('\n'),
+                    website: prev.website || detail.website || '',
+                    phone: prev.phone || detail.phone || '',
+                    email: prev.email || detail.email || '',
+                    address: prev.address || detail.address || '',
+                    description: prev.description || detail.description || detail.about || '',
+                    annual_fee_min_inr: prev.annual_fee_min_inr || (detail.annual_fee_min_inr ? String(detail.annual_fee_min_inr) : ''),
+                    annual_fee_max_inr: prev.annual_fee_max_inr || (detail.annual_fee_max_inr ? String(detail.annual_fee_max_inr) : ''),
+                    highest_package_lpa: prev.highest_package_lpa || (detail.highest_package_lpa != null ? String(detail.highest_package_lpa) : ''),
+                    average_package_lpa: prev.average_package_lpa || (detail.average_package_lpa != null ? String(detail.average_package_lpa) : ''),
+                    placement_percent: prev.placement_percent || (detail.placement_percent != null ? String(detail.placement_percent) : ''),
+                  }));
+                }
+              }
+            } catch {}
+          }
+        })
+      );
       if (section === 'approvals' || section === 'profile' || section === 'media' || section === 'results' || section === 'announcements')
         tasks.push(api.get('/auth/owner-changes/').then((r) => setChangeRequests(pick(r.data))));
       if (section === 'leads' || section === 'enquiries' || section === 'overview' || section === 'analytics')
@@ -223,7 +255,11 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     e.preventDefault();
     setMsg('');
     setErr('');
-    const payload: Record<string, any> = {};
+    const payload: Record<string, any> = {
+      institution_id: myInstDetail?.id,
+      institution_slug: myInstDetail?.slug,
+      institution_kind: myInstKind,
+    };
     if (targetType === 'media') {
       if (changeForm.logo_url.trim()) payload.logo_url = changeForm.logo_url.trim();
       if (changeForm.cover_image_url.trim()) payload.cover_image_url = changeForm.cover_image_url.trim();
@@ -244,8 +280,13 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       if (changeForm.annual_fee_max_inr.trim()) payload.annual_fee_max_inr = Number(changeForm.annual_fee_max_inr);
       if (changeForm.details.trim()) payload.details = changeForm.details.trim();
     } else if (targetType === 'results') {
-      payload.results = changeForm.details.trim();
-      payload.details = changeForm.details.trim();
+      if (changeForm.highest_package_lpa.trim()) payload.highest_package_lpa = Number(changeForm.highest_package_lpa);
+      if (changeForm.average_package_lpa.trim()) payload.average_package_lpa = Number(changeForm.average_package_lpa);
+      if (changeForm.placement_percent.trim()) payload.placement_percent = Number(changeForm.placement_percent);
+      if (changeForm.details.trim()) {
+        payload.results = changeForm.details.trim();
+        payload.details = changeForm.details.trim();
+      }
     } else {
       payload.announcement = changeForm.details.trim();
       payload.details = changeForm.details.trim();
@@ -255,23 +296,10 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       await api.post('/auth/owner-changes/', {
         target_type: targetType,
         action: 'update',
-        title: changeForm.title || `${targetType} update request`,
+        title: changeForm.title || `${myInstDetail?.name ? myInstDetail.name + ' — ' : ''}${targetType} update request`,
         payload,
       });
-      setChangeForm({
-        title: '',
-        details: '',
-        logo_url: '',
-        cover_image_url: '',
-        gallery_urls: '',
-        website: '',
-        phone: '',
-        email: '',
-        address: '',
-        annual_fee_min_inr: '',
-        annual_fee_max_inr: '',
-        description: '',
-      });
+      setChangeForm((prev) => ({ ...prev, title: '', details: '' }));
       setMsg('Submitted for Super Admin approval! Changes will NOT go live until Super Admin approves.');
       loadSectionData();
     } catch (error: any) {
@@ -394,8 +422,28 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     );
   }
 
+  const activePaidSub = subs.find((s) => s.status === 'active' && Number(s.plan_price_inr ?? s.price_inr ?? 1) > 0);
+  const activePlanLabel = overview?.active_plan || activePaidSub?.plan_name || 'Free';
+  const isFreePlan = activePlanLabel.toLowerCase() === 'free' && !activePaidSub;
+
   return (
     <div className="space-y-4">
+      <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow-xs">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-bold text-slate-900">{myInstDetail?.name || overview?.owner?.organization_name || 'Institution Partner'}</span>
+          {myInstDetail?.city && <span className="text-slate-500">({myInstDetail.city}{myInstDetail.state ? `, ${myInstDetail.state}` : ''})</span>}
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${isFreePlan ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}`}>
+            {activePlanLabel} Plan
+          </span>
+        </div>
+        {isFreePlan ? (
+          <Link href="/owner/subscription" className="text-[11px] font-bold text-blue-600 hover:underline">
+            Upgrade Plan to Unlock Student Phone &amp; Email Leads &rarr;
+          </Link>
+        ) : (
+          <span className="text-[11px] font-semibold text-emerald-700">Paid Plan Active — Full Leads &amp; Features Unlocked</span>
+        )}
+      </div>
       {msg && (
         <div className="px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between">
           <span>{msg}</span>
@@ -545,8 +593,8 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                 <input type="number" value={instForm.annual_fee_min_inr} onChange={(e) => setInstForm({ ...instForm, annual_fee_min_inr: e.target.value })} placeholder="Min Annual Fee (₹)" className={inputCls} />
                 <input type="number" value={instForm.annual_fee_max_inr} onChange={(e) => setInstForm({ ...instForm, annual_fee_max_inr: e.target.value })} placeholder="Max Annual Fee (₹)" className={inputCls} />
               </div>
-              <input type="url" value={instForm.logo_url} onChange={(e) => setInstForm({ ...instForm, logo_url: e.target.value })} placeholder="Logo Image URL" className={inputCls} />
-              <input type="url" value={instForm.cover_image_url} onChange={(e) => setInstForm({ ...instForm, cover_image_url: e.target.value })} placeholder="Cover Banner URL" className={inputCls} />
+              <ImageUploadField label="Logo Image" value={instForm.logo_url} onChange={(val) => setInstForm({ ...instForm, logo_url: val })} placeholder="Logo URL or upload" />
+              <ImageUploadField label="Cover Banner Image" value={instForm.cover_image_url} onChange={(val) => setInstForm({ ...instForm, cover_image_url: val })} placeholder="Cover Banner URL or upload" />
             </div>
             <input type="text" value={instForm.facilities} onChange={(e) => setInstForm({ ...instForm, facilities: e.target.value })} placeholder="Key Facilities (comma-separated, e.g. Smart Classrooms, Hostel, Swimming Pool, Labs)" className={inputCls} />
             <textarea rows={3} value={instForm.description} onChange={(e) => setInstForm({ ...instForm, description: e.target.value })} placeholder="About / Campus Overview & Highlights..." className={inputCls} />
@@ -634,19 +682,30 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
             {section === 'media' && (
               <>
-                <input
-                  type="url"
+                <ImageUploadField
+                  label="Logo Image (JPG/PNG/WebP)"
                   value={changeForm.logo_url}
-                  onChange={(e) => setChangeForm({ ...changeForm, logo_url: e.target.value })}
-                  placeholder="Logo Image URL (https://...)"
-                  className={inputCls}
+                  onChange={(val) => setChangeForm({ ...changeForm, logo_url: val })}
+                  placeholder="Logo Image URL or upload"
                 />
-                <input
-                  type="url"
+                <ImageUploadField
+                  label="Cover Banner Image (JPG/PNG/WebP)"
                   value={changeForm.cover_image_url}
-                  onChange={(e) => setChangeForm({ ...changeForm, cover_image_url: e.target.value })}
-                  placeholder="Cover Banner Image URL (https://...)"
-                  className={inputCls}
+                  onChange={(val) => setChangeForm({ ...changeForm, cover_image_url: val })}
+                  placeholder="Cover Banner URL or upload"
+                />
+                <ImageUploadField
+                  label="Upload & Append Gallery Photo"
+                  value=""
+                  onChange={(url) => {
+                    if (url) {
+                      setChangeForm((prev) => ({
+                        ...prev,
+                        gallery_urls: prev.gallery_urls ? `${prev.gallery_urls}\n${url}` : url,
+                      }));
+                    }
+                  }}
+                  placeholder="Upload a photo to add to gallery..."
                 />
                 <textarea
                   rows={3}
@@ -655,6 +714,32 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                   placeholder="Gallery Image URLs (one per line or comma-separated)..."
                   className={inputCls}
                 />
+                {changeForm.gallery_urls.trim() && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {changeForm.gallery_urls
+                      .split(/[\n,]+/)
+                      .map((u) => u.trim())
+                      .filter(Boolean)
+                      .map((u, idx) => (
+                        <div key={idx} className="relative group rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
+                          <img src={u} alt={`Gallery ${idx + 1}`} className="w-full h-16 object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = changeForm.gallery_urls
+                                .split(/[\n,]+/)
+                                .map((x) => x.trim())
+                                .filter((x, k) => x && k !== idx);
+                              setChangeForm({ ...changeForm, gallery_urls: next.join('\n') });
+                            }}
+                            className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-bold opacity-90 cursor-pointer"
+                          >
+                            &times;
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                )}
                 <textarea
                   rows={2}
                   value={changeForm.details}
@@ -723,17 +808,62 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
               </>
             )}
 
-            {(section === 'results' || section === 'announcements') && (
+            {section === 'results' && (
+              <>
+                {myInstKind === 'college' && (
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-600 mb-1">Highest Pkg (LPA)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={changeForm.highest_package_lpa}
+                        onChange={(e) => setChangeForm({ ...changeForm, highest_package_lpa: e.target.value })}
+                        placeholder="e.g. 42.5"
+                        className={inputCls}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-600 mb-1">Avg Pkg (LPA)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={changeForm.average_package_lpa}
+                        onChange={(e) => setChangeForm({ ...changeForm, average_package_lpa: e.target.value })}
+                        placeholder="e.g. 9.2"
+                        className={inputCls}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-600 mb-1">Placement %</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={changeForm.placement_percent}
+                        onChange={(e) => setChangeForm({ ...changeForm, placement_percent: e.target.value })}
+                        placeholder="e.g. 92"
+                        className={inputCls}
+                      />
+                    </div>
+                  </div>
+                )}
+                <textarea
+                  rows={4}
+                  value={changeForm.details}
+                  onChange={(e) => setChangeForm({ ...changeForm, details: e.target.value })}
+                  placeholder="Enter updated placement highlights, top recruiters, or board results..."
+                  className={inputCls}
+                />
+              </>
+            )}
+
+            {section === 'announcements' && (
               <textarea
                 rows={4}
                 required
                 value={changeForm.details}
                 onChange={(e) => setChangeForm({ ...changeForm, details: e.target.value })}
-                placeholder={
-                  section === 'results'
-                    ? 'Enter updated placement stats, top recruiters, highest/average package, or board results...'
-                    : 'Enter admission dates, scholarship notice, or campus announcement...'
-                }
+                placeholder="Enter admission dates, scholarship notice, or campus announcement..."
                 className={inputCls}
               />
             )}
@@ -896,18 +1026,28 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
             <strong>Testing Payment Mode Active:</strong> Activate any plan in sandbox mode to generate instant invoices and unlock full student phone &amp; email leads.
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {plans.map((p) => (
-              <div key={p.id} className={`${cardCls} p-5 flex flex-col justify-between`}>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">{p.name}</h3>
-                  <div className="text-2xl font-extrabold text-slate-900 mt-2">&#8377;{Number(p.price_inr).toLocaleString('en-IN')}<span className="text-[11px] font-normal text-slate-500">/{p.billing_cycle}</span></div>
-                  <ul className="mt-3 space-y-1 text-[11px] text-slate-600">{(p.features || []).map((f: string, idx: number) => <li key={idx}>&#10003; {f}</li>)}</ul>
+            {plans.map((p) => {
+              const isCurrent = subs.some((s) => s.status === 'active' && (s.plan === p.id || s.plan_name === p.name));
+              return (
+                <div key={p.id} className={`${cardCls} p-5 flex flex-col justify-between ${isCurrent ? 'ring-2 ring-emerald-500 border-emerald-400' : ''}`}>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold text-slate-900">{p.name}</h3>
+                      {isCurrent && <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase">Active Plan</span>}
+                    </div>
+                    <div className="text-2xl font-extrabold text-slate-900 mt-2">&#8377;{Number(p.price_inr).toLocaleString('en-IN')}<span className="text-[11px] font-normal text-slate-500">/{p.billing_cycle}</span></div>
+                    <ul className="mt-3 space-y-1 text-[11px] text-slate-600">{(p.features || []).map((f: string, idx: number) => <li key={idx}>&#10003; {f}</li>)}</ul>
+                  </div>
+                  <button
+                    onClick={() => handleTestCheckout(p.id)}
+                    disabled={checkingOutId === p.id || isCurrent}
+                    className={`mt-4 w-full py-2 rounded-lg text-white text-xs font-semibold ${isCurrent ? 'bg-emerald-600 opacity-80 cursor-default' : 'bg-gradient-to-r from-blue-600 to-cyan-600 cursor-pointer'}`}
+                  >
+                    {isCurrent ? 'Currently Active ✓' : checkingOutId === p.id ? 'Processing...' : 'Activate with Test Payment'}
+                  </button>
                 </div>
-                <button onClick={() => handleTestCheckout(p.id)} disabled={checkingOutId === p.id} className="mt-4 w-full py-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 text-white text-xs font-semibold cursor-pointer">
-                  {checkingOutId === p.id ? 'Processing...' : 'Activate with Test Payment'}
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
           {subs.length > 0 && <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-xs font-semibold text-emerald-800">Active Subscriptions: {subs.map((s) => s.plan_name).join(', ')}</div>}
         </div>

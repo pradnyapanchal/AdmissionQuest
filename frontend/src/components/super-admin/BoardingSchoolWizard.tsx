@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { ImageUploadField } from '@/components/ImageUploadField';
 
 interface ClassFeeRow {
   grade_group: string;
@@ -986,15 +987,29 @@ export const BoardingSchoolWizard: React.FC<{
             <p className="text-xs text-slate-500 mt-0.5">Add school logo, hero cover image, photo gallery, and YouTube campus tours.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div><label className={lbl}>Logo URL</label><input placeholder="https://..." value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} className={inp} /></div>
-            <div><label className={lbl}>Cover Image URL</label><input placeholder="https://..." value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} className={inp} /></div>
+            <ImageUploadField label="Logo Image (JPG/PNG/WebP)" value={logoUrl} onChange={setLogoUrl} placeholder="Logo URL or upload" />
+            <ImageUploadField label="Cover Banner Image (JPG/PNG/WebP)" value={coverUrl} onChange={setCoverUrl} placeholder="Cover URL or upload" />
           </div>
           <div className="space-y-2">
             <label className={lbl}>Gallery Photos</label>
-            <div className="flex flex-wrap gap-2">
-              <input placeholder="Label (e.g. Campus)" value={newImg.kind} onChange={(e) => setNewImg({ ...newImg, kind: e.target.value })} className="w-44 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
-              <input placeholder="Image URL" value={newImg.url} onChange={(e) => setNewImg({ ...newImg, url: e.target.value })} className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
-              <button type="button" onClick={() => { if (newImg.url) { setImages([...images, newImg]); setNewImg({ ...newImg, url: '' }); } }} className="rounded-xl bg-blue-600 text-white px-4 py-2 text-xs font-bold cursor-pointer">+ Add Photo</button>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 items-end">
+              <div>
+                <label className="block text-[10px] font-semibold text-slate-500 mb-1">Photo Label</label>
+                <input placeholder="Label (e.g. Campus)" value={newImg.kind} onChange={(e) => setNewImg({ ...newImg, kind: e.target.value })} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              </div>
+              <div className="md:col-span-2">
+                <ImageUploadField
+                  label="Upload or Paste Gallery Photo URL"
+                  value={newImg.url}
+                  onChange={(url) => {
+                    if (url) {
+                      setImages((prev) => [...prev, { kind: newImg.kind || 'gallery', url }]);
+                      setNewImg({ ...newImg, url: '' });
+                    }
+                  }}
+                  placeholder="Upload photo or paste URL"
+                />
+              </div>
             </div>
             {images.map((im, i) => (
               <div key={i} className="flex justify-between text-xs bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
