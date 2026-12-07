@@ -153,29 +153,29 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
         {/* Key Highlights Summary Table */}
         <div className="space-y-2">
           <h3 className="text-sm font-bold text-[#1d4ed8]">{catTitle}: Key Highlights</h3>
-          <div className="overflow-x-auto border border-[#c2d6f0] rounded-xl bg-[#f3f7fe]">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#dce7f7] text-[#152d52] uppercase text-[10px]">
+          <div className="overflow-x-auto border border-[#bdd2f0] border-l-[3px] border-l-[#2563eb] rounded-xl bg-[#eef5ff] shadow-xs">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-gradient-to-r from-[#0d2244] via-[#153466] to-[#0d2244] text-white uppercase text-[10.5px] tracking-wider">
                 <tr>
-                  <th className="px-4 py-2.5 border-b border-[#c2d6f0]">Category</th>
-                  <th className="px-4 py-2.5 border-b border-[#c2d6f0]">Live Details</th>
+                  <th className="px-4 py-3 font-bold border-r border-[#2a4f8a]/60">Category</th>
+                  <th className="px-4 py-3 font-bold">Live Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#d3e1f4] bg-[#f3f7fe]">
-                <tr>
-                  <td className="px-4 py-2.5 font-semibold text-[#0c1e3d]">Total Listed Institutions</td>
+              <tbody className="divide-y divide-[#bdd2f0]">
+                <tr className="bg-[#eef5ff]">
+                  <td className="px-4 py-2.5 font-semibold text-[#0c1e3d] border-r border-[#bdd2f0]">Total Listed Institutions</td>
                   <td className="px-4 py-2.5 text-[#2c4466]">{totalCount.toLocaleString('en-IN')}+ verified institutions</td>
                 </tr>
                 {ownershipCounts.length > 0 && (
-                  <tr>
-                    <td className="px-4 py-2.5 font-semibold text-[#0c1e3d]">Ownership Breakdown</td>
+                  <tr className="bg-[#e5effd]">
+                    <td className="px-4 py-2.5 font-semibold text-[#0c1e3d] border-r border-[#bdd2f0]">Ownership Breakdown</td>
                     <td className="px-4 py-2.5 text-[#2c4466]">
                       {ownershipCounts.map((o: any) => `${o.label}: ${o.count.toLocaleString('en-IN')}`).join(' · ')}
                     </td>
                   </tr>
                 )}
-                <tr>
-                  <td className="px-4 py-2.5 font-semibold text-[#0c1e3d]">Admission Process</td>
+                <tr className="bg-[#eef5ff]">
+                  <td className="px-4 py-2.5 font-semibold text-[#0c1e3d] border-r border-[#bdd2f0]">Admission Process</td>
                   <td className="px-4 py-2.5 text-[#2c4466]">Registration → Entrance Exam / Assessment → Counselling → Document Verification</td>
                 </tr>
               </tbody>
@@ -187,32 +187,32 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
         {top10.length > 0 && (
           <div className="space-y-2 pt-2">
             <h3 className="text-sm font-bold text-[#1d4ed8]">Top {Math.min(10, top10.length)} {catTitle}</h3>
-            <div className="overflow-x-auto border border-[#c2d6f0] rounded-xl bg-[#f3f7fe]">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#dce7f7] text-[#152d52] uppercase text-[10px]">
+            <div className="overflow-x-auto border border-[#bdd2f0] border-l-[3px] border-l-[#2563eb] rounded-xl bg-[#eef5ff] shadow-xs">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-gradient-to-r from-[#0d2244] via-[#153466] to-[#0d2244] text-white uppercase text-[10.5px] tracking-wider">
                   <tr>
-                    <th className="px-4 py-2.5 border-b border-[#c2d6f0]">Rank</th>
-                    <th className="px-4 py-2.5 border-b border-[#c2d6f0]">Institution Name</th>
-                    <th className="px-4 py-2.5 border-b border-[#c2d6f0]">City, State</th>
-                    <th className="px-4 py-2.5 border-b border-[#c2d6f0]">Package / Fee</th>
-                    <th className="px-4 py-2.5 border-b border-[#c2d6f0] text-right">Rating</th>
+                    <th className="px-4 py-3 font-bold border-r border-[#2a4f8a]/60">Rank</th>
+                    <th className="px-4 py-3 font-bold border-r border-[#2a4f8a]/60">Institution Name</th>
+                    <th className="px-4 py-3 font-bold border-r border-[#2a4f8a]/60">City, State</th>
+                    <th className="px-4 py-3 font-bold border-r border-[#2a4f8a]/60">Package / Fee</th>
+                    <th className="px-4 py-3 font-bold text-right">Rating</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#d3e1f4] bg-[#f3f7fe]">
+                <tbody className="divide-y divide-[#bdd2f0]">
                   {top10.map((inst, idx) => (
-                    <tr key={inst.slug} className="hover:bg-[#e5eefb]">
-                      <td className="px-4 py-2 font-bold text-[#1d4ed8]">#{idx + 1}</td>
-                      <td className="px-4 py-2 font-semibold">
+                    <tr key={inst.slug} className={idx % 2 === 0 ? 'bg-[#eef5ff] hover:bg-[#e1ecfc]' : 'bg-[#e5effd] hover:bg-[#dce9fb]'}>
+                      <td className="px-4 py-2.5 font-bold text-[#1d4ed8] border-r border-[#bdd2f0]">#{idx + 1}</td>
+                      <td className="px-4 py-2.5 font-semibold border-r border-[#bdd2f0]">
                         <Link
                           href={pageKey === 'boarding_school' ? `/boarding-school/${inst.slug}` : `/college/${inst.slug}`}
-                          className="text-[#1d4ed8] hover:underline"
+                          className="text-[#0c1e3d] hover:text-[#1d4ed8] hover:underline"
                         >
                           {inst.name}
                         </Link>
                       </td>
-                      <td className="px-4 py-2 text-[#475e7e]">{[inst.city, inst.state].filter(Boolean).join(', ')}</td>
-                      <td className="px-4 py-2 text-[#152d52]">{inst.fee}</td>
-                      <td className="px-4 py-2 text-right font-semibold text-[#1d4ed8]">{inst.rating ?? 0} ★</td>
+                      <td className="px-4 py-2.5 text-[#3b5478] border-r border-[#bdd2f0]">{[inst.city, inst.state].filter(Boolean).join(', ')}</td>
+                      <td className="px-4 py-2.5 font-medium text-[#0f766e] border-r border-[#bdd2f0]">{inst.fee}</td>
+                      <td className="px-4 py-2.5 text-right font-semibold text-[#1d4ed8]">{inst.rating ?? 0} ★</td>
                     </tr>
                   ))}
                 </tbody>
