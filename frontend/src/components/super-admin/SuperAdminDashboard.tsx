@@ -28,7 +28,7 @@ import {
   Image as ImageIcon,
   ListOrdered,
 } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, clearAuthSession } from '@/lib/api';
 import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
 import { AddInstitutionWizard } from './AddInstitutionWizard';
 import { BoardingSchoolWizard } from './BoardingSchoolWizard';
@@ -127,6 +127,7 @@ export const SuperAdminDashboard: React.FC = () => {
   const router = useRouter();
   const [authChecked, setAuthChecked] = useState(false);
   const [authorized, setAuthorized] = useState(false);
+  const [sessionWarningSecs, setSessionWarningSecs] = useState<number | null>(null);
   const [allowedSections, setAllowedSections] = useState<string[]>(['*']);
   const canViewSection = (secId: string) => allowedSections.includes('*') || allowedSections.includes(secId);
   const [tab, setTab] = useState<TabId>('overview');
@@ -174,6 +175,54 @@ export const SuperAdminDashboard: React.FC = () => {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Super Admin Session Expiration: 30-min inactivity timeout + 2-hour max session
+  useEffect(() => {
+    if (!authorized || typeof window === 'undefined') return;
+    const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+    const MAX_SESSION_MS = 2 * 60 * 60 * 1000;
+    const WARN_BEFORE_MS = 2 * 60 * 1000;
+
+    if (!localStorage.getItem('aq_admin_login_ts')) {
+      localStorage.setItem('aq_admin_login_ts', String(Date.now()));
+    }
+    localStorage.setItem('aq_admin_last_activity', String(Date.now()));
+
+    const touchActivity = () => {
+      localStorage.setItem('aq_admin_last_activity', String(Date.now()));
+      setSessionWarningSecs(null);
+    };
+
+    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach((ev) => window.addEventListener(ev, touchActivity, { passive: true }));
+
+    const checkInterval = setInterval(() => {
+      const now = Date.now();
+      const loginTs = Number(localStorage.getItem('aq_admin_login_ts') || now);
+      const lastAct = Number(localStorage.getItem('aq_admin_last_activity') || now);
+      const idleElapsed = now - lastAct;
+      const totalElapsed = now - loginTs;
+
+      if (idleElapsed >= IDLE_TIMEOUT_MS || totalElapsed >= MAX_SESSION_MS) {
+        clearAuthSession();
+        localStorage.removeItem('aq_admin_login_ts');
+        localStorage.removeItem('aq_admin_last_activity');
+        router.replace('/super-admin/login?expired=1');
+        return;
+      }
+      const idleRem = IDLE_TIMEOUT_MS - idleElapsed;
+      if (idleRem <= WARN_BEFORE_MS) {
+        setSessionWarningSecs(Math.ceil(idleRem / 1000));
+      } else {
+        setSessionWarningSecs(null);
+      }
+    }, 10000);
+
+    return () => {
+      clearInterval(checkInterval);
+      events.forEach((ev) => window.removeEventListener(ev, touchActivity));
+    };
+  }, [authorized, router]);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     overview: true,
@@ -834,6 +883,23 @@ export const SuperAdminDashboard: React.FC = () => {
             <span className="font-semibold">⏳ Background Broken Link Scan is running in SEO &amp; URLs Manager...</span>
             <button type="button" onClick={() => setTab('seo')} className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs text-xs py-1.5 px-3 shrink-0">
               View Scan →
+            </button>
+          </div>
+        )}
+        {sessionWarningSecs !== null && (
+          <div className="mb-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center justify-between gap-2">
+            <span>
+              <strong>Session Expiring Soon:</strong> Your Super Admin session will expire in {sessionWarningSecs}s due to inactivity.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.setItem('aq_admin_last_activity', String(Date.now()));
+                setSessionWarningSecs(null);
+              }}
+              className="px-3 py-1 rounded-lg bg-amber-600 text-white font-semibold cursor-pointer"
+            >
+              Stay Signed In
             </button>
           </div>
         )}

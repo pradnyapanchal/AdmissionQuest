@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, setAuthSession } from '@/lib/api';
@@ -16,6 +16,15 @@ export const SuperAdminLogin: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const p = new URLSearchParams(window.location.search);
+      if (p.get('expired') === '1') {
+        setError('Your Super Admin session expired due to inactivity or timeout. Please sign in again.');
+      }
+    }
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -30,6 +39,10 @@ export const SuperAdminLogin: React.FC = () => {
         captcha_code: captchaCode,
       });
       setAuthSession(res.data);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('aq_admin_login_ts', String(Date.now()));
+        localStorage.setItem('aq_admin_last_activity', String(Date.now()));
+      }
       router.push('/super-admin');
     } catch (err: any) {
       setError(err.response?.data?.error || err.response?.data?.detail || 'Invalid super-admin credentials or security code.');

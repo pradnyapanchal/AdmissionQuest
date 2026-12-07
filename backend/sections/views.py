@@ -298,7 +298,12 @@ class EditorialContentViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = super().get_queryset()
         kind = self.request.query_params.get('kind')
-        return qs.filter(kind=kind) if kind else qs
+        slug = self.request.query_params.get('slug')
+        if kind:
+            qs = qs.filter(kind=kind)
+        if slug:
+            qs = qs.filter(slug=slug)
+        return qs
 
 
 class SitemapURLsView(views.APIView):
@@ -1022,4 +1027,33 @@ class DynamicListingStatsAPIView(views.APIView):
                 {'label': 'Government / Public Institutions', 'count': govt_count},
             ],
             'top_10': top_10,
+        })
+
+
+class AboutPageLiveStatsView(views.APIView):
+    """Returns 100% real PostgreSQL counts & Super Admin-controlled About Us config."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        from colleges.models import College, BoardingSchool, CounsellingLead
+        c_qs = College.objects.filter(status='published')
+        s_qs = BoardingSchool.objects.filter(status='published')
+        total_colleges = c_qs.count()
+        engineering_colleges = c_qs.filter(sections__contains=['engineering']).count()
+        management_colleges = c_qs.filter(sections__contains=['management']).count()
+        boarding_schools = s_qs.count()
+        states = set(x.strip() for x in list(c_qs.values_list('state', flat=True)) + list(s_qs.values_list('state', flat=True)) if x and x.strip())
+        cities = set(x.strip() for x in list(c_qs.values_list('city', flat=True)) + list(s_qs.values_list('city', flat=True)) if x and x.strip())
+        verified_count = c_qs.filter(is_verified=True).count() + s_qs.filter(is_verified=True).count()
+        enquiries_count = CounsellingLead.objects.count()
+        return Response({
+            'total_institutions': total_colleges + boarding_schools,
+            'total_colleges': total_colleges,
+            'engineering_colleges': engineering_colleges,
+            'management_colleges': management_colleges,
+            'boarding_schools': boarding_schools,
+            'states_covered': len(states),
+            'cities_covered': len(cities),
+            'verified_count': verified_count,
+            'enquiries_count': enquiries_count,
         })

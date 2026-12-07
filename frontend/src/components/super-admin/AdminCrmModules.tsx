@@ -1235,9 +1235,38 @@ export const TopListsCuratedAdmin: React.FC = () => {
 /* ------------------------------------------------------------------ */
 /* 9. ABOUT US, ADMISSIONS GUIDE & EDITORIAL PAGES CRUD                */
 /* ------------------------------------------------------------------ */
+const DEFAULT_ABOUT_CONFIG = {
+  hero_badge: 'India’s Verified Higher-Ed & Boarding Discovery Platform',
+  hero_title: 'Clarity Before You',
+  hero_highlight: 'Choose Your Campus',
+  hero_subtitle: 'AdmissionQuest connects students and families with verified Engineering Colleges, Management B-Schools, and Residential Boarding Schools using real fee structures, placement records, and transparent cutoffs.',
+  story_eyebrow: 'WHY WE BUILT ADMISSIONQUEST',
+  story_heading: 'Admissions decisions deserve verified data, not sales brochures.',
+  story_p1: 'Choosing between thousands of engineering colleges, MBA/PGDM institutes, and residential boarding schools is one of a family’s biggest academic and financial decisions.',
+  story_p2: 'AdmissionQuest brings audited fee breakdowns, entrance exam cutoffs, placement metrics, campus facilities, and direct admissions desks into a single neutral platform.',
+  commitments_title: 'Our 3 Core Commitments',
+  commitment_1_title: 'Transparent Fee Breakdown:',
+  commitment_1_desc: 'Tuition, hostel, mess, and one-time admission fees shown clearly upfront.',
+  commitment_2_title: 'Merit-Driven Discovery:',
+  commitment_2_desc: 'Rankings and comparisons based on real outcomes, never hidden pay-to-rank.',
+  commitment_3_title: 'Zero Spam Guarantee:',
+  commitment_3_desc: 'Your contact details are never sold to third-party telemarketing brokers.',
+  pillar_1_title: 'Verified Campus Profiles',
+  pillar_1_desc: 'Structured academic, hostel, and placement data audited across every listed institution.',
+  pillar_2_title: 'Side-by-Side Comparison',
+  pillar_2_desc: 'Compare fees, cutoffs, packages, and facilities across multiple campuses in seconds.',
+  pillar_3_title: '1-to-1 Free Counselling',
+  pillar_3_desc: 'Objective guidance tailored to entrance scores, budgets, and career goals.',
+  pillar_4_title: 'Direct Institution Connect',
+  pillar_4_desc: 'Institutions claim and verify ownership via official email OTP and Super Admin review.',
+};
+
 export const EditorialPagesCrudAdmin: React.FC = () => {
   const [rows, setRows] = useState<any[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [aboutCfgId, setAboutCfgId] = useState<number | null>(null);
+  const [aboutCfg, setAboutCfg] = useState(DEFAULT_ABOUT_CONFIG);
+  const [aboutMsg, setAboutMsg] = useState('');
   const [form, setForm] = useState({
     kind: 'guide',
     title: '',
@@ -1253,13 +1282,42 @@ export const EditorialPagesCrudAdmin: React.FC = () => {
   const load = useCallback(async () => {
     try {
       const res = await api.get('/sections/editorial-content/');
-      setRows(Array.isArray(res.data) ? res.data : res.data?.results || []);
+      const list = Array.isArray(res.data) ? res.data : res.data?.results || [];
+      setRows(list.filter((x: any) => x.slug !== 'about-us-page-config'));
+      const cfgRow = list.find((x: any) => x.slug === 'about-us-page-config');
+      if (cfgRow) {
+        setAboutCfgId(cfgRow.id);
+        try {
+          const parsed = JSON.parse(cfgRow.body || '{}');
+          setAboutCfg({ ...DEFAULT_ABOUT_CONFIG, ...parsed });
+        } catch {}
+      }
     } catch {}
   }, []);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const handleSaveAboutPage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAboutMsg('');
+    const payload = {
+      kind: 'our_story',
+      title: 'About Us Page Configuration',
+      slug: 'about-us-page-config',
+      summary: aboutCfg.hero_subtitle,
+      body: JSON.stringify(aboutCfg),
+      is_published: true,
+    };
+    if (aboutCfgId) {
+      await api.patch(`/sections/editorial-content/${aboutCfgId}/`, payload);
+    } else {
+      const res = await api.post('/sections/editorial-content/', payload);
+      setAboutCfgId(res.data?.id || null);
+    }
+    setAboutMsg('About Us page updated live on /about!');
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1281,6 +1339,39 @@ export const EditorialPagesCrudAdmin: React.FC = () => {
 
   return (
     <div className="space-y-4">
+      {/* Live About Us Page Manipulator */}
+      <form onSubmit={handleSaveAboutPage} className="bg-white border-2 border-indigo-200 rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">About Us Page Editor (Live on /about)</h2>
+            <p className="text-xs text-slate-500">Edit every headline, story paragraph, commitment, and pillar on /about. Metrics are pulled live from PostgreSQL.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {aboutMsg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{aboutMsg}</span>}
+            <button type="button" onClick={() => setAboutCfg(DEFAULT_ABOUT_CONFIG)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs cursor-pointer">Reset Defaults</button>
+            <button type="submit" className="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">Save About Us Page</button>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Hero Badge</label><input value={aboutCfg.hero_badge} onChange={(e) => setAboutCfg({ ...aboutCfg, hero_badge: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+          <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Hero Title</label><input value={aboutCfg.hero_title} onChange={(e) => setAboutCfg({ ...aboutCfg, hero_title: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+          <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Hero Highlight Span</label><input value={aboutCfg.hero_highlight} onChange={(e) => setAboutCfg({ ...aboutCfg, hero_highlight: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+          <div className="md:col-span-3"><label className="block text-[11px] font-semibold text-slate-600 mb-1">Hero Subtitle</label><textarea rows={2} value={aboutCfg.hero_subtitle} onChange={(e) => setAboutCfg({ ...aboutCfg, hero_subtitle: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+          <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Story Eyebrow</label><input value={aboutCfg.story_eyebrow} onChange={(e) => setAboutCfg({ ...aboutCfg, story_eyebrow: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+          <div className="md:col-span-2"><label className="block text-[11px] font-semibold text-slate-600 mb-1">Story Heading</label><input value={aboutCfg.story_heading} onChange={(e) => setAboutCfg({ ...aboutCfg, story_heading: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+          <div className="md:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Story Paragraph 1</label><textarea rows={2} value={aboutCfg.story_p1} onChange={(e) => setAboutCfg({ ...aboutCfg, story_p1: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+            <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Story Paragraph 2</label><textarea rows={2} value={aboutCfg.story_p2} onChange={(e) => setAboutCfg({ ...aboutCfg, story_p2: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+          </div>
+          <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Commitment 1 Title</label><input value={aboutCfg.commitment_1_title} onChange={(e) => setAboutCfg({ ...aboutCfg, commitment_1_title: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+          <div className="md:col-span-2"><label className="block text-[11px] font-semibold text-slate-600 mb-1">Commitment 1 Text</label><input value={aboutCfg.commitment_1_desc} onChange={(e) => setAboutCfg({ ...aboutCfg, commitment_1_desc: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+          <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Commitment 2 Title</label><input value={aboutCfg.commitment_2_title} onChange={(e) => setAboutCfg({ ...aboutCfg, commitment_2_title: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+          <div className="md:col-span-2"><label className="block text-[11px] font-semibold text-slate-600 mb-1">Commitment 2 Text</label><input value={aboutCfg.commitment_2_desc} onChange={(e) => setAboutCfg({ ...aboutCfg, commitment_2_desc: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+          <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Commitment 3 Title</label><input value={aboutCfg.commitment_3_title} onChange={(e) => setAboutCfg({ ...aboutCfg, commitment_3_title: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+          <div className="md:col-span-2"><label className="block text-[11px] font-semibold text-slate-600 mb-1">Commitment 3 Text</label><input value={aboutCfg.commitment_3_desc} onChange={(e) => setAboutCfg({ ...aboutCfg, commitment_3_desc: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" /></div>
+        </div>
+      </form>
+
       <form onSubmit={handleSave} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div>
