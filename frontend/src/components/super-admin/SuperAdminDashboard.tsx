@@ -855,7 +855,7 @@ export const SuperAdminDashboard: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y divide-slate-200">
                 {[
-                  ['Total Colleges', stats?.colleges_count ?? '…'],
+                  ['Unique Colleges (Eng / Mgmt)', stats?.colleges_count ?? '…'],
                   ['Management Colleges', stats?.management_colleges ?? '…'],
                   ['Engineering Colleges', stats?.engineering_colleges ?? '…'],
                   ['Boarding Schools', stats?.boarding_schools_count ?? '…'],
@@ -1217,7 +1217,7 @@ export const SuperAdminDashboard: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 text-slate-900">
-                    All Institutions ({instSectionFilter === 'boarding_school' ? schools.length : instTotal})
+                    All Institutions ({instSectionFilter === 'boarding_school' ? (stats?.boarding_schools_count ?? schools.length) : instTotal})
                   </h2>
                   <p className="text-xs text-slate-500">
                     Unified Engineering, Management &amp; Boarding Schools manager.
