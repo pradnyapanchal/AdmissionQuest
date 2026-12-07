@@ -38,7 +38,7 @@ class InstitutionOwner(models.Model):
     organization_name = models.CharField(max_length=255)
     phone = models.CharField(max_length=32, blank=True, default='')
     designation = models.CharField(max_length=120, blank=True, default='Director / Admissions Head')
-    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='approved', db_index=True)
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='pending', db_index=True)
     is_verified = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

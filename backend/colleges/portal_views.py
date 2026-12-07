@@ -575,13 +575,21 @@ class OwnerOverviewAPIView(views.APIView):
         regs = owner.registrations.select_related('college', 'boarding_school')
         col_ids = [r.college_id for r in regs if r.status == 'approved' and r.college_id]
         sch_ids = [r.boarding_school_id for r in regs if r.status == 'approved' and r.boarding_school_id]
+        has_approved_reg = regs.filter(status='approved').exists()
+        is_fully_approved = (owner.status == 'approved' and bool(owner.is_verified)) or has_approved_reg
+        if is_fully_approved:
+            effective_status = 'approved'
+        elif owner.status in ('rejected', 'suspended') or (regs.exists() and not regs.filter(status='pending').exists() and not has_approved_reg):
+            effective_status = 'rejected'
+        else:
+            effective_status = 'pending'
         active_sub = owner.subscriptions.filter(status='active').select_related('plan').first()
         return Response({
             'owner': {
                 'id': owner.id,
                 'organization_name': owner.organization_name,
-                'status': owner.status,
-                'is_verified': owner.is_verified,
+                'status': effective_status,
+                'is_verified': bool(owner.is_verified or has_approved_reg),
             },
             'registrations_count': regs.count(),
             'approved_count': len(col_ids) + len(sch_ids),

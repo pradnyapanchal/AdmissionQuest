@@ -58,11 +58,13 @@ class PortalLoginView(TokenObtainPairView):
         user = serializer.user
         # Block unapproved Institution Owners from logging in until Super Admin approves
         owner = getattr(user, 'owner_account', None)
-        if owner and owner.status != 'approved' and not user.is_superuser and not user.is_staff:
-            return Response(
-                {'error': 'Your institution owner account is pending Super Admin approval. You will receive a congratulations email once approved.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+        if owner and not user.is_superuser and not user.is_staff:
+            is_owner_approved = (owner.status == 'approved' and bool(owner.is_verified)) or owner.registrations.filter(status='approved').exists()
+            if not is_owner_approved:
+                return Response(
+                    {'error': 'Your institution owner account is pending Super Admin approval. You will receive a congratulations email once approved.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
         try:
             ua = (request.META.get('HTTP_USER_AGENT') or '')[:400]
             ip = (request.META.get('HTTP_X_FORWARDED_FOR') or request.META.get('REMOTE_ADDR') or '').split(',')[0].strip()

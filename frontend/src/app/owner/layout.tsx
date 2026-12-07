@@ -35,7 +35,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const [user, setUser] = useState<PortalUser | null>(null);
   const [ready, setReady] = useState(false);
-  const [ownerApprovalStatus, setOwnerApprovalStatus] = useState<string>('approved');
+  const [ownerApprovalStatus, setOwnerApprovalStatus] = useState<string>('pending');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
@@ -58,16 +58,19 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
         .get('/owner/overview/')
         .then((res) => {
           const st = res.data?.owner?.status;
-          if (st) setOwnerApprovalStatus(st);
+          setOwnerApprovalStatus(st === 'approved' ? 'approved' : st === 'rejected' ? 'rejected' : 'pending');
         })
         .catch((err) => {
           if (err?.response?.status === 401 || err?.response?.status === 403) {
             clearAuthSession();
             router.replace('/owner/login');
+          } else {
+            setOwnerApprovalStatus('pending');
           }
         })
         .finally(() => setReady(true));
     } else {
+      setOwnerApprovalStatus('approved');
       setReady(true);
     }
   }, [isAuthPage, router]);
