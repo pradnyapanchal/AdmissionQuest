@@ -1399,9 +1399,9 @@ body {
 }
 #blogs { background: linear-gradient(180deg, rgba(12, 30, 62, 0.78), rgba(10, 25, 52, 0.78)) !important; }
 #help { background: linear-gradient(180deg, #0c1d3a 0%, #0f2447 100%) !important; }
-/* About & FAQ: opaque soft navy so ONLY the #net stars design shows */
+/* About & FAQ: balanced soft sapphire navy so ONLY the #net stars design shows */
 #about {
-  background: linear-gradient(180deg, #0b1b36 0%, #0d1f3d 100%) !important;
+  background: linear-gradient(180deg, #0e2242 0%, #122a52 100%) !important;
 }
 .alt {
   background: rgba(14, 34, 70, 0.72) !important;

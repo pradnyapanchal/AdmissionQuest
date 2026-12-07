@@ -137,14 +137,14 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
         ];
 
   return (
-    <section className="w-full px-4 sm:px-6 lg:px-10 py-8 space-y-6 text-[#1a2234]">
-      {/* Intro & Live Key Highlights Table (Full Width, Warm Cream Theme) */}
-      <div className="w-full bg-[#f4ede0] border border-[#d6ccb8] rounded-2xl p-6 sm:p-8 space-y-5 shadow-md">
+    <section className="w-full px-4 sm:px-6 lg:px-10 py-8 space-y-6 text-[#0f2344]">
+      {/* Intro & Live Key Highlights Table (Full Width, Soft Ice-Blue Theme Matching Website) */}
+      <div className="w-full bg-[#eaf1fb] border border-[#c2d6f0] rounded-2xl p-6 sm:p-8 space-y-5 shadow-md">
         <div className="space-y-2">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[#0f1f3d]">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[#0c1e3d]">
             {seo?.h1 || `${catTitle} — Complete Guide, Fees & Rankings`}
           </h2>
-          <p className="text-xs sm:text-sm leading-relaxed text-[#334155]">
+          <p className="text-xs sm:text-sm leading-relaxed text-[#2c4466]">
             {seo?.intro_paragraph ||
               `Explore ${totalCount.toLocaleString('en-IN')} verified ${catTitle.toLowerCase()} with complete fee breakdowns, accepted entrance exams, cutoffs, placement packages, and verified student reviews.`}
           </p>
@@ -153,30 +153,30 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
         {/* Key Highlights Summary Table */}
         <div className="space-y-2">
           <h3 className="text-sm font-bold text-[#1d4ed8]">{catTitle}: Key Highlights</h3>
-          <div className="overflow-x-auto border border-[#d6ccb8] rounded-xl bg-[#fbf7ee]">
+          <div className="overflow-x-auto border border-[#c2d6f0] rounded-xl bg-[#f3f7fe]">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#ebe1cf] text-[#1e293b] uppercase text-[10px]">
+              <thead className="bg-[#dce7f7] text-[#152d52] uppercase text-[10px]">
                 <tr>
-                  <th className="px-4 py-2.5 border-b border-[#d6ccb8]">Category</th>
-                  <th className="px-4 py-2.5 border-b border-[#d6ccb8]">Live Details</th>
+                  <th className="px-4 py-2.5 border-b border-[#c2d6f0]">Category</th>
+                  <th className="px-4 py-2.5 border-b border-[#c2d6f0]">Live Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e5dccb] bg-[#fbf7ee]">
+              <tbody className="divide-y divide-[#d3e1f4] bg-[#f3f7fe]">
                 <tr>
-                  <td className="px-4 py-2.5 font-semibold text-[#0f172a]">Total Listed Institutions</td>
-                  <td className="px-4 py-2.5 text-[#334155]">{totalCount.toLocaleString('en-IN')}+ verified institutions</td>
+                  <td className="px-4 py-2.5 font-semibold text-[#0c1e3d]">Total Listed Institutions</td>
+                  <td className="px-4 py-2.5 text-[#2c4466]">{totalCount.toLocaleString('en-IN')}+ verified institutions</td>
                 </tr>
                 {ownershipCounts.length > 0 && (
                   <tr>
-                    <td className="px-4 py-2.5 font-semibold text-[#0f172a]">Ownership Breakdown</td>
-                    <td className="px-4 py-2.5 text-[#334155]">
+                    <td className="px-4 py-2.5 font-semibold text-[#0c1e3d]">Ownership Breakdown</td>
+                    <td className="px-4 py-2.5 text-[#2c4466]">
                       {ownershipCounts.map((o: any) => `${o.label}: ${o.count.toLocaleString('en-IN')}`).join(' · ')}
                     </td>
                   </tr>
                 )}
                 <tr>
-                  <td className="px-4 py-2.5 font-semibold text-[#0f172a]">Admission Process</td>
-                  <td className="px-4 py-2.5 text-[#334155]">Registration → Entrance Exam / Assessment → Counselling → Document Verification</td>
+                  <td className="px-4 py-2.5 font-semibold text-[#0c1e3d]">Admission Process</td>
+                  <td className="px-4 py-2.5 text-[#2c4466]">Registration → Entrance Exam / Assessment → Counselling → Document Verification</td>
                 </tr>
               </tbody>
             </table>
@@ -187,20 +187,20 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
         {top10.length > 0 && (
           <div className="space-y-2 pt-2">
             <h3 className="text-sm font-bold text-[#1d4ed8]">Top {Math.min(10, top10.length)} {catTitle}</h3>
-            <div className="overflow-x-auto border border-[#d6ccb8] rounded-xl bg-[#fbf7ee]">
+            <div className="overflow-x-auto border border-[#c2d6f0] rounded-xl bg-[#f3f7fe]">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#ebe1cf] text-[#1e293b] uppercase text-[10px]">
+                <thead className="bg-[#dce7f7] text-[#152d52] uppercase text-[10px]">
                   <tr>
-                    <th className="px-4 py-2.5 border-b border-[#d6ccb8]">Rank</th>
-                    <th className="px-4 py-2.5 border-b border-[#d6ccb8]">Institution Name</th>
-                    <th className="px-4 py-2.5 border-b border-[#d6ccb8]">City, State</th>
-                    <th className="px-4 py-2.5 border-b border-[#d6ccb8]">Package / Fee</th>
-                    <th className="px-4 py-2.5 border-b border-[#d6ccb8] text-right">Rating</th>
+                    <th className="px-4 py-2.5 border-b border-[#c2d6f0]">Rank</th>
+                    <th className="px-4 py-2.5 border-b border-[#c2d6f0]">Institution Name</th>
+                    <th className="px-4 py-2.5 border-b border-[#c2d6f0]">City, State</th>
+                    <th className="px-4 py-2.5 border-b border-[#c2d6f0]">Package / Fee</th>
+                    <th className="px-4 py-2.5 border-b border-[#c2d6f0] text-right">Rating</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e5dccb] bg-[#fbf7ee]">
+                <tbody className="divide-y divide-[#d3e1f4] bg-[#f3f7fe]">
                   {top10.map((inst, idx) => (
-                    <tr key={inst.slug} className="hover:bg-[#f4ede0]">
+                    <tr key={inst.slug} className="hover:bg-[#e5eefb]">
                       <td className="px-4 py-2 font-bold text-[#1d4ed8]">#{idx + 1}</td>
                       <td className="px-4 py-2 font-semibold">
                         <Link
@@ -210,9 +210,9 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
                           {inst.name}
                         </Link>
                       </td>
-                      <td className="px-4 py-2 text-[#475569]">{[inst.city, inst.state].filter(Boolean).join(', ')}</td>
-                      <td className="px-4 py-2 text-[#1e293b]">{inst.fee}</td>
-                      <td className="px-4 py-2 text-right font-semibold text-[#b45309]">{inst.rating ?? 0} ★</td>
+                      <td className="px-4 py-2 text-[#475e7e]">{[inst.city, inst.state].filter(Boolean).join(', ')}</td>
+                      <td className="px-4 py-2 text-[#152d52]">{inst.fee}</td>
+                      <td className="px-4 py-2 text-right font-semibold text-[#1d4ed8]">{inst.rating ?? 0} ★</td>
                     </tr>
                   ))}
                 </tbody>
@@ -223,29 +223,29 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
 
         {/* Editorial Guide Sections */}
         {sections.map((sec) => (
-          <div key={sec.title} className="space-y-1.5 border-t border-[#d6ccb8] pt-4">
+          <div key={sec.title} className="space-y-1.5 border-t border-[#c2d6f0] pt-4">
             <h3 className="text-sm font-bold text-[#1d4ed8]">{sec.title}</h3>
-            <p className="text-xs leading-relaxed text-[#334155] whitespace-pre-line">{sec.body}</p>
+            <p className="text-xs leading-relaxed text-[#2c4466] whitespace-pre-line">{sec.body}</p>
           </div>
         ))}
 
         {/* FAQs */}
-        <div className="space-y-2.5 border-t border-[#d6ccb8] pt-4">
+        <div className="space-y-2.5 border-t border-[#c2d6f0] pt-4">
           <h3 className="text-sm font-bold text-[#1d4ed8]">{catTitle} (FAQs)</h3>
           <div className="space-y-2">
             {faqs.map((faq: any, idx: number) => (
-              <details key={idx} className="bg-[#fbf7ee] border border-[#d6ccb8] rounded-xl p-3">
-                <summary className="text-xs font-semibold text-[#0f172a] cursor-pointer">{faq.question}</summary>
-                <p className="text-xs text-[#475569] mt-2 leading-relaxed">{faq.answer}</p>
+              <details key={idx} className="bg-[#f3f7fe] border border-[#c2d6f0] rounded-xl p-3">
+                <summary className="text-xs font-semibold text-[#0c1e3d] cursor-pointer">{faq.question}</summary>
+                <p className="text-xs text-[#3b5478] mt-2 leading-relaxed">{faq.answer}</p>
               </details>
             ))}
           </div>
         </div>
 
         {/* Author Bio */}
-        <div className="border-t border-[#d6ccb8] pt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569]">
+        <div className="border-t border-[#c2d6f0] pt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475e7e]">
           <div>
-            Published by <strong className="text-[#0f172a]">{seo?.author_name || 'AdmissionQuest Editorial Desk'}</strong>
+            Published by <strong className="text-[#0c1e3d]">{seo?.author_name || 'AdmissionQuest Editorial Desk'}</strong>
             {seo?.author_role ? ` · ${seo.author_role}` : ' · Verified Education Research Team'}
             {seo?.author_bio ? ` — ${seo.author_bio}` : ''}
           </div>
