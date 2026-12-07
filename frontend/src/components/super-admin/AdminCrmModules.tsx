@@ -273,6 +273,7 @@ export const WatermarkStudioAdmin: React.FC = () => {
 export const PhotoQueueAdmin: React.FC = () => {
   const [photos, setPhotos] = useState<any[]>([]);
   const [idx, setIdx] = useState(0);
+  const [viewMode, setViewMode] = useState<'grid' | 'focus'>('grid');
   const [search, setSearch] = useState('');
   const [sectionFilter, setSectionFilter] = useState('');
   const [kindFilter, setKindFilter] = useState('');
@@ -348,8 +349,59 @@ export const PhotoQueueAdmin: React.FC = () => {
           <option value="cover">Cover</option>
           <option value="logo">Logo</option>
         </select>
+        <div className="flex gap-1">
+          <button type="button" onClick={() => setViewMode('grid')} className={`px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer ${viewMode === 'grid' ? 'bg-[#0f1e3d] text-white' : 'bg-white border border-slate-300 text-slate-700'}`}>
+            All Photos Grid
+          </button>
+          <button type="button" onClick={() => setViewMode('focus')} className={`px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer ${viewMode === 'focus' ? 'bg-[#0f1e3d] text-white' : 'bg-white border border-slate-300 text-slate-700'}`}>
+            Single Focus
+          </button>
+        </div>
       </div>
-      {!cur ? (
+      {photos.length === 0 ? (
+        <div className="py-12 text-center text-xs text-slate-400">No photos in moderation queue matching this filter.</div>
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {photos.map((p) => (
+            <div key={p.id} className="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col">
+              <div className="relative h-44 bg-slate-950 flex items-center justify-center overflow-hidden">
+                <img src={p.url} alt={p.institution_name} className="w-full h-full object-cover" />
+                <span className="absolute text-xs font-extrabold text-white/60 -rotate-12 tracking-widest pointer-events-none">ADMISSIONQUEST</span>
+                <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] uppercase font-semibold">{p.kind}</span>
+              </div>
+              <div className="p-3 flex-1 flex flex-col justify-between gap-2">
+                <div>
+                  <div className="text-xs font-bold text-slate-900 line-clamp-1">{p.institution_name}</div>
+                  <div className="text-[10px] text-slate-500 capitalize">{(p.sections || []).join(', ') || 'college'}</div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.post('/sections/photo-queue/', { id: p.id, action: 'approve' });
+                      setMsg(`Approved photo for ${p.institution_name}.`);
+                    }}
+                    className="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    ✓ Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.post('/sections/photo-queue/', { id: p.id, action: 'reject' });
+                      setPhotos((prev) => prev.filter((x) => x.id !== p.id));
+                      setMsg(`Removed photo for ${p.institution_name}.`);
+                    }}
+                    className="flex-1 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    ✕ Reject
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : !cur ? (
         <div className="py-12 text-center text-xs text-slate-400">No photos in moderation queue.</div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
@@ -1239,6 +1291,196 @@ export const EditorialPagesCrudAdmin: React.FC = () => {
             </div>
           ))
         )}
+      </div>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* 10. PER-INSTITUTION SEO TABLE & LIVE GOOGLE PREVIEW                 */
+/* ------------------------------------------------------------------ */
+export const PerInstitutionSeoTableAdmin: React.FC = () => {
+  const [rows, setRows] = useState<any[]>([]);
+  const [typeFilter, setTypeFilter] = useState<'all' | 'engineering' | 'management' | 'boarding_school'>('all');
+  const [search, setSearch] = useState('');
+  const [stateFilter, setStateFilter] = useState('');
+  const [previewId, setPreviewId] = useState<number | null>(null);
+  const [savingId, setSavingId] = useState<number | null>(null);
+  const [msg, setMsg] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const p = new URLSearchParams({ page_size: '50' });
+      if (search.trim()) p.set('search', search.trim());
+      if (typeFilter === 'engineering' || typeFilter === 'management') p.set('section', typeFilter);
+      if (stateFilter.trim()) p.set('state', stateFilter.trim());
+      const [cRes, bRes] = await Promise.all([
+        typeFilter === 'boarding_school' ? Promise.resolve({ data: { results: [] } }) : api.get(`/colleges/?${p.toString()}`),
+        typeFilter === 'engineering' || typeFilter === 'management'
+          ? Promise.resolve({ data: { results: [] } })
+          : api.get(`/boarding-schools/?page_size=40${search.trim() ? `&search=${encodeURIComponent(search.trim())}` : ''}`),
+      ]);
+      const cols = (cRes.data?.results || []).map((c: any) => ({ ...c, _kind: 'college' }));
+      const schs = (bRes.data?.results || []).map((s: any) => ({ ...s, _kind: 'boarding_school' }));
+      const all = [...cols, ...schs];
+      setRows(all);
+      if (all.length > 0 && !previewId) setPreviewId(all[0].id);
+    } catch {}
+  }, [typeFilter, search, stateFilter, previewId]);
+
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  const previewRow = rows.find((r) => r.id === previewId) || rows[0];
+
+  const updateRowField = (id: number, kind: string, field: string, value: string) => {
+    setRows((prev) => prev.map((r) => (r.id === id && r._kind === kind ? { ...r, [field]: value } : r)));
+  };
+
+  const saveRowSeo = async (r: any) => {
+    setSavingId(r.id);
+    try {
+      const ep = r._kind === 'college' ? `/colleges/${r.id}/` : `/boarding-schools/${r.id}/`;
+      await api.patch(ep, {
+        seo_title: r.seo_title || '',
+        seo_description: r.seo_description || '',
+        focus_keyword: r.focus_keyword || '',
+      });
+      setMsg(`Saved SEO for ${r.name}`);
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900">Per-Institution SEO Title, Meta Description &amp; Google Preview</h2>
+          <p className="text-xs text-slate-500">Edit SEO title and meta description for any college or boarding school directly in the table below.</p>
+        </div>
+        {msg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{msg}</span>}
+      </div>
+
+      {/* Live Google SERP Preview Card */}
+      {previewRow && (
+        <div className="border border-blue-200 bg-blue-50/30 rounded-xl p-4 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase text-blue-800">Google Search Preview</span>
+            <select
+              value={previewRow.id}
+              onChange={(e) => setPreviewId(Number(e.target.value))}
+              className="bg-white border border-slate-300 rounded px-2.5 py-1 text-xs"
+            >
+              {rows.slice(0, 30).map((r) => (
+                <option key={`${r._kind}-${r.id}`} value={r.id}>{r.name} ({r.city})</option>
+              ))}
+            </select>
+          </div>
+          <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-0.5">
+            <div className="text-[11px] text-emerald-700 truncate">
+              https://admission-quest.vercel.app/{previewRow._kind === 'college' ? 'college' : 'boarding-school'}/{previewRow.slug}
+            </div>
+            <div className="text-sm font-semibold text-blue-700">
+              {previewRow.seo_title || `${previewRow.name} in ${previewRow.city}, ${previewRow.state} | AdmissionQuest`}
+            </div>
+            <div className="text-xs text-slate-600 line-clamp-2">
+              {previewRow.seo_description || `Explore ${previewRow.name} in ${previewRow.city}, ${previewRow.state} — fees, courses, cutoffs, placements, facilities & reviews.`}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Filter Bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            ['all', 'All Types'],
+            ['engineering', 'Engineering'],
+            ['management', 'Management'],
+            ['boarding_school', 'Boarding'],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTypeFilter(id as any)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                typeFilter === id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search name, city or slug..."
+          className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs flex-1 min-w-[200px]"
+        />
+        <input
+          value={stateFilter}
+          onChange={(e) => setStateFilter(e.target.value)}
+          placeholder="Filter state..."
+          className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-40"
+        />
+      </div>
+
+      {/* Institutions SEO Table */}
+      <div className="overflow-x-auto border border-slate-200 rounded-lg">
+        <table className="w-full text-left text-xs">
+          <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+            <tr>
+              <th className="px-3 py-2">Institution</th>
+              <th className="px-3 py-2">Slug</th>
+              <th className="px-3 py-2">SEO Title</th>
+              <th className="px-3 py-2">Meta Description</th>
+              <th className="px-3 py-2 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((r) => (
+              <tr key={`${r._kind}-${r.id}`} className="hover:bg-slate-50 align-top">
+                <td className="px-3 py-2.5 min-w-[180px]">
+                  <div className="font-semibold text-slate-900">{r.name}</div>
+                  <div className="text-[10px] text-slate-500">{[r.city, r.state].filter(Boolean).join(', ')} · {r._kind === 'college' ? (r.sections || []).join(', ') || 'College' : 'Boarding'}</div>
+                </td>
+                <td className="px-3 py-2.5 font-mono text-[10px] text-slate-500 max-w-[140px] truncate">{r.slug}</td>
+                <td className="px-3 py-2 min-w-[200px]">
+                  <input
+                    value={r.seo_title || ''}
+                    onChange={(e) => updateRowField(r.id, r._kind, 'seo_title', e.target.value)}
+                    onFocus={() => setPreviewId(r.id)}
+                    placeholder={`${r.name} | AdmissionQuest`}
+                    className="w-full border border-slate-300 rounded px-2 py-1 text-xs"
+                  />
+                </td>
+                <td className="px-3 py-2 min-w-[240px]">
+                  <textarea
+                    rows={2}
+                    value={r.seo_description || ''}
+                    onChange={(e) => updateRowField(r.id, r._kind, 'seo_description', e.target.value)}
+                    onFocus={() => setPreviewId(r.id)}
+                    placeholder="Custom meta description..."
+                    className="w-full border border-slate-300 rounded px-2 py-1 text-xs"
+                  />
+                </td>
+                <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    disabled={savingId === r.id}
+                    onClick={() => saveRowSeo(r)}
+                    className="px-3 py-1.5 rounded bg-[#0f1e3d] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    {savingId === r.id ? 'Saving...' : 'Save'}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );

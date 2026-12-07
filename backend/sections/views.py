@@ -756,7 +756,7 @@ class PhotoModerationQueueView(views.APIView):
                 'kind': img.kind,
                 'url': img.url,
             }
-            for img in qs[:80]
+            for img in qs[:200]
         ]
         return Response({'count': len(items), 'results': items})
 

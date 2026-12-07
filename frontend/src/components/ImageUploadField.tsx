@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Upload, Loader2 } from 'lucide-react';
+import { Upload, Loader2, X } from 'lucide-react';
 import { api } from '@/lib/api';
 
 interface ImageUploadFieldProps {
@@ -16,16 +16,15 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
   label,
   value,
   onChange,
-  placeholder = 'https://... or upload JPG / PNG / WebP',
+  placeholder = 'https://... or drag & drop / upload JPG, PNG, WebP',
   className = '',
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [err, setErr] = useState('');
 
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadFile = async (file: File) => {
     setUploading(true);
     setErr('');
     try {
@@ -45,10 +44,32 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
     }
   };
 
+  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) uploadFile(file);
+  };
+
   return (
-    <div className={`space-y-1 ${className}`}>
+    <div
+      className={`space-y-1.5 ${className}`}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        const file = e.dataTransfer.files?.[0];
+        if (file) uploadFile(file);
+      }}
+    >
       {label && <label className="block text-[11px] font-semibold text-slate-700">{label}</label>}
-      <div className="flex items-center gap-2">
+      <div
+        className={`flex items-center gap-2 rounded-lg p-1 border transition ${
+          dragging ? 'border-blue-500 bg-blue-50' : 'border-transparent'
+        }`}
+      >
         <input
           type="text"
           value={value}
@@ -67,15 +88,27 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-[11px] font-semibold shrink-0 cursor-pointer disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0f1e3d] hover:bg-[#1a3366] text-white text-xs font-medium cursor-pointer shrink-0 disabled:opacity-60"
         >
           {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
           {uploading ? 'Uploading...' : 'Upload'}
         </button>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            title="Remove image"
+            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" /> Remove
+          </button>
+        )}
       </div>
-      {err && <p className="text-[10px] text-rose-600">{err}</p>}
+      {err && <p className="text-[11px] text-rose-600">{err}</p>}
       {value && (
-        <img src={value} alt={label || 'Preview'} className="h-12 w-20 object-cover rounded-lg border border-slate-200 mt-1" />
+        <div className="relative w-fit mt-1">
+          <img src={value} alt="Preview" className="h-14 w-auto rounded border border-slate-200 object-cover bg-slate-100" />
+        </div>
       )}
     </div>
   );

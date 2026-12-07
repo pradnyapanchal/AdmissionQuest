@@ -49,6 +49,7 @@ import {
   SecurityAccountAdmin,
   TopListsCuratedAdmin,
   EditorialPagesCrudAdmin,
+  PerInstitutionSeoTableAdmin,
 } from './AdminCrmModules';
 import { NotificationBell } from '../NotificationBell';
 import { PortalLoadingLogo } from '../PortalLoadingLogo';
@@ -1039,43 +1040,8 @@ export const SuperAdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* Per-Institution SEO & Image Alt Text */}
-            <div className="bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4">
-              <h2 className="text-sm font-bold text-slate-900">Institution SEO Title, Meta Description &amp; Image Alt Text</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <select value={seoInstKind} onChange={(e) => handleLoadInstSEO(e.target.value as any, '')} className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
-                  <option value="college">College</option>
-                  <option value="boarding_school">Boarding School</option>
-                </select>
-                <select value={seoInstId} onChange={(e) => handleLoadInstSEO(seoInstKind, e.target.value)} className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
-                  <option value="">Select Institution to Edit SEO...</option>
-                  {(seoInstKind === 'college' ? colleges : schools).map((i) => (
-                    <option key={i.id} value={i.id}>{i.name}</option>
-                  ))}
-                </select>
-              </div>
-              {seoInstId && (
-                <form onSubmit={handleSaveInstSEO} className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Custom SEO Title</label>
-                    <input value={seoInstForm.seo_title} onChange={(e) => setSeoInstForm({ ...seoInstForm, seo_title: e.target.value })} placeholder="Custom SEO Title Override" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Focus Keyword</label>
-                    <input value={seoInstForm.focus_keyword} onChange={(e) => setSeoInstForm({ ...seoInstForm, focus_keyword: e.target.value })} placeholder="Focus Keyword" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Image Alt Text</label>
-                    <input value={seoInstForm.image_alt_text} onChange={(e) => setSeoInstForm({ ...seoInstForm, image_alt_text: e.target.value })} placeholder="Image Alt Text" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Meta Description</label>
-                    <textarea value={seoInstForm.seo_description} onChange={(e) => setSeoInstForm({ ...seoInstForm, seo_description: e.target.value })} placeholder="Custom Meta Description Override" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-                  </div>
-                  <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs w-fit">Save Institution SEO</button>
-                </form>
-              )}
-            </div>
+            {/* Per-Institution SEO Table & Live Google Preview */}
+            <PerInstitutionSeoTableAdmin />
 
             {/* Broken Link Detection */}
             <div className="bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4">

@@ -27,6 +27,9 @@ export function BlogCmsAdmin() {
   const [bannerBtnText, setBannerBtnText] = useState('Talk to a Counsellor');
   const [bannerBtnLink, setBannerBtnLink] = useState('/counselling');
   const [bannerImg, setBannerImg] = useState('');
+  const [gridOpen, setGridOpen] = useState(false);
+  const [gridImg1, setGridImg1] = useState('');
+  const [gridImg2, setGridImg2] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
@@ -284,6 +287,8 @@ export function BlogCmsAdmin() {
               <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('formatBlock', '<p>'); }} className="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-300 text-xs text-slate-700 cursor-pointer">
                 Paragraph
               </button>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('undo'); }} className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer" title="Undo">↩ Undo</button>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('redo'); }} className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer" title="Redo">↪ Redo</button>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('bold'); }} className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold cursor-pointer">B</button>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('italic'); }} className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs italic cursor-pointer">I</button>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('superscript'); }} className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs cursor-pointer" title="Superscript">x²</button>
@@ -291,15 +296,23 @@ export function BlogCmsAdmin() {
               <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('insertUnorderedList'); }} className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs cursor-pointer">• List</button>
               <button
                 type="button"
-                onClick={() => {
-                  if (!editorRef.current) return;
-                  editorRef.current.focus();
-                  const gridHtml = `<div class="post-gallery cols-2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0;"><div style="padding:16px;border:1px dashed #94a3b8;border-radius:12px;text-align:center;color:#64748b;font-size:12px;">Photo 1 (replace or upload)</div><div style="padding:16px;border:1px dashed #94a3b8;border-radius:12px;text-align:center;color:#64748b;font-size:12px;">Photo 2 (replace or upload)</div></div><p><br/></p>`;
-                  document.execCommand('insertHTML', false, gridHtml);
-                }}
+                onClick={() => setGridOpen((v) => !v)}
                 className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer"
               >
                 ⊞ 2-Col Grid
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!editorRef.current) return;
+                  const imgs = editorRef.current.querySelectorAll('figure, img, .post-gallery');
+                  if (imgs.length > 0) {
+                    imgs[imgs.length - 1].remove();
+                  }
+                }}
+                className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 cursor-pointer"
+              >
+                ✕ Remove Last Image
               </button>
 
               <input
@@ -342,6 +355,37 @@ export function BlogCmsAdmin() {
                 <Code2 className="w-3.5 h-3.5" /> {htmlImportOpen ? '👁 Visual Mode' : '</> HTML Mode'}
               </button>
             </div>
+
+            {gridOpen && (
+              <div className="p-3 bg-blue-50/70 border-b border-blue-200 space-y-2.5">
+                <div className="text-xs font-bold text-blue-900">Insert 2-Column Photo Grid (Drag &amp; Drop or Upload)</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <ImageUploadField label="Left Photo" value={gridImg1} onChange={setGridImg1} />
+                  <ImageUploadField label="Right Photo" value={gridImg2} onChange={setGridImg2} />
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!gridImg1 && !gridImg2) return;
+                      const html = `<div class="post-gallery cols-2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0;">${
+                        gridImg1 ? `<img src="${gridImg1}" alt="Gallery 1" style="width:100%;height:200px;object-fit:cover;border-radius:12px;" />` : ''
+                      }${
+                        gridImg2 ? `<img src="${gridImg2}" alt="Gallery 2" style="width:100%;height:200px;object-fit:cover;border-radius:12px;" />` : ''
+                      }</div><p><br/></p>`;
+                      if (editorRef.current) editorRef.current.innerHTML = `${editorRef.current.innerHTML}${html}`;
+                      setGridImg1('');
+                      setGridImg2('');
+                      setGridOpen(false);
+                    }}
+                    className="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Insert Photo Grid Into Article
+                  </button>
+                  <button type="button" onClick={() => setGridOpen(false)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs">Cancel</button>
+                </div>
+              </div>
+            )}
 
             {bannerOpen && (
               <div className="p-3 bg-teal-50/60 border-b border-teal-200 space-y-2.5">
