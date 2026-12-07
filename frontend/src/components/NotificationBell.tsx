@@ -64,7 +64,21 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
   const [pulse, setPulse] = useState(false);
   const knownIdsRef = useRef<Set<number>>(new Set());
   const initializedRef = useRef(false);
+  const pendingChimeRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const triggerBell = useCallback(() => {
+    const ctx = ensureAudioCtx();
+    if (ctx && ctx.state === 'running') {
+      playNotificationChime();
+      pendingChimeRef.current = false;
+    } else {
+      pendingChimeRef.current = true;
+      playNotificationChime();
+    }
+    setPulse(true);
+    setTimeout(() => setPulse(false), 3000);
+  }, []);
 
   const fetchNotifications = useCallback(async () => {
     const user = getStoredUser();
@@ -78,14 +92,16 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
       const list: NotificationItem[] = Array.isArray(res.data)
         ? res.data
         : res.data?.results || [];
-      if (initializedRef.current) {
+      if (!initializedRef.current) {
+        if (list.some((n) => !n.is_read)) {
+          triggerBell();
+        }
+      } else {
         const hasNewUnread = list.some(
           (n) => !n.is_read && !knownIdsRef.current.has(n.id)
         );
         if (hasNewUnread) {
-          playNotificationChime();
-          setPulse(true);
-          setTimeout(() => setPulse(false), 3000);
+          triggerBell();
         }
       }
       list.forEach((n) => knownIdsRef.current.add(n.id));
@@ -94,14 +110,18 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
     } catch {
       // Ignore transient polling errors
     }
-  }, []);
+  }, [triggerBell]);
 
   useEffect(() => {
     const unlock = () => {
       ensureAudioCtx();
+      if (pendingChimeRef.current) {
+        pendingChimeRef.current = false;
+        playNotificationChime();
+      }
     };
-    window.addEventListener('pointerdown', unlock, { once: true });
-    window.addEventListener('keydown', unlock, { once: true });
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
     fetchNotifications();
     const timer = setInterval(fetchNotifications, 5000);
     window.addEventListener('focus', fetchNotifications);

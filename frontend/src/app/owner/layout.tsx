@@ -75,6 +75,43 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
     }
   }, [isAuthPage, router]);
 
+  // Owner Panel Session Expiration: 10-min inactivity / away-from-page timeout + 8-hour max session
+  useEffect(() => {
+    if (isAuthPage || !ready || typeof window === 'undefined') return;
+    const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+    const MAX_SESSION_MS = 8 * 60 * 60 * 1000;
+
+    if (!localStorage.getItem('aq_owner_login_ts')) {
+      localStorage.setItem('aq_owner_login_ts', String(Date.now()));
+    }
+    localStorage.setItem('aq_owner_last_activity', String(Date.now()));
+
+    const touchActivity = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      localStorage.setItem('aq_owner_last_activity', String(Date.now()));
+    };
+
+    const events = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'focus'];
+    events.forEach((ev) => window.addEventListener(ev, touchActivity, { passive: true }));
+
+    const checkInterval = setInterval(() => {
+      const now = Date.now();
+      const loginTs = Number(localStorage.getItem('aq_owner_login_ts') || now);
+      const lastAct = Number(localStorage.getItem('aq_owner_last_activity') || now);
+      if (now - lastAct >= IDLE_TIMEOUT_MS || now - loginTs >= MAX_SESSION_MS) {
+        clearAuthSession();
+        localStorage.removeItem('aq_owner_login_ts');
+        localStorage.removeItem('aq_owner_last_activity');
+        router.replace('/owner/login?expired=1');
+      }
+    }, 10000);
+
+    return () => {
+      clearInterval(checkInterval);
+      events.forEach((ev) => window.removeEventListener(ev, touchActivity));
+    };
+  }, [isAuthPage, ready, router]);
+
   if (isAuthPage) return <>{children}</>;
   if (!ready) return <PortalLoadingLogo label="Verifying Partner Approval..." />;
 

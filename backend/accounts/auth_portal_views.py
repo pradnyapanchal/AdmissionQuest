@@ -455,7 +455,47 @@ class UserNotificationViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return super().get_queryset().filter(user=self.request.user)
+        u = self.request.user
+        if u.is_superuser or u.is_staff:
+            try:
+                from colleges.models import CounsellingLead
+                existing_titles = set(
+                    UserNotification.objects.filter(user=u).values_list('title', flat=True)
+                )
+                for reg in InstitutionRegistration.objects.filter(status='pending').order_by('-created_at')[:20]:
+                    t = f'New Institution Approval: {reg.institution_name}'
+                    t_alt = f'New Institution Submission: {reg.institution_name}'
+                    if t not in existing_titles and t_alt not in existing_titles:
+                        UserNotification.objects.create(
+                            user=u,
+                            title=t,
+                            body=f'{reg.institution_name} ({reg.city}, {reg.state}) is waiting for Super Admin approval.',
+                            link='/super-admin',
+                        )
+                        existing_titles.add(t)
+                for cr in OwnerChangeRequest.objects.filter(status='pending').select_related('owner').order_by('-created_at')[:20]:
+                    t = f'Owner Change Approval: {cr.title}'
+                    if t not in existing_titles:
+                        UserNotification.objects.create(
+                            user=u,
+                            title=t,
+                            body=f'{cr.owner.organization_name if cr.owner else "Owner"} submitted a {cr.target_type} change for approval.',
+                            link='/super-admin',
+                        )
+                        existing_titles.add(t)
+                for lead in CounsellingLead.objects.order_by('-created_at')[:10]:
+                    t = f'New Counselling Lead: {lead.name}'
+                    if t not in existing_titles:
+                        UserNotification.objects.create(
+                            user=u,
+                            title=t,
+                            body=f'Counselling enquiry from {lead.name} ({lead.stream_interest or lead.city_preference or "General"}).',
+                            link='/super-admin',
+                        )
+                        existing_titles.add(t)
+            except Exception:
+                pass
+        return super().get_queryset().filter(user=u)
 
     @action(detail=False, methods=['post'], url_path='mark-all-read')
     def mark_all_read(self, request):

@@ -180,12 +180,12 @@ export const SuperAdminDashboard: React.FC = () => {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Super Admin Session Expiration: 30-min inactivity timeout + 2-hour max session
+  // Super Admin Session Expiration: 10-min inactivity / away-from-page timeout + 8-hour max session
   useEffect(() => {
     if (!authorized || typeof window === 'undefined') return;
-    const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-    const MAX_SESSION_MS = 2 * 60 * 60 * 1000;
-    const WARN_BEFORE_MS = 2 * 60 * 1000;
+    const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+    const MAX_SESSION_MS = 8 * 60 * 60 * 1000;
+    const WARN_BEFORE_MS = 90 * 1000;
 
     if (!localStorage.getItem('aq_admin_login_ts')) {
       localStorage.setItem('aq_admin_login_ts', String(Date.now()));
@@ -193,11 +193,12 @@ export const SuperAdminDashboard: React.FC = () => {
     localStorage.setItem('aq_admin_last_activity', String(Date.now()));
 
     const touchActivity = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       localStorage.setItem('aq_admin_last_activity', String(Date.now()));
       setSessionWarningSecs(null);
     };
 
-    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
+    const events = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'focus'];
     events.forEach((ev) => window.addEventListener(ev, touchActivity, { passive: true }));
 
     const checkInterval = setInterval(() => {
@@ -228,13 +229,9 @@ export const SuperAdminDashboard: React.FC = () => {
     };
   }, [authorized, router]);
   const [railCollapsed, setRailCollapsed] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    overview: true,
-    colleges: true,
-    boarding: true,
-    growth: true,
-  });
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const toggleGroup = (id: string) => setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
   const [stats, setStats] = useState<any>(null);
   const [colleges, setColleges] = useState<any[]>([]);
   const [flaggedColleges, setFlaggedColleges] = useState<any[]>([]);
@@ -471,6 +468,29 @@ export const SuperAdminDashboard: React.FC = () => {
     }, 250);
     return () => clearTimeout(t);
   }, [instSearch, instSectionFilter, instStatusFilter]);
+
+  useEffect(() => {
+    if (!authorized) return;
+    const fetchPending = async () => {
+      try {
+        const [regRes, chgRes] = await Promise.all([
+          api.get('/auth/registrations/').catch(() => ({ data: [] })),
+          api.get('/auth/owner-changes/').catch(() => ({ data: [] })),
+        ]);
+        const pick = (d: any) => (Array.isArray(d) ? d : d?.results || []);
+        const pReg = pick(regRes.data).filter((x: any) => x.status === 'pending').length;
+        const pChg = pick(chgRes.data).filter((x: any) => x.status === 'pending').length;
+        setPendingApprovalsCount(pReg + pChg);
+      } catch {}
+    };
+    fetchPending();
+    const id = setInterval(fetchPending, 15000);
+    window.addEventListener('focus', fetchPending);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', fetchPending);
+    };
+  }, [authorized]);
 
   useEffect(() => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('aq_access_token') : null;
@@ -748,7 +768,11 @@ export const SuperAdminDashboard: React.FC = () => {
                 id: 'approvals',
                 title: 'Approvals & Moderation',
                 items: [
-                  { id: 'approvals', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Institution & Owner Approvals' },
+                  {
+                    id: 'approvals',
+                    icon: <LayoutDashboard className="w-3.5 h-3.5" />,
+                    label: `Institution & Owner Approvals${pendingApprovalsCount > 0 ? ` (${pendingApprovalsCount})` : ''}`,
+                  },
                   { id: 'review-queue', icon: <AlertTriangle className="w-3.5 h-3.5" />, label: `Data Review Queue (${flaggedColleges.length})` },
                   { id: 'photo-queue', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Photo & Watermark Queue' },
                 ],
@@ -823,7 +847,7 @@ export const SuperAdminDashboard: React.FC = () => {
               }))
               .filter((g) => g.items.length > 0)
               .map((group) => {
-              const isOpen = openGroups[group.id] !== false;
+              const isOpen = Boolean(openGroups[group.id]);
               return (
                 <div key={group.id} className="space-y-0.5">
                   {!railCollapsed && (
@@ -832,7 +856,14 @@ export const SuperAdminDashboard: React.FC = () => {
                       onClick={() => toggleGroup(group.id)}
                       className="w-full flex items-center justify-between px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-200 cursor-pointer"
                     >
-                      <span>{group.title}</span>
+                      <span className="flex items-center gap-1.5">
+                        <span>{group.title}</span>
+                        {group.id === 'approvals' && pendingApprovalsCount > 0 && (
+                          <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-bold">
+                            {pendingApprovalsCount}
+                          </span>
+                        )}
+                      </span>
                       {isOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                     </button>
                   )}
@@ -1502,12 +1533,14 @@ export const SuperAdminDashboard: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={async () => {
-                                  if (!window.confirm(`Delete "${c.name}"?`)) return;
+                                  if (!window.confirm(`Delete "${c.name}"? This cannot be undone.`)) return;
                                   await api.delete(`/colleges/${c.id}/`);
+                                  setColleges((prev) => prev.filter((x) => x.id !== c.id));
+                                  setInstTotal((n) => Math.max(0, n - 1));
                                   setMsg(`Deleted ${c.name}.`);
                                   loadAll(instPage);
                                 }}
-                                className="text-xs text-red-600 hover:underline"
+                                className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
                               >
                                 Delete
                               </button>
@@ -1595,11 +1628,13 @@ export const SuperAdminDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={async () => {
-                              if (!window.confirm(`Delete "${b.name}"?`)) return;
+                              if (!window.confirm(`Delete "${b.name}"? This cannot be undone.`)) return;
                               await api.delete(`/boarding-schools/${b.id}/`);
+                              setSchools((prev) => prev.filter((x) => x.id !== b.id));
+                              setMsg(`Deleted ${b.name}.`);
                               loadAll(instPage);
                             }}
-                            className="text-xs text-red-600 hover:underline"
+                            className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
                           >
                             Delete
                           </button>
