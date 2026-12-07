@@ -318,6 +318,7 @@ export const AddInstitutionWizard: React.FC<{
             payload: {
               ...payload,
               institution_id: initialData?.id,
+              institution_slug: basic.slug,
               institution_kind: instMode,
             },
           });

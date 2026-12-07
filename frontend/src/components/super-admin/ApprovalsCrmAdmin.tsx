@@ -23,6 +23,8 @@ export const ApprovalsCrmAdmin: React.FC = () => {
   const [changeDiff, setChangeDiff] = useState<any | null>(null);
   const [changeDiffLoading, setChangeDiffLoading] = useState(false);
   const [diffFilterMode, setDiffFilterMode] = useState<'changed' | 'all'>('changed');
+  const [fieldDecisions, setFieldDecisions] = useState<Record<string, { status: 'approved' | 'rejected'; reason: string }>>({});
+  const [savingDecisions, setSavingDecisions] = useState(false);
   const [rejectModal, setRejectModal] = useState<{ kind: 'reg' | 'change'; id: number; title: string } | null>(null);
   const [rejectReason, setRejectReason] = useState('');
 
@@ -65,15 +67,60 @@ export const ApprovalsCrmAdmin: React.FC = () => {
     async function openInspectChange(cr: any) {
     setInspectChange(cr);
     setChangeDiff(null);
+    setFieldDecisions({});
     setDiffFilterMode('changed');
     setChangeDiffLoading(true);
     try {
       const res = await api.get(`/auth/owner-changes/${cr.id}/diff/`);
       setChangeDiff(res.data);
+      const init: Record<string, { status: 'approved' | 'rejected'; reason: string }> = {};
+      const existing = res.data?.field_decisions || {};
+      for (const f of res.data?.field_diffs || []) {
+        if (f.changed) {
+          init[f.key] = existing[f.key] || { status: 'approved', reason: '' };
+        }
+      }
+      for (const s of res.data?.section_diffs || []) {
+        if (s.changed) {
+          init[s.key] = existing[s.key] || { status: 'approved', reason: '' };
+        }
+      }
+      setFieldDecisions(init);
     } catch {
       setChangeDiff(null);
     } finally {
       setChangeDiffLoading(false);
+    }
+  }
+
+  function setSingleFieldDecision(key: string, status: 'approved' | 'rejected', reason?: string) {
+    setFieldDecisions((prev) => ({
+      ...prev,
+      [key]: {
+        status,
+        reason: reason !== undefined ? reason : prev[key]?.reason || '',
+      },
+    }));
+  }
+
+  async function submitFieldDecisions() {
+    if (!inspectChange) return;
+    setSavingDecisions(true);
+    setErr('');
+    setMsg('');
+    try {
+      const res = await api.post(`/auth/owner-changes/${inspectChange.id}/review-fields/`, {
+        decisions: fieldDecisions,
+      });
+      setMsg(
+        `Review saved for "${inspectChange.title}": ${res.data?.approved_count || 0} approved, ${res.data?.rejected_count || 0} rejected.`
+      );
+      setInspectChange(null);
+      loadAll();
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || e?.response?.data?.detail || 'Failed to save field decisions.');
+    } finally {
+      setSavingDecisions(false);
     }
   }
 
@@ -267,15 +314,60 @@ export const ApprovalsCrmAdmin: React.FC = () => {
   async function openInspectChange(cr: any) {
     setInspectChange(cr);
     setChangeDiff(null);
+    setFieldDecisions({});
     setDiffFilterMode('changed');
     setChangeDiffLoading(true);
     try {
       const res = await api.get(`/auth/owner-changes/${cr.id}/diff/`);
       setChangeDiff(res.data);
+      const init: Record<string, { status: 'approved' | 'rejected'; reason: string }> = {};
+      const existing = res.data?.field_decisions || {};
+      for (const f of res.data?.field_diffs || []) {
+        if (f.changed) {
+          init[f.key] = existing[f.key] || { status: 'approved', reason: '' };
+        }
+      }
+      for (const s of res.data?.section_diffs || []) {
+        if (s.changed) {
+          init[s.key] = existing[s.key] || { status: 'approved', reason: '' };
+        }
+      }
+      setFieldDecisions(init);
     } catch {
       setChangeDiff(null);
     } finally {
       setChangeDiffLoading(false);
+    }
+  }
+
+  function setSingleFieldDecision(key: string, status: 'approved' | 'rejected', reason?: string) {
+    setFieldDecisions((prev) => ({
+      ...prev,
+      [key]: {
+        status,
+        reason: reason !== undefined ? reason : prev[key]?.reason || '',
+      },
+    }));
+  }
+
+  async function submitFieldDecisions() {
+    if (!inspectChange) return;
+    setSavingDecisions(true);
+    setErr('');
+    setMsg('');
+    try {
+      const res = await api.post(`/auth/owner-changes/${inspectChange.id}/review-fields/`, {
+        decisions: fieldDecisions,
+      });
+      setMsg(
+        `Review saved for "${inspectChange.title}": ${res.data?.approved_count || 0} approved, ${res.data?.rejected_count || 0} rejected.`
+      );
+      setInspectChange(null);
+      loadAll();
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || e?.response?.data?.detail || 'Failed to save field decisions.');
+    } finally {
+      setSavingDecisions(false);
     }
   }
 
@@ -677,24 +769,62 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                               <table className="w-full text-left border-collapse">
                                 <thead className="bg-slate-100 text-[10px] uppercase text-slate-600">
                                   <tr>
-                                    <th className="px-3 py-2 w-44">Field</th>
-                                    <th className="px-3 py-2 w-1/2">Current (Live)</th>
-                                    <th className="px-3 py-2 w-1/2">Proposed (New)</th>
+                                    <th className="px-3 py-2 w-40">Field</th>
+                                    <th className="px-3 py-2 w-1/3">Current (Live)</th>
+                                    <th className="px-3 py-2 w-1/3">Proposed (New)</th>
+                                    <th className="px-3 py-2 w-56 text-right">Field Decision</th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-200">
-                                  {fields.map((f: any) => (
-                                    <tr key={f.key} className={f.changed ? 'bg-amber-50/40' : 'bg-white'}>
-                                      <td className="px-3 py-2.5 align-top font-bold text-slate-800">
-                                        {f.label}
-                                        {f.changed && (
-                                          <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold uppercase">Changed</span>
-                                        )}
-                                      </td>
-                                      <td className="px-3 py-2.5 align-top text-slate-600 bg-slate-50/50">{formatScalarVal(f.old_value)}</td>
-                                      <td className={`px-3 py-2.5 align-top ${f.changed ? 'bg-emerald-50/50 font-medium' : ''}`}>{formatScalarVal(f.new_value)}</td>
-                                    </tr>
-                                  ))}
+                                  {fields.map((f: any) => {
+                                    const dec = fieldDecisions[f.key];
+                                    const isRejected = dec?.status === 'rejected';
+                                    return (
+                                      <tr key={f.key} className={isRejected ? 'bg-rose-50/40' : f.changed ? 'bg-amber-50/40' : 'bg-white'}>
+                                        <td className="px-3 py-2.5 align-top font-bold text-slate-800">
+                                          {f.label}
+                                          {f.changed && (
+                                            <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold uppercase">Changed</span>
+                                          )}
+                                        </td>
+                                        <td className="px-3 py-2.5 align-top text-slate-600 bg-slate-50/50">{formatScalarVal(f.old_value)}</td>
+                                        <td className={`px-3 py-2.5 align-top ${f.changed ? 'bg-emerald-50/50 font-medium' : ''}`}>{formatScalarVal(f.new_value)}</td>
+                                        <td className="px-3 py-2.5 align-top text-right">
+                                          {f.changed ? (
+                                            <div className="space-y-1.5">
+                                              <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 gap-0.5">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setSingleFieldDecision(f.key, 'approved', '')}
+                                                  className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${!isRejected ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                                                >
+                                                  Approve
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setSingleFieldDecision(f.key, 'rejected')}
+                                                  className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${isRejected ? 'bg-rose-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                                                >
+                                                  Reject
+                                                </button>
+                                              </div>
+                                              {isRejected && (
+                                                <input
+                                                  type="text"
+                                                  value={dec?.reason || ''}
+                                                  onChange={(e) => setSingleFieldDecision(f.key, 'rejected', e.target.value)}
+                                                  placeholder={`Reason for rejecting ${f.label}...`}
+                                                  className="w-full px-2 py-1 text-[11px] rounded border border-rose-300 bg-white text-slate-800"
+                                                />
+                                              )}
+                                            </div>
+                                          ) : (
+                                            <span className="text-[10px] text-slate-400">Unchanged</span>
+                                          )}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
                                 </tbody>
                               </table>
                             </div>
@@ -706,33 +836,66 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                             <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
                               Structured Sections ({sections.length})
                             </h4>
-                            {sections.map((s: any) => (
-                              <div key={s.key} className="border border-slate-200 rounded-xl overflow-hidden bg-white">
-                                <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-extrabold text-slate-800">{s.label}</span>
-                                    {s.changed ? (
-                                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase">Updated</span>
-                                    ) : (
-                                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">Unchanged</span>
+                            {sections.map((s: any) => {
+                              const dec = fieldDecisions[s.key];
+                              const isRejected = dec?.status === 'rejected';
+                              return (
+                                <div key={s.key} className={`border rounded-xl overflow-hidden bg-white ${isRejected ? 'border-rose-300' : 'border-slate-200'}`}>
+                                  <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-extrabold text-slate-800">{s.label}</span>
+                                      {s.changed ? (
+                                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase">Updated</span>
+                                      ) : (
+                                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">Unchanged</span>
+                                      )}
+                                      <span className="text-[11px] text-slate-500">
+                                        Live: <strong>{s.old_count}</strong> &rarr; Proposed: <strong>{s.new_count}</strong>
+                                      </span>
+                                    </div>
+                                    {s.changed && (
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 gap-0.5">
+                                          <button
+                                            type="button"
+                                            onClick={() => setSingleFieldDecision(s.key, 'approved', '')}
+                                            className={`px-2.5 py-1 rounded text-[10px] font-bold cursor-pointer ${!isRejected ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                                          >
+                                            Approve Section
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setSingleFieldDecision(s.key, 'rejected')}
+                                            className={`px-2.5 py-1 rounded text-[10px] font-bold cursor-pointer ${isRejected ? 'bg-rose-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                                          >
+                                            Reject Section
+                                          </button>
+                                        </div>
+                                        {isRejected && (
+                                          <input
+                                            type="text"
+                                            value={dec?.reason || ''}
+                                            onChange={(e) => setSingleFieldDecision(s.key, 'rejected', e.target.value)}
+                                            placeholder={`Reason for rejecting ${s.label}...`}
+                                            className="px-2.5 py-1 text-[11px] rounded border border-rose-300 bg-white text-slate-800 min-w-[220px]"
+                                          />
+                                        )}
+                                      </div>
                                     )}
                                   </div>
-                                  <span className="text-[11px] text-slate-500">
-                                    Live: <strong>{s.old_count}</strong> &rarr; Proposed: <strong>{s.new_count}</strong>
-                                  </span>
-                                </div>
-                                <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-                                  <div className="p-3 bg-slate-50/40">
-                                    <div className="text-[10px] font-bold uppercase text-slate-500 mb-2">Current (Live)</div>
-                                    {renderSectionItems(s.old_items, 'old')}
-                                  </div>
-                                  <div className="p-3 bg-emerald-50/20">
-                                    <div className="text-[10px] font-bold uppercase text-emerald-700 mb-2">Proposed (New)</div>
-                                    {renderSectionItems(s.new_items, 'new')}
+                                  <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+                                    <div className="p-3 bg-slate-50/40">
+                                      <div className="text-[10px] font-bold uppercase text-slate-500 mb-2">Current (Live)</div>
+                                      {renderSectionItems(s.old_items, 'old')}
+                                    </div>
+                                    <div className="p-3 bg-emerald-50/20">
+                                      <div className="text-[10px] font-bold uppercase text-emerald-700 mb-2">Proposed (New)</div>
+                                      {renderSectionItems(s.new_items, 'new')}
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         )}
                       </>
@@ -753,10 +916,23 @@ export const ApprovalsCrmAdmin: React.FC = () => {
 
             {/* Modal Footer */}
             <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-3.5 border-t border-slate-200 bg-slate-50">
-              <span className="text-[11px] text-slate-500">
-                Approving will publish these changes to the live institution profile immediately.
-              </span>
-              <div className="flex items-center gap-2">
+              <div className="text-[11px] text-slate-600">
+                {Object.keys(fieldDecisions).length > 0 ? (
+                  <>
+                    <strong className="text-emerald-700">
+                      {Object.values(fieldDecisions).filter((d) => d.status === 'approved').length} Approved
+                    </strong>
+                    {' · '}
+                    <strong className="text-rose-700">
+                      {Object.values(fieldDecisions).filter((d) => d.status === 'rejected').length} Rejected
+                    </strong>
+                    {' — Only approved fields will go live.'}
+                  </>
+                ) : (
+                  'Approving will publish these changes to the live institution profile immediately.'
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -765,20 +941,31 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                     setRejectReason('');
                     setRejectModal({ kind: 'change', id: target.id, title: target.title });
                   }}
-                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold cursor-pointer"
                 >
-                  Reject with Reason
+                  Reject All
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleOwnerChange(inspectChange.id, 'approve');
-                    setInspectChange(null);
-                  }}
-                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
-                >
-                  Approve &amp; Publish
-                </button>
+                {Object.keys(fieldDecisions).length > 0 ? (
+                  <button
+                    type="button"
+                    disabled={savingDecisions}
+                    onClick={submitFieldDecisions}
+                    className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {savingDecisions ? 'Saving Decisions...' : 'Submit Review Decisions & Publish Approved'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleOwnerChange(inspectChange.id, 'approve');
+                      setInspectChange(null);
+                    }}
+                    className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
+                  >
+                    Approve &amp; Publish
+                  </button>
+                )}
               </div>
             </div>
           </div>

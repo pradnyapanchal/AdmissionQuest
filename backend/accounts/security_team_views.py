@@ -418,6 +418,24 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
         if not live_inst and regs.exists():
             first_reg = regs.first()
             live_inst = first_reg.college or first_reg.boarding_school
+        if not live_inst:
+            from colleges.models import College, BoardingSchool
+            slug_val = proposed.get('slug') or payload.get('institution_slug') or ''
+            name_val = proposed.get('name') or ''
+            if kind == 'boarding_school':
+                if inst_id:
+                    live_inst = BoardingSchool.objects.filter(id=inst_id).first()
+                if not live_inst and slug_val:
+                    live_inst = BoardingSchool.objects.filter(slug=slug_val).first()
+                if not live_inst and name_val:
+                    live_inst = BoardingSchool.objects.filter(name__iexact=name_val).first()
+            else:
+                if inst_id:
+                    live_inst = College.objects.filter(id=inst_id).first()
+                if not live_inst and slug_val:
+                    live_inst = College.objects.filter(slug=slug_val).first()
+                if not live_inst and name_val:
+                    live_inst = College.objects.filter(name__iexact=name_val).first()
 
         live = {}
         if live_inst:
@@ -428,13 +446,19 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
                 live = CollegeDetailSerializer(live_inst).data
                 kind = 'college'
 
+        META_KEYS = {'id', 'college', 'school', 'boarding_school', 'created_at', 'updated_at'}
+
         def _norm(val):
             if val is None or val == '' or val == [] or val == {}:
                 return ''
             if isinstance(val, list):
                 return [_norm(x) if isinstance(x, (dict, list)) else str(x).strip() for x in val]
             if isinstance(val, dict):
-                return {str(k): _norm(v) for k, v in sorted(val.items()) if v not in (None, '', [], {})}
+                return {
+                    str(k): _norm(v)
+                    for k, v in sorted(val.items())
+                    if str(k) not in META_KEYS and v not in (None, '', [], {})
+                }
             if isinstance(val, float) and val.is_integer():
                 return str(int(val))
             return str(val).strip()
@@ -478,6 +502,8 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             ('campus_description', 'Campus & Infrastructure'),
         ]
 
+        decisions = payload.get('field_decisions') if isinstance(payload.get('field_decisions'), dict) else {}
+
         field_diffs = []
         seen_keys = set()
         for key, label in SCALAR_FIELDS:
@@ -486,7 +512,6 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             seen_keys.add(key)
             old_v = live.get(key)
             new_v = proposed.get(key)
-            # Only include if proposed actually provided this key (or it's a non-empty live field when proposed omits it)
             if key not in proposed:
                 continue
             changed = _norm(old_v) != _norm(new_v)
@@ -496,6 +521,7 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
                 'old_value': old_v,
                 'new_value': new_v,
                 'changed': changed,
+                'decision': decisions.get(key),
             })
 
         SECTION_FIELDS = [
@@ -533,10 +559,11 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
                 'old_count': old_count,
                 'new_count': new_count,
                 'changed': changed,
+                'decision': decisions.get(key),
             })
 
         # Any extra top-level scalar/object keys not in the standard lists
-        IGNORED_KEYS = {'institution_id', 'institution_kind', 'canonical_key', 'colleges', 'boarding_schools'}
+        IGNORED_KEYS = {'institution_id', 'institution_kind', 'institution_slug', 'canonical_key', 'colleges', 'boarding_schools', 'field_decisions'}
         for key, new_v in proposed.items():
             if key in seen_keys or key in IGNORED_KEYS:
                 continue
@@ -547,6 +574,7 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
                 'old_value': old_v,
                 'new_value': new_v,
                 'changed': _norm(old_v) != _norm(new_v),
+                'decision': decisions.get(key),
             })
 
         return Response({
@@ -562,6 +590,127 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             'has_live': bool(live),
             'field_diffs': field_diffs,
             'section_diffs': section_diffs,
+            'field_decisions': decisions,
+        })
+
+    @action(detail=True, methods=['post'], url_path='review-fields')
+    def review_fields(self, request, pk=None):
+        """Approve or reject individual changed fields/sections with per-field reasons."""
+        from django.core.cache import cache
+        from colleges.models import College, BoardingSchool
+        from .views import _upsert_institution_row
+
+        cr = self.get_object()
+        decisions = request.data.get('decisions') or {}
+        if not isinstance(decisions, dict) or not decisions:
+            return Response({'error': 'decisions map is required.'}, status=400)
+
+        payload = dict(cr.payload) if isinstance(cr.payload, dict) else {}
+        payload['field_decisions'] = decisions
+
+        approved_keys = {k for k, v in decisions.items() if isinstance(v, dict) and v.get('status') == 'approved'}
+        rejected_items = [
+            (k, str(v.get('reason') or 'Rejected by Super Admin').strip())
+            for k, v in decisions.items()
+            if isinstance(v, dict) and v.get('status') == 'rejected'
+        ]
+
+        # Extract proposed row
+        if isinstance(payload.get('colleges'), list) and payload['colleges']:
+            proposed = dict(payload['colleges'][0])
+            kind = 'college'
+        elif isinstance(payload.get('boarding_schools'), list) and payload['boarding_schools']:
+            proposed = dict(payload['boarding_schools'][0])
+            kind = 'boarding_school'
+        else:
+            proposed = dict(payload)
+            kind = payload.get('institution_kind') or 'college'
+
+        # Find target live institution
+        regs = cr.owner.registrations.filter(status='approved').select_related('college', 'boarding_school')
+        inst_id = payload.get('institution_id')
+        live_inst = None
+        for reg in regs:
+            cand = reg.boarding_school if kind == 'boarding_school' else (reg.college or reg.boarding_school)
+            if cand and (not inst_id or cand.id == inst_id):
+                live_inst = cand
+                break
+        if not live_inst:
+            slug_val = proposed.get('slug') or payload.get('institution_slug') or ''
+            if kind == 'boarding_school':
+                live_inst = (BoardingSchool.objects.filter(id=inst_id).first() if inst_id else None) or (
+                    BoardingSchool.objects.filter(slug=slug_val).first() if slug_val else None
+                )
+            else:
+                live_inst = (College.objects.filter(id=inst_id).first() if inst_id else None) or (
+                    College.objects.filter(slug=slug_val).first() if slug_val else None
+                )
+
+        if approved_keys and live_inst:
+            # Build a filtered update dict containing ONLY approved keys + required identity keys from live_inst
+            filtered = {
+                'canonical_key': live_inst.canonical_key,
+                'name': proposed.get('name') if 'name' in approved_keys else live_inst.name,
+                'city': proposed.get('city') if 'city' in approved_keys else live_inst.city,
+                'state': proposed.get('state') if 'state' in approved_keys else live_inst.state,
+            }
+            for k in approved_keys:
+                if k in proposed:
+                    filtered[k] = proposed[k]
+            secs = payload.get('sections') or getattr(live_inst, 'sections', None) or ['engineering']
+            target_sec = 'boarding_school' if kind == 'boarding_school' else (secs[0] if isinstance(secs, list) and secs else 'engineering')
+            _upsert_institution_row(filtered, target_section=target_sec, update_existing=True)
+            cache.clear()
+
+        if approved_keys and not rejected_items:
+            cr.status = 'approved'
+            cr.rejection_reason = ''
+        elif rejected_items and not approved_keys:
+            cr.status = 'rejected'
+            cr.rejection_reason = '; '.join([f"{k.replace('_', ' ').title()}: {r}" for k, r in rejected_items])
+        else:
+            cr.status = 'approved'
+            cr.rejection_reason = 'Partial approval — Rejected: ' + '; '.join(
+                [f"{k.replace('_', ' ').title()}: {r}" for k, r in rejected_items]
+            )
+        cr.payload = payload
+        cr.reviewed_by = request.user
+        cr.save(update_fields=['status', 'rejection_reason', 'payload', 'reviewed_by', 'updated_at'])
+
+        AuditLog.objects.create(
+            actor=request.user,
+            action='owner_change_field_reviewed',
+            target_type=cr.target_type,
+            target_id=str(cr.id),
+            details={
+                'title': cr.title,
+                'approved_fields': sorted(approved_keys),
+                'rejected_fields': [{'field': k, 'reason': r} for k, r in rejected_items],
+            },
+        )
+        summary_lines = []
+        if approved_keys:
+            summary_lines.append(f"Approved ({len(approved_keys)}): {', '.join(k.replace('_', ' ').title() for k in sorted(approved_keys))}")
+        if rejected_items:
+            summary_lines.append('Rejected: ' + '; '.join([f"{k.replace('_', ' ').title()} ({r})" for k, r in rejected_items]))
+        summary_msg = ' | '.join(summary_lines) or 'Reviewed by Super Admin.'
+
+        UserNotification.objects.create(
+            user=cr.owner.user,
+            title=f'Change Review Update: {cr.title}',
+            body=summary_msg,
+            link='/owner/approvals',
+        )
+        send_brevo_email(
+            to_email=cr.owner.user.email,
+            subject=f'AdmissionQuest Change Review: {cr.title}',
+            html_content=f'<p>Your change request <strong>{cr.title}</strong> was reviewed:</p><p>{summary_msg}</p>',
+        )
+        return Response({
+            'status': cr.status,
+            'approved_count': len(approved_keys),
+            'rejected_count': len(rejected_items),
+            'rejection_reason': cr.rejection_reason,
         })
 
     @action(detail=True, methods=['post'], url_path='approve')
