@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Bell, CheckCheck, Volume2 } from 'lucide-react';
+import { Bell, CheckCheck, Download, Volume2 } from 'lucide-react';
 import { api, getStoredUser } from '@/lib/api';
 
 interface NotificationItem {
@@ -61,6 +61,7 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
   const [hasToken, setHasToken] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [open, setOpen] = useState(false);
+  const [viewTab, setViewTab] = useState<'unread' | 'history'>('unread');
   const [pulse, setPulse] = useState(false);
   const knownIdsRef = useRef<Set<number>>(new Set());
   const initializedRef = useRef(false);
@@ -146,6 +147,29 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
   if (!hasToken) return null;
 
   const unreadCount = items.filter((n) => !n.is_read).length;
+  const displayedItems = viewTab === 'unread' ? items.filter((n) => !n.is_read) : items;
+
+  const downloadNotifications = (fmt: 'csv' | 'json') => {
+    if (items.length === 0) return;
+    let content = '';
+    let mime = 'application/json';
+    if (fmt === 'json') {
+      content = JSON.stringify(items, null, 2);
+    } else {
+      mime = 'text/csv;charset=utf-8;';
+      const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const header = ['id', 'title', 'body', 'link', 'is_read', 'created_at'].join(',');
+      const rows = items.map((n) => [esc(n.id), esc(n.title), esc(n.body), esc(n.link || ''), esc(n.is_read ? 'Read' : 'Unread'), esc(n.created_at)].join(','));
+      content = [header, ...rows].join('\n');
+    }
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `notifications_history.${fmt}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const markAllRead = async () => {
     try {
@@ -195,12 +219,28 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => downloadNotifications('csv')}
+                title="Download notification history CSV"
+                className="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[10px] font-semibold text-slate-600 hover:text-blue-600 inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Download className="w-3 h-3" /> CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadNotifications('json')}
+                title="Download notification history JSON"
+                className="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[10px] font-semibold text-slate-600 hover:text-blue-600 cursor-pointer"
+              >
+                JSON
+              </button>
               <button
                 type="button"
                 onClick={() => playNotificationChime()}
                 title="Test notification sound"
-                className="p-1 text-slate-400 hover:text-blue-600"
+                className="p-1 text-slate-400 hover:text-blue-600 cursor-pointer"
               >
                 <Volume2 className="w-3.5 h-3.5" />
               </button>
@@ -208,7 +248,7 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
                 <button
                   type="button"
                   onClick={markAllRead}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
                 >
                   <CheckCheck className="w-3.5 h-3.5" /> Mark all read
                 </button>
@@ -216,13 +256,34 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
             </div>
           </div>
 
+          <div className="flex border-b border-slate-100 bg-white text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setViewTab('unread')}
+              className={`flex-1 py-2 border-b-2 cursor-pointer ${
+                viewTab === 'unread' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'
+              }`}
+            >
+              Unread ({unreadCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewTab('history')}
+              className={`flex-1 py-2 border-b-2 cursor-pointer ${
+                viewTab === 'history' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'
+              }`}
+            >
+              History ({items.length})
+            </button>
+          </div>
+
           <div className="overflow-y-auto divide-y divide-slate-100 flex-1">
-            {items.length === 0 ? (
+            {displayedItems.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">
-                No notifications yet. New updates arrive automatically without refreshing.
+                {viewTab === 'unread' ? 'All caught up! Switch to History to view or download past notifications.' : 'No notification history yet.'}
               </div>
             ) : (
-              items.slice(0, 25).map((n) => (
+              displayedItems.slice(0, 50).map((n) => (
                 <div
                   key={n.id}
                   onClick={() => !n.is_read && markRead(n.id)}

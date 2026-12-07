@@ -19,6 +19,13 @@ export const LandingPagesSeoAdmin: React.FC = () => {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardStep, setWizardStep] = useState<number>(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [originalUrlPath, setOriginalUrlPath] = useState<string>('');
+  const [createRedirectOnUrlChange, setCreateRedirectOnUrlChange] = useState<boolean>(true);
+  const [catalogInsts, setCatalogInsts] = useState<any[]>([]);
+  const [instFilterSearch, setInstFilterSearch] = useState('');
+  const [instFilterCity, setInstFilterCity] = useState('');
+  const [instFilterState, setInstFilterState] = useState('');
+  const [selectedInstSlugs, setSelectedInstSlugs] = useState<string[]>([]);
   const [faqDraft, setFaqDraft] = useState({ question: '', answer: '' });
   const [newSharedFaq, setNewSharedFaq] = useState({ question: '', answer: '' });
 
@@ -91,15 +98,51 @@ export const LandingPagesSeoAdmin: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  async function loadCatalog() {
+    if (catalogInsts.length > 0) return;
+    try {
+      const [cRes, bRes] = await Promise.all([
+        api.get('/colleges/?page_size=200').catch(() => ({ data: { results: [] } })),
+        api.get('/boarding-schools/?page_size=200').catch(() => ({ data: { results: [] } })),
+      ]);
+      const cRows = (cRes.data?.results || []).map((c: any) => ({
+        slug: c.slug,
+        name: c.name,
+        city: c.city || '',
+        state: c.state || '',
+        type: Array.isArray(c.sections) && c.sections.length ? c.sections[0] : 'engineering',
+        rating: c.rating || 4.5,
+      }));
+      const bRows = (bRes.data?.results || []).map((s: any) => ({
+        slug: s.slug,
+        name: s.name,
+        city: s.city || '',
+        state: s.state || '',
+        type: 'boarding_school',
+        rating: s.rating || 4.5,
+      }));
+      setCatalogInsts([...cRows, ...bRows]);
+    } catch {}
+  }
+
   function openNewWizard() {
+    loadCatalog();
     setSelectedId(null);
+    setOriginalUrlPath('');
+    setCreateRedirectOnUrlChange(true);
+    setSelectedInstSlugs([]);
     setForm(emptyForm);
     setWizardStep(1);
     setWizardOpen(true);
   }
 
   function openEditWizard(p: any) {
+    loadCatalog();
     setSelectedId(p.id);
+    const orig = p.url_path || '';
+    setOriginalUrlPath(orig);
+    setCreateRedirectOnUrlChange(true);
+    setSelectedInstSlugs(Array.isArray(p.selected_institutions) ? p.selected_institutions : []);
     setForm({
       ...emptyForm,
       ...p,
@@ -112,12 +155,34 @@ export const LandingPagesSeoAdmin: React.FC = () => {
   async function handleSavePage(e?: React.FormEvent) {
     if (e) e.preventDefault();
     setMsg('');
+    const urlChanged = Boolean(selectedId && originalUrlPath && form.url_path && originalUrlPath.trim() !== form.url_path.trim());
+    if (urlChanged && !createRedirectOnUrlChange) {
+      if (!window.confirm(`Strict URL Warning: You changed "${originalUrlPath}" to "${form.url_path}" WITHOUT a 301 redirect. Continue anyway?`)) {
+        return;
+      }
+    }
+    const payload = {
+      ...form,
+      selected_institutions: selectedInstSlugs,
+    };
     if (selectedId) {
-      await api.patch(`/sections/seo-pages/${selectedId}/`, form);
-      setMsg(`Saved & snapshotted "${form.page_key}".`);
+      await api.patch(`/sections/seo-pages/${selectedId}/`, payload);
+      if (urlChanged && createRedirectOnUrlChange) {
+        await api.post('/sections/redirects/', {
+          source_path: originalUrlPath.trim(),
+          target_path: form.url_path.trim(),
+          status_code: 301,
+          is_active: true,
+        }).catch(() => null);
+        setMsg(`Saved "${form.page_key}" and created 301 redirect: ${originalUrlPath} → ${form.url_path}`);
+      } else {
+        setMsg(`Saved & snapshotted "${form.page_key}".`);
+      }
+      setOriginalUrlPath(form.url_path);
     } else {
-      const res = await api.post('/sections/seo-pages/', form);
+      const res = await api.post('/sections/seo-pages/', payload);
       setSelectedId(res.data?.id || null);
+      setOriginalUrlPath(form.url_path);
       setMsg(`Created landing page "${form.page_key}".`);
     }
     setWizardOpen(false);
@@ -489,22 +554,62 @@ export const LandingPagesSeoAdmin: React.FC = () => {
 
             <form onSubmit={handleSavePage} className="p-6 space-y-4">
               {wizardStep === 1 && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <input required placeholder="Page Key (e.g. engineering-pune)" value={form.page_key} onChange={(e) => setForm({ ...form, page_key: e.target.value })} className="px-3 py-2 border rounded-lg" />
-                  <input placeholder="URL Path (e.g. /engineering-pune)" value={form.url_path} onChange={(e) => setForm({ ...form, url_path: e.target.value })} className="px-3 py-2 border rounded-lg" />
-                  <input placeholder="Live Href (e.g. /colleges?city=Pune)" value={form.live_href} onChange={(e) => setForm({ ...form, live_href: e.target.value })} className="px-3 py-2 border rounded-lg" />
-                  <select value={form.institution_type} onChange={(e) => setForm({ ...form, institution_type: e.target.value })} className="px-3 py-2 border rounded-lg">
-                    <option value="engineering">Engineering</option>
-                    <option value="management">Management</option>
-                    <option value="boarding_school">Boarding School</option>
-                  </select>
-                  <input placeholder="City (optional)" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="px-3 py-2 border rounded-lg" />
-                  <input placeholder="State (optional)" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="px-3 py-2 border rounded-lg" />
-                  <input placeholder="Board / Stream" value={form.board_or_stream} onChange={(e) => setForm({ ...form, board_or_stream: e.target.value })} className="px-3 py-2 border rounded-lg" />
-                  <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="px-3 py-2 border rounded-lg">
-                    <option value="published">Published</option>
-                    <option value="draft">Draft</option>
-                  </select>
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input required placeholder="Page Key (e.g. top-engineering-colleges-in-hyderabad)" value={form.page_key} onChange={(e) => setForm({ ...form, page_key: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                    <input placeholder="URL Path (e.g. /top-engineering-colleges-in-hyderabad)" value={form.url_path} onChange={(e) => setForm({ ...form, url_path: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                    <input placeholder="Live Href (e.g. /colleges?stream=Engineering&city=Hyderabad)" value={form.live_href} onChange={(e) => setForm({ ...form, live_href: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                    <select value={form.institution_type} onChange={(e) => setForm({ ...form, institution_type: e.target.value })} className="px-3 py-2 border rounded-lg">
+                      <option value="engineering">Engineering</option>
+                      <option value="management">Management</option>
+                      <option value="boarding_school">Boarding School</option>
+                    </select>
+                    <input placeholder="City (optional)" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                    <input placeholder="State (optional)" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                    <input placeholder="Board / Stream" value={form.board_or_stream} onChange={(e) => setForm({ ...form, board_or_stream: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                    <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="px-3 py-2 border rounded-lg">
+                      <option value="published">Published</option>
+                      <option value="draft">Draft</option>
+                    </select>
+                  </div>
+
+                  {/* Suggested SEO URLs */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 text-xs">
+                    <div className="font-bold text-slate-700">Suggested SEO URLs (Click to Apply):</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        `/top-${form.institution_type === 'boarding_school' ? 'boarding-schools' : `${form.institution_type}-colleges`}-in-${(form.city || 'india').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+                        `/best-${form.institution_type === 'boarding_school' ? 'boarding-schools' : `${form.institution_type}-colleges`}-in-${(form.city || form.state || 'india').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+                        `/${form.institution_type === 'boarding_school' ? 'boarding-schools' : `${form.institution_type}-colleges`}-${(form.city || 'india').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-2027-28`,
+                      ].map((sug) => (
+                        <button
+                          key={sug}
+                          type="button"
+                          onClick={() => setForm({ ...form, url_path: sug })}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-blue-500 text-blue-700 font-mono text-[11px] cursor-pointer"
+                        >
+                          {sug}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Strict URL Change & 301 Redirect Box */}
+                  {selectedId && originalUrlPath && form.url_path && originalUrlPath.trim() !== form.url_path.trim() && (
+                    <div className="bg-amber-50 border border-amber-300 rounded-xl p-3.5 space-y-2 text-xs">
+                      <div className="font-bold text-amber-900">
+                        ⚠ Strict URL Change Detected: <span className="line-through text-rose-700">{originalUrlPath}</span> → <span className="text-emerald-700">{form.url_path}</span>
+                      </div>
+                      <label className="flex items-center gap-2 text-amber-900 font-semibold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={createRedirectOnUrlChange}
+                          onChange={(e) => setCreateRedirectOnUrlChange(e.target.checked)}
+                        />
+                        <span>Automatically create 301 Redirect from old URL to new URL (prevents broken links &amp; preserves SEO)</span>
+                      </label>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -528,7 +633,7 @@ export const LandingPagesSeoAdmin: React.FC = () => {
               )}
 
               {wizardStep === 4 && (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <div className="flex items-center justify-between bg-slate-50 p-3 rounded-lg border">
                     <span className="font-bold">Live ScopeStats: {form.institution_count} institutions · Avg ₹{form.avg_fee} · ★ {form.avg_rating}</span>
                     {selectedId && (
@@ -545,6 +650,64 @@ export const LandingPagesSeoAdmin: React.FC = () => {
                     </select>
                     <input type="number" step="0.05" value={form.rating_weight} onChange={(e) => setForm({ ...form, rating_weight: Number(e.target.value) })} placeholder="Rating Weight (0.7)" className="px-3 py-2 border rounded-lg" />
                     <input type="number" step="0.05" value={form.fee_weight} onChange={(e) => setForm({ ...form, fee_weight: Number(e.target.value) })} placeholder="Fee Weight (0.3)" className="px-3 py-2 border rounded-lg" />
+                    <input placeholder="Max Fee Filter (₹)" value={form.fee_to} onChange={(e) => setForm({ ...form, fee_to: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                    <select value={form.default_sort} onChange={(e) => setForm({ ...form, default_sort: e.target.value })} className="px-3 py-2 border rounded-lg">
+                      <option value="featured">Default Sort: Featured</option>
+                      <option value="rating">Highest Rating</option>
+                      <option value="fee_asc">Lowest Fee</option>
+                    </select>
+                    <label className="flex items-center gap-2 px-3 py-2 border rounded-lg text-xs font-semibold cursor-pointer">
+                      <input type="checkbox" checked={Boolean(form.low_fees)} onChange={(e) => setForm({ ...form, low_fees: e.target.checked })} />
+                      <span>Low Fees Focus</span>
+                    </label>
+                  </div>
+
+                  {/* Filter & Select Colleges / Schools for this Landing Page */}
+                  <div className="border border-slate-200 rounded-xl p-3 space-y-2.5 bg-slate-50/50">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-xs text-slate-900">Select Specific Colleges / Schools ({selectedInstSlugs.length} Selected)</span>
+                      {selectedInstSlugs.length > 0 && (
+                        <button type="button" onClick={() => setSelectedInstSlugs([])} className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer">
+                          Clear Selected
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input value={instFilterSearch} onChange={(e) => setInstFilterSearch(e.target.value)} placeholder="Search college/school..." className="px-2.5 py-1.5 border rounded-lg bg-white text-xs" />
+                      <input value={instFilterCity} onChange={(e) => setInstFilterCity(e.target.value)} placeholder="Filter city..." className="px-2.5 py-1.5 border rounded-lg bg-white text-xs" />
+                      <input value={instFilterState} onChange={(e) => setInstFilterState(e.target.value)} placeholder="Filter state..." className="px-2.5 py-1.5 border rounded-lg bg-white text-xs" />
+                    </div>
+                    <div className="max-h-44 overflow-y-auto border border-slate-200 rounded-lg bg-white divide-y divide-slate-100">
+                      {catalogInsts
+                        .filter((inst) => {
+                          if (instFilterSearch.trim() && !inst.name.toLowerCase().includes(instFilterSearch.trim().toLowerCase())) return false;
+                          if (instFilterCity.trim() && !inst.city.toLowerCase().includes(instFilterCity.trim().toLowerCase())) return false;
+                          if (instFilterState.trim() && !inst.state.toLowerCase().includes(instFilterState.trim().toLowerCase())) return false;
+                          return true;
+                        })
+                        .slice(0, 60)
+                        .map((inst) => {
+                          const checked = selectedInstSlugs.includes(inst.slug);
+                          return (
+                            <label key={inst.slug} className="flex items-center justify-between px-3 py-1.5 text-xs hover:bg-blue-50/50 cursor-pointer">
+                              <span className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() =>
+                                    setSelectedInstSlugs((prev) =>
+                                      prev.includes(inst.slug) ? prev.filter((x) => x !== inst.slug) : [...prev, inst.slug]
+                                    )
+                                  }
+                                />
+                                <strong className="text-slate-800">{inst.name}</strong>
+                                <span className="text-[10px] text-slate-500">{[inst.city, inst.state].filter(Boolean).join(', ')}</span>
+                              </span>
+                              <span className="text-[10px] font-semibold text-amber-600">★ {inst.rating}</span>
+                            </label>
+                          );
+                        })}
+                    </div>
                   </div>
                 </div>
               )}

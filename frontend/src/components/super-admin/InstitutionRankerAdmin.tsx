@@ -17,6 +17,7 @@ interface RankItem {
 
 export function InstitutionRankerAdmin() {
   const [kind, setKind] = useState<'college' | 'boarding_school'>('college');
+  const [viewFilter, setViewFilter] = useState<'all' | 'ranked'>('all');
   const [q, setQ] = useState('');
   const [items, setItems] = useState<RankItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -84,11 +85,29 @@ export function InstitutionRankerAdmin() {
             Explicit ranks and Featured flags control default recommendations and Smart Search priority.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setViewFilter('all')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              viewFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            All Institutions
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewFilter('ranked')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              viewFilter === 'ranked' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            Ranked Only ({items.filter((x) => x.manual_rank || x.is_featured).length})
+          </button>
           <button
             type="button"
             onClick={() => setKind('college')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
               kind === 'college' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
             }`}
           >
@@ -97,7 +116,7 @@ export function InstitutionRankerAdmin() {
           <button
             type="button"
             onClick={() => setKind('boarding_school')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
               kind === 'boarding_school' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
             }`}
           >
@@ -151,7 +170,10 @@ export function InstitutionRankerAdmin() {
                 <td colSpan={6} className="p-6 text-center text-slate-400">No matching institutions found.</td>
               </tr>
             ) : (
-              items.map((item) => (
+              items
+                .filter((it) => viewFilter === 'all' || Boolean(it.manual_rank || it.is_featured))
+                .sort((a, b) => (a.manual_rank || 99999) - (b.manual_rank || 99999))
+                .map((item) => (
                 <tr key={item.id} className="hover:bg-slate-50/70">
                   <td className="px-4 py-2.5 font-semibold text-slate-900">{item.name}</td>
                   <td className="px-4 py-2.5 text-slate-600">{[item.city, item.state].filter(Boolean).join(', ')}</td>
@@ -159,20 +181,32 @@ export function InstitutionRankerAdmin() {
                     <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {item.rating || 4.5}</span>
                   </td>
                   <td className="px-4 py-2.5">
-                    <input
-                      type="number"
-                      min={1}
-                      placeholder="Auto"
-                      value={rankDrafts[item.id] ?? ''}
-                      onChange={(e) => setRankDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                      className="w-20 px-2.5 py-1 rounded-lg border border-slate-200 text-xs"
-                    />
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        value={rankDrafts[item.id] || ''}
+                        onChange={(e) => setRankDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                        className="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white"
+                      >
+                        <option value="">Choose #</option>
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20].map((n) => (
+                          <option key={n} value={String(n)}>Rank #{n}</option>
+                        ))}
+                      </select>
+                      <input
+                        type="number"
+                        min={1}
+                        placeholder="Custom #"
+                        value={rankDrafts[item.id] ?? ''}
+                        onChange={(e) => setRankDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                        className="w-20 px-2.5 py-1 rounded-lg border border-slate-200 text-xs"
+                      />
+                    </div>
                   </td>
                   <td className="px-4 py-2.5">
                     <button
                       type="button"
                       onClick={() => saveRank(item, !item.is_featured)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
                         item.is_featured ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
@@ -186,22 +220,22 @@ export function InstitutionRankerAdmin() {
                       onClick={() => saveRank(item)}
                       className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] disabled:opacity-50 cursor-pointer"
                     >
-                      {savingId === item.id ? 'Saving...' : item.manual_rank ? 'Save Rank' : '+ Add Ranked'}
+                      {savingId === item.id ? 'Saving...' : item.manual_rank ? 'Save Rank' : '+ Set Rank'}
                     </button>
-                    {item.manual_rank && (
+                    {(item.manual_rank || item.is_featured) && (
                       <button
                         type="button"
                         disabled={savingId === item.id}
                         onClick={() => {
                           setRankDrafts((prev) => ({ ...prev, [item.id]: '' }));
-                          api.post('/set-rank/', { kind, id: item.id, manual_rank: null, is_featured: item.is_featured }).then(() => {
-                            setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, manual_rank: null } : x)));
-                            setMsg(`Removed rank from ${item.name}.`);
+                          api.post('/set-rank/', { kind, id: item.id, manual_rank: null, is_featured: false }).then(() => {
+                            setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, manual_rank: null, is_featured: false } : x)));
+                            setMsg(`Removed ${item.name} from Ranked & Featured.`);
                           });
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold text-[11px] cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold text-[11px] cursor-pointer hover:bg-rose-100"
                       >
-                        Remove Rank
+                        Remove Ranked
                       </button>
                     )}
                   </td>

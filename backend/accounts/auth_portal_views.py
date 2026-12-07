@@ -483,16 +483,6 @@ class UserNotificationViewSet(viewsets.ModelViewSet):
                             link='/super-admin',
                         )
                         existing_titles.add(t)
-                for lead in CounsellingLead.objects.order_by('-created_at')[:10]:
-                    t = f'New Counselling Lead: {lead.name}'
-                    if t not in existing_titles:
-                        UserNotification.objects.create(
-                            user=u,
-                            title=t,
-                            body=f'Counselling enquiry from {lead.name} ({lead.stream_interest or lead.city_preference or "General"}).',
-                            link='/super-admin',
-                        )
-                        existing_titles.add(t)
             except Exception:
                 pass
         return super().get_queryset().filter(user=u)
