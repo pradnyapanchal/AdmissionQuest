@@ -1372,7 +1372,7 @@ export const TopListsCuratedAdmin: React.FC = () => {
               </div>
             </div>
             <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs">
-              <a href={`/top-schools#${item.slug}`} target="_blank" rel="noreferrer" className="text-blue-600 font-semibold hover:underline text-[11px]">
+              <a href={`/top-schools/${item.slug}`} target="_blank" rel="noreferrer" className="text-blue-600 font-semibold hover:underline text-[11px]">
                 View Live →
               </a>
               <div className="flex gap-1.5">
