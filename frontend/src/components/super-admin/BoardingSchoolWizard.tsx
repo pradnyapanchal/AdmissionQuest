@@ -70,7 +70,8 @@ export const BoardingSchoolWizard: React.FC<{
   initialData?: any;
   onSaved: (msg: string, createdSlug?: string, createdKind?: string) => Promise<void>;
   onCancel?: () => void;
-}> = ({ initialData, onSaved, onCancel }) => {
+  ownerApprovalMode?: boolean;
+}> = ({ initialData, onSaved, onCancel, ownerApprovalMode }) => {
   const isEdit = Boolean(initialData?.id);
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
@@ -420,6 +421,24 @@ export const BoardingSchoolWizard: React.FC<{
         social_links: socialLinks,
       };
       let savedSlug = slug.trim();
+      if (ownerApprovalMode) {
+        await api.post('/auth/owner-changes/', {
+          target_type: 'profile',
+          action: 'update',
+          title: `Full Boarding School Update: ${name}`,
+          payload: {
+            ...payload,
+            institution_id: initialData?.id,
+            institution_kind: 'boarding_school',
+          },
+        });
+        await onSaved(
+          `Boarding School "${name}" changes submitted for Super Admin approval! Changes will go live only after approval.`,
+          savedSlug,
+          'boarding_school'
+        );
+        return;
+      }
       if (isEdit) {
         const res = await api.patch(`/boarding-schools/${initialData.slug || initialData.id}/`, payload);
         savedSlug = res.data?.slug || savedSlug;

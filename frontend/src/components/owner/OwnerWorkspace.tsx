@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api, getStoredUser } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
+import { AddInstitutionWizard } from '@/components/super-admin/AddInstitutionWizard';
+import { BoardingSchoolWizard } from '@/components/super-admin/BoardingSchoolWizard';
 
 export type OwnerSection =
   | 'overview'
@@ -119,6 +121,9 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   const [permReason, setPermReason] = useState('');
   const [ticketForm, setTicketForm] = useState({ subject: '', category: 'enquiry', message: '' });
   const [themeAccent, setThemeAccent] = useState('cyan-blue');
+  const [myInstDetail, setMyInstDetail] = useState<any>(null);
+  const [myInstKind, setMyInstKind] = useState<'college' | 'boarding_school'>('college');
+  const [instViewMode, setInstViewMode] = useState<'edit_mine' | 'add_branch'>('edit_mine');
 
   const pick = (d: any) => (Array.isArray(d) ? d : d?.results || []);
 
@@ -127,8 +132,35 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       const tasks: Promise<any>[] = [
         api.get('/owner/overview/').then((r) => setOverview(r.data)).catch(() => null),
       ];
-      if (section === 'institutions' || section === 'overview' || section === 'approvals')
-        tasks.push(api.get('/auth/registrations/').then((r) => setRegistrations(pick(r.data))));
+      if (section === 'institutions' || section === 'overview' || section === 'approvals' || section === 'profile')
+        tasks.push(
+          api.get('/auth/registrations/').then(async (r) => {
+            const regs = pick(r.data);
+            setRegistrations(regs);
+            const approved = regs.find((x: any) => x.status === 'approved') || regs[0];
+            if (approved && (section === 'institutions' || section === 'profile')) {
+              const kind: 'college' | 'boarding_school' = approved.kind === 'boarding_school' || approved.section === 'boarding_school' ? 'boarding_school' : 'college';
+              setMyInstKind(kind);
+              try {
+                if (kind === 'boarding_school' && approved.boarding_school) {
+                  const d = await api.get(`/boarding-schools/${approved.boarding_school}/`);
+                  setMyInstDetail(d.data);
+                } else if (kind === 'college' && approved.college) {
+                  const d = await api.get(`/colleges/${approved.college}/`);
+                  setMyInstDetail(d.data);
+                } else if (approved.institution_name) {
+                  const ep = kind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
+                  const sRes = await api.get(`${ep}?search=${encodeURIComponent(approved.institution_name)}&page_size=1`);
+                  const first = pick(sRes.data)[0];
+                  if (first?.id) {
+                    const d = await api.get(`${ep}${first.id}/`);
+                    setMyInstDetail(d.data);
+                  }
+                }
+              } catch {}
+            }
+          })
+        );
       if (section === 'approvals' || section === 'profile' || section === 'media' || section === 'results' || section === 'announcements')
         tasks.push(api.get('/auth/owner-changes/').then((r) => setChangeRequests(pick(r.data))));
       if (section === 'leads' || section === 'enquiries' || section === 'overview' || section === 'analytics')
@@ -408,6 +440,58 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       )}
 
       {(section === 'institutions' || section === 'new_school') && (
+        <div className="space-y-4">
+          {section === 'institutions' && myInstDetail && (
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl p-3">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setInstViewMode('edit_mine')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    instViewMode === 'edit_mine' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  Edit My Institution ({myInstDetail.name})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInstViewMode('add_branch')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    instViewMode === 'add_branch' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  + Add / Claim Another Branch
+                </button>
+              </div>
+              <span className="text-[11px] text-amber-700 font-semibold">
+                Every edit goes to Super Admin Approval before going live
+              </span>
+            </div>
+          )}
+
+          {section === 'institutions' && myInstDetail && instViewMode === 'edit_mine' ? (
+            <div className={`${cardCls} p-5`}>
+              {myInstKind === 'boarding_school' ? (
+                <BoardingSchoolWizard
+                  initialData={myInstDetail}
+                  ownerApprovalMode
+                  onSaved={async (m) => {
+                    setMsg(m);
+                    loadSectionData();
+                  }}
+                />
+              ) : (
+                <AddInstitutionWizard
+                  initialData={myInstDetail}
+                  ownerApprovalMode
+                  onSaved={async (m) => {
+                    setMsg(m);
+                    loadSectionData();
+                  }}
+                />
+              )}
+            </div>
+          ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <form onSubmit={handleSubmitInstitution} className={`lg:col-span-2 ${cardCls} p-5 space-y-3`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -488,9 +572,49 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
             ))}
           </div>
         </div>
+          )}
+        </div>
       )}
 
-      {(section === 'profile' || section === 'media' || section === 'results' || section === 'announcements') && (
+      {section === 'profile' && myInstDetail && (
+        <div className="space-y-4">
+          <div className={`${cardCls} p-5`}>
+            {myInstKind === 'boarding_school' ? (
+              <BoardingSchoolWizard
+                initialData={myInstDetail}
+                ownerApprovalMode
+                onSaved={async (m) => {
+                  setMsg(m);
+                  loadSectionData();
+                }}
+              />
+            ) : (
+              <AddInstitutionWizard
+                initialData={myInstDetail}
+                ownerApprovalMode
+                onSaved={async (m) => {
+                  setMsg(m);
+                  loadSectionData();
+                }}
+              />
+            )}
+          </div>
+          <div className={`${cardCls} p-4 space-y-2`}>
+            <h2 className="text-xs font-bold text-slate-900">Submitted Profile Change Requests ({changeRequests.length})</h2>
+            {changeRequests.map((cr) => (
+              <div key={cr.id} className={`p-3 ${rowCls} text-xs flex items-center justify-between gap-2`}>
+                <div>
+                  <div className="font-semibold text-slate-900">{cr.title} <span className="text-[10px] text-blue-600 font-semibold">[{cr.target_type}]</span></div>
+                  {cr.rejection_reason && <div className="text-[11px] text-rose-600 mt-0.5">Rejected Reason: {cr.rejection_reason}</div>}
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${cr.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : cr.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>{cr.status}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {((section === 'profile' && !myInstDetail) || section === 'media' || section === 'results' || section === 'announcements') && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <form onSubmit={(e) => handleSubmitChangeRequest(e, section)} className={`${cardCls} p-5 space-y-3`}>
             <div className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800">

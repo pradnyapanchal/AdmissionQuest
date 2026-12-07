@@ -406,9 +406,26 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             inst = reg.college or reg.boarding_school
             if not inst:
                 continue
-            for field in ('logo_url', 'cover_image_url', 'description', 'website', 'phone', 'email', 'address'):
-                if payload.get(field):
+            for field in (
+                'name', 'popular_name', 'institution_type', 'affiliation', 'ownership',
+                'description', 'campus_description', 'website', 'phone', 'email',
+                'address', 'city', 'state', 'pincode', 'locality',
+                'logo_url', 'cover_image_url', 'boarding_type', 'gender_type', 'grades_offered',
+            ):
+                if field in payload and payload[field] not in (None, '') and hasattr(inst, field):
                     setattr(inst, field, payload[field])
+            if payload.get('established_year') and hasattr(inst, 'established_year'):
+                try:
+                    inst.established_year = int(payload['established_year'])
+                except Exception:
+                    pass
+            if reg.college:
+                for num_fld in ('highest_package_lpa', 'average_package_lpa', 'placement_percent'):
+                    if payload.get(num_fld) not in (None, '') and hasattr(inst, num_fld):
+                        try:
+                            setattr(inst, num_fld, float(payload[num_fld]))
+                        except Exception:
+                            pass
             if reg.boarding_school:
                 if payload.get('about'):
                     inst.about = payload['about']

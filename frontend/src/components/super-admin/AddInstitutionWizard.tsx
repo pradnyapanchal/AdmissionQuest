@@ -10,7 +10,9 @@ export const AddInstitutionWizard: React.FC<{
   onSaved: (msg: string, createdSlug?: string, createdKind?: string) => Promise<void>;
   onBackgroundProgress?: (st: { active: boolean; progress: number; stage: string } | null) => void;
   defaultMode?: 'college' | 'boarding_school';
-}> = ({ onSaved, onBackgroundProgress, defaultMode }) => {
+  initialData?: any;
+  ownerApprovalMode?: boolean;
+}> = ({ onSaved, onBackgroundProgress, defaultMode, initialData, ownerApprovalMode }) => {
   // Step 0: Mode Selector
   const [instMode, setInstMode] = useState<'college' | 'boarding_school'>(defaultMode || 'college');
   const [sections, setSections] = useState<string[]>(['engineering']);
@@ -31,6 +33,57 @@ export const AddInstitutionWizard: React.FC<{
   useEffect(() => {
     if (defaultMode) setInstMode(defaultMode);
   }, [defaultMode]);
+
+  useEffect(() => {
+    if (!initialData) return;
+    setSections(Array.isArray(initialData.sections) && initialData.sections.length ? initialData.sections : ['engineering']);
+    setBasic((prev) => ({
+      ...prev,
+      name: initialData.name || '',
+      popular_name: initialData.popular_name || '',
+      slug: initialData.slug || '',
+      streams: Array.isArray(initialData.streams) ? initialData.streams.join(', ') : (initialData.streams || 'Engineering'),
+      specialties: Array.isArray(initialData.specialties) ? initialData.specialties.join(', ') : (initialData.specialties || ''),
+      institution_type: initialData.institution_type || 'Autonomous',
+      ownership: initialData.ownership || 'Private',
+      established_year: initialData.established_year ? String(initialData.established_year) : '',
+      affiliation: initialData.affiliation || '',
+      accreditation: Array.isArray(initialData.accreditation) ? initialData.accreditation.join(', ') : (initialData.accreditation || ''),
+      description: initialData.description || '',
+      campus_description: initialData.campus_description || '',
+      country: initialData.country || 'India',
+      state: initialData.state || '',
+      city: initialData.city || '',
+      locality: initialData.locality || '',
+      address: initialData.address || '',
+      pincode: initialData.pincode || '',
+      latitude: initialData.latitude != null ? String(initialData.latitude) : '',
+      longitude: initialData.longitude != null ? String(initialData.longitude) : '',
+      website: initialData.website || '',
+      phone: initialData.phone || '',
+      email: initialData.email || '',
+      logo_url: initialData.logo_url || '',
+      cover_image_url: initialData.cover_image_url || '',
+    }));
+    if (Array.isArray(initialData.highlights)) setHighlights(initialData.highlights);
+    if (Array.isArray(initialData.courses)) setCourses(initialData.courses);
+    if (Array.isArray(initialData.fees)) setFees(initialData.fees);
+    if (Array.isArray(initialData.entrance_exams)) setExams(initialData.entrance_exams);
+    if (Array.isArray(initialData.important_dates)) setDates(initialData.important_dates);
+    if (Array.isArray(initialData.cutoffs)) setCutoffs(initialData.cutoffs);
+    if (Array.isArray(initialData.placements)) setPlacements(initialData.placements);
+    if (Array.isArray(initialData.recruiters)) setRecruitersText(initialData.recruiters.join(', '));
+    if (Array.isArray(initialData.rankings)) setRankings(initialData.rankings);
+    if (Array.isArray(initialData.scholarships)) setScholarships(initialData.scholarships);
+    if (Array.isArray(initialData.facilities)) setFacilities(initialData.facilities);
+    if (Array.isArray(initialData.faqs)) setFaqs(initialData.faqs);
+    if (Array.isArray(initialData.contacts)) setContacts(initialData.contacts);
+    if (initialData.social_links && typeof initialData.social_links === 'object') {
+      setSocials((prev) => ({ ...prev, ...initialData.social_links }));
+    }
+    if (Array.isArray(initialData.documents)) setDocuments(initialData.documents);
+    if (Array.isArray(initialData.images)) setImages(initialData.images);
+  }, [initialData]);
 
   useEffect(() => {
     onBackgroundProgress?.(saving ? { active: true, progress: saveProgress, stage: saveStage } : null);
@@ -256,6 +309,28 @@ export const AddInstitutionWizard: React.FC<{
           documents,
           images,
         };
+        if (ownerApprovalMode) {
+          startProcessingTimer(20, 90, 'Submitting changes for Super Admin approval...');
+          await api.post('/auth/owner-changes/', {
+            target_type: 'profile',
+            action: 'update',
+            title: `Full Profile Update: ${basic.name}`,
+            payload: {
+              ...payload,
+              institution_id: initialData?.id,
+              institution_kind: instMode,
+            },
+          });
+          if (progressTimer) clearInterval(progressTimer);
+          setSaveProgress(100);
+          setSaveStage('Submitted for Super Admin Approval (100%)');
+          await onSaved(
+            `Profile update for "${basic.name}" submitted for Super Admin approval! Changes will go live only after approval.`,
+            basic.slug,
+            instMode
+          );
+          return;
+        }
         const res = await api.post('/auth/universal-import/', payload);
         if (progressTimer) clearInterval(progressTimer);
         setSaveProgress(100);
@@ -404,30 +479,37 @@ export const AddInstitutionWizard: React.FC<{
     <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-0">
         <div className="pb-3">
-          <h2 className="text-base font-bold text-slate-900 tracking-tight">Add New School / College</h2>
+          <h2 className="text-base font-bold text-slate-900 tracking-tight">
+            {ownerApprovalMode ? `Edit Institution Profile: ${basic.name || 'Your Institution'}` : 'Add New School / College'}
+          </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Select institution type below, then navigate between manual entry or bulk import tabs.
+            {ownerApprovalMode
+              ? 'All fields below reflect your live institution profile. Every change requires Super Admin approval before going live.'
+              : 'Select institution type below, then navigate between manual entry or bulk import tabs.'}
           </p>
         </div>
-        <nav className="flex items-center gap-1" aria-label="Import Mode Navigation">
-          {(['form', 'excel', 'csv', 'json', 'sql'] as ImportMode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setImportMode(m)}
-              className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-wide border-b-2 transition cursor-pointer ${
-                importMode === m
-                  ? 'border-[#0f1e3d] text-[#0f1e3d] bg-slate-50/70'
-                  : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
-              }`}
-            >
-              {m}
-            </button>
-          ))}
-        </nav>
+        {!ownerApprovalMode && (
+          <nav className="flex items-center gap-1" aria-label="Import Mode Navigation">
+            {(['form', 'excel', 'csv', 'json', 'sql'] as ImportMode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setImportMode(m)}
+                className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-wide border-b-2 transition cursor-pointer ${
+                  importMode === m
+                    ? 'border-[#0f1e3d] text-[#0f1e3d] bg-slate-50/70'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+                }`}
+              >
+                {m}
+              </button>
+            ))}
+          </nav>
+        )}
       </div>
 
       {/* STEP 0: TOP SELECTOR */}
+      {!ownerApprovalMode && (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50/80 border border-slate-200 rounded-lg p-3.5">
         <div className="space-y-1.5">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Step 0 — Institution Type</div>
@@ -494,6 +576,7 @@ export const AddInstitutionWizard: React.FC<{
           )}
         </div>
       </div>
+      )}
 
       {err && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">{err}</div>}
 
