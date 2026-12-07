@@ -72,7 +72,14 @@ export const AddInstitutionWizard: React.FC<{
     if (Array.isArray(initialData.important_dates)) setDates(initialData.important_dates);
     if (Array.isArray(initialData.cutoffs)) setCutoffs(initialData.cutoffs);
     if (Array.isArray(initialData.placements)) setPlacements(initialData.placements);
-    if (Array.isArray(initialData.recruiters)) setRecruitersText(initialData.recruiters.join(', '));
+    if (Array.isArray(initialData.recruiters)) {
+      setRecruitersText(
+        initialData.recruiters
+          .map((r: any) => (typeof r === 'string' ? r : r?.name || r?.recruiter || r?.company || ''))
+          .filter(Boolean)
+          .join(', ')
+      );
+    }
     if (Array.isArray(initialData.rankings)) setRankings(initialData.rankings);
     if (Array.isArray(initialData.scholarships)) setScholarships(initialData.scholarships);
     if (Array.isArray(initialData.facilities)) setFacilities(initialData.facilities);
@@ -850,6 +857,12 @@ export const AddInstitutionWizard: React.FC<{
                   <input placeholder="Date Text" value={exDraft.date_text} onChange={(e) => setExDraft({ ...exDraft, date_text: e.target.value })} className={inp} />
                   <button type="button" onClick={() => { if (exDraft.exam) { setExams([...exams, exDraft]); setExDraft({ exam: '', event: '', date_text: '' }); } }} className="btn o w-fit">+ Add Exam</button>
                 </div>
+                {exams.map((ex, i) => (
+                  <div key={i} className="flex justify-between p-2.5 bg-blue-50/50 border border-blue-100 rounded-lg text-xs">
+                    <span><strong>{ex.exam || ex.name}</strong>{ex.event ? ` · ${ex.event}` : ''}{ex.date_text ? ` — ${ex.date_text}` : ''}</span>
+                    <button type="button" onClick={() => setExams(exams.filter((_, k) => k !== i))} className="text-red-600 cursor-pointer">Remove</button>
+                  </div>
+                ))}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-2 pt-2 border-t border-slate-200">
                   <input placeholder="Important Date Event" value={dtDraft.event} onChange={(e) => setDtDraft({ ...dtDraft, event: e.target.value })} className={inp} />
                   <input placeholder="Date Text" value={dtDraft.date_text} onChange={(e) => setDtDraft({ ...dtDraft, date_text: e.target.value })} className={inp} />
@@ -858,6 +871,12 @@ export const AddInstitutionWizard: React.FC<{
                   </select>
                   <button type="button" onClick={() => { if (dtDraft.event) { setDates([...dates, dtDraft]); setDtDraft({ ...dtDraft, event: '', date_text: '' }); } }} className="btn o w-fit">+ Add Date</button>
                 </div>
+                {dates.map((d, i) => (
+                  <div key={i} className="flex justify-between p-2.5 bg-blue-50/50 border border-blue-100 rounded-lg text-xs">
+                    <span><strong>{d.event}</strong> — {d.date_text} ({d.status || 'upcoming'})</span>
+                    <button type="button" onClick={() => setDates(dates.filter((_, k) => k !== i))} className="text-red-600 cursor-pointer">Remove</button>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -896,7 +915,16 @@ export const AddInstitutionWizard: React.FC<{
                   <input placeholder="Highest LPA" value={pDraft.highest_package_lpa} onChange={(e) => setPDraft({ ...pDraft, highest_package_lpa: e.target.value })} className={inp} />
                   <button type="button" onClick={() => { if (pDraft.year) { setPlacements([...placements, pDraft]); setPDraft({ ...pDraft, year: '', highest_package_lpa: '' }); } }} className="btn o w-fit">+ Add Placement</button>
                 </div>
-                <input placeholder="Top Recruiters (comma-separated: Google, Microsoft, Apple)" value={recruitersText} onChange={(e) => setRecruitersText(e.target.value)} className={`w-full ${inp}`} />
+                {placements.map((p, i) => (
+                  <div key={i} className="flex justify-between p-2.5 bg-blue-50/50 border border-blue-100 rounded-lg text-xs">
+                    <span><strong>{p.year}</strong> · {p.course || 'Overall'} — Highest: {p.highest_package_lpa || '—'} LPA {p.average_package_lpa ? `· Avg: ${p.average_package_lpa} LPA` : ''}</span>
+                    <button type="button" onClick={() => setPlacements(placements.filter((_, k) => k !== i))} className="text-red-600 cursor-pointer">Remove</button>
+                  </div>
+                ))}
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Top Recruiters (comma-separated)</label>
+                  <input placeholder="Top Recruiters (comma-separated: Google, Microsoft, Apple)" value={recruitersText} onChange={(e) => setRecruitersText(e.target.value)} className={`w-full ${inp}`} />
+                </div>
               </div>
             )}
 
@@ -908,21 +936,45 @@ export const AddInstitutionWizard: React.FC<{
                   <input placeholder="Rank" value={rkDraft.rank} onChange={(e) => setRkDraft({ ...rkDraft, rank: e.target.value })} className={inp} />
                   <button type="button" onClick={() => { if (rkDraft.rank) { setRankings([...rankings, rkDraft]); setRkDraft({ ...rkDraft, rank: '' }); } }} className="btn o w-fit">+ Add Ranking</button>
                 </div>
+                {rankings.map((rk, i) => (
+                  <div key={i} className="flex justify-between p-2 bg-blue-50/50 border border-blue-100 rounded-lg text-xs">
+                    <span><strong>{rk.agency}</strong> ({rk.year}) — Rank #{rk.rank} {rk.category ? `· ${rk.category}` : ''}</span>
+                    <button type="button" onClick={() => setRankings(rankings.filter((_, k) => k !== i))} className="text-red-600 cursor-pointer">Remove</button>
+                  </div>
+                ))}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                   <input placeholder="Scholarship Name" value={scDraft.name} onChange={(e) => setScDraft({ ...scDraft, name: e.target.value })} className={inp} />
                   <input placeholder="Amount" value={scDraft.amount_raw} onChange={(e) => setScDraft({ ...scDraft, amount_raw: e.target.value })} className={inp} />
                   <button type="button" onClick={() => { if (scDraft.name) { setScholarships([...scholarships, scDraft]); setScDraft({ name: '', amount_raw: '', eligibility: '', details: '' }); } }} className="btn o w-fit">+ Add Scholarship</button>
                 </div>
+                {scholarships.map((sc, i) => (
+                  <div key={i} className="flex justify-between p-2 bg-blue-50/50 border border-blue-100 rounded-lg text-xs">
+                    <span><strong>{sc.name}</strong> {sc.amount_raw ? `— ${sc.amount_raw}` : ''}</span>
+                    <button type="button" onClick={() => setScholarships(scholarships.filter((_, k) => k !== i))} className="text-red-600 cursor-pointer">Remove</button>
+                  </div>
+                ))}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                   <input placeholder="Facility (Library, Hostel)" value={facDraft.facility} onChange={(e) => setFacDraft({ ...facDraft, facility: e.target.value })} className={inp} />
                   <input placeholder="Description (optional)" value={facDraft.description} onChange={(e) => setFacDraft({ ...facDraft, description: e.target.value })} className={inp} />
                   <button type="button" onClick={() => { if (facDraft.facility) { setFacilities([...facilities, facDraft]); setFacDraft({ facility: '', description: '' }); } }} className="btn o w-fit">+ Add Facility</button>
                 </div>
+                {facilities.map((fc, i) => (
+                  <div key={i} className="flex justify-between p-2 bg-blue-50/50 border border-blue-100 rounded-lg text-xs">
+                    <span><strong>{fc.facility || fc.name}</strong>{fc.description ? ` — ${fc.description}` : ''}</span>
+                    <button type="button" onClick={() => setFacilities(facilities.filter((_, k) => k !== i))} className="text-red-600 cursor-pointer">Remove</button>
+                  </div>
+                ))}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                   <input placeholder="FAQ Question" value={fqDraft.question} onChange={(e) => setFqDraft({ ...fqDraft, question: e.target.value })} className={inp} />
                   <input placeholder="FAQ Answer" value={fqDraft.answer} onChange={(e) => setFqDraft({ ...fqDraft, answer: e.target.value })} className={inp} />
                   <button type="button" onClick={() => { if (fqDraft.question) { setFaqs([...faqs, fqDraft]); setFqDraft({ question: '', answer: '' }); } }} className="btn o w-fit">+ Add FAQ</button>
                 </div>
+                {faqs.map((fq, i) => (
+                  <div key={i} className="flex justify-between gap-2 p-2 bg-blue-50/50 border border-blue-100 rounded-lg text-xs">
+                    <div><strong>Q: {fq.question}</strong><div className="text-slate-600">{fq.answer}</div></div>
+                    <button type="button" onClick={() => setFaqs(faqs.filter((_, k) => k !== i))} className="text-red-600 shrink-0 cursor-pointer">Remove</button>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -936,6 +988,12 @@ export const AddInstitutionWizard: React.FC<{
                   <input placeholder="Role (admissions)" value={conDraft.role} onChange={(e) => setConDraft({ ...conDraft, role: e.target.value })} className={inp} />
                   <button type="button" onClick={() => { if (conDraft.value) { setContacts([...contacts, conDraft]); setConDraft({ ...conDraft, value: '' }); } }} className="btn o w-fit">+ Add Contact</button>
                 </div>
+                {contacts.map((ct, i) => (
+                  <div key={i} className="flex justify-between p-2 bg-blue-50/50 border border-blue-100 rounded-lg text-xs">
+                    <span><strong>{ct.type}</strong> ({ct.role || 'general'}): {ct.value}</span>
+                    <button type="button" onClick={() => setContacts(contacts.filter((_, k) => k !== i))} className="text-red-600 cursor-pointer">Remove</button>
+                  </div>
+                ))}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                   <input placeholder="Instagram URL" value={socials.instagram} onChange={(e) => setSocials({ ...socials, instagram: e.target.value })} className={inp} />
                   <input placeholder="LinkedIn URL" value={socials.linkedin} onChange={(e) => setSocials({ ...socials, linkedin: e.target.value })} className={inp} />
@@ -948,13 +1006,43 @@ export const AddInstitutionWizard: React.FC<{
                   <input placeholder="Brochure PDF URL" value={docDraft.url} onChange={(e) => setDocDraft({ ...docDraft, url: e.target.value })} className={inp} />
                   <button type="button" onClick={() => { if (docDraft.url) { setDocuments([...documents, docDraft]); setDocDraft({ title: '', url: '' }); } }} className="btn o w-fit">+ Add Document</button>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                {documents.map((dc, i) => (
+                  <div key={i} className="flex justify-between p-2 bg-blue-50/50 border border-blue-100 rounded-lg text-xs">
+                    <span><strong>{dc.title || 'Document'}</strong> — {dc.url}</span>
+                    <button type="button" onClick={() => setDocuments(documents.filter((_, k) => k !== i))} className="text-red-600 cursor-pointer">Remove</button>
+                  </div>
+                ))}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 items-end">
                   <select value={imgDraft.kind} onChange={(e) => setImgDraft({ ...imgDraft, kind: e.target.value })} className={inp}>
                     <option value="gallery">gallery</option><option value="cover">cover</option><option value="logo">logo</option>
                   </select>
-                  <input placeholder="Image URL" value={imgDraft.url} onChange={(e) => setImgDraft({ ...imgDraft, url: e.target.value })} className={inp} />
-                  <button type="button" onClick={() => { if (imgDraft.url) { setImages([...images, imgDraft]); setImgDraft({ kind: 'gallery', url: '' }); } }} className="btn o w-fit">+ Add Image</button>
+                  <div className="md:col-span-2">
+                    <ImageUploadField
+                      label="Upload or Paste Image URL"
+                      value={imgDraft.url}
+                      onChange={(url) => {
+                        if (url) {
+                          setImages((prev) => [...prev, { kind: imgDraft.kind, url }]);
+                          setImgDraft({ kind: imgDraft.kind, url: '' });
+                        }
+                      }}
+                      placeholder="Upload photo or paste URL"
+                    />
+                  </div>
                 </div>
+                {images.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {images.map((im, i) => (
+                      <div key={i} className="relative rounded-lg border border-slate-200 bg-slate-50 overflow-hidden p-1.5 text-[10px]">
+                        <img src={im.url || im.image} alt={im.kind || 'Image'} className="w-full h-16 object-cover rounded mb-1" />
+                        <div className="flex justify-between items-center">
+                          <span className="font-semibold uppercase text-slate-600">{im.kind || 'gallery'}</span>
+                          <button type="button" onClick={() => setImages(images.filter((_, k) => k !== i))} className="text-red-600 font-bold cursor-pointer">Remove</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-2 border-t border-slate-200">
                   <select value={basic.status} onChange={(e) => setBasic({ ...basic, status: e.target.value })} className={inp}>
                     <option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option>
@@ -1208,7 +1296,9 @@ export const AddInstitutionWizard: React.FC<{
             {showPreview ? 'Hide Preview' : 'Preview Before Saving'}
           </button>
           <button type="submit" disabled={saving} className="btn">
-            {saving ? `Saving to PostgreSQL... ${saveProgress}%` : 'Save & Publish to PostgreSQL →'}
+            {saving
+              ? (ownerApprovalMode ? `Submitting for Approval... ${saveProgress}%` : `Saving to PostgreSQL... ${saveProgress}%`)
+              : (ownerApprovalMode ? 'Submit Changes for Super Admin Approval →' : 'Save & Publish to PostgreSQL →')}
           </button>
         </div>
       </form>
