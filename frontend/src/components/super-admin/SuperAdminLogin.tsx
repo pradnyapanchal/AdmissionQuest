@@ -44,6 +44,7 @@ export const SuperAdminLogin: React.FC = () => {
       title="Super Admin Sign In"
       subtitle="Manage colleges, boarding schools, blogs, SEO, approvals, and platform settings."
       maxWidthClass="max-w-md"
+      backHref="/"
     >
       {error && (
         <div className="mb-4 px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">

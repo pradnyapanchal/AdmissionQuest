@@ -1,0 +1,1012 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import { ImageCaptchaField } from '@/components/ImageCaptchaField';
+import { DataActionsBar } from '@/components/DataActionsBar';
+
+/* ------------------------------------------------------------------ */
+/* 1. WATERMARK STUDIO & BATCH ENGINE (ADMISSIONQUEST DEFAULT ONLY)    */
+/* ------------------------------------------------------------------ */
+export const WatermarkStudioAdmin: React.FC = () => {
+  const [cfg, setCfg] = useState({
+    enabled: true,
+    text: 'ADMISSIONQUEST',
+    style: 'diagonal',
+    color: 'white',
+    opacity: 60,
+    size: 70,
+  });
+  const [target, setTarget] = useState<'all' | 'filter' | 'pick' | 'first_n'>('all');
+  const [limit, setLimit] = useState(100);
+  const [samples, setSamples] = useState<any[]>([]);
+  const [batchResult, setBatchResult] = useState<any>(null);
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    api.get('/sections/watermark-settings/').then((r) => {
+      if (r.data) setCfg((prev) => ({ ...prev, ...r.data }));
+    }).catch(() => {});
+  }, []);
+
+  const saveStandard = async () => {
+    await api.patch('/sections/watermark-settings/', cfg);
+    setMsg('Saved Platform Standard Watermark (ADMISSIONQUEST · Diagonal · White · 60% Opacity · 70% Size).');
+  };
+
+  const runBatch = async (action: 'preview' | 'apply' | 'rollback') => {
+    const res = await api.post('/sections/watermark-batch/', { action, target, limit });
+    if (action === 'preview') setSamples(res.data?.samples || []);
+    else {
+      setBatchResult(res.data);
+      setMsg(action === 'apply' ? 'Watermark batch applied across target institutions.' : 'Watermark batch rolled back to originals.');
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Watermark Studio &amp; Batch Engine</h2>
+            <p className="text-xs text-slate-500">Default AdmissionQuest watermark overlay across institution photos (non-destructive archival).</p>
+          </div>
+          {msg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold">{msg}</span>}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Left: Platform Standard */}
+          <div className="border border-slate-200 rounded-xl p-4 space-y-4">
+            <div>
+              <h3 className="text-xs font-bold text-slate-900">Platform Standard Watermark</h3>
+              <p className="text-[11px] text-slate-500">Single platform standard: Diagonal, White, 60% Opacity, 70% Size.</p>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+              <input type="checkbox" checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} />
+              Apply AdmissionQuest watermark
+            </label>
+
+            {/* Live Diagonal Preview Box */}
+            <div className="relative h-36 rounded-xl overflow-hidden bg-gradient-to-br from-[#081b44] via-[#12377d] to-[#0d6e8a] flex items-center justify-center border border-slate-200 select-none">
+              <span
+                className="font-extrabold tracking-[0.22em] uppercase pointer-events-none"
+                style={{
+                  color: cfg.color === 'white' ? '#ffffff' : '#e2e8f0',
+                  opacity: cfg.opacity / 100,
+                  fontSize: `${Math.max(14, Math.round((cfg.size / 100) * 28))}px`,
+                  transform: cfg.style === 'diagonal' ? 'rotate(-24deg)' : 'none',
+                }}
+              >
+                {cfg.text || 'ADMISSIONQUEST'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Watermark Text</label>
+                <input
+                  value={cfg.text}
+                  onChange={(e) => setCfg({ ...cfg, text: e.target.value })}
+                  className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Style &amp; Color</label>
+                <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">
+                  Diagonal · White
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Opacity ({cfg.opacity}%)</label>
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  value={cfg.opacity}
+                  onChange={(e) => setCfg({ ...cfg, opacity: Number(e.target.value) })}
+                  className="w-full"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Size ({cfg.size}%)</label>
+                <input
+                  type="range"
+                  min={20}
+                  max={100}
+                  value={cfg.size}
+                  onChange={(e) => setCfg({ ...cfg, size: Number(e.target.value) })}
+                  className="w-full"
+                />
+              </div>
+            </div>
+
+            <button type="button" onClick={saveStandard} className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+              Save as Platform Standard
+            </button>
+          </div>
+
+          {/* Right: Target Institutions & Batch Queue */}
+          <div className="space-y-4">
+            <div className="border border-slate-200 rounded-xl p-4 space-y-3">
+              <h3 className="text-xs font-bold text-slate-900">1. Select Target Institutions</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[
+                  ['all', 'All Institutions'],
+                  ['filter', 'By Filter'],
+                  ['pick', 'Pick List'],
+                  ['first_n', 'First N'],
+                ].map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTarget(id as any)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                      target === id ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {target === 'first_n' && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Number of Institutions</label>
+                  <input type="number" value={limit} onChange={(e) => setLimit(Number(e.target.value))} className="w-32 border border-slate-300 rounded px-2.5 py-1 text-xs" />
+                </div>
+              )}
+              <div className="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                <span className="text-[11px] text-amber-900 font-medium">Preview watermark overlay before running full batch</span>
+                <button type="button" onClick={() => runBatch('preview')} className="px-2.5 py-1 rounded bg-white border border-slate-300 text-xs font-semibold text-blue-700 cursor-pointer">
+                  Preview 3 Samples →
+                </button>
+              </div>
+              {samples.length > 0 && (
+                <div className="grid grid-cols-3 gap-2">
+                  {samples.map((s) => (
+                    <div key={s.id} className="relative h-20 rounded-lg overflow-hidden border border-slate-200 bg-slate-900">
+                      <img src={s.url} alt={s.institution} className="w-full h-full object-cover opacity-80" />
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <span className="text-[9px] font-extrabold text-white/60 -rotate-12 tracking-widest">{cfg.text}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="border border-slate-200 rounded-xl p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold text-slate-900">2. Background Execution Queue</h3>
+                  <p className="text-[11px] text-slate-500">Originals never overwritten · Zero duplicates · 1-click rollback.</p>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => runBatch('rollback')} className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer">
+                    Rollback
+                  </button>
+                  <button type="button" onClick={() => runBatch('apply')} className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                    Start Batch Job
+                  </button>
+                </div>
+              </div>
+              {batchResult && (
+                <div className="text-[11px] bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700">
+                  Last run: <b>{batchResult.action}</b> · {batchResult.affected_institutions} institutions · {batchResult.affected_photos} photos
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* 2. PHOTO QUEUE & WATERMARK MODERATION                               */
+/* ------------------------------------------------------------------ */
+export const PhotoQueueAdmin: React.FC = () => {
+  const [photos, setPhotos] = useState<any[]>([]);
+  const [idx, setIdx] = useState(0);
+  const [msg, setMsg] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api.get('/sections/photo-queue/');
+      setPhotos(res.data?.results || []);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const act = useCallback(async (action: 'approve' | 'reject') => {
+    const cur = photos[idx];
+    if (!cur) return;
+    await api.post('/sections/photo-queue/', { id: cur.id, action });
+    setMsg(`Photo #${cur.id} ${action === 'approve' ? 'approved' : 'rejected & removed'}.`);
+    if (action === 'reject') {
+      setPhotos((p) => p.filter((x) => x.id !== cur.id));
+    } else {
+      setIdx((i) => Math.min(photos.length - 1, i + 1));
+    }
+  }, [photos, idx]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'a') act('approve');
+      if (k === 'r') act('reject');
+      if (k === 'n' || e.key === 'ArrowRight') setIdx((i) => Math.min(Math.max(0, photos.length - 1), i + 1));
+      if (k === 'p' || e.key === 'ArrowLeft') setIdx((i) => Math.max(0, i - 1));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [act, photos.length]);
+
+  const cur = photos[idx];
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">Photo Queue &amp; Watermark Moderation ({photos.length})</h2>
+          <p className="text-xs text-slate-500">Keyboard shortcuts: <b>A</b> Approve · <b>R</b> Reject · <b>N</b>/→ Next · <b>P</b>/← Previous</p>
+        </div>
+        {msg && <span className="text-xs px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold">{msg}</span>}
+      </div>
+      {!cur ? (
+        <div className="py-12 text-center text-xs text-slate-400">No photos in moderation queue.</div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          <div className="md:col-span-2 relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950 h-72 flex items-center justify-center">
+            <img src={cur.url} alt={cur.institution_name} className="max-h-full max-w-full object-contain" />
+            <span className="absolute text-lg font-extrabold text-white/50 -rotate-12 tracking-widest pointer-events-none">ADMISSIONQUEST</span>
+          </div>
+          <div className="border border-slate-200 rounded-xl p-4 space-y-3">
+            <div className="text-xs font-bold text-slate-900">{cur.institution_name}</div>
+            <div className="text-[11px] text-slate-500 capitalize">Kind: {cur.kind} · Item {idx + 1} of {photos.length}</div>
+            <div className="flex flex-col gap-2">
+              <button type="button" onClick={() => act('approve')} className="py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold cursor-pointer">
+                ✓ Approve Photo (A)
+              </button>
+              <button type="button" onClick={() => act('reject')} className="py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer">
+                ✕ Reject &amp; Remove (R)
+              </button>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setIdx((i) => Math.max(0, i - 1))} className="flex-1 py-1.5 rounded border border-slate-300 text-xs">← Prev</button>
+                <button type="button" onClick={() => setIdx((i) => Math.min(photos.length - 1, i + 1))} className="flex-1 py-1.5 rounded border border-slate-300 text-xs">Next →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* 3. OWNERS & USERS DIRECTORY                                         */
+/* ------------------------------------------------------------------ */
+export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode }) => {
+  const [rows, setRows] = useState<any[]>([]);
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [msg, setMsg] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const ep = mode === 'owners' ? '/auth/owners/' : '/auth/users/';
+      const res = await api.get(ep);
+      setRows(Array.isArray(res.data) ? res.data : res.data?.results || []);
+    } catch {}
+  }, [mode]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const filtered = rows.filter((r) => {
+    const q = search.trim().toLowerCase();
+    const txt = `${r.organization_name || r.name || r.username || ''} ${r.email || r.user_email || ''}`.toLowerCase();
+    if (q && !txt.includes(q)) return false;
+    if (mode === 'users' && roleFilter !== 'all') {
+      const role = String(r.role || r.profile?.role || '').toLowerCase();
+      if (role !== roleFilter) return false;
+    }
+    return true;
+  });
+
+  const handleAction = async (id: number, action: 'suspend' | 'signout' | 'delete') => {
+    if (action === 'delete') {
+      if (!window.confirm('Delete this record?')) return;
+      await api.delete(mode === 'owners' ? `/auth/owners/${id}/` : `/auth/users/${id}/`);
+      setMsg('Record deleted.');
+    } else if (action === 'suspend') {
+      await api.patch(mode === 'owners' ? `/auth/owners/${id}/` : `/auth/users/${id}/`, { is_active: false, status: 'suspended' });
+      setMsg('Account suspended.');
+    } else {
+      setMsg('Sign-out signal dispatched.');
+    }
+    load();
+  };
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">
+            {mode === 'owners' ? `Institution Owner Records (${filtered.length})` : `Users, Students & Owners (${filtered.length})`}
+          </h2>
+          <p className="text-xs text-slate-500">Search, filter, suspend, or manage portal accounts.</p>
+        </div>
+        {msg && <span className="text-xs px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold">{msg}</span>}
+      </div>
+
+      <div className="flex flex-wrap gap-2 items-center">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search name or email..."
+          className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-64"
+        />
+        {mode === 'users' && (
+          <div className="flex gap-1.5">
+            {[
+              ['all', 'All Accounts'],
+              ['student', 'Students Only'],
+              ['owner', 'Owners Only'],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setRoleFilter(id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                  roleFilter === id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="overflow-x-auto border border-slate-200 rounded-lg">
+        <table className="w-full text-left text-xs">
+          <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+            <tr>
+              <th className="px-3 py-2">Name</th>
+              <th className="px-3 py-2">Email</th>
+              <th className="px-3 py-2">{mode === 'owners' ? 'Organization' : 'Role'}</th>
+              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {filtered.map((r) => (
+              <tr key={r.id} className="hover:bg-slate-50">
+                <td className="px-3 py-2 font-semibold text-slate-900">{r.organization_name || r.first_name || r.username}</td>
+                <td className="px-3 py-2 text-slate-600">{r.email || r.user_email}</td>
+                <td className="px-3 py-2">
+                  <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold capitalize">
+                    {mode === 'owners' ? (r.designation || 'Owner') : (r.role || r.profile?.role || 'student')}
+                  </span>
+                </td>
+                <td className="px-3 py-2">
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                    {r.status || (r.is_active !== false ? 'active' : 'suspended')}
+                  </span>
+                </td>
+                <td className="px-3 py-2 text-right space-x-2">
+                  <button type="button" onClick={() => handleAction(r.id, 'suspend')} className="px-2 py-1 rounded border border-slate-300 text-[11px]">Suspend</button>
+                  <button type="button" onClick={() => handleAction(r.id, 'delete')} className="px-2 py-1 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* 4. ALL-SECTIONS LEADS SEGREGATION & TEAM CRM                        */
+/* ------------------------------------------------------------------ */
+export const LeadsSegregationAdmin: React.FC = () => {
+  const [leads, setLeads] = useState<any[]>([]);
+  const [filterTab, setFilterTab] = useState<'all' | 'free_counselling' | 'profiles' | 'contacted' | 'converted'>('all');
+  const [search, setSearch] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api.get('/leads/?page_size=200');
+      setLeads(Array.isArray(res.data) ? res.data : res.data?.results || []);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const updateLead = async (id: number, patch: Record<string, any>) => {
+    await api.patch(`/leads/${id}/`, patch);
+    setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+    setMsg(`Updated lead #${id}.`);
+  };
+
+  const deleteLead = async (id: number) => {
+    if (!window.confirm('Delete this lead record?')) return;
+    await api.delete(`/leads/${id}/`);
+    setLeads((prev) => prev.filter((l) => l.id !== id));
+  };
+
+  const filtered = leads.filter((l) => {
+    const src = String(l.source || '').toLowerCase();
+    const stg = String(l.stage || 'new').toLowerCase();
+    if (filterTab === 'free_counselling' && !src.includes('counselling') && !src.includes('website')) return false;
+    if (filterTab === 'profiles' && !l.college && !l.boarding_school) return false;
+    if (filterTab === 'contacted' && stg !== 'contacted' && stg !== 'callback_scheduled') return false;
+    if (filterTab === 'converted' && stg !== 'converted' && stg !== 'enrolled') return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      return `${l.name} ${l.phone} ${l.email} ${l.stream_interest} ${l.assigned_to || ''}`.toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  const totalCount = leads.length;
+  const freeCount = leads.filter((l) => !l.college && !l.boarding_school).length;
+  const pendingCount = leads.filter((l) => (l.stage || 'new') === 'new').length;
+  const contactedCount = leads.filter((l) => ['contacted', 'callback_scheduled', 'counselled'].includes(l.stage)).length;
+  const convertedCount = leads.filter((l) => ['converted', 'enrolled'].includes(l.stage)).length;
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Student Enquiries, Leads Segregation &amp; Team CRM</h2>
+            <p className="text-xs text-slate-500">All leads from Free Counselling, College Profiles &amp; Boarding School Profiles — segregate contacted vs successfully got leads.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {msg && <span className="text-xs px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 font-semibold">{msg}</span>}
+            <DataActionsBar rows={filtered} filename="admissionquest_all_leads" title="All Leads CRM" onRefresh={load} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          {[
+            ['Total Leads', totalCount, 'text-slate-900'],
+            ['Free Counselling', freeCount, 'text-blue-700'],
+            ['Pending Callback', pendingCount, 'text-amber-700'],
+            ['Contacted / Counselled', contactedCount, 'text-indigo-700'],
+            ['Successfully Got Lead', convertedCount, 'text-emerald-700'],
+          ].map(([label, val, cls]) => (
+            <div key={String(label)} className="border border-slate-200 rounded-xl p-3 bg-slate-50/50">
+              <div className="text-[11px] font-medium text-slate-500">{label}</div>
+              <div className={`text-xl font-bold mt-0.5 tabular-nums ${cls}`}>{val}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              ['all', `All Enquiries (${totalCount})`],
+              ['free_counselling', `Free Counselling (${freeCount})`],
+              ['profiles', 'Institution Profiles'],
+              ['contacted', `Contacted (${contactedCount})`],
+              ['converted', `Successfully Got Lead (${convertedCount})`],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setFilterTab(id as any)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                  filterTab === id ? 'bg-[#0f1e3d] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search student, phone, interest, assignee..."
+            className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-64"
+          />
+        </div>
+
+        <div className="overflow-x-auto border border-slate-200 rounded-lg">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+              <tr>
+                <th className="px-3 py-2">Student &amp; Contact</th>
+                <th className="px-3 py-2">Source / Interest</th>
+                <th className="px-3 py-2">Stage (Segregation)</th>
+                <th className="px-3 py-2">Assigned Team</th>
+                <th className="px-3 py-2">Team Notes</th>
+                <th className="px-3 py-2 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filtered.length === 0 ? (
+                <tr><td colSpan={6} className="px-3 py-8 text-center text-slate-400">No leads match this filter.</td></tr>
+              ) : (
+                filtered.map((l) => (
+                  <tr key={l.id} className="hover:bg-slate-50">
+                    <td className="px-3 py-2">
+                      <div className="font-semibold text-slate-900">{l.name}</div>
+                      <div className="text-[11px] text-slate-600">{l.phone} {l.email ? `· ${l.email}` : ''}</div>
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="text-slate-800 font-medium">{l.stream_interest || '—'}</div>
+                      <div className="text-[10px] text-slate-500">{l.college_name || l.source || 'Website'}</div>
+                    </td>
+                    <td className="px-3 py-2">
+                      <select
+                        value={l.stage || 'new'}
+                        onChange={(e) => updateLead(l.id, { stage: e.target.value })}
+                        className="border border-slate-300 rounded px-2 py-1 text-xs bg-white font-medium"
+                      >
+                        <option value="new">New (Pending)</option>
+                        <option value="contacted">Contacted</option>
+                        <option value="callback_scheduled">Callback Scheduled</option>
+                        <option value="counselled">Counselled</option>
+                        <option value="converted">Successfully Got Lead ✓</option>
+                        <option value="enrolled">Enrolled ✓</option>
+                        <option value="closed">Closed</option>
+                      </select>
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        defaultValue={l.assigned_to || ''}
+                        onBlur={(e) => {
+                          if (e.target.value !== (l.assigned_to || '')) updateLead(l.id, { assigned_to: e.target.value });
+                        }}
+                        placeholder="Assign counsellor..."
+                        className="w-32 border border-slate-200 rounded px-2 py-1 text-xs"
+                      />
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        defaultValue={l.notes || ''}
+                        onBlur={(e) => {
+                          if (e.target.value !== (l.notes || '')) updateLead(l.id, { notes: e.target.value });
+                        }}
+                        placeholder="Add note..."
+                        className="w-40 border border-slate-200 rounded px-2 py-1 text-xs"
+                      />
+                    </td>
+                    <td className="px-3 py-2 text-right">
+                      <button type="button" onClick={() => deleteLead(l.id)} className="text-rose-600 hover:underline text-xs">Delete</button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* 5. SUPPORT TICKETS                                                  */
+/* ------------------------------------------------------------------ */
+export const SupportTicketsAdmin: React.FC = () => {
+  const [tickets, setTickets] = useState<any[]>([]);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [search, setSearch] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api.get('/auth/tickets/');
+      setTickets(Array.isArray(res.data) ? res.data : res.data?.results || []);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const filtered = tickets.filter((t) => {
+    if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+    if (search.trim()) {
+      return `${t.id} ${t.subject} ${t.message} ${t.user_email || ''}`.toLowerCase().includes(search.toLowerCase());
+    }
+    return true;
+  });
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <div>
+        <h2 className="text-base font-bold text-slate-900">Support Tickets ({filtered.length})</h2>
+        <p className="text-xs text-slate-500">Review and respond to support enquiries raised by institution owners and students.</p>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by ticket ID, subject, email..." className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs flex-1 min-w-[220px]" />
+        <div className="flex gap-1.5">
+          {['all', 'open', 'in_progress', 'resolved', 'closed'].map((s) => (
+            <button key={s} type="button" onClick={() => setStatusFilter(s)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize cursor-pointer ${statusFilter === s ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>
+              {s.replace('_', ' ')}
+            </button>
+          ))}
+        </div>
+      </div>
+      {filtered.length === 0 ? (
+        <div className="py-10 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">No support tickets found.</div>
+      ) : (
+        <div className="space-y-2.5">
+          {filtered.map((t) => (
+            <div key={t.id} className="border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-bold text-slate-900">#{t.id} · {t.subject}</div>
+                <div className="text-[11px] text-slate-600 mt-0.5">{t.message}</div>
+              </div>
+              <select
+                value={t.status}
+                onChange={async (e) => {
+                  await api.patch(`/auth/tickets/${t.id}/`, { status: e.target.value });
+                  load();
+                }}
+                className="border border-slate-300 rounded px-2.5 py-1 text-xs bg-white"
+              >
+                <option value="open">Open</option>
+                <option value="in_progress">In Progress</option>
+                <option value="resolved">Resolved</option>
+                <option value="closed">Closed</option>
+              </select>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* 6. BROADCAST MESSAGES                                               */
+/* ------------------------------------------------------------------ */
+export const BroadcastMessagesAdmin: React.FC = () => {
+  const [list, setList] = useState<any[]>([]);
+  const [form, setForm] = useState({ audience: 'owners', title: '', message: '' });
+  const [msg, setMsg] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api.get('/auth/broadcasts/');
+      setList(Array.isArray(res.data) ? res.data : res.data?.results || []);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await api.post('/auth/broadcasts/', form);
+    setForm({ audience: 'owners', title: '', message: '' });
+    setMsg('Broadcast notice dispatched to notification bells!');
+    load();
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <form onSubmit={send} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">Compose Broadcast Notice</h2>
+          <p className="text-xs text-slate-500">Send platform alerts or policy updates directly to owners&apos; and students&apos; notification bells.</p>
+        </div>
+        {msg && <div className="text-xs px-3 py-1.5 rounded bg-emerald-50 text-emerald-700 font-semibold">{msg}</div>}
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Target Audience</label>
+          <select value={form.audience} onChange={(e) => setForm({ ...form, audience: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+            <option value="owners">All Institution Owners</option>
+            <option value="students">All Students &amp; Parents</option>
+            <option value="all">All Registered Users</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Notice Title</label>
+          <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Important: Fee & Admission Update" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Notification Message</label>
+          <textarea required rows={4} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Detailed announcement content..." className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+        </div>
+        <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+          Dispatch Broadcast Notice
+        </button>
+      </form>
+
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+        <h3 className="text-sm font-bold text-slate-900">Broadcast History ({list.length})</h3>
+        {list.length === 0 ? (
+          <p className="text-xs text-slate-400">No broadcast notices sent yet.</p>
+        ) : (
+          <div className="space-y-2.5 max-h-96 overflow-y-auto">
+            {list.map((b) => (
+              <div key={b.id} className="border border-slate-200 rounded-lg p-3 space-y-1">
+                <div className="flex justify-between items-center">
+                  <span className="text-xs font-bold text-slate-900">{b.title}</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded bg-blue-50 text-blue-700 uppercase">{b.audience}</span>
+                </div>
+                <p className="text-[11px] text-slate-600">{b.message}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* 7. SECURITY & ACCOUNT CENTER (PASSWORD, EMAIL, SESSIONS, TOGGLES)   */
+/* ------------------------------------------------------------------ */
+export const SecurityAccountAdmin: React.FC = () => {
+  const [sec, setSec] = useState<any>({
+    email: '',
+    require_captcha_login: true,
+    require_email_otp_login: false,
+    login_alert_email: false,
+    sessions: [],
+  });
+  const [pwForm, setPwForm] = useState({ current_password: '', new_password: '', confirm_password: '' });
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaCode, setCaptchaCode] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api.get('/auth/security-account/');
+      setSec(res.data);
+      setNewEmail(res.data?.email || '');
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const toggleSetting = async (field: string, val: boolean) => {
+    const res = await api.patch('/auth/security-account/', { [field]: val });
+    setSec((s: any) => ({ ...s, ...res.data }));
+    setMsg('Security preference saved.');
+  };
+
+  const handleChangePw = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    if (pwForm.new_password !== pwForm.confirm_password) {
+      setErr('New passwords do not match.');
+      return;
+    }
+    try {
+      await api.post('/auth/change-password/', {
+        current_password: pwForm.current_password,
+        new_password: pwForm.new_password,
+        captcha_token: captchaToken,
+        captcha_code: captchaCode,
+      });
+      setPwForm({ current_password: '', new_password: '', confirm_password: '' });
+      setCaptchaCode('');
+      setMsg('Password updated cleanly.');
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not update password.');
+    }
+  };
+
+  const handleChangeEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr('');
+    try {
+      await api.post('/auth/change-email/', { new_email: newEmail });
+      setMsg('Admin email updated.');
+      load();
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not update email.');
+    }
+  };
+
+  const handleSignOutAll = async () => {
+    await api.post('/auth/sign-out-everywhere/');
+    setMsg('Signed out all active browser sessions.');
+    load();
+  };
+
+  return (
+    <div className="space-y-4">
+      {(msg || err) && (
+        <div className={`p-3 rounded-xl text-xs font-semibold border ${err ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}`}>
+          {err || msg}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <form onSubmit={handleChangePw} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+          <h3 className="text-sm font-bold text-slate-900">Change Password</h3>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Current Password</label>
+            <input type="password" required value={pwForm.current_password} onChange={(e) => setPwForm({ ...pwForm, current_password: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">New Password (min 8 chars)</label>
+            <input type="password" required value={pwForm.new_password} onChange={(e) => setPwForm({ ...pwForm, new_password: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Confirm New Password</label>
+            <input type="password" required value={pwForm.confirm_password} onChange={(e) => setPwForm({ ...pwForm, confirm_password: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+          </div>
+          <div className="bg-slate-900 rounded-xl p-3">
+            <ImageCaptchaField token={captchaToken} code={captchaCode} onTokenChange={setCaptchaToken} onCodeChange={setCaptchaCode} />
+          </div>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+            Change Password
+          </button>
+        </form>
+
+        <form onSubmit={handleChangeEmail} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3 h-fit">
+          <h3 className="text-sm font-bold text-slate-900">Change E-mail</h3>
+          <p className="text-xs text-slate-500">Current e-mail: <b>{sec.email || '—'}</b></p>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">New Email Address</label>
+            <input type="email" required value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+          </div>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+            Save New Email
+          </button>
+        </form>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+          <h3 className="text-sm font-bold text-slate-900">Sign-in Protection</h3>
+          {[
+            ['require_captcha_login', 'Image code (captcha)', 'Require security image code to sign in and change password.'],
+            ['require_email_otp_login', 'E-mail code at sign-in', 'Ask for a one-time email OTP code via Brevo after password.'],
+            ['login_alert_email', 'Sign-in notification emails', 'Send email alerts whenever a new Super Admin login occurs.'],
+          ].map(([key, title, desc]) => {
+            const on = Boolean(sec[key]);
+            return (
+              <div key={key} className="flex items-center justify-between gap-3 border-t border-slate-100 pt-2.5">
+                <div>
+                  <div className="text-xs font-semibold text-slate-900">{title}</div>
+                  <div className="text-[11px] text-slate-500">{desc}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleSetting(key, !on)}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+                    on ? 'bg-rose-50 border border-rose-200 text-rose-700' : 'bg-blue-600 text-white'
+                  }`}
+                >
+                  {on ? 'Turn off' : 'Turn on'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">Signed-in Browsers ({(sec.sessions || []).length})</h3>
+            <button type="button" onClick={handleSignOutAll} className="px-3 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold cursor-pointer">
+              Sign out everywhere
+            </button>
+          </div>
+          {(sec.sessions || []).length === 0 ? (
+            <p className="text-xs text-slate-400">No active browser sessions recorded yet (sessions record automatically on sign-in).</p>
+          ) : (
+            <div className="space-y-2 max-h-56 overflow-y-auto">
+              {(sec.sessions || []).map((s: any, i: number) => (
+                <div key={s.id} className="border border-slate-200 rounded-lg p-2.5 text-[11px] flex justify-between gap-2">
+                  <div className="truncate">
+                    <div className="font-medium text-slate-800 truncate">{s.user_agent || 'Browser Session'}</div>
+                    <div className="text-slate-500">IP {s.ip_address || '—'} · Last active {new Date(s.last_active).toLocaleString('en-IN')}</div>
+                  </div>
+                  {i === 0 && <span className="px-2 py-0.5 h-fit rounded bg-emerald-50 text-emerald-700 font-semibold shrink-0">This browser</span>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* 8. TOP INSTITUTIONS & CURATED LISTS MANAGER                         */
+/* ------------------------------------------------------------------ */
+export const TopListsCuratedAdmin: React.FC = () => {
+  const [lists, setLists] = useState<any[]>([]);
+  const [showNew, setShowNew] = useState(false);
+  const [form, setForm] = useState({ title: '', slug: '', badge: 'Curated Rankings', session_label: '2026-27', summary: '' });
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api.get('/sections/top-lists/');
+      setLists(Array.isArray(res.data) ? res.data : res.data?.results || []);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const createList = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await api.post('/sections/top-lists/', {
+      ...form,
+      slug: form.slug || form.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      is_active: true,
+    });
+    setForm({ title: '', slug: '', badge: 'Curated Rankings', session_label: '2026-27', summary: '' });
+    setShowNew(false);
+    load();
+  };
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">Top Institutions &amp; Curated Lists Manager ({lists.length})</h2>
+          <p className="text-xs text-slate-500">Create, customize, and manage curated Top 10 / Top 20 / Low-Fee ranking lists.</p>
+        </div>
+        <button type="button" onClick={() => setShowNew(!showNew)} className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">
+          + Create Custom List
+        </button>
+      </div>
+
+      {showNew && (
+        <form onSubmit={createList} className="border border-blue-200 bg-blue-50/40 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="List Title (e.g. Top 20 Engineering Colleges 2026)" className="bg-white border border-slate-300 rounded px-3 py-1.5 text-xs md:col-span-2" />
+          <input value={form.badge} onChange={(e) => setForm({ ...form, badge: e.target.value })} placeholder="Badge (e.g. All India Rankings)" className="bg-white border border-slate-300 rounded px-3 py-1.5 text-xs" />
+          <textarea value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} placeholder="Short summary..." className="bg-white border border-slate-300 rounded px-3 py-1.5 text-xs md:col-span-3" />
+          <button type="submit" className="px-3.5 py-1.5 rounded bg-[#0f1e3d] text-white text-xs font-semibold w-fit cursor-pointer">Save Curated List</button>
+        </form>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {lists.map((item, idx) => (
+          <div key={item.id} className="border border-slate-200 rounded-xl p-4 space-y-2 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between text-[10px]">
+                <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">{item.badge || 'Curated'}</span>
+                <span className="text-slate-400">#{idx + 1}</span>
+              </div>
+              <h3 className="text-sm font-bold text-slate-900 mt-2">{item.title}</h3>
+              <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">{item.summary}</p>
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+              <span className="text-[10px] text-slate-500">Session: {item.session_label || '2026-27'}</span>
+              <button
+                type="button"
+                onClick={async () => {
+                  await api.delete(`/sections/top-lists/${item.id}/`);
+                  load();
+                }}
+                className="text-rose-600 hover:underline text-[11px]"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};

@@ -387,3 +387,17 @@ class EditorialContent(models.Model):
     class Meta:
         db_table = 'sections_editorial_content'
         ordering = ['-updated_at']
+
+
+class WatermarkSettings(models.Model):
+    enabled = models.BooleanField(default=True)
+    text = models.CharField(max_length=120, default='ADMISSIONQUEST')
+    style = models.CharField(max_length=32, default='diagonal')
+    color = models.CharField(max_length=32, default='white')
+    opacity = models.PositiveIntegerField(default=60)
+    size = models.PositiveIntegerField(default=70)
+    last_batch_summary = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'sections_watermark_settings'

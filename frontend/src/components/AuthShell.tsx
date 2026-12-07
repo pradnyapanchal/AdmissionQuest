@@ -11,6 +11,7 @@ interface AuthShellProps {
   subtitle?: string;
   children: React.ReactNode;
   maxWidthClass?: string;
+  backHref?: string;
 }
 
 export function AuthShell({
@@ -19,6 +20,7 @@ export function AuthShell({
   subtitle,
   children,
   maxWidthClass = 'max-w-lg',
+  backHref,
 }: AuthShellProps) {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -148,7 +150,7 @@ export function AuthShell({
 
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => (backHref ? router.push(backHref) : router.back())}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-blue-300/30 text-xs font-semibold text-white transition-all duration-200 cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back

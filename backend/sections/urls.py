@@ -24,6 +24,9 @@ from .views import (
     LandingPageVersionViewSet,
     TopRankingListViewSet,
     EditorialContentViewSet,
+    WatermarkSettingsView,
+    WatermarkBatchView,
+    PhotoModerationQueueView,
 )
 
 router = DefaultRouter()
@@ -52,5 +55,8 @@ urlpatterns = [
     path('seo-audit/', SeoAuditAPIView.as_view(), name='sections_seo_audit'),
     path('indexnow/', IndexNowPingAPIView.as_view(), name='sections_indexnow'),
     path('upload-media/', MediaUploadAPIView.as_view(), name='sections_upload_media'),
+    path('watermark-settings/', WatermarkSettingsView.as_view(), name='sections_watermark_settings'),
+    path('watermark-batch/', WatermarkBatchView.as_view(), name='sections_watermark_batch'),
+    path('photo-queue/', PhotoModerationQueueView.as_view(), name='sections_photo_queue'),
     path('', include(router.urls)),
 ]

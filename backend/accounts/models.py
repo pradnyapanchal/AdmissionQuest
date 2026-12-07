@@ -15,6 +15,9 @@ class UserProfile(models.Model):
     state = models.CharField(max_length=120, blank=True, default='')
     target_category = models.CharField(max_length=64, blank=True, default='engineering')
     is_verified = models.BooleanField(default=False)
+    require_captcha_login = models.BooleanField(default=True)
+    require_email_otp_login = models.BooleanField(default=False)
+    login_alert_email = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -228,3 +231,17 @@ class OwnerChangeRequest(models.Model):
     class Meta:
         db_table = 'accounts_owner_change_request'
         ordering = ['-created_at']
+
+
+class UserSession(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='sessions')
+    session_key = models.CharField(max_length=64, unique=True)
+    user_agent = models.TextField(blank=True, default='')
+    ip_address = models.CharField(max_length=64, blank=True, default='')
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_active = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_user_session'
+        ordering = ['-last_active']

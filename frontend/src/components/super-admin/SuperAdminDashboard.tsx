@@ -20,6 +20,13 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Shield,
+  Users,
+  Bell,
+  Ticket,
+  Sparkles,
+  Image as ImageIcon,
+  ListOrdered,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
@@ -31,6 +38,17 @@ import { SeoSuiteAdmin } from './SeoSuiteAdmin';
 import { LandingPagesSeoAdmin } from './LandingPagesSeoAdmin';
 import { InstitutionRankerAdmin } from './InstitutionRankerAdmin';
 import { BlogCmsAdmin } from './BlogCmsAdmin';
+import { CommandCenterOverview } from './CommandCenterOverview';
+import {
+  WatermarkStudioAdmin,
+  PhotoQueueAdmin,
+  OwnersUsersAdmin,
+  LeadsSegregationAdmin,
+  SupportTicketsAdmin,
+  BroadcastMessagesAdmin,
+  SecurityAccountAdmin,
+  TopListsCuratedAdmin,
+} from './AdminCrmModules';
 import { NotificationBell } from '../NotificationBell';
 import { PortalLoadingLogo } from '../PortalLoadingLogo';
 import { DataActionsBar } from '../DataActionsBar';
@@ -85,11 +103,21 @@ type TabId =
   | 'seo-suite'
   | 'landing-seo'
   | 'rank-institutions'
-  | 'blogs-cms';
+  | 'blogs-cms'
+  | 'photo-queue'
+  | 'watermark'
+  | 'owners'
+  | 'users'
+  | 'support-tickets'
+  | 'broadcasts'
+  | 'security'
+  | 'top-lists';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
 export const SuperAdminDashboard: React.FC = () => {
   const router = useRouter();
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authorized, setAuthorized] = useState(false);
   const [tab, setTab] = useState<TabId>('overview');
   const [tabHistory, setTabHistory] = useState<TabId[]>([]);
   const [editorInitialTab, setEditorInitialTab] = useState<string>('basic');
@@ -381,11 +409,34 @@ export const SuperAdminDashboard: React.FC = () => {
   }, [instSearch, instSectionFilter, instStatusFilter]);
 
   useEffect(() => {
-    if (!localStorage.getItem('aq_access_token')) {
-      router.push('/super-admin/login');
+    const token = typeof window !== 'undefined' ? localStorage.getItem('aq_access_token') : null;
+    if (!token) {
+      setAuthChecked(true);
+      setAuthorized(false);
+      router.replace('/super-admin/login');
       return;
     }
-    loadAll();
+    api
+      .get('/auth/me/')
+      .then((res) => {
+        const u = res.data;
+        const ok = Boolean(u?.is_superuser || u?.is_staff || u?.role === 'admin');
+        if (!ok) {
+          setAuthorized(false);
+          setAuthChecked(true);
+          router.replace('/super-admin/login');
+          return;
+        }
+        setAuthorized(true);
+        setAuthChecked(true);
+        loadAll();
+      })
+      .catch(() => {
+        setAuthorized(false);
+        setAuthChecked(true);
+        router.replace('/super-admin/login');
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleUniversalSubmit = async (e: React.FormEvent) => {
@@ -538,6 +589,10 @@ export const SuperAdminDashboard: React.FC = () => {
     router.push('/super-admin/login');
   };
 
+  if (!authChecked || !authorized) {
+    return <PortalLoadingLogo label="Verifying Super Admin Session..." />;
+  }
+
   return (
     <div className="min-h-screen bg-[#f1f5f9] text-slate-900">
       <header
@@ -572,7 +627,7 @@ export const SuperAdminDashboard: React.FC = () => {
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/60 bg-blue-800/60 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
           >
-            View Next.js Site ↗
+            AdmissionQuest Homepage ↗
           </a>
           <button
             type="button"
@@ -611,8 +666,17 @@ export const SuperAdminDashboard: React.FC = () => {
                 ],
               },
               {
+                id: 'approvals',
+                title: 'Approvals',
+                items: [
+                  { id: 'approvals', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Approval Inbox & Changes' },
+                  { id: 'review-queue', icon: <AlertTriangle className="w-3.5 h-3.5" />, label: `Data Review Queue (${flaggedColleges.length})` },
+                  { id: 'photo-queue', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Photo Queue & Moderation' },
+                ],
+              },
+              {
                 id: 'colleges',
-                title: 'Colleges (Eng & Mgmt)',
+                title: 'Institutions & People',
                 items: [
                   {
                     id: 'colleges',
@@ -620,30 +684,33 @@ export const SuperAdminDashboard: React.FC = () => {
                     label: `All Institutions (${(stats?.colleges_count ?? colleges.length) + (stats?.boarding_schools_count ?? schools.length)})`,
                   },
                   { id: 'add-new', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add College / Import' },
-                  { id: 'review-queue', icon: <AlertTriangle className="w-3.5 h-3.5" />, label: `Review Queue (${flaggedColleges.length})` },
-                ],
-              },
-              {
-                id: 'boarding',
-                title: 'Boarding Schools',
-                items: [
                   { id: 'add-boarding', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add Boarding School' },
-                  { id: 'boarding-fees', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Class Fees & Admissions' },
-                  { id: 'boarding-media', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Results, Alumni & Media' },
+                  { id: 'owners', icon: <Users className="w-3.5 h-3.5" />, label: 'Institution Owners' },
+                  { id: 'users', icon: <Users className="w-3.5 h-3.5" />, label: 'Users, Students & Owners' },
+                  { id: 'support-tickets', icon: <Ticket className="w-3.5 h-3.5" />, label: 'Support Tickets' },
                 ],
               },
               {
                 id: 'growth',
-                title: 'SEO, Plans & Portal CRM',
+                title: 'Leads, Media & SEO',
                 items: [
+                  { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `Enquiries & Leads (${leads.length})` },
+                  { id: 'watermark', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Watermark Studio' },
+                  { id: 'top-lists', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Top Institutions & Lists' },
                   { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
                   { id: 'landing-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Listing & Editorial SEO' },
                   { id: 'rank-institutions', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Rank Institutions' },
                   { id: 'blogs-cms', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Blogs & Scheduler CMS' },
                   { id: 'seo-suite', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Free SEO Suite & CWV' },
-                  { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `Counselling Leads (${leads.length})` },
                   { id: 'plans-billing', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Plans CRUD & Billing' },
-                  { id: 'approvals', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Approvals, Users & Tickets' },
+                ],
+              },
+              {
+                id: 'platform',
+                title: 'Platform & Security',
+                items: [
+                  { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Broadcast Messages' },
+                  { id: 'security', icon: <Shield className="w-3.5 h-3.5" />, label: 'Security & Account' },
                 ],
               },
             ].map((group) => {
@@ -749,6 +816,11 @@ export const SuperAdminDashboard: React.FC = () => {
         )}
 
         <div className={tab === 'overview' ? 'space-y-5' : 'hidden'}>
+            <CommandCenterOverview
+              onNavigate={navigateTab}
+              totalColleges={stats?.colleges_count ?? colleges.length}
+              totalSchools={stats?.boarding_schools_count ?? schools.length}
+            />
             {/* Unified Stripe-style KPI Metric Grid (no floating boxes) */}
             <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
               <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
@@ -1696,60 +1768,40 @@ export const SuperAdminDashboard: React.FC = () => {
             )}
         </div>
 
-        <div className={tab === 'leads' ? 'bg-white border border-slate-200 rounded-lg overflow-hidden' : 'hidden'}>
-            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">Counselling Leads ({leads.length})</h2>
-              <DataActionsBar
-                rows={leads}
-                filename="counselling_leads"
-                title="Counselling Leads"
-                onRefresh={() => api.get('/leads/').then((r) => setLeads(Array.isArray(r.data) ? r.data : r.data?.results || []))}
-              />
-            </div>
-            {leads.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500">No counselling enquiries yet.</div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500">
-                    <tr>
-                      <th className="px-4 py-2.5">Name</th>
-                      <th className="px-4 py-2.5">Phone</th>
-                      <th className="px-4 py-2.5">Email</th>
-                      <th className="px-4 py-2.5">Interest</th>
-                      <th className="px-4 py-2.5">Stage</th>
-                      <th className="px-4 py-2.5 text-right">Date</th>
-                      <th className="px-4 py-2.5 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {leads.map((l) => (
-                      <tr key={l.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-2.5 font-medium text-slate-900">{l.name}</td>
-                        <td className="px-4 py-2.5 text-slate-600">{l.phone}</td>
-                        <td className="px-4 py-2.5 text-slate-600">{l.email}</td>
-                        <td className="px-4 py-2.5 text-slate-600">{l.stream_interest || '—'}</td>
-                        <td className="px-4 py-2.5 text-slate-600 uppercase text-[10px]">{l.stage || 'new'}</td>
-                        <td className="px-4 py-2.5 text-right text-slate-500 tabular-nums">{new Date(l.created_at).toLocaleDateString()}</td>
-                        <td className="px-4 py-2.5 text-right">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              if (!confirm(`Delete lead "${l.name}"?`)) return;
-                              await api.delete(`/leads/${l.id}/`);
-                              setLeads((prev) => prev.filter((x) => x.id !== l.id));
-                            }}
-                            className="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px]"
-                          >
-                            Delete
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+        <div className={tab === 'leads' ? 'space-y-4' : 'hidden'}>
+          <LeadsSegregationAdmin />
+        </div>
+
+        <div className={tab === 'photo-queue' ? 'space-y-4' : 'hidden'}>
+          <PhotoQueueAdmin />
+        </div>
+
+        <div className={tab === 'watermark' ? 'space-y-4' : 'hidden'}>
+          <WatermarkStudioAdmin />
+        </div>
+
+        <div className={tab === 'owners' ? 'space-y-4' : 'hidden'}>
+          <OwnersUsersAdmin mode="owners" />
+        </div>
+
+        <div className={tab === 'users' ? 'space-y-4' : 'hidden'}>
+          <OwnersUsersAdmin mode="users" />
+        </div>
+
+        <div className={tab === 'support-tickets' ? 'space-y-4' : 'hidden'}>
+          <SupportTicketsAdmin />
+        </div>
+
+        <div className={tab === 'broadcasts' ? 'space-y-4' : 'hidden'}>
+          <BroadcastMessagesAdmin />
+        </div>
+
+        <div className={tab === 'security' ? 'space-y-4' : 'hidden'}>
+          <SecurityAccountAdmin />
+        </div>
+
+        <div className={tab === 'top-lists' ? 'space-y-4' : 'hidden'}>
+          <TopListsCuratedAdmin />
         </div>
 
         <div className={tab === 'plans-billing' ? 'space-y-4' : 'hidden'}>

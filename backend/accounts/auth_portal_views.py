@@ -1,6 +1,10 @@
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+import uuid
 from rest_framework import status, views, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -11,7 +15,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .models import (
     UserProfile, InstitutionOwner, InstitutionRegistration,
     SupportTicket, BroadcastMessage, UserNotification, AuditLog,
-    EmailOTP,
+    EmailOTP, UserSession, OwnerChangeRequest,
 )
 from .email_service import send_brevo_email
 from .security_team_views import verify_captcha_challenge
@@ -51,6 +55,33 @@ class PortalLoginView(TokenObtainPairView):
             data['username'] = ident
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
+        try:
+            user = serializer.user
+            ua = (request.META.get('HTTP_USER_AGENT') or '')[:400]
+            ip = (request.META.get('HTTP_X_FORWARDED_FOR') or request.META.get('REMOTE_ADDR') or '').split(',')[0].strip()
+            sess = UserSession.objects.create(
+                user=user,
+                session_key=uuid.uuid4().hex,
+                user_agent=ua,
+                ip_address=ip,
+                is_active=True,
+            )
+            AuditLog.objects.create(
+                actor=user,
+                action='Admin Login' if (user.is_superuser or user.is_staff) else 'Portal Login',
+                target_type='SuperAdminLogin' if (user.is_superuser or user.is_staff) else 'PortalLogin',
+                target_id=user.email or user.username,
+                details={'ip': ip, 'ua': ua[:120], 'session_id': sess.id},
+            )
+            prof = getattr(user, 'profile', None)
+            if prof and prof.login_alert_email and user.email:
+                send_brevo_email(
+                    user.email,
+                    'AdmissionQuest Sign-In Alert',
+                    f'<p>A new sign-in was detected on your AdmissionQuest account from IP <b>{ip or "unknown"}</b>.</p>',
+                )
+        except Exception:
+            pass
         return Response(serializer.validated_data, status=status.HTTP_200_OK)
 
 
@@ -342,3 +373,184 @@ class AuditLogViewSet(viewsets.ModelViewSet):
     def clear_all(self, request):
         AuditLog.objects.all().delete()
         return Response({'status': 'cleared'})
+
+
+class CommandCenterStatsView(views.APIView):
+    """Date-wise IST Command Center telemetry, 7-day trajectory, breakdowns & audit logs."""
+    permission_classes = [IsSuperUserOnly]
+
+    def get(self, request):
+        from colleges.models import CounsellingLead
+        ist = ZoneInfo('Asia/Kolkata')
+        date_str = (request.query_params.get('date') or '').strip()
+        if date_str:
+            try:
+                target_date = datetime.strptime(date_str, '%Y-%m-%d').date()
+            except ValueError:
+                target_date = timezone.now().astimezone(ist).date()
+        else:
+            target_date = timezone.now().astimezone(ist).date()
+
+        start_ist = datetime.combine(target_date, datetime.min.time(), tzinfo=ist)
+        end_ist = start_ist + timedelta(days=1)
+
+        new_users_qs = User.objects.filter(date_joined__gte=start_ist, date_joined__lt=end_ist)
+        students_day = new_users_qs.filter(profile__role='student').count()
+        owners_day = new_users_qs.filter(Q(profile__role='owner') | Q(owner_account__isnull=False)).count()
+        regs_day = InstitutionRegistration.objects.filter(created_at__gte=start_ist, created_at__lt=end_ist).count()
+        approvals_day = (
+            InstitutionRegistration.objects.filter(status='approved', updated_at__gte=start_ist, updated_at__lt=end_ist).count()
+            + OwnerChangeRequest.objects.filter(status='approved', updated_at__gte=start_ist, updated_at__lt=end_ist).count()
+        )
+        rejections_day = (
+            InstitutionRegistration.objects.filter(status='rejected', updated_at__gte=start_ist, updated_at__lt=end_ist).count()
+            + OwnerChangeRequest.objects.filter(status='rejected', updated_at__gte=start_ist, updated_at__lt=end_ist).count()
+        )
+        enquiries_day = CounsellingLead.objects.filter(created_at__gte=start_ist, created_at__lt=end_ist).count()
+        audit_qs = AuditLog.objects.filter(created_at__gte=start_ist, created_at__lt=end_ist).select_related('actor')
+
+        trajectory = []
+        for offset in range(6, -1, -1):
+            d = target_date - timedelta(days=offset)
+            s = datetime.combine(d, datetime.min.time(), tzinfo=ist)
+            e = s + timedelta(days=1)
+            trajectory.append({
+                'date': d.strftime('%Y-%m-%d'),
+                'label': d.strftime('%d %b'),
+                'users': User.objects.filter(date_joined__gte=s, date_joined__lt=e).count(),
+                'registrations': InstitutionRegistration.objects.filter(created_at__gte=s, created_at__lt=e).count(),
+                'enquiries': CounsellingLead.objects.filter(created_at__gte=s, created_at__lt=e).count(),
+            })
+
+        total_users = User.objects.count() or 1
+        students_total = User.objects.filter(profile__role='student').count()
+        owners_total = User.objects.filter(Q(profile__role='owner') | Q(owner_account__isnull=False)).count()
+        admins_total = User.objects.filter(Q(is_superuser=True) | Q(is_staff=True)).count()
+
+        pending_total = (
+            InstitutionRegistration.objects.filter(status='pending').count()
+            + OwnerChangeRequest.objects.filter(status='pending').count()
+        )
+
+        return Response({
+            'date': target_date.strftime('%Y-%m-%d'),
+            'date_label': target_date.strftime('%A, %d %B %Y'),
+            'is_today': target_date == timezone.now().astimezone(ist).date(),
+            'kpis': {
+                'new_users': new_users_qs.count(),
+                'students': students_day,
+                'owners': owners_day,
+                'registrations': regs_day,
+                'approvals': approvals_day,
+                'rejections': rejections_day,
+                'enquiries': enquiries_day,
+                'audit_events': audit_qs.count(),
+            },
+            'trajectory': trajectory,
+            'user_breakdown': {
+                'students': students_total,
+                'owners': owners_total,
+                'admins': admins_total,
+                'total': total_users,
+            },
+            'approval_decisions': {
+                'approved': approvals_day,
+                'pending': pending_total,
+                'rejected': rejections_day,
+            },
+            'audit_logs': AuditLogSerializer(audit_qs[:50], many=True).data,
+        })
+
+
+class SecurityAccountView(views.APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        prof, _ = UserProfile.objects.get_or_create(user=request.user)
+        sessions = UserSession.objects.filter(user=request.user, is_active=True)[:15]
+        return Response({
+            'email': request.user.email,
+            'username': request.user.username,
+            'require_captcha_login': prof.require_captcha_login,
+            'require_email_otp_login': prof.require_email_otp_login,
+            'login_alert_email': prof.login_alert_email,
+            'sessions': [
+                {
+                    'id': s.id,
+                    'user_agent': s.user_agent,
+                    'ip_address': s.ip_address,
+                    'created_at': s.created_at,
+                    'last_active': s.last_active,
+                }
+                for s in sessions
+            ],
+        })
+
+    def patch(self, request):
+        prof, _ = UserProfile.objects.get_or_create(user=request.user)
+        for field in ('require_captcha_login', 'require_email_otp_login', 'login_alert_email'):
+            if field in request.data:
+                setattr(prof, field, bool(request.data[field]))
+        prof.save()
+        AuditLog.objects.create(
+            actor=request.user,
+            action='security_settings_updated',
+            target_type='Security',
+            target_id=str(request.user.id),
+            details={
+                'require_captcha_login': prof.require_captcha_login,
+                'require_email_otp_login': prof.require_email_otp_login,
+                'login_alert_email': prof.login_alert_email,
+            },
+        )
+        return Response({
+            'require_captcha_login': prof.require_captcha_login,
+            'require_email_otp_login': prof.require_email_otp_login,
+            'login_alert_email': prof.login_alert_email,
+        })
+
+
+class ChangePasswordView(views.APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        current_pw = request.data.get('current_password') or ''
+        new_pw = request.data.get('new_password') or ''
+        captcha_token = request.data.get('captcha_token') or ''
+        captcha_code = request.data.get('captcha_code') or ''
+        if captcha_token and not verify_captcha_challenge(captcha_token, captcha_code):
+            return Response({'error': 'Invalid or expired security image code.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not request.user.check_password(current_pw):
+            return Response({'error': 'Current password is incorrect.'}, status=status.HTTP_400_BAD_REQUEST)
+        if len(new_pw) < 8:
+            return Response({'error': 'New password must be at least 8 characters.'}, status=status.HTTP_400_BAD_REQUEST)
+        request.user.set_password(new_pw)
+        request.user.save()
+        UserSession.objects.filter(user=request.user).update(is_active=False)
+        AuditLog.objects.create(actor=request.user, action='password_changed', target_type='Security', target_id=str(request.user.id))
+        return Response({'message': 'Password updated successfully.'})
+
+
+class ChangeEmailView(views.APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        new_email = (request.data.get('new_email') or '').strip().lower()
+        current_pw = request.data.get('password') or ''
+        if not new_email or '@' not in new_email:
+            return Response({'error': 'Valid new email is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if current_pw and not request.user.check_password(current_pw):
+            return Response({'error': 'Password is incorrect.'}, status=status.HTTP_400_BAD_REQUEST)
+        request.user.email = new_email
+        request.user.save(update_fields=['email'])
+        AuditLog.objects.create(actor=request.user, action='email_changed', target_type='Security', target_id=new_email)
+        return Response({'email': new_email, 'message': 'Email updated.'})
+
+
+class SignOutEverywhereView(views.APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        UserSession.objects.filter(user=request.user).update(is_active=False)
+        AuditLog.objects.create(actor=request.user, action='sign_out_everywhere', target_type='Security', target_id=str(request.user.id))
+        return Response({'message': 'All active sessions signed out.'})

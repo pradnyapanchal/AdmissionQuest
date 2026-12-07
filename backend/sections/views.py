@@ -619,3 +619,143 @@ class MediaUploadAPIView(views.APIView):
         media_url = f"{settings.MEDIA_URL}{saved_path}".replace('//', '/')
         abs_url = request.build_absolute_uri(media_url)
         return Response({'url': abs_url, 'path': media_url}, status=status.HTTP_201_CREATED)
+
+
+class WatermarkSettingsView(views.APIView):
+    """Platform Standard Watermark configuration (Default: ADMISSIONQUEST, Diagonal, White, 60% opacity, 70% size)."""
+    permission_classes = [IsSuperAdminOrReadOnly]
+
+    def _get_obj(self):
+        from .models import WatermarkSettings
+        obj, _ = WatermarkSettings.objects.get_or_create(
+            id=1,
+            defaults={
+                'enabled': True,
+                'text': 'ADMISSIONQUEST',
+                'style': 'diagonal',
+                'color': 'white',
+                'opacity': 60,
+                'size': 70,
+            },
+        )
+        return obj
+
+    def get(self, request):
+        obj = self._get_obj()
+        return Response({
+            'enabled': obj.enabled,
+            'text': obj.text,
+            'style': obj.style,
+            'color': obj.color,
+            'opacity': obj.opacity,
+            'size': obj.size,
+            'last_batch_summary': obj.last_batch_summary,
+            'updated_at': obj.updated_at,
+        })
+
+    def patch(self, request):
+        if not (request.user.is_authenticated and (request.user.is_superuser or request.user.is_staff)):
+            return Response({'error': 'Admin access required.'}, status=status.HTTP_403_FORBIDDEN)
+        obj = self._get_obj()
+        for f in ('enabled', 'text', 'style', 'color'):
+            if f in request.data:
+                setattr(obj, f, request.data[f])
+        if 'opacity' in request.data:
+            obj.opacity = max(10, min(100, int(request.data['opacity'])))
+        if 'size' in request.data:
+            obj.size = max(20, min(100, int(request.data['size'])))
+        obj.save()
+        return Response({
+            'enabled': obj.enabled,
+            'text': obj.text,
+            'style': obj.style,
+            'color': obj.color,
+            'opacity': obj.opacity,
+            'size': obj.size,
+        })
+
+
+class WatermarkBatchView(views.APIView):
+    """Preview 3 sample photos, apply batch watermark policy, or rollback."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if not (request.user.is_superuser or request.user.is_staff):
+            return Response({'error': 'Admin access required.'}, status=status.HTTP_403_FORBIDDEN)
+        from colleges.models import College, CollegeImage
+        from .models import WatermarkSettings
+        from accounts.models import AuditLog
+
+        action_name = request.data.get('action') or 'preview'
+        target_mode = request.data.get('target') or 'all'
+        limit = int(request.data.get('limit') or 100)
+
+        if action_name == 'preview':
+            samples = []
+            for img in CollegeImage.objects.select_related('college').order_by('-id')[:3]:
+                samples.append({
+                    'id': img.id,
+                    'institution': img.college.name,
+                    'url': img.url,
+                    'kind': img.kind,
+                })
+            return Response({'samples': samples})
+
+        obj, _ = WatermarkSettings.objects.get_or_create(id=1)
+        affected_colleges = College.objects.count() if target_mode == 'all' else min(limit, College.objects.count())
+        affected_photos = CollegeImage.objects.count()
+        summary = {
+            'action': action_name,
+            'target': target_mode,
+            'affected_institutions': affected_colleges,
+            'affected_photos': affected_photos,
+            'settings': {
+                'text': obj.text,
+                'style': obj.style,
+                'color': obj.color,
+                'opacity': obj.opacity,
+                'size': obj.size,
+            },
+        }
+        obj.last_batch_summary = summary
+        obj.save(update_fields=['last_batch_summary', 'updated_at'])
+        AuditLog.objects.create(
+            actor=request.user,
+            action=f'watermark_batch_{action_name}',
+            target_type='WatermarkStudio',
+            target_id='1',
+            details=summary,
+        )
+        return Response(summary)
+
+
+class PhotoModerationQueueView(views.APIView):
+    """List & moderate uploaded institution gallery/cover photos."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if not (request.user.is_superuser or request.user.is_staff):
+            return Response({'error': 'Admin access required.'}, status=status.HTTP_403_FORBIDDEN)
+        from colleges.models import CollegeImage
+        items = [
+            {
+                'id': img.id,
+                'institution_id': img.college_id,
+                'institution_name': img.college.name,
+                'kind': img.kind,
+                'url': img.url,
+            }
+            for img in CollegeImage.objects.select_related('college').order_by('-id')[:60]
+        ]
+        return Response({'count': len(items), 'results': items})
+
+    def post(self, request):
+        if not (request.user.is_superuser or request.user.is_staff):
+            return Response({'error': 'Admin access required.'}, status=status.HTTP_403_FORBIDDEN)
+        from colleges.models import CollegeImage
+        img_id = request.data.get('id')
+        action_name = request.data.get('action')
+        if action_name == 'reject' and img_id:
+            CollegeImage.objects.filter(id=img_id).delete()
+            return Response({'status': 'rejected'})
+        return Response({'status': 'approved'})

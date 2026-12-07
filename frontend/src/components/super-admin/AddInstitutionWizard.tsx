@@ -382,16 +382,16 @@ export const AddInstitutionWizard: React.FC<{
   };
 
   const tabTitles = [
-    [1, '1. Basic & Identity'],
-    [2, '2. Location & Contact'],
+    [1, '1. Identity'],
+    [2, '2. Location'],
     [3, '3. Highlights'],
     [4, '4. Courses'],
     [5, '5. Fee Structure'],
-    [6, '6. Exams & Dates'],
+    [6, '6. Admissions'],
     [7, '7. Cutoffs'],
     [8, '8. Placements'],
-    [9, '9. Rankings, Scholarships, Facilities & FAQs'],
-    [10, '10. Contacts, Socials, Docs & SEO'],
+    [9, '9. Facilities & FAQs'],
+    [10, '10. Publish'],
   ] as const;
 
   const inp = 'bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#0f1e3d]';
@@ -499,16 +499,16 @@ export const AddInstitutionWizard: React.FC<{
       <form onSubmit={handleSubmitAll} className="space-y-5">
         {importMode === 'form' && (
           <>
-            <nav className="flex flex-wrap items-center gap-1 border-b border-slate-200" aria-label="College Form Sections">
+            <nav className="flex items-center gap-6 overflow-x-auto border-b border-slate-200 px-1" aria-label="College Form Sections">
               {tabTitles.map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setActiveTab(id)}
-                  className={`px-3 py-2 text-xs font-medium border-b-2 transition cursor-pointer ${
+                  className={`py-2.5 text-xs whitespace-nowrap border-b-2 transition cursor-pointer ${
                     activeTab === id
-                      ? 'border-[#0f1e3d] text-[#0f1e3d] font-semibold'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+                      ? 'border-slate-900 text-slate-900 font-semibold'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 font-medium'
                   }`}
                 >
                   {label}

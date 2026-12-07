@@ -568,6 +568,7 @@ class CounsellingLead(models.Model):
     college = models.ForeignKey(College, on_delete=models.SET_NULL, null=True, blank=True, related_name='leads')
     boarding_school = models.ForeignKey(BoardingSchool, on_delete=models.SET_NULL, null=True, blank=True, related_name='leads')
     assigned_owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_leads')
+    assigned_to = models.CharField(max_length=120, blank=True, default='')
     user = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='submitted_leads')
     notes = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)

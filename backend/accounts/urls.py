@@ -23,6 +23,11 @@ from .auth_portal_views import (
     BroadcastMessageViewSet,
     UserNotificationViewSet,
     AuditLogViewSet,
+    CommandCenterStatsView,
+    SecurityAccountView,
+    ChangePasswordView,
+    ChangeEmailView,
+    SignOutEverywhereView,
 )
 from .security_team_views import (
     ImageCaptchaView,
@@ -57,6 +62,11 @@ urlpatterns = [
     path('refresh/', TokenRefreshView.as_view(), name='auth_refresh'),
     path('me/', MeView.as_view(), name='auth_me'),
     path('dashboard-stats/', DashboardStatsView.as_view(), name='dashboard_stats'),
+    path('command-center/', CommandCenterStatsView.as_view(), name='command_center'),
+    path('security-account/', SecurityAccountView.as_view(), name='security_account'),
+    path('change-password/', ChangePasswordView.as_view(), name='change_password'),
+    path('change-email/', ChangeEmailView.as_view(), name='change_email'),
+    path('sign-out-everywhere/', SignOutEverywhereView.as_view(), name='sign_out_everywhere'),
     path('export-csv/', ExportCollegesCSVView.as_view(), name='export_csv'),
     path('export-sql/', ExportSQLView.as_view(), name='export_sql'),
     path('import-sql/', ImportSQLView.as_view(), name='import_sql'),
