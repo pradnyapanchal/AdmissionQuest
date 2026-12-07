@@ -386,7 +386,7 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
                 user=admin_u,
                 title=f'Owner Change Approval: {obj.title}',
                 body=f'{owner.organization_name} submitted a {obj.target_type} update for Super Admin approval.',
-                link='/super-admin',
+                link='/super-admin?tab=approvals',
             )
 
     @action(detail=True, methods=['post'], url_path='approve')

@@ -301,7 +301,7 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                 user=admin_u,
                 title=f'New Counselling Lead: {lead.name}',
                 body=f'{lead.name} enquired for {inst_name} ({lead.stream_interest or lead.city_preference or "General"}).',
-                link='/super-admin',
+                link='/super-admin?tab=leads',
             )
         owner_users = set()
         if lead.assigned_owner and lead.assigned_owner.user:

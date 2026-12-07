@@ -189,7 +189,7 @@ export const StaffManagementAdmin: React.FC = () => {
 
       {subTab === 'staff' ? (
         <div className="space-y-6">
-          <form onSubmit={handleCreateStaff} className="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-4">
+          <form onSubmit={handleCreateStaff} autoComplete="off" className="border border-slate-200 rounded-xl p-4 bg-slate-50/70 space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Add New Staff Member</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
@@ -226,6 +226,8 @@ export const StaffManagementAdmin: React.FC = () => {
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">Username *</label>
                 <input
                   required
+                  name="staff_new_username"
+                  autoComplete="off"
                   value={staffForm.username}
                   onChange={(e) => setStaffForm({ ...staffForm, username: e.target.value })}
                   placeholder="riya.counsellor"
@@ -237,6 +239,8 @@ export const StaffManagementAdmin: React.FC = () => {
                 <input
                   type="email"
                   required
+                  name="staff_new_email"
+                  autoComplete="off"
                   value={staffForm.email}
                   onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })}
                   placeholder="riya@admissionquest.in"
@@ -244,16 +248,32 @@ export const StaffManagementAdmin: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Password *</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={staffForm.password}
-                  onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })}
-                  placeholder="Min 6 characters"
-                  className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
-                />
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Staff Password * (Different from Admin)</label>
+                <div className="flex gap-1">
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    name="staff_new_password"
+                    autoComplete="new-password"
+                    value={staffForm.password}
+                    onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })}
+                    placeholder="Enter unique staff password"
+                    className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$';
+                      let pwd = '';
+                      for (let i = 0; i < 10; i++) pwd += chars[Math.floor(Math.random() * chars.length)];
+                      setStaffForm({ ...staffForm, password: pwd });
+                    }}
+                    className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[10px] font-semibold text-blue-700 hover:bg-blue-50 cursor-pointer"
+                  >
+                    Generate
+                  </button>
+                </div>
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">Mobile *</label>

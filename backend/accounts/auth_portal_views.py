@@ -48,11 +48,25 @@ class PortalLoginView(TokenObtainPairView):
             if isinstance(v, list) and len(v) == 1:
                 data[k] = v[0]
         ident = (data.get('username') or data.get('email') or '').strip()
-        if '@' in ident and not User.objects.filter(username=ident).exists():
-            u = User.objects.filter(email__iexact=ident).first()
-            data['username'] = u.username if u else ident
-        elif ident and not data.get('username'):
-            data['username'] = ident
+        candidate_user = None
+        if '@' in ident:
+            candidate_user = User.objects.filter(Q(username=ident) | Q(email__iexact=ident)).first()
+            if candidate_user:
+                data['username'] = candidate_user.username
+        elif ident:
+            candidate_user = User.objects.filter(username=ident).first()
+            if not data.get('username'):
+                data['username'] = ident
+        # Check unapproved Institution Owner BEFORE SimpleJWT active-user check so they see a clear approval message
+        if candidate_user and not candidate_user.is_superuser and not candidate_user.is_staff:
+            owner = getattr(candidate_user, 'owner_account', None)
+            if owner:
+                is_owner_approved = (owner.status == 'approved' and bool(owner.is_verified)) or owner.registrations.filter(status='approved').exists()
+                if not is_owner_approved and candidate_user.check_password(data.get('password') or ''):
+                    return Response(
+                        {'error': 'You are not approved yet. Please wait for Super Admin approval — you will receive an email once approved.'},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         user = serializer.user
@@ -62,7 +76,7 @@ class PortalLoginView(TokenObtainPairView):
             is_owner_approved = (owner.status == 'approved' and bool(owner.is_verified)) or owner.registrations.filter(status='approved').exists()
             if not is_owner_approved:
                 return Response(
-                    {'error': 'Your institution owner account is pending Super Admin approval. You will receive a congratulations email once approved.'},
+                    {'error': 'You are not approved yet. Please wait for Super Admin approval — you will receive an email once approved.'},
                     status=status.HTTP_403_FORBIDDEN,
                 )
         try:
@@ -186,7 +200,7 @@ class RegisterView(views.APIView):
                     user=admin_u,
                     title=f'New Institution Approval: {inst_name or org_name}',
                     body=f'{full_name or email} registered {inst_name or org_name} ({city}, {state}). Review in Approval Inbox.',
-                    link='/super-admin',
+                    link='/super-admin?tab=approvals',
                 )
             send_brevo_email(
                 to_email=email,
@@ -324,7 +338,7 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
                 user=admin_u,
                 title=f'New Institution Submission: {reg.institution_name}',
                 body=f'{owner.organization_name} submitted {reg.institution_name} ({reg.city}, {reg.state}) for approval.',
-                link='/super-admin',
+                link='/super-admin?tab=approvals',
             )
 
     @action(detail=True, methods=['post'], url_path='approve')
@@ -470,7 +484,7 @@ class UserNotificationViewSet(viewsets.ModelViewSet):
                             user=u,
                             title=t,
                             body=f'{reg.institution_name} ({reg.city}, {reg.state}) is waiting for Super Admin approval.',
-                            link='/super-admin',
+                            link='/super-admin?tab=approvals',
                         )
                         existing_titles.add(t)
                 for cr in OwnerChangeRequest.objects.filter(status='pending').select_related('owner').order_by('-created_at')[:20]:
@@ -480,7 +494,7 @@ class UserNotificationViewSet(viewsets.ModelViewSet):
                             user=u,
                             title=t,
                             body=f'{cr.owner.organization_name if cr.owner else "Owner"} submitted a {cr.target_type} change for approval.',
-                            link='/super-admin',
+                            link='/super-admin?tab=approvals',
                         )
                         existing_titles.add(t)
             except Exception:

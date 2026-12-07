@@ -54,6 +54,7 @@ import {
   PerInstitutionSeoTableAdmin,
   LegalPagesManagerAdmin,
   FaqsManagerAdmin,
+  NotificationHistoryAdmin,
 } from './AdminCrmModules';
 import { NotificationBell } from '../NotificationBell';
 import { PortalLoadingLogo } from '../PortalLoadingLogo';
@@ -121,6 +122,7 @@ type TabId =
   | 'editorial-crud'
   | 'legal-pages'
   | 'faqs-manager'
+  | 'notifications-history'
   | 'bdm-leads'
   | 'counsellor-leads'
   | 'staff-management'
@@ -177,7 +179,24 @@ export const SuperAdminDashboard: React.FC = () => {
       });
     };
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    const applyLinkTab = (link?: string) => {
+      if (!link) return;
+      try {
+        const u = new URL(link, window.location.origin);
+        const t = u.searchParams.get('tab') as TabId | null;
+        if (t) setTab(t);
+      } catch {}
+    };
+    applyLinkTab(window.location.href);
+    const onNavEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ link?: string }>).detail;
+      applyLinkTab(detail?.link);
+    };
+    window.addEventListener('aq-admin-navigate', onNavEvent);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('aq-admin-navigate', onNavEvent);
+    };
   }, []);
 
   // Super Admin Session Expiration: 10-min inactivity / away-from-page timeout + 8-hour max session
@@ -750,14 +769,6 @@ export const SuperAdminDashboard: React.FC = () => {
             {[
               {
                 id: 'overview',
-                title: 'Overview & CMS',
-                items: [
-                  { id: 'overview', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Dashboard' },
-                  { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Homepage Control' },
-                ],
-              },
-              {
-                id: 'overview',
                 title: 'Overview',
                 items: [
                   { id: 'overview', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Dashboard' },
@@ -836,6 +847,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 title: 'Platform & Security',
                 items: [
                   { id: 'staff-management', icon: <Users className="w-3.5 h-3.5" />, label: 'Staff & Roles (RBAC)' },
+                  { id: 'notifications-history', icon: <Bell className="w-3.5 h-3.5" />, label: 'Notification History' },
                   { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Broadcast Messages' },
                   { id: 'security', icon: <Shield className="w-3.5 h-3.5" />, label: 'Security & Account' },
                 ],
@@ -1930,6 +1942,10 @@ export const SuperAdminDashboard: React.FC = () => {
 
         <div className={tab === 'faqs-manager' ? 'space-y-4' : 'hidden'}>
           <FaqsManagerAdmin />
+        </div>
+
+        <div className={tab === 'notifications-history' ? 'space-y-4' : 'hidden'}>
+          <NotificationHistoryAdmin />
         </div>
 
         <div className={tab === 'plans-billing' ? 'space-y-4' : 'hidden'}>

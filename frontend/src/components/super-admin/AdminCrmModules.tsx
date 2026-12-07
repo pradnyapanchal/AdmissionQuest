@@ -984,6 +984,10 @@ export const SupportTicketsAdmin: React.FC = () => {
                 <option value="resolved">Resolved</option>
                 <option value="closed">Closed</option>
               </select>
+              <div className="w-full text-[10px] text-slate-400 pt-1 border-t border-slate-100 mt-1 flex flex-wrap justify-between gap-2">
+                <span>Created: {t.created_at ? new Date(t.created_at).toLocaleString() : '—'} · Updated: {t.updated_at ? new Date(t.updated_at).toLocaleString() : '—'}</span>
+                <span>Sender: {t.username || t.user_email || 'Portal User'} · Status Log: <strong className="uppercase text-slate-600">{t.status}</strong></span>
+              </div>
             </div>
           ))}
         </div>
@@ -1305,7 +1309,7 @@ export const TopListsCuratedAdmin: React.FC = () => {
           state: c.state || '',
           type_label: Array.isArray(c.sections) && c.sections.length ? c.sections.join(' / ') : 'College',
           boards: c.accreditation || c.ownership || 'AICTE / UGC',
-          rating: Number(c.rating || 4.5),
+          rating: Number(c.rating ?? 0),
           fee_num: feeNum > 0 ? feeNum : 9999999,
           fee_display:
             feeNum > 0
@@ -1326,7 +1330,7 @@ export const TopListsCuratedAdmin: React.FC = () => {
           state: s.state || '',
           type_label: s.boarding_type || 'Boarding School',
           boards: Array.isArray(s.boards) ? s.boards.join(' / ') : s.boards || 'CBSE / ICSE / IB',
-          rating: Number(s.rating || 4.5),
+          rating: Number(s.rating ?? 0),
           fee_num: feeNum > 0 ? feeNum : 9999999,
           fee_display: feeNum > 0 ? `₹${(feeNum / 100000).toFixed(2)} Lakh / yr` : 'Residential',
         };
@@ -2674,6 +2678,124 @@ export const FaqsManagerAdmin: React.FC = () => {
             </div>
           </div>
         ))}
+      </div>
+    </div>
+  );
+};
+
+
+/* ------------------------------------------------------------------ */
+/* 14. NOTIFICATION HISTORY & AUDIT LOGS                               */
+/* ------------------------------------------------------------------ */
+export const NotificationHistoryAdmin: React.FC = () => {
+  const [items, setItems] = useState<any[]>([]);
+  const [filter, setFilter] = useState<'all' | 'unread' | 'read'>('all');
+  const [search, setSearch] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api.get('/auth/notifications/');
+      setItems(Array.isArray(res.data) ? res.data : res.data?.results || []);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const filtered = items.filter((n) => {
+    if (filter === 'unread' && n.is_read) return false;
+    if (filter === 'read' && !n.is_read) return false;
+    if (search.trim()) {
+      return `${n.title} ${n.body} ${n.link || ''}`.toLowerCase().includes(search.toLowerCase());
+    }
+    return true;
+  });
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-extrabold text-slate-900">Notification History ({items.length})</h2>
+          <p className="text-xs text-slate-500">Complete log of all Super Admin notifications, approvals, and leads with CSV/JSON export.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {msg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{msg}</span>}
+          <DataActionsBar rows={filtered} filename="notification_history" title="Notification History" onRefresh={load} />
+          <button
+            type="button"
+            onClick={async () => {
+              await api.post('/auth/notifications/mark-all-read/');
+              setMsg('All notifications marked read.');
+              load();
+            }}
+            className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer"
+          >
+            Mark All Read
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search notifications..."
+          className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs flex-1 min-w-[200px]"
+        />
+        {(['all', 'unread', 'read'] as const).map((f) => (
+          <button
+            key={f}
+            type="button"
+            onClick={() => setFilter(f)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize cursor-pointer ${
+              filter === f ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            {f}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-2">
+        {filtered.length === 0 ? (
+          <div className="p-8 text-center text-xs text-slate-400">No notifications matching filter.</div>
+        ) : (
+          filtered.map((n) => (
+            <div key={n.id} className={`p-3.5 rounded-xl border text-xs flex items-start justify-between gap-3 ${n.is_read ? 'bg-white border-slate-200' : 'bg-blue-50/50 border-blue-200'}`}>
+              <div>
+                <div className="font-bold text-slate-900">{n.title}</div>
+                <p className="text-slate-600 mt-0.5">{n.body}</p>
+                <div className="text-[10px] text-slate-400 mt-1">{new Date(n.created_at).toLocaleString()} · {n.is_read ? 'Read' : 'Unread'}</div>
+              </div>
+              <div className="flex gap-1.5 shrink-0">
+                {!n.is_read && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.patch(`/auth/notifications/${n.id}/`, { is_read: true });
+                      load();
+                    }}
+                    className="px-2.5 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer"
+                  >
+                    Mark Read
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await api.delete(`/auth/notifications/${n.id}/`);
+                    load();
+                  }}
+                  className="px-2.5 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

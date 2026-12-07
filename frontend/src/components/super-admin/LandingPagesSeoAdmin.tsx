@@ -26,6 +26,7 @@ export const LandingPagesSeoAdmin: React.FC = () => {
   const [instFilterCity, setInstFilterCity] = useState('');
   const [instFilterState, setInstFilterState] = useState('');
   const [selectedInstSlugs, setSelectedInstSlugs] = useState<string[]>([]);
+  const [faqSearchFilter, setFaqSearchFilter] = useState('');
   const [faqDraft, setFaqDraft] = useState({ question: '', answer: '' });
   const [newSharedFaq, setNewSharedFaq] = useState({ question: '', answer: '' });
 
@@ -47,7 +48,7 @@ export const LandingPagesSeoAdmin: React.FC = () => {
     fee_min: 0,
     fee_max: 0,
     avg_fee: 0,
-    avg_rating: 4.4,
+    avg_rating: 0,
     review_count: 0,
     ranking_mode: 'weighted',
     rating_weight: 0.7,
@@ -739,6 +740,41 @@ export const LandingPagesSeoAdmin: React.FC = () => {
                       <button type="button" onClick={() => setForm({ ...form, custom_faqs: form.custom_faqs.filter((_, i) => i !== idx) })} className="text-rose-600 font-semibold cursor-pointer">Remove</button>
                     </div>
                   ))}
+                  <div className="border border-slate-200 rounded-xl p-3 bg-slate-50/60 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-xs text-slate-900">Filter &amp; Apply FAQs by State / City / Topic ({sharedFaqs.length})</span>
+                      <input
+                        value={faqSearchFilter}
+                        onChange={(e) => setFaqSearchFilter(e.target.value)}
+                        placeholder={`Filter FAQs (e.g. ${form.city || form.state || 'fees, admission'})...`}
+                        className="px-2.5 py-1 border rounded-lg bg-white text-xs w-60"
+                      />
+                    </div>
+                    <div className="max-h-36 overflow-y-auto space-y-1.5">
+                      {sharedFaqs
+                        .filter((sf) => {
+                          const q = faqSearchFilter.trim().toLowerCase();
+                          if (!q) return true;
+                          return `${sf.question} ${sf.answer}`.toLowerCase().includes(q);
+                        })
+                        .map((sf) => (
+                          <div key={sf.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-slate-200 text-xs">
+                            <span className="truncate"><b>{sf.question}</b></span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!form.custom_faqs.some((x) => x.question === sf.question)) {
+                                  setForm({ ...form, custom_faqs: [...form.custom_faqs, { question: sf.question, answer: sf.answer }] });
+                                }
+                              }}
+                              className="px-2.5 py-1 rounded bg-emerald-600 text-white text-[11px] font-semibold shrink-0 cursor-pointer"
+                            >
+                              + Apply FAQ
+                            </button>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
                 </div>
               )}
 

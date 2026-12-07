@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Bell, CheckCheck, Download, Volume2 } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Bell, CheckCheck, Volume2 } from 'lucide-react';
 import { api, getStoredUser } from '@/lib/api';
 
 interface NotificationItem {
@@ -58,10 +59,11 @@ function playNotificationChime() {
 }
 
 export function NotificationBell({ dark = false }: { dark?: boolean }) {
+  const pathname = usePathname() || '/';
+  const router = useRouter();
   const [hasToken, setHasToken] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [open, setOpen] = useState(false);
-  const [viewTab, setViewTab] = useState<'unread' | 'history'>('unread');
   const [pulse, setPulse] = useState(false);
   const knownIdsRef = useRef<Set<number>>(new Set());
   const initializedRef = useRef(false);
@@ -81,9 +83,17 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
     setTimeout(() => setPulse(false), 3000);
   }, []);
 
+  const isAllowedInCurrentPortal = useCallback((role?: string) => {
+    if (!role) return false;
+    if (pathname.startsWith('/super-admin')) return role === 'admin';
+    if (pathname.startsWith('/owner')) return role === 'owner';
+    // Public website & Student panel (/account/*): ONLY show student notifications, NEVER admin/owner
+    return role === 'student';
+  }, [pathname]);
+
   const fetchNotifications = useCallback(async () => {
     const user = getStoredUser();
-    if (!user) {
+    if (!user || !isAllowedInCurrentPortal(user.role)) {
       setHasToken(false);
       return;
     }
@@ -147,28 +157,17 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
   if (!hasToken) return null;
 
   const unreadCount = items.filter((n) => !n.is_read).length;
-  const displayedItems = viewTab === 'unread' ? items.filter((n) => !n.is_read) : items;
+  const unreadItems = items.filter((n) => !n.is_read);
 
-  const downloadNotifications = (fmt: 'csv' | 'json') => {
-    if (items.length === 0) return;
-    let content = '';
-    let mime = 'application/json';
-    if (fmt === 'json') {
-      content = JSON.stringify(items, null, 2);
-    } else {
-      mime = 'text/csv;charset=utf-8;';
-      const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const header = ['id', 'title', 'body', 'link', 'is_read', 'created_at'].join(',');
-      const rows = items.map((n) => [esc(n.id), esc(n.title), esc(n.body), esc(n.link || ''), esc(n.is_read ? 'Read' : 'Unread'), esc(n.created_at)].join(','));
-      content = [header, ...rows].join('\n');
+  const handleOpenNotification = async (n: NotificationItem) => {
+    if (!n.is_read) await markRead(n.id);
+    setOpen(false);
+    if (n.link) {
+      if (n.link.startsWith('/super-admin') && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('aq-admin-navigate', { detail: { link: n.link } }));
+      }
+      router.push(n.link);
     }
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `notifications_history.${fmt}`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const markAllRead = async () => {
@@ -222,22 +221,6 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => downloadNotifications('csv')}
-                title="Download notification history CSV"
-                className="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[10px] font-semibold text-slate-600 hover:text-blue-600 inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Download className="w-3 h-3" /> CSV
-              </button>
-              <button
-                type="button"
-                onClick={() => downloadNotifications('json')}
-                title="Download notification history JSON"
-                className="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[10px] font-semibold text-slate-600 hover:text-blue-600 cursor-pointer"
-              >
-                JSON
-              </button>
-              <button
-                type="button"
                 onClick={() => playNotificationChime()}
                 title="Test notification sound"
                 className="p-1 text-slate-400 hover:text-blue-600 cursor-pointer"
@@ -256,37 +239,16 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
             </div>
           </div>
 
-          <div className="flex border-b border-slate-100 bg-white text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setViewTab('unread')}
-              className={`flex-1 py-2 border-b-2 cursor-pointer ${
-                viewTab === 'unread' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'
-              }`}
-            >
-              Unread ({unreadCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewTab('history')}
-              className={`flex-1 py-2 border-b-2 cursor-pointer ${
-                viewTab === 'history' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'
-              }`}
-            >
-              History ({items.length})
-            </button>
-          </div>
-
           <div className="overflow-y-auto divide-y divide-slate-100 flex-1">
-            {displayedItems.length === 0 ? (
+            {unreadItems.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">
-                {viewTab === 'unread' ? 'All caught up! Switch to History to view or download past notifications.' : 'No notification history yet.'}
+                No new unread notifications. View past notifications in the Notification History sidebar tab.
               </div>
             ) : (
-              displayedItems.slice(0, 50).map((n) => (
+              unreadItems.slice(0, 25).map((n) => (
                 <div
                   key={n.id}
-                  onClick={() => !n.is_read && markRead(n.id)}
+                  onClick={() => handleOpenNotification(n)}
                   className={`p-3.5 cursor-pointer transition-colors ${
                     n.is_read ? 'bg-white hover:bg-slate-50' : 'bg-blue-50/60 hover:bg-blue-50'
                   }`}
@@ -299,9 +261,16 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
                   <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-400">
                     <span>{new Date(n.created_at).toLocaleString()}</span>
                     {n.link && (
-                      <Link href={n.link} onClick={() => setOpen(false)} className="text-blue-600 font-semibold hover:underline">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenNotification(n);
+                        }}
+                        className="text-blue-600 font-semibold hover:underline cursor-pointer"
+                      >
                         Open &rarr;
-                      </Link>
+                      </button>
                     )}
                   </div>
                 </div>

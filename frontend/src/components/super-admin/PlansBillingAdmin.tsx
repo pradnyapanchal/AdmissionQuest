@@ -12,6 +12,7 @@ export const PlansBillingAdmin: React.FC = () => {
   const [salesRows, setSalesRows] = useState<any[]>([]);
   const [salesSummary, setSalesSummary] = useState({ total_revenue_inr: 0, active_subscriptions: 0, expired_subscriptions: 0 });
   const [salesSearch, setSalesSearch] = useState('');
+  const [includeSandbox, setIncludeSandbox] = useState(false);
   const [instUsers, setInstUsers] = useState<any[]>([]);
   const [instFilter, setInstFilter] = useState<'all' | 'active' | 'expired' | 'free'>('all');
   const [instSearch, setInstSearch] = useState('');
@@ -496,6 +497,14 @@ export const PlansBillingAdmin: React.FC = () => {
             >
               Export Sales CSV
             </button>
+            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={includeSandbox}
+                onChange={(e) => setIncludeSandbox(e.target.checked)}
+              />
+              <span>Include Test Sandbox Rows</span>
+            </label>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
@@ -515,6 +524,7 @@ export const PlansBillingAdmin: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {salesRows
+                  .filter((r) => includeSandbox || (r.payment_mode !== 'test_sandbox' && !String(r.institution_name || '').toLowerCase().includes('test engineering')))
                   .filter((r) => !salesSearch.trim() || `${r.institution_name} ${r.plan_name} ${r.transaction_id}`.toLowerCase().includes(salesSearch.toLowerCase()))
                   .map((r) => (
                     <tr key={r.id} className="hover:bg-slate-50">

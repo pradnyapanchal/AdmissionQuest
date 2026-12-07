@@ -728,7 +728,7 @@ class InstitutionReview(models.Model):
     boarding_school = models.ForeignKey(BoardingSchool, on_delete=models.CASCADE, null=True, blank=True, related_name='reviews')
     reviewer_name = models.CharField(max_length=120)
     reviewer_role = models.CharField(max_length=64, default='Student / Parent')
-    rating = models.FloatField(default=4.5)
+    rating = models.FloatField(default=0.0)
     rating_parameters = models.JSONField(default=dict, blank=True)
     title = models.CharField(max_length=255, blank=True, default='')
     comment = models.TextField()

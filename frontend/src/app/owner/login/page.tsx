@@ -34,7 +34,7 @@ export default function OwnerLoginPage() {
       else if (role === 'owner') router.push('/owner/dashboard');
       else router.push('/account');
     } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Invalid partner credentials.');
+      setError(err?.response?.data?.error || err?.response?.data?.detail || 'Invalid partner credentials.');
     } finally {
       setLoading(false);
     }

@@ -649,7 +649,7 @@ class CounsellingLeadViewSet(viewsets.ModelViewSet):
                 user=admin_u,
                 title=f'New Counselling Lead: {lead.name}',
                 body=f'{lead.name} enquired for {inst_name}.',
-                link='/super-admin',
+                link='/super-admin?tab=leads',
             )
         owner_users = set()
         if lead.assigned_owner and lead.assigned_owner.user:
