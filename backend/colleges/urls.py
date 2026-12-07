@@ -20,12 +20,15 @@ from .portal_views import (
     LeadStageConfigViewSet,
     LeadTemplateViewSet,
     CRMLeadViewSet,
+    BDMLeadViewSet,
     SubscriptionPlanViewSet,
     InstitutionSubscriptionViewSet,
     PaymentRecordViewSet,
     InvoiceRecordViewSet,
     RefundRecordViewSet,
     OwnerOverviewAPIView,
+    SalesReportView,
+    InstitutionPlanLifecycleView,
 )
 from .smart_search import (
     SmartSearchAPIView,
@@ -62,6 +65,7 @@ router.register(r'boarding-school-faqs', BoardingSchoolFAQViewSet, basename='boa
 router.register(r'boarding-school-images', BoardingSchoolImageViewSet, basename='boarding-school-image')
 
 router.register(r'leads', CRMLeadViewSet, basename='lead')
+router.register(r'bdm-leads', BDMLeadViewSet, basename='bdm-lead')
 router.register(r'lead-stages', LeadStageConfigViewSet, basename='lead-stage')
 router.register(r'lead-templates', LeadTemplateViewSet, basename='lead-template')
 router.register(r'saved', SavedInstitutionViewSet, basename='saved-institution')
@@ -76,6 +80,8 @@ router.register(r'refunds', RefundRecordViewSet, basename='refund-record')
 
 urlpatterns = [
     path('owner/overview/', OwnerOverviewAPIView.as_view(), name='owner_overview'),
+    path('sales-report/', SalesReportView.as_view(), name='sales_report'),
+    path('institution-plans/', InstitutionPlanLifecycleView.as_view(), name='institution_plans'),
     path('search/', SmartSearchAPIView.as_view(), name='smart_search'),
     path('recommendations/', RecommendationsAPIView.as_view(), name='smart_recommendations'),
     path('set-rank/', SetInstitutionRankAPIView.as_view(), name='set_institution_rank'),

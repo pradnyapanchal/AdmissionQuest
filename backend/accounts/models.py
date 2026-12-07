@@ -171,18 +171,48 @@ class ImageCaptchaChallenge(models.Model):
         db_table = 'accounts_image_captcha'
 
 
+class StaffRole(models.Model):
+    STAFF_TYPE_CHOICES = [
+        ('counsellor', 'Counsellor (B2C)'),
+        ('bdm', 'BDM (B2B)'),
+        ('custom', 'Custom Role'),
+    ]
+    name = models.CharField(max_length=120, unique=True)
+    staff_type = models.CharField(max_length=24, choices=STAFF_TYPE_CHOICES, default='custom')
+    allowed_sections = models.JSONField(default=list, blank=True)  # e.g. ['enquiries', 'bdm-leads']
+    description = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_staff_role'
+        ordering = ['name']
+
+    def __str__(self):
+        return f"{self.name} ({self.staff_type})"
+
+
 class TeamMember(models.Model):
     SCOPE_CHOICES = [
         ('owner', 'Institution Owner Team'),
         ('admin', 'Super Admin Staff Team'),
+    ]
+    STAFF_TYPE_CHOICES = [
+        ('counsellor', 'Counsellor'),
+        ('bdm', 'BDM'),
+        ('custom', 'Custom'),
     ]
     scope = models.CharField(max_length=16, choices=SCOPE_CHOICES, default='owner', db_index=True)
     owner = models.ForeignKey(InstitutionOwner, on_delete=models.CASCADE, null=True, blank=True, related_name='team_members')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='team_memberships')
     name = models.CharField(max_length=150)
     email = models.EmailField(db_index=True)
+    mobile = models.CharField(max_length=40, blank=True, default='')
+    staff_type = models.CharField(max_length=24, choices=STAFF_TYPE_CHOICES, default='custom')
+    staff_role = models.ForeignKey(StaffRole, on_delete=models.SET_NULL, null=True, blank=True, related_name='members')
     role_title = models.CharField(max_length=120, default='Coordinator')
-    permissions = models.JSONField(default=list, blank=True)  # e.g. ['view_leads', 'manage_leads']
+    permissions = models.JSONField(default=list, blank=True)  # e.g. ['enquiries', 'bdm-leads'] or ['view_leads']
+    is_approved = models.BooleanField(default=True, db_index=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

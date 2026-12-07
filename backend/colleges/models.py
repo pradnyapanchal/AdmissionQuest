@@ -568,7 +568,9 @@ class CounsellingLead(models.Model):
     college = models.ForeignKey(College, on_delete=models.SET_NULL, null=True, blank=True, related_name='leads')
     boarding_school = models.ForeignKey(BoardingSchool, on_delete=models.SET_NULL, null=True, blank=True, related_name='leads')
     assigned_owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_leads')
+    assigned_staff = models.ForeignKey('accounts.TeamMember', on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_counsellor_leads')
     assigned_to = models.CharField(max_length=120, blank=True, default='')
+    next_followup_at = models.DateTimeField(null=True, blank=True, db_index=True)
     user = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='submitted_leads')
     notes = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
@@ -580,6 +582,41 @@ class CounsellingLead(models.Model):
 
     def __str__(self):
         return f"Lead: {self.name} ({self.phone})"
+
+
+class BDMLead(models.Model):
+    STATUS_CHOICES = [
+        ('fresh_client', 'Fresh Client'),
+        ('not_responding', 'Not Responding Call'),
+        ('proposal_sent', 'Proposal Sent'),
+        ('positive_call', 'Positive Call'),
+        ('hot_call', 'Hot Call'),
+        ('converted', 'Converted into Client'),
+        ('with_client', 'With Client / Managed'),
+        ('not_interested', 'Not Interested'),
+        ('hold_case', 'Hold Case'),
+        ('fake', 'Fake'),
+    ]
+    institution_name = models.CharField(max_length=255)
+    category = models.CharField(max_length=64, default='Engineering')  # Engineering | Management | Boarding School
+    contact_person = models.CharField(max_length=150, blank=True, default='')
+    email = models.EmailField(blank=True, default='')
+    phone = models.CharField(max_length=50, blank=True, default='')
+    city = models.CharField(max_length=120, blank=True, default='')
+    state = models.CharField(max_length=120, blank=True, default='')
+    status = models.CharField(max_length=48, choices=STATUS_CHOICES, default='fresh_client', db_index=True)
+    assigned_staff = models.ForeignKey('accounts.TeamMember', on_delete=models.SET_NULL, null=True, blank=True, related_name='bdm_leads')
+    next_followup_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    notes = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'bdm_leads'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"BDM Lead: {self.institution_name} ({self.status})"
 
 
 class LeadEvent(models.Model):

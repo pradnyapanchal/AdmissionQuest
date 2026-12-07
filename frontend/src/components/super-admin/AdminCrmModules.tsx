@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, startImpersonationHandoff } from '@/lib/api';
 import { ImageCaptchaField } from '@/components/ImageCaptchaField';
 import { DataActionsBar } from '@/components/DataActionsBar';
 
@@ -272,10 +272,20 @@ export const WatermarkStudioAdmin: React.FC = () => {
 /* ------------------------------------------------------------------ */
 export const PhotoQueueAdmin: React.FC = () => {
   const [photos, setPhotos] = useState<any[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [institutions, setInstitutions] = useState<{ key: string; name: string; category: string }[]>([]);
+  const [states, setStates] = useState<string[]>([]);
+  const [cities, setCities] = useState<string[]>([]);
+
   const [idx, setIdx] = useState(0);
   const [viewMode, setViewMode] = useState<'grid' | 'focus'>('grid');
   const [search, setSearch] = useState('');
+  const [institutionFilter, setInstitutionFilter] = useState('');
   const [sectionFilter, setSectionFilter] = useState('');
+  const [stateFilter, setStateFilter] = useState('');
+  const [cityFilter, setCityFilter] = useState('');
   const [kindFilter, setKindFilter] = useState('');
   const [msg, setMsg] = useState('');
 
@@ -283,13 +293,23 @@ export const PhotoQueueAdmin: React.FC = () => {
     try {
       const p = new URLSearchParams();
       if (search.trim()) p.set('search', search.trim());
-      if (sectionFilter) p.set('section', sectionFilter);
+      if (institutionFilter) p.set('institution_id', institutionFilter);
+      if (sectionFilter) p.set('category', sectionFilter);
+      if (stateFilter) p.set('state', stateFilter);
+      if (cityFilter) p.set('city', cityFilter);
       if (kindFilter) p.set('kind', kindFilter);
+      p.set('page', String(page));
+      p.set('page_size', '60');
       const res = await api.get(`/sections/photo-queue/?${p.toString()}`);
       setPhotos(res.data?.results || []);
+      setTotalCount(res.data?.count ?? (res.data?.results || []).length);
+      setTotalPages(res.data?.total_pages ?? 1);
+      if (Array.isArray(res.data?.institutions)) setInstitutions(res.data.institutions);
+      if (Array.isArray(res.data?.states)) setStates(res.data.states);
+      if (Array.isArray(res.data?.cities)) setCities(res.data.cities);
       setIdx(0);
     } catch {}
-  }, [search, sectionFilter, kindFilter]);
+  }, [search, institutionFilter, sectionFilter, stateFilter, cityFilter, kindFilter, page]);
 
   useEffect(() => {
     load();
@@ -299,9 +319,10 @@ export const PhotoQueueAdmin: React.FC = () => {
     const cur = photos[idx];
     if (!cur) return;
     await api.post('/sections/photo-queue/', { id: cur.id, action });
-    setMsg(`Photo #${cur.id} ${action === 'approve' ? 'approved' : 'rejected & removed'}.`);
+    setMsg(`Photo (${cur.institution_name}) ${action === 'approve' ? 'approved' : 'rejected & removed'}.`);
     if (action === 'reject') {
       setPhotos((p) => p.filter((x) => x.id !== cur.id));
+      setTotalCount((c) => Math.max(0, c - 1));
     } else {
       setIdx((i) => Math.min(photos.length - 1, i + 1));
     }
@@ -326,29 +347,46 @@ export const PhotoQueueAdmin: React.FC = () => {
     <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Photo Queue &amp; Watermark Moderation ({photos.length})</h2>
+          <h2 className="text-base font-bold text-slate-900">Photo Queue &amp; Watermark Moderation ({totalCount})</h2>
           <p className="text-xs text-slate-500">Keyboard shortcuts: <b>A</b> Approve · <b>R</b> Reject · <b>N</b>/→ Next · <b>P</b>/← Previous</p>
         </div>
         {msg && <span className="text-xs px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold">{msg}</span>}
       </div>
-      <div className="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
         <input
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Filter by institution name..."
-          className="px-3 py-1.5 rounded border border-slate-300 text-xs bg-white flex-1 min-w-[180px]"
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          placeholder="Search institution..."
+          className="px-3 py-1.5 rounded border border-slate-300 text-xs bg-white"
         />
-        <select value={sectionFilter} onChange={(e) => setSectionFilter(e.target.value)} className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white">
+        <select value={institutionFilter} onChange={(e) => { setInstitutionFilter(e.target.value); setPage(1); }} className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white">
+          <option value="">All Institutions ({institutions.length})</option>
+          {institutions.map((inst) => (
+            <option key={inst.key} value={inst.key}>{inst.name} ({inst.category})</option>
+          ))}
+        </select>
+        <select value={sectionFilter} onChange={(e) => { setSectionFilter(e.target.value); setPage(1); }} className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white">
           <option value="">All Categories</option>
           <option value="engineering">Engineering</option>
           <option value="management">Management</option>
+          <option value="boarding_school">Boarding School</option>
         </select>
-        <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white">
+        <select value={stateFilter} onChange={(e) => { setStateFilter(e.target.value); setPage(1); }} className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white">
+          <option value="">All States</option>
+          {states.map((st) => <option key={st} value={st}>{st}</option>)}
+        </select>
+        <select value={cityFilter} onChange={(e) => { setCityFilter(e.target.value); setPage(1); }} className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white">
+          <option value="">All Cities</option>
+          {cities.map((ct) => <option key={ct} value={ct}>{ct}</option>)}
+        </select>
+        <select value={kindFilter} onChange={(e) => { setKindFilter(e.target.value); setPage(1); }} className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white">
           <option value="">All Image Types</option>
           <option value="gallery">Gallery</option>
           <option value="cover">Cover</option>
           <option value="logo">Logo</option>
         </select>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1">
           <button type="button" onClick={() => setViewMode('grid')} className={`px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer ${viewMode === 'grid' ? 'bg-[#0f1e3d] text-white' : 'bg-white border border-slate-300 text-slate-700'}`}>
             All Photos Grid
@@ -356,6 +394,11 @@ export const PhotoQueueAdmin: React.FC = () => {
           <button type="button" onClick={() => setViewMode('focus')} className={`px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer ${viewMode === 'focus' ? 'bg-[#0f1e3d] text-white' : 'bg-white border border-slate-300 text-slate-700'}`}>
             Single Focus
           </button>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-slate-600">
+          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="px-2.5 py-1 rounded border border-slate-300 disabled:opacity-40 cursor-pointer">← Prev Page</button>
+          <span>Page {page} of {totalPages}</span>
+          <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="px-2.5 py-1 rounded border border-slate-300 disabled:opacity-40 cursor-pointer">Next Page →</button>
         </div>
       </div>
       {photos.length === 0 ? (
@@ -372,7 +415,7 @@ export const PhotoQueueAdmin: React.FC = () => {
               <div className="p-3 flex-1 flex flex-col justify-between gap-2">
                 <div>
                   <div className="text-xs font-bold text-slate-900 line-clamp-1">{p.institution_name}</div>
-                  <div className="text-[10px] text-slate-500 capitalize">{(p.sections || []).join(', ') || 'college'}</div>
+                  <div className="text-[10px] text-slate-500 capitalize">{(p.sections || []).join(', ') || 'college'}{p.city ? ` · ${p.city}` : ''}{p.state ? `, ${p.state}` : ''}</div>
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -390,6 +433,7 @@ export const PhotoQueueAdmin: React.FC = () => {
                     onClick={async () => {
                       await api.post('/sections/photo-queue/', { id: p.id, action: 'reject' });
                       setPhotos((prev) => prev.filter((x) => x.id !== p.id));
+                      setTotalCount((c) => Math.max(0, c - 1));
                       setMsg(`Removed photo for ${p.institution_name}.`);
                     }}
                     className="flex-1 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
@@ -477,6 +521,20 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
     load();
   };
 
+  const handleImpersonate = async (r: any) => {
+    try {
+      const payload = mode === 'owners' ? { owner_id: r.id } : { user_id: r.id };
+      const res = await api.post('/auth/impersonate/', payload);
+      startImpersonationHandoff(res.data);
+      const role = String(res.data?.user?.role || (mode === 'owners' ? 'owner' : 'student')).toLowerCase();
+      const targetUrl = role === 'owner' ? '/owner/dashboard?impersonate=1' : '/account?impersonate=1';
+      window.open(targetUrl, '_blank', 'noopener');
+      setMsg(`Opened silent preview for ${r.email || r.user_email || r.username} in a new tab.`);
+    } catch (err: any) {
+      setMsg(err?.response?.data?.error || 'Could not start impersonation.');
+    }
+  };
+
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -544,9 +602,17 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
                     {r.status || (r.is_active !== false ? 'active' : 'suspended')}
                   </span>
                 </td>
-                <td className="px-3 py-2 text-right space-x-2">
-                  <button type="button" onClick={() => handleAction(r.id, 'suspend')} className="px-2 py-1 rounded border border-slate-300 text-[11px]">Suspend</button>
-                  <button type="button" onClick={() => handleAction(r.id, 'delete')} className="px-2 py-1 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px]">Delete</button>
+                <td className="px-3 py-2 text-right space-x-2 whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => handleImpersonate(r)}
+                    className="px-2.5 py-1 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-[11px] font-semibold cursor-pointer"
+                    title="View portal silently in a new tab without affecting your Super Admin session"
+                  >
+                    👁 View as {mode === 'owners' ? 'Owner' : (String(r.role || r.profile?.role || '').toLowerCase() === 'owner' ? 'Owner' : 'Student')}
+                  </button>
+                  <button type="button" onClick={() => handleAction(r.id, 'suspend')} className="px-2 py-1 rounded border border-slate-300 text-[11px] cursor-pointer">Suspend</button>
+                  <button type="button" onClick={() => handleAction(r.id, 'delete')} className="px-2 py-1 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px] cursor-pointer">Delete</button>
                 </td>
               </tr>
             ))}

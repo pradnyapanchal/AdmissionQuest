@@ -9,7 +9,14 @@ export const PlansBillingAdmin: React.FC = () => {
   const [subs, setSubs] = useState<any[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
-  const [subTab, setSubTab] = useState<'plans' | 'subscriptions' | 'payments' | 'invoices'>('plans');
+  const [salesRows, setSalesRows] = useState<any[]>([]);
+  const [salesSummary, setSalesSummary] = useState({ total_revenue_inr: 0, active_subscriptions: 0, expired_subscriptions: 0 });
+  const [salesSearch, setSalesSearch] = useState('');
+  const [instUsers, setInstUsers] = useState<any[]>([]);
+  const [instFilter, setInstFilter] = useState<'all' | 'active' | 'expired' | 'free'>('all');
+  const [instSearch, setInstSearch] = useState('');
+  const [assignModal, setAssignModal] = useState<{ owner_id: number; organization_name: string; plan_id: string; duration_days: number } | null>(null);
+  const [subTab, setSubTab] = useState<'plans' | 'sales-report' | 'institution-plans' | 'subscriptions' | 'payments' | 'invoices'>('plans');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
@@ -30,16 +37,25 @@ export const PlansBillingAdmin: React.FC = () => {
 
   async function loadAll() {
     try {
-      const [p, s, pay, inv] = await Promise.all([
+      const [p, s, pay, inv, sr, ip] = await Promise.all([
         api.get('/plans/'),
         api.get('/subscriptions/'),
         api.get('/payments/'),
         api.get('/invoices/'),
+        api.get('/sales-report/').catch(() => ({ data: { results: [] } })),
+        api.get(`/institution-plans/?filter=${instFilter}`).catch(() => ({ data: { results: [] } })),
       ]);
       setPlans(pick(p.data));
       setSubs(pick(s.data));
       setPayments(pick(pay.data));
       setInvoices(pick(inv.data));
+      setSalesRows(sr.data?.results || []);
+      setSalesSummary({
+        total_revenue_inr: sr.data?.total_revenue_inr || 0,
+        active_subscriptions: sr.data?.active_subscriptions || 0,
+        expired_subscriptions: sr.data?.expired_subscriptions || 0,
+      });
+      setInstUsers(ip.data?.results || []);
     } catch { /* ignore */ }
   }
 
@@ -168,6 +184,8 @@ export const PlansBillingAdmin: React.FC = () => {
       <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2.5">
         {[
           { id: 'plans', label: `Plans CRUD (${plans.length})` },
+          { id: 'sales-report', label: `Sales Report (${salesRows.length})` },
+          { id: 'institution-plans', label: `Institution User Plans (${instUsers.length})` },
           { id: 'subscriptions', label: `Subscriptions (${subs.length})` },
           { id: 'payments', label: `Payments & Refunds (${payments.length})` },
           { id: 'invoices', label: `Invoices (${invoices.length})` },
@@ -423,6 +441,235 @@ export const PlansBillingAdmin: React.FC = () => {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {subTab === 'sales-report' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+              <div className="text-[11px] font-semibold text-emerald-700">Total Revenue</div>
+              <div className="text-xl font-extrabold text-emerald-900">&#8377;{salesSummary.total_revenue_inr.toLocaleString('en-IN')}</div>
+            </div>
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
+              <div className="text-[11px] font-semibold text-blue-700">Active Subscriptions</div>
+              <div className="text-xl font-extrabold text-blue-900">{salesSummary.active_subscriptions}</div>
+            </div>
+            <div className="bg-rose-50 border border-rose-200 rounded-xl p-3">
+              <div className="text-[11px] font-semibold text-rose-700">Expired Subscriptions</div>
+              <div className="text-xl font-extrabold text-rose-900">{salesSummary.expired_subscriptions}</div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <input
+              value={salesSearch}
+              onChange={(e) => setSalesSearch(e.target.value)}
+              placeholder="Search institution, plan, or transaction ID..."
+              className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-72 bg-white"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const headers = ['Institution Name', 'Plan Name', 'Payment Mode', 'Activated Date', 'Expiry Date', 'Duration', 'Amount', 'Grand Total', 'Current Plan', 'Status'];
+                const filtered = salesRows.filter((r) => !salesSearch.trim() || `${r.institution_name} ${r.plan_name} ${r.transaction_id}`.toLowerCase().includes(salesSearch.toLowerCase()));
+                const csv = [headers.join(','), ...filtered.map((r) => [
+                  `"${(r.institution_name || '').replace(/"/g, '""')}"`,
+                  `"${(r.plan_name || '').replace(/"/g, '""')}"`,
+                  r.payment_mode,
+                  String(r.activated_at || '').slice(0, 10),
+                  String(r.expires_at || '').slice(0, 10),
+                  r.duration,
+                  r.amount_inr,
+                  r.grand_total_inr,
+                  r.is_current_plan ? 'Yes' : 'No',
+                  r.status,
+                ].join(','))].join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `admissionquest-sales-report-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+            >
+              Export Sales CSV
+            </button>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+                <tr>
+                  <th className="px-3 py-2">Institution Name</th>
+                  <th className="px-3 py-2">Plan Name</th>
+                  <th className="px-3 py-2">Payment Mode</th>
+                  <th className="px-3 py-2">Activated Date</th>
+                  <th className="px-3 py-2">Expiry Date</th>
+                  <th className="px-3 py-2">Duration</th>
+                  <th className="px-3 py-2">Amount</th>
+                  <th className="px-3 py-2">Grand Total</th>
+                  <th className="px-3 py-2">Current Plan</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {salesRows
+                  .filter((r) => !salesSearch.trim() || `${r.institution_name} ${r.plan_name} ${r.transaction_id}`.toLowerCase().includes(salesSearch.toLowerCase()))
+                  .map((r) => (
+                    <tr key={r.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-2 font-bold text-slate-900">{r.institution_name}</td>
+                      <td className="px-3 py-2 font-semibold text-blue-700">{r.plan_name}</td>
+                      <td className="px-3 py-2">{r.payment_mode}</td>
+                      <td className="px-3 py-2 text-slate-600">{String(r.activated_at || '').slice(0, 10) || '—'}</td>
+                      <td className="px-3 py-2 text-slate-600">{String(r.expires_at || '').slice(0, 10) || '—'}</td>
+                      <td className="px-3 py-2 capitalize">{r.duration}</td>
+                      <td className="px-3 py-2">&#8377;{r.amount_inr}</td>
+                      <td className="px-3 py-2 font-bold">&#8377;{r.grand_total_inr}</td>
+                      <td className="px-3 py-2">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${r.is_current_plan ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                          {r.is_current_plan ? 'Yes' : 'No'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {subTab === 'institution-plans' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                ['all', 'All Institution Users'],
+                ['active', 'Active Paid Plans'],
+                ['expired', 'Plan Expired'],
+                ['free', 'Free / No Plan'],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={async () => {
+                    setInstFilter(id as any);
+                    try {
+                      const res = await api.get(`/institution-plans/?filter=${id}`);
+                      setInstUsers(res.data?.results || []);
+                    } catch {}
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                    instFilter === id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <input
+              value={instSearch}
+              onChange={(e) => setInstSearch(e.target.value)}
+              placeholder="Search organization or email..."
+              className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-64 bg-white"
+            />
+          </div>
+
+          {assignModal && (
+            <div className="border border-blue-200 bg-blue-50/70 rounded-xl p-4 space-y-3">
+              <div className="font-bold text-slate-900">Assign / Edit Plan for {assignModal.organization_name}</div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <select
+                  value={assignModal.plan_id}
+                  onChange={(e) => setAssignModal({ ...assignModal, plan_id: e.target.value })}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                >
+                  <option value="">Select Plan...</option>
+                  {plans.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name} (&#8377;{p.price_inr}/{p.billing_cycle})</option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min={1}
+                  value={assignModal.duration_days}
+                  onChange={(e) => setAssignModal({ ...assignModal, duration_days: Number(e.target.value) || 365 })}
+                  placeholder="Duration (days)"
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!assignModal.plan_id) return;
+                      await api.post('/institution-plans/', {
+                        owner_id: assignModal.owner_id,
+                        plan_id: Number(assignModal.plan_id),
+                        duration_days: assignModal.duration_days,
+                      });
+                      setMsg(`Assigned plan to ${assignModal.organization_name}.`);
+                      setAssignModal(null);
+                      loadAll();
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Save Plan
+                  </button>
+                  <button type="button" onClick={() => setAssignModal(null)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white cursor-pointer">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+                <tr>
+                  <th className="px-3 py-2">Organization / Institution</th>
+                  <th className="px-3 py-2">Owner Email</th>
+                  <th className="px-3 py-2">Current Plan</th>
+                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2">Expiry Date</th>
+                  <th className="px-3 py-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {instUsers
+                  .filter((u) => !instSearch.trim() || `${u.organization_name} ${u.email}`.toLowerCase().includes(instSearch.toLowerCase()))
+                  .map((u) => (
+                    <tr key={u.owner_id} className="hover:bg-slate-50">
+                      <td className="px-3 py-2 font-bold text-slate-900">{u.organization_name}</td>
+                      <td className="px-3 py-2 text-slate-600">{u.email}</td>
+                      <td className="px-3 py-2 font-semibold text-blue-700">{u.plan_name}</td>
+                      <td className="px-3 py-2">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          u.plan_status === 'active' ? 'bg-emerald-50 text-emerald-700' : u.plan_status === 'expired' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'
+                        }`}>
+                          {u.plan_status}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-slate-500">{String(u.expires_at || '').slice(0, 10) || '—'}</td>
+                      <td className="px-3 py-2 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setAssignModal({
+                            owner_id: u.owner_id,
+                            organization_name: u.organization_name,
+                            plan_id: u.plan_id ? String(u.plan_id) : (plans[0]?.id ? String(plans[0].id) : ''),
+                            duration_days: 365,
+                          })}
+                          className="px-2.5 py-1 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-semibold cursor-pointer"
+                        >
+                          {u.plan_id ? 'Edit / Upgrade Plan' : 'Assign Plan'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

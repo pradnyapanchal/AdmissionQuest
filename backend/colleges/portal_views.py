@@ -9,16 +9,16 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from accounts.models import AuditLog, InstitutionOwner, UserNotification
-from accounts.permissions import IsOwnerOrAdmin, IsSuperUserOnly
+from accounts.models import AuditLog, InstitutionOwner, TeamMember, UserNotification
+from accounts.permissions import HasSectionPermission, IsOwnerOrAdmin, IsSuperUserOnly, user_has_section
 from .models import (
     College, BoardingSchool,
-    CounsellingLead, LeadEvent, LeadStageConfig, LeadTemplate,
+    CounsellingLead, BDMLead, LeadEvent, LeadStageConfig, LeadTemplate,
     SavedInstitution, CampusVisit, InstitutionApplication, InstitutionReview,
     SubscriptionPlan, InstitutionSubscription, PaymentRecord, InvoiceRecord, RefundRecord,
 )
 from .portal_serializers import (
-    EnhancedLeadSerializer, LeadStageConfigSerializer, LeadTemplateSerializer,
+    EnhancedLeadSerializer, BDMLeadSerializer, LeadStageConfigSerializer, LeadTemplateSerializer,
     SavedInstitutionSerializer, CampusVisitSerializer, InstitutionApplicationSerializer,
     InstitutionReviewSerializer, SubscriptionPlanSerializer,
     InstitutionSubscriptionSerializer, PaymentRecordSerializer,
@@ -215,8 +215,31 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         u = self.request.user
-        qs = CounsellingLead.objects.select_related('college', 'boarding_school').prefetch_related('events')
+        qs = CounsellingLead.objects.select_related('college', 'boarding_school', 'assigned_staff').prefetch_related('events')
         if u.is_superuser or u.is_staff:
+            if not (user_has_section(u, 'enquiries') or user_has_section(u, 'counsellor-leads')):
+                return qs.none()
+            params = self.request.query_params
+            bucket = (params.get('followup_bucket') or '').strip().lower()
+            if bucket and bucket != 'all':
+                today = timezone.localdate()
+                if bucket == 'today':
+                    qs = qs.filter(next_followup_at__date=today)
+                elif bucket == 'previous':
+                    qs = qs.filter(next_followup_at__date__lt=today)
+                elif bucket == 'next':
+                    qs = qs.filter(next_followup_at__date=today + timedelta(days=1))
+                elif bucket == 'future':
+                    qs = qs.filter(next_followup_at__date__gt=today + timedelta(days=1))
+            if params.get('unassigned') in ('1', 'true'):
+                qs = qs.filter(assigned_staff__isnull=True)
+            if params.get('assigned_staff'):
+                qs = qs.filter(assigned_staff_id=params.get('assigned_staff'))
+            if params.get('stage'):
+                qs = qs.filter(stage=params.get('stage'))
+            if params.get('search'):
+                s = params.get('search').strip()
+                qs = qs.filter(Q(name__icontains=s) | Q(phone__icontains=s) | Q(email__icontains=s) | Q(city_preference__icontains=s))
             return qs
         owner = getattr(u, 'owner_account', None)
         if owner:
@@ -283,6 +306,48 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
             lead.stage = str(request.data['stage'])
             lead.save(update_fields=['stage', 'updated_at'])
         return Response({'id': ev.id, 'stage': lead.stage})
+
+    @action(detail=False, methods=['get'], url_path='followup-counts')
+    def followup_counts(self, request):
+        qs = self.get_queryset()
+        today = timezone.localdate()
+        return Response({
+            'all': qs.count(),
+            'today': qs.filter(next_followup_at__date=today).count(),
+            'previous': qs.filter(next_followup_at__date__lt=today).count(),
+            'next': qs.filter(next_followup_at__date=today + timedelta(days=1)).count(),
+            'future': qs.filter(next_followup_at__date__gt=today + timedelta(days=1)).count(),
+            'unassigned': qs.filter(assigned_staff__isnull=True).count(),
+        })
+
+    @action(detail=False, methods=['post'], url_path='bulk-assign')
+    def bulk_assign(self, request):
+        if not (user_has_section(request.user, 'enquiries') or user_has_section(request.user, 'counsellor-leads')):
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+        ids = request.data.get('ids') or []
+        staff_id = request.data.get('staff_id')
+        staff = TeamMember.objects.filter(id=staff_id, scope='admin').first() if staff_id else None
+        updated = CounsellingLead.objects.filter(id__in=ids).update(
+            assigned_staff=staff,
+            assigned_to=staff.name if staff else '',
+        )
+        return Response({'updated': updated, 'staff_name': staff.name if staff else ''})
+
+    @action(detail=False, methods=['post'], url_path='bulk-unassign')
+    def bulk_unassign(self, request):
+        if not (user_has_section(request.user, 'enquiries') or user_has_section(request.user, 'counsellor-leads')):
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+        ids = request.data.get('ids') or []
+        updated = CounsellingLead.objects.filter(id__in=ids).update(assigned_staff=None, assigned_to='')
+        return Response({'updated': updated})
+
+    @action(detail=False, methods=['post'], url_path='bulk-delete')
+    def bulk_delete(self, request):
+        if not (user_has_section(request.user, 'enquiries') or user_has_section(request.user, 'counsellor-leads')):
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+        ids = request.data.get('ids') or []
+        deleted, _ = CounsellingLead.objects.filter(id__in=ids).delete()
+        return Response({'deleted': deleted})
 
 
 class SubscriptionPlanViewSet(viewsets.ModelViewSet):
@@ -525,4 +590,255 @@ class OwnerOverviewAPIView(views.APIView):
             'visits_count': CampusVisit.objects.filter(Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids)).count(),
             'reviews_count': InstitutionReview.objects.filter(Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids)).count(),
             'active_subscription': InstitutionSubscriptionSerializer(active_sub).data if active_sub else None,
+        })
+
+
+class BDMLeadViewSet(viewsets.ModelViewSet):
+    queryset = BDMLead.objects.select_related('assigned_staff').all()
+    serializer_class = BDMLeadSerializer
+    permission_classes = [HasSectionPermission('bdm-leads')]
+    pagination_class = StandardPagination
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        params = self.request.query_params
+        bucket = (params.get('followup_bucket') or '').strip().lower()
+        if bucket and bucket != 'all':
+            today = timezone.localdate()
+            if bucket == 'today':
+                qs = qs.filter(next_followup_at__date=today)
+            elif bucket == 'previous':
+                qs = qs.filter(next_followup_at__date__lt=today)
+            elif bucket == 'next':
+                qs = qs.filter(next_followup_at__date=today + timedelta(days=1))
+            elif bucket == 'future':
+                qs = qs.filter(next_followup_at__date__gt=today + timedelta(days=1))
+        if params.get('status') and params.get('status') != 'all':
+            qs = qs.filter(status=params.get('status'))
+        if params.get('unassigned') in ('1', 'true'):
+            qs = qs.filter(assigned_staff__isnull=True)
+        if params.get('assigned_staff'):
+            qs = qs.filter(assigned_staff_id=params.get('assigned_staff'))
+        if params.get('search'):
+            s = params.get('search').strip()
+            qs = qs.filter(
+                Q(institution_name__icontains=s)
+                | Q(contact_person__icontains=s)
+                | Q(email__icontains=s)
+                | Q(phone__icontains=s)
+                | Q(city__icontains=s)
+            )
+        return qs
+
+    @action(detail=False, methods=['get'], url_path='summary')
+    def summary(self, request):
+        qs = BDMLead.objects.all()
+        today = timezone.localdate()
+        status_counts = {key: qs.filter(status=key).count() for key, _ in BDMLead.STATUS_CHOICES}
+        return Response({
+            'all': qs.count(),
+            'unassigned': qs.filter(assigned_staff__isnull=True).count(),
+            'today': qs.filter(next_followup_at__date=today).count(),
+            'previous': qs.filter(next_followup_at__date__lt=today).count(),
+            'next': qs.filter(next_followup_at__date=today + timedelta(days=1)).count(),
+            'future': qs.filter(next_followup_at__date__gt=today + timedelta(days=1)).count(),
+            'status_counts': status_counts,
+        })
+
+    @action(detail=False, methods=['post'], url_path='bulk-assign')
+    def bulk_assign(self, request):
+        ids = request.data.get('ids') or []
+        staff_id = request.data.get('staff_id')
+        staff = TeamMember.objects.filter(id=staff_id, scope='admin').first() if staff_id else None
+        updated = BDMLead.objects.filter(id__in=ids).update(assigned_staff=staff)
+        return Response({'updated': updated, 'staff_name': staff.name if staff else ''})
+
+    @action(detail=False, methods=['post'], url_path='bulk-unassign')
+    def bulk_unassign(self, request):
+        ids = request.data.get('ids') or []
+        updated = BDMLead.objects.filter(id__in=ids).update(assigned_staff=None)
+        return Response({'updated': updated})
+
+    @action(detail=False, methods=['post'], url_path='bulk-delete')
+    def bulk_delete(self, request):
+        ids = request.data.get('ids') or []
+        deleted, _ = BDMLead.objects.filter(id__in=ids).delete()
+        return Response({'deleted': deleted})
+
+    @action(detail=False, methods=['post'], url_path='bulk-status')
+    def bulk_status(self, request):
+        ids = request.data.get('ids') or []
+        new_status = request.data.get('status')
+        updated = BDMLead.objects.filter(id__in=ids).update(status=new_status)
+        return Response({'updated': updated})
+
+
+class SalesReportView(views.APIView):
+    """Super Admin Sales Report across all subscription payments & plan activations."""
+    permission_classes = [HasSectionPermission('plans')]
+
+    def get(self, request):
+        search = (request.query_params.get('search') or '').strip().lower()
+        status_f = (request.query_params.get('status') or '').strip().lower()
+        date_from = (request.query_params.get('date_from') or '').strip()
+        date_to = (request.query_params.get('date_to') or '').strip()
+
+        qs = PaymentRecord.objects.select_related(
+            'owner', 'owner__user', 'plan', 'subscription', 'subscription__college', 'subscription__boarding_school'
+        ).order_by('-created_at')
+
+        if date_from:
+            qs = qs.filter(created_at__date__gte=date_from)
+        if date_to:
+            qs = qs.filter(created_at__date__lte=date_to)
+        if status_f and status_f != 'all':
+            qs = qs.filter(status=status_f)
+
+        rows = []
+        total_revenue = 0
+        for pay in qs:
+            sub = pay.subscription
+            inst_name = ''
+            if sub and sub.college:
+                inst_name = sub.college.name
+            elif sub and sub.boarding_school:
+                inst_name = sub.boarding_school.name
+            elif pay.owner:
+                inst_name = pay.owner.organization_name or (pay.owner.user.email if pay.owner.user else '')
+
+            plan_name = pay.plan.name if pay.plan else 'Custom Plan'
+            if search and search not in inst_name.lower() and search not in plan_name.lower() and search not in (pay.transaction_id or '').lower():
+                continue
+
+            is_current = bool(sub and sub.status == 'active' and (not sub.expires_at or sub.expires_at > timezone.now()))
+            if pay.status == 'paid':
+                total_revenue += int(pay.amount_inr or 0)
+
+            rows.append({
+                'id': pay.id,
+                'transaction_id': pay.transaction_id,
+                'institution_name': inst_name or '—',
+                'owner_id': pay.owner_id,
+                'owner_name': pay.owner.user.get_full_name() if pay.owner and pay.owner.user else '',
+                'owner_email': pay.owner.user.email if pay.owner and pay.owner.user else '',
+                'plan_name': plan_name,
+                'payment_mode': pay.payment_method,
+                'activated_at': sub.started_at if sub else pay.created_at,
+                'expires_at': sub.expires_at if sub else None,
+                'duration': pay.plan.billing_cycle if pay.plan else 'yearly',
+                'amount_inr': int(pay.amount_inr or 0),
+                'grand_total_inr': int(pay.amount_inr or 0),
+                'is_current_plan': is_current,
+                'status': pay.status,
+            })
+
+        return Response({
+            'count': len(rows),
+            'total_revenue_inr': total_revenue,
+            'active_subscriptions': InstitutionSubscription.objects.filter(status='active').count(),
+            'expired_subscriptions': InstitutionSubscription.objects.filter(Q(status='expired') | Q(expires_at__lt=timezone.now())).count(),
+            'results': rows,
+        })
+
+
+class InstitutionPlanLifecycleView(views.APIView):
+    """Super Admin Institution User Plan Lifecycle: All Users, Assign/Edit Plan, Plan Expired."""
+    permission_classes = [HasSectionPermission('plans')]
+
+    def get(self, request):
+        filter_mode = (request.query_params.get('filter') or 'all').strip().lower()
+        search = (request.query_params.get('search') or '').strip().lower()
+        owners = InstitutionOwner.objects.select_related('user').prefetch_related('subscriptions', 'subscriptions__plan').order_by('-created_at')
+        now = timezone.now()
+        results = []
+        for owner in owners:
+            latest_sub = owner.subscriptions.order_by('-started_at').first()
+            is_expired = bool(latest_sub and (latest_sub.status == 'expired' or (latest_sub.expires_at and latest_sub.expires_at < now)))
+            is_active_paid = bool(latest_sub and latest_sub.status == 'active' and not is_expired and latest_sub.plan and latest_sub.plan.price_inr > 0)
+            if filter_mode == 'expired' and not is_expired:
+                continue
+            if filter_mode == 'active' and not is_active_paid:
+                continue
+            if filter_mode == 'free' and (is_active_paid or is_expired):
+                continue
+
+            email = owner.user.email if owner.user else ''
+            org = owner.organization_name or ''
+            if search and search not in org.lower() and search not in email.lower():
+                continue
+
+            results.append({
+                'owner_id': owner.id,
+                'user_id': owner.user_id,
+                'organization_name': org or email,
+                'owner_name': owner.user.get_full_name() if owner.user else '',
+                'email': email,
+                'phone': owner.phone,
+                'owner_status': owner.status,
+                'subscription_id': latest_sub.id if latest_sub else None,
+                'plan_id': latest_sub.plan_id if latest_sub else None,
+                'plan_name': latest_sub.plan.name if latest_sub and latest_sub.plan else 'Free / No Plan',
+                'plan_status': 'expired' if is_expired else (latest_sub.status if latest_sub else 'none'),
+                'started_at': latest_sub.started_at if latest_sub else None,
+                'expires_at': latest_sub.expires_at if latest_sub else None,
+            })
+        return Response({'count': len(results), 'results': results})
+
+    @transaction.atomic
+    def post(self, request):
+        owner_id = request.data.get('owner_id')
+        plan_id = request.data.get('plan_id')
+        duration_days = int(request.data.get('duration_days') or 365)
+        payment_mode = (request.data.get('payment_mode') or 'super_admin_assigned').strip()
+        amount_override = request.data.get('amount_inr')
+
+        owner = InstitutionOwner.objects.filter(id=owner_id).first()
+        plan = SubscriptionPlan.objects.filter(id=plan_id).first()
+        if not owner or not plan:
+            return Response({'error': 'Valid owner_id and plan_id are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        InstitutionSubscription.objects.filter(owner=owner, status='active').update(status='cancelled')
+        expires = timezone.now() + timedelta(days=duration_days)
+        sub = InstitutionSubscription.objects.create(
+            owner=owner,
+            plan=plan,
+            status='active',
+            expires_at=expires,
+            auto_renew=False,
+        )
+        amt = int(amount_override) if amount_override not in (None, '') else int(plan.price_inr or 0)
+        pay = PaymentRecord.objects.create(
+            owner=owner,
+            subscription=sub,
+            plan=plan,
+            amount_inr=amt,
+            payment_method=payment_mode,
+            transaction_id=f"AQ-ADM-{uuid.uuid4().hex[:10].upper()}",
+            status='paid',
+        )
+        InvoiceRecord.objects.create(
+            payment=pay,
+            owner=owner,
+            invoice_number=f"INV-{timezone.now().strftime('%Y%m')}-{pay.id:05d}",
+            amount_inr=amt,
+        )
+        # Auto-feature linked approved institutions if plan has featured_boost
+        if plan.featured_boost:
+            from sections.models import FeaturedInstitution
+            for reg in owner.registrations.filter(status='approved'):
+                if reg.college_id:
+                    FeaturedInstitution.objects.get_or_create(
+                        college_id=reg.college_id,
+                        defaults={'section': (reg.college.sections or ['engineering'])[0], 'badge': 'Featured', 'is_active': True},
+                    )
+                if reg.boarding_school_id:
+                    FeaturedInstitution.objects.get_or_create(
+                        boarding_school_id=reg.boarding_school_id,
+                        defaults={'section': 'boarding_school', 'badge': 'Featured', 'is_active': True},
+                    )
+        return Response({
+            'status': 'assigned',
+            'subscription_id': sub.id,
+            'plan_name': plan.name,
+            'expires_at': sub.expires_at,
         })

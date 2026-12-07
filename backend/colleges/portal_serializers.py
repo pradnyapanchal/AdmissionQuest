@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import (
-    CounsellingLead, LeadEvent, LeadStageConfig, LeadTemplate,
+    CounsellingLead, BDMLead, LeadEvent, LeadStageConfig, LeadTemplate,
     SavedInstitution, CampusVisit, InstitutionApplication, InstitutionReview,
     SubscriptionPlan, InstitutionSubscription, PaymentRecord, InvoiceRecord, RefundRecord,
 )
@@ -31,9 +31,19 @@ class EnhancedLeadSerializer(serializers.ModelSerializer):
     events = LeadEventSerializer(many=True, read_only=True)
     college_name = serializers.CharField(source='college.name', read_only=True, default='')
     boarding_school_name = serializers.CharField(source='boarding_school.name', read_only=True, default='')
+    assigned_staff_name = serializers.CharField(source='assigned_staff.name', read_only=True, default='')
 
     class Meta:
         model = CounsellingLead
+        fields = '__all__'
+
+
+class BDMLeadSerializer(serializers.ModelSerializer):
+    assigned_staff_name = serializers.CharField(source='assigned_staff.name', read_only=True, default='')
+    status_label = serializers.CharField(source='get_status_display', read_only=True)
+
+    class Meta:
+        model = BDMLead
         fields = '__all__'
 
 

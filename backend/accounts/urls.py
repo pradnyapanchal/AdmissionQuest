@@ -28,11 +28,13 @@ from .auth_portal_views import (
     ChangePasswordView,
     ChangeEmailView,
     SignOutEverywhereView,
+    ImpersonateUserView,
 )
 from .security_team_views import (
     ImageCaptchaView,
     SendOTPView,
     VerifyOTPView,
+    StaffRoleViewSet,
     TeamMemberViewSet,
     PermissionRequestViewSet,
     OwnerChangeRequestViewSet,
@@ -46,6 +48,7 @@ router.register(r'tickets', SupportTicketViewSet, basename='support-ticket')
 router.register(r'broadcasts', BroadcastMessageViewSet, basename='broadcast')
 router.register(r'notifications', UserNotificationViewSet, basename='notification')
 router.register(r'audit-logs', AuditLogViewSet, basename='audit-log')
+router.register(r'staff-roles', StaffRoleViewSet, basename='staff-role')
 router.register(r'team-members', TeamMemberViewSet, basename='team-member')
 router.register(r'permission-requests', PermissionRequestViewSet, basename='permission-request')
 router.register(r'owner-changes', OwnerChangeRequestViewSet, basename='owner-change')
@@ -67,6 +70,7 @@ urlpatterns = [
     path('change-password/', ChangePasswordView.as_view(), name='change_password'),
     path('change-email/', ChangeEmailView.as_view(), name='change_email'),
     path('sign-out-everywhere/', SignOutEverywhereView.as_view(), name='sign_out_everywhere'),
+    path('impersonate/', ImpersonateUserView.as_view(), name='auth_impersonate'),
     path('export-csv/', ExportCollegesCSVView.as_view(), name='export_csv'),
     path('export-sql/', ExportSQLView.as_view(), name='export_sql'),
     path('import-sql/', ImportSQLView.as_view(), name='import_sql'),

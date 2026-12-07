@@ -6,9 +6,50 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
+const IMP_ACCESS_KEY = 'aq_imp_access_token';
+const IMP_REFRESH_KEY = 'aq_imp_refresh_token';
+const IMP_USER_KEY = 'aq_imp_user';
+const IMP_HANDOFF_KEY = 'aq_impersonate_handoff';
+
+function consumeImpersonationHandoff() {
+  if (typeof window === 'undefined') return;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('impersonate') === '1') {
+      const raw = localStorage.getItem(IMP_HANDOFF_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data?.access) sessionStorage.setItem(IMP_ACCESS_KEY, data.access);
+        if (data?.refresh) sessionStorage.setItem(IMP_REFRESH_KEY, data.refresh);
+        if (data?.user) sessionStorage.setItem(IMP_USER_KEY, JSON.stringify(data.user));
+        localStorage.removeItem(IMP_HANDOFF_KEY);
+      }
+    }
+  } catch {}
+}
+
+export function isImpersonating(): boolean {
+  if (typeof window === 'undefined') return false;
+  consumeImpersonationHandoff();
+  return Boolean(sessionStorage.getItem(IMP_ACCESS_KEY));
+}
+
+export function startImpersonationHandoff(payload: { access: string; refresh?: string; user?: PortalUser }) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(IMP_HANDOFF_KEY, JSON.stringify(payload));
+}
+
+export function exitImpersonation() {
+  if (typeof window === 'undefined') return;
+  sessionStorage.removeItem(IMP_ACCESS_KEY);
+  sessionStorage.removeItem(IMP_REFRESH_KEY);
+  sessionStorage.removeItem(IMP_USER_KEY);
+}
+
 api.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('aq_access_token');
+    consumeImpersonationHandoff();
+    const token = sessionStorage.getItem(IMP_ACCESS_KEY) || localStorage.getItem('aq_access_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -31,17 +72,26 @@ api.interceptors.response.use(
     const original = err.config;
     if (typeof window !== 'undefined' && err.response?.status === 401 && original && !original._retry) {
       original._retry = true;
-      const refresh = localStorage.getItem('aq_refresh_token');
+      const inImp = Boolean(sessionStorage.getItem(IMP_ACCESS_KEY));
+      const refresh = inImp ? sessionStorage.getItem(IMP_REFRESH_KEY) : localStorage.getItem('aq_refresh_token');
       if (refresh) {
         try {
           const r = await axios.post(`${api.defaults.baseURL}/auth/refresh/`, { refresh });
-          localStorage.setItem('aq_access_token', r.data.access);
+          if (inImp) {
+            sessionStorage.setItem(IMP_ACCESS_KEY, r.data.access);
+          } else {
+            localStorage.setItem('aq_access_token', r.data.access);
+          }
           original.headers.Authorization = `Bearer ${r.data.access}`;
           return api(original);
         } catch {
-          localStorage.removeItem('aq_access_token');
-          localStorage.removeItem('aq_refresh_token');
-          localStorage.removeItem('aq_user');
+          if (inImp) {
+            exitImpersonation();
+          } else {
+            localStorage.removeItem('aq_access_token');
+            localStorage.removeItem('aq_refresh_token');
+            localStorage.removeItem('aq_user');
+          }
         }
       }
     }
@@ -114,6 +164,11 @@ export interface PortalUser {
   first_name?: string;
   last_name?: string;
   role: 'student' | 'owner' | 'admin';
+  is_superuser?: boolean;
+  is_staff?: boolean;
+  allowed_sections?: string[];
+  staff_type?: string;
+  staff_role_name?: string;
   phone?: string;
   city?: string;
   state?: string;
@@ -126,7 +181,8 @@ export interface PortalUser {
 export function getStoredUser(): PortalUser | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = localStorage.getItem('aq_user');
+    consumeImpersonationHandoff();
+    const raw = sessionStorage.getItem(IMP_USER_KEY) || localStorage.getItem('aq_user');
     return raw ? (JSON.parse(raw) as PortalUser) : null;
   } catch {
     return null;
@@ -135,6 +191,12 @@ export function getStoredUser(): PortalUser | null {
 
 export function setAuthSession(payload: { access: string; refresh?: string; user?: PortalUser }) {
   if (typeof window === 'undefined') return;
+  if (sessionStorage.getItem(IMP_ACCESS_KEY)) {
+    sessionStorage.setItem(IMP_ACCESS_KEY, payload.access);
+    if (payload.refresh) sessionStorage.setItem(IMP_REFRESH_KEY, payload.refresh);
+    if (payload.user) sessionStorage.setItem(IMP_USER_KEY, JSON.stringify(payload.user));
+    return;
+  }
   localStorage.setItem('aq_access_token', payload.access);
   if (payload.refresh) localStorage.setItem('aq_refresh_token', payload.refresh);
   if (payload.user) localStorage.setItem('aq_user', JSON.stringify(payload.user));
@@ -142,6 +204,10 @@ export function setAuthSession(payload: { access: string; refresh?: string; user
 
 export function clearAuthSession() {
   if (typeof window === 'undefined') return;
+  if (sessionStorage.getItem(IMP_ACCESS_KEY)) {
+    exitImpersonation();
+    return;
+  }
   localStorage.removeItem('aq_access_token');
   localStorage.removeItem('aq_refresh_token');
   localStorage.removeItem('aq_user');

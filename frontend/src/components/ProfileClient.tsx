@@ -926,6 +926,17 @@ export const ProfileClient: React.FC<{
                 </svg>
                 Compare
               </Link>
+              <Link
+                href={`/institution/register?claim=1&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
+                className="b b-cp"
+                title="Authorized representative? Claim & manage this institution profile"
+              >
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z" />
+                  <path d="M9 12l2 2 4-4" />
+                </svg>
+                Claim {kind === 'boarding_school' ? 'School' : 'College'}
+              </Link>
             </div>
             <div className="meta2 rv" style={{ '--i': 6 } as React.CSSProperties}>
               <span style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>

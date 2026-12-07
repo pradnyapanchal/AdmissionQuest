@@ -38,6 +38,7 @@ import { SeoSuiteAdmin } from './SeoSuiteAdmin';
 import { LandingPagesSeoAdmin } from './LandingPagesSeoAdmin';
 import { InstitutionRankerAdmin } from './InstitutionRankerAdmin';
 import { BlogCmsAdmin } from './BlogCmsAdmin';
+import { StaffManagementAdmin, BdmCounsellorCrmAdmin } from './StaffRbacAdmin';
 import { CommandCenterOverview } from './CommandCenterOverview';
 import {
   WatermarkStudioAdmin,
@@ -114,13 +115,18 @@ type TabId =
   | 'broadcasts'
   | 'security'
   | 'top-lists'
-  | 'editorial-crud';
+  | 'editorial-crud'
+  | 'bdm-leads'
+  | 'counsellor-leads'
+  | 'staff-management';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
 export const SuperAdminDashboard: React.FC = () => {
   const router = useRouter();
   const [authChecked, setAuthChecked] = useState(false);
   const [authorized, setAuthorized] = useState(false);
+  const [allowedSections, setAllowedSections] = useState<string[]>(['*']);
+  const canViewSection = (secId: string) => allowedSections.includes('*') || allowedSections.includes(secId);
   const [tab, setTab] = useState<TabId>('overview');
   const [tabHistory, setTabHistory] = useState<TabId[]>([]);
   const [editorInitialTab, setEditorInitialTab] = useState<string>('basic');
@@ -430,9 +436,16 @@ export const SuperAdminDashboard: React.FC = () => {
           router.replace('/super-admin/login');
           return;
         }
+        const secs: string[] = u?.is_superuser ? ['*'] : (Array.isArray(u?.allowed_sections) ? u.allowed_sections : ['*']);
+        setAllowedSections(secs);
+        if (!secs.includes('*') && !secs.includes('overview') && secs.length > 0) {
+          setTab(secs[0] as TabId);
+        }
         setAuthorized(true);
         setAuthChecked(true);
-        loadAll();
+        if (secs.includes('*') || secs.includes('overview')) {
+          loadAll();
+        }
       })
       .catch(() => {
         setAuthorized(false);
@@ -698,6 +711,8 @@ export const SuperAdminDashboard: React.FC = () => {
                 title: 'Leads, Media & SEO',
                 items: [
                   { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `Enquiries & Leads (${leads.length})` },
+                  { id: 'bdm-leads', icon: <Users className="w-3.5 h-3.5" />, label: 'BDM Lead Generation' },
+                  { id: 'counsellor-leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'Counsellor Lead CRM' },
                   { id: 'watermark', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Watermark Studio' },
                   { id: 'top-lists', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Top Institutions & Lists' },
                   { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
@@ -706,18 +721,25 @@ export const SuperAdminDashboard: React.FC = () => {
                   { id: 'blogs-cms', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Blogs & Scheduler CMS' },
                   { id: 'editorial-crud', icon: <Home className="w-3.5 h-3.5" />, label: 'About Us & Guides CRUD' },
                   { id: 'seo-suite', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Free SEO Suite & CWV' },
-                  { id: 'plans-billing', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Plans CRUD & Billing' },
+                  { id: 'plans-billing', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Plans, Sales & Billing' },
                 ],
               },
               {
                 id: 'platform',
                 title: 'Platform & Security',
                 items: [
+                  { id: 'staff-management', icon: <Users className="w-3.5 h-3.5" />, label: 'Staff & Roles RBAC' },
                   { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Broadcast Messages' },
                   { id: 'security', icon: <Shield className="w-3.5 h-3.5" />, label: 'Security & Account' },
                 ],
               },
-            ].map((group) => {
+            ]
+              .map((g) => ({
+                ...g,
+                items: g.items.filter((it: any) => canViewSection(it.id)),
+              }))
+              .filter((g) => g.items.length > 0)
+              .map((group) => {
               const isOpen = openGroups[group.id] !== false;
               return (
                 <div key={group.id} className="space-y-0.5">
@@ -1788,6 +1810,24 @@ export const SuperAdminDashboard: React.FC = () => {
         <div className={tab === 'seo-suite' ? 'space-y-4' : 'hidden'}>
           <SeoSuiteAdmin />
         </div>
+
+        {tab === 'staff-management' && canViewSection('staff-management') && (
+          <div className="space-y-4">
+            <StaffManagementAdmin />
+          </div>
+        )}
+
+        {tab === 'bdm-leads' && canViewSection('bdm-leads') && (
+          <div className="space-y-4">
+            <BdmCounsellorCrmAdmin mode="bdm" />
+          </div>
+        )}
+
+        {tab === 'counsellor-leads' && canViewSection('counsellor-leads') && (
+          <div className="space-y-4">
+            <BdmCounsellorCrmAdmin mode="counsellor" />
+          </div>
+        )}
 
         <div className={tab === 'landing-seo' ? 'space-y-4' : 'hidden'}>
           <LandingPagesSeoAdmin />

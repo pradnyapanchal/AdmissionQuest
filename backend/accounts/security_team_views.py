@@ -21,14 +21,16 @@ from .models import (
     InstitutionOwner,
     OwnerChangeRequest,
     PermissionRequest,
+    StaffRole,
     TeamMember,
     UserNotification,
     UserProfile,
 )
-from .permissions import IsOwnerOrAdmin, IsSuperUserOnly
+from .permissions import HasSectionPermission, IsOwnerOrAdmin, IsSuperUserOnly, user_has_section
 from .serializers import (
     OwnerChangeRequestSerializer,
     PermissionRequestSerializer,
+    StaffRoleSerializer,
     TeamMemberSerializer,
 )
 
@@ -184,8 +186,14 @@ class VerifyOTPView(views.APIView):
         return Response({'valid': True})
 
 
+class StaffRoleViewSet(viewsets.ModelViewSet):
+    queryset = StaffRole.objects.all()
+    serializer_class = StaffRoleSerializer
+    permission_classes = [HasSectionPermission('staff-management')]
+
+
 class TeamMemberViewSet(viewsets.ModelViewSet):
-    queryset = TeamMember.objects.all().select_related('owner', 'user')
+    queryset = TeamMember.objects.all().select_related('owner', 'user', 'staff_role')
     serializer_class = TeamMemberSerializer
     permission_classes = [IsOwnerOrAdmin]
 
@@ -194,6 +202,8 @@ class TeamMemberViewSet(viewsets.ModelViewSet):
         u = self.request.user
         scope = self.request.query_params.get('scope')
         if u.is_superuser or u.is_staff:
+            if scope == 'admin' and not (user_has_section(u, 'staff-management') or user_has_section(u, 'bdm-leads') or user_has_section(u, 'counsellor-leads') or user_has_section(u, 'enquiries')):
+                return qs.none()
             return qs.filter(scope=scope) if scope else qs
         owner = getattr(u, 'owner_account', None)
         return qs.filter(scope='owner', owner=owner) if owner else qs.none()
@@ -204,27 +214,88 @@ class TeamMemberViewSet(viewsets.ModelViewSet):
         scope = (self.request.data.get('scope') or ('admin' if (u.is_superuser or u.is_staff) else 'owner')).strip()
         if not (u.is_superuser or u.is_staff):
             scope = 'owner'
+        if scope == 'admin' and not user_has_section(u, 'staff-management'):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('You do not have permission to manage Super Admin staff.')
         owner = None if scope == 'admin' else getattr(u, 'owner_account', None)
         email = (self.request.data.get('email') or '').strip().lower()
-        name = (self.request.data.get('name') or '').strip()
+        username = (self.request.data.get('username') or email).strip()
+        name = (self.request.data.get('name') or username).strip()
+        mobile = (self.request.data.get('mobile') or '').strip()
         password = (self.request.data.get('password') or '').strip() or 'TeamPass123!'
+        staff_type = (self.request.data.get('staff_type') or 'custom').strip()
+        staff_role_id = self.request.data.get('staff_role')
+        staff_role = StaffRole.objects.filter(id=staff_role_id).first() if staff_role_id else None
+        is_approved = self.request.data.get('is_approved', True)
+        if isinstance(is_approved, str):
+            is_approved = is_approved.lower() in ('true', '1', 'yes', 'approved')
+        perms = self.request.data.get('permissions') or []
+        if not perms and staff_role:
+            perms = list(staff_role.allowed_sections or [])
 
-        member_user = User.objects.filter(email__iexact=email).first()
-        if not member_user and email:
+        member_user = User.objects.filter(email__iexact=email).first() or (User.objects.filter(username__iexact=username).first() if username else None)
+        if not member_user and (email or username):
             parts = name.split(' ', 1)
             member_user = User.objects.create_user(
-                username=email,
-                email=email,
+                username=username or email,
+                email=email or username,
                 password=password,
                 first_name=parts[0] if parts else '',
                 last_name=parts[1] if len(parts) > 1 else '',
                 is_staff=(scope == 'admin'),
+                is_active=bool(is_approved),
             )
             UserProfile.objects.create(
                 user=member_user,
                 role='admin' if scope == 'admin' else 'owner',
+                phone=mobile,
             )
-        serializer.save(scope=scope, owner=owner, user=member_user)
+        elif member_user and scope == 'admin':
+            member_user.is_staff = True
+            member_user.is_active = bool(is_approved)
+            if self.request.data.get('password'):
+                member_user.set_password(password)
+            member_user.save()
+
+        serializer.save(
+            scope=scope,
+            owner=owner,
+            user=member_user,
+            name=name,
+            email=email or username,
+            mobile=mobile,
+            staff_type=staff_type,
+            staff_role=staff_role,
+            role_title=staff_role.name if staff_role else (self.request.data.get('role_title') or staff_type.upper()),
+            permissions=perms,
+            is_approved=bool(is_approved),
+        )
+
+    def perform_update(self, serializer):
+        u = self.request.user
+        inst = self.get_object()
+        if inst.scope == 'admin' and not user_has_section(u, 'staff-management'):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('You do not have permission to update Super Admin staff.')
+        updated = serializer.save()
+        if updated.user and updated.scope == 'admin':
+            new_pw = (self.request.data.get('password') or '').strip()
+            if new_pw:
+                updated.user.set_password(new_pw)
+            updated.user.is_active = bool(updated.is_active and updated.is_approved)
+            updated.user.save()
+
+    @action(detail=True, methods=['post'], url_path='toggle-approval')
+    def toggle_approval(self, request, pk=None):
+        if not user_has_section(request.user, 'staff-management'):
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+        tm = self.get_object()
+        tm.is_approved = not tm.is_approved
+        tm.save(update_fields=['is_approved'])
+        if tm.user:
+            tm.user.is_active = bool(tm.is_active and tm.is_approved)
+            tm.user.save(update_fields=['is_active'])
+        return Response({'id': tm.id, 'is_approved': tm.is_approved})
 
 
 class PermissionRequestViewSet(viewsets.ModelViewSet):

@@ -4,15 +4,25 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .models import (
     UserProfile, InstitutionOwner, InstitutionRegistration,
     SupportTicket, BroadcastMessage, UserNotification, AuditLog,
-    TeamMember, PermissionRequest, OwnerChangeRequest,
+    TeamMember, StaffRole, PermissionRequest, OwnerChangeRequest,
 )
 
 
 def _serialize_user_bundle(user):
     prof = getattr(user, 'profile', None)
     owner = getattr(user, 'owner_account', None)
-    team_rec = TeamMember.objects.filter(user=user, is_active=True).first()
+    team_rec = TeamMember.objects.select_related('staff_role').filter(user=user, is_active=True).first()
     role = 'admin' if (user.is_superuser or user.is_staff) else (prof.role if prof else ('owner' if owner else 'student'))
+    allowed_sections = ['*']
+    staff_type = 'superadmin' if user.is_superuser else 'custom'
+    staff_role_name = 'Super Admin' if user.is_superuser else ''
+    if user.is_staff and not user.is_superuser and team_rec and team_rec.scope == 'admin':
+        perms = list(team_rec.permissions or [])
+        if not perms and team_rec.staff_role:
+            perms = list(team_rec.staff_role.allowed_sections or [])
+        allowed_sections = perms
+        staff_type = team_rec.staff_type or 'custom'
+        staff_role_name = team_rec.staff_role.name if team_rec.staff_role else (team_rec.role_title or 'Staff')
     return {
         'id': user.id,
         'username': user.username,
@@ -23,6 +33,9 @@ def _serialize_user_bundle(user):
         'is_superuser': user.is_superuser,
         'is_staff': user.is_staff,
         'role': role,
+        'allowed_sections': allowed_sections,
+        'staff_type': staff_type,
+        'staff_role_name': staff_role_name,
         'phone': prof.phone if prof else (owner.phone if owner else ''),
         'city': prof.city if prof else '',
         'state': prof.state if prof else '',
@@ -46,6 +59,10 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         data = super().validate(attrs)
         if not self.user.is_superuser and not self.user.is_staff:
             raise serializers.ValidationError("Access restricted to Super Admin only.")
+        if not self.user.is_superuser:
+            tm = TeamMember.objects.filter(user=self.user, scope='admin').first()
+            if tm and (not tm.is_approved or not tm.is_active):
+                raise serializers.ValidationError("Your staff account is pending approval or disabled.")
         data['user'] = _serialize_user_bundle(self.user)
         return data
 
@@ -146,8 +163,21 @@ class AuditLogSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class StaffRoleSerializer(serializers.ModelSerializer):
+    member_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = StaffRole
+        fields = '__all__'
+
+    def get_member_count(self, obj):
+        return obj.members.filter(is_active=True).count()
+
+
 class TeamMemberSerializer(serializers.ModelSerializer):
     owner_name = serializers.CharField(source='owner.organization_name', read_only=True, default='')
+    staff_role_name = serializers.CharField(source='staff_role.name', read_only=True, default='')
+    username = serializers.CharField(source='user.username', read_only=True, default='')
 
     class Meta:
         model = TeamMember

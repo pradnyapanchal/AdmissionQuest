@@ -730,44 +730,226 @@ class WatermarkBatchView(views.APIView):
 
 
 class PhotoModerationQueueView(views.APIView):
-    """List & moderate uploaded institution gallery/cover photos with filters."""
+    """List & moderate uploaded institution gallery/cover/logo photos across all colleges & boarding schools."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         if not (request.user.is_superuser or request.user.is_staff):
             return Response({'error': 'Admin access required.'}, status=status.HTTP_403_FORBIDDEN)
-        from colleges.models import CollegeImage
-        qs = CollegeImage.objects.select_related('college').order_by('-id')
+        from colleges.models import College, CollegeImage, BoardingSchool, BoardingSchoolImage
+
         search = (request.query_params.get('search') or '').strip()
-        kind = (request.query_params.get('kind') or '').strip()
-        section = (request.query_params.get('section') or '').strip()
-        if search:
-            qs = qs.filter(college__name__icontains=search)
-        if kind:
-            qs = qs.filter(kind__iexact=kind)
-        if section:
-            qs = qs.filter(college__sections__icontains=section)
-        items = [
-            {
-                'id': img.id,
-                'institution_id': img.college_id,
-                'institution_name': img.college.name,
-                'sections': img.college.sections or [],
-                'kind': img.kind,
-                'url': img.url,
-            }
-            for img in qs[:200]
+        institution_key = (request.query_params.get('institution_id') or '').strip()
+        category = (request.query_params.get('category') or request.query_params.get('section') or '').strip().lower()
+        state_f = (request.query_params.get('state') or '').strip()
+        city_f = (request.query_params.get('city') or '').strip()
+        kind_f = (request.query_params.get('kind') or '').strip().lower()
+        try:
+            page = max(1, int(request.query_params.get('page') or 1))
+        except (TypeError, ValueError):
+            page = 1
+        try:
+            page_size = min(200, max(12, int(request.query_params.get('page_size') or 60)))
+        except (TypeError, ValueError):
+            page_size = 60
+
+        items = []
+        include_colleges = category in ('', 'all', 'engineering', 'management', 'college')
+        include_schools = category in ('', 'all', 'boarding', 'boarding_school')
+
+        if include_colleges:
+            c_qs = College.objects.all()
+            if category in ('engineering', 'management'):
+                c_qs = c_qs.filter(sections__icontains=category)
+            if search:
+                c_qs = c_qs.filter(name__icontains=search)
+            if state_f:
+                c_qs = c_qs.filter(state__iexact=state_f)
+            if city_f:
+                c_qs = c_qs.filter(city__iexact=city_f)
+            if institution_key.startswith('college:'):
+                try:
+                    c_qs = c_qs.filter(id=int(institution_key.split(':', 1)[1]))
+                except ValueError:
+                    pass
+            elif institution_key.startswith('school:'):
+                c_qs = c_qs.none()
+
+            c_ids = list(c_qs.values_list('id', flat=True))
+            if kind_f in ('', 'gallery', 'cover', 'logo'):
+                img_qs = CollegeImage.objects.select_related('college').filter(college_id__in=c_ids).order_by('-id')
+                if kind_f:
+                    img_qs = img_qs.filter(kind__iexact=kind_f)
+                for img in img_qs:
+                    if not img.url:
+                        continue
+                    items.append({
+                        'id': f'cimg_{img.id}',
+                        'raw_id': img.id,
+                        'source': 'college_image',
+                        'institution_key': f'college:{img.college_id}',
+                        'institution_id': img.college_id,
+                        'institution_name': img.college.name,
+                        'city': img.college.city or '',
+                        'state': img.college.state or '',
+                        'sections': img.college.sections or ['engineering'],
+                        'kind': img.kind or 'gallery',
+                        'url': img.url,
+                    })
+            # Also include direct cover_image_url / logo_url on College
+            for c in c_qs.only('id', 'name', 'city', 'state', 'sections', 'cover_image_url', 'logo_url'):
+                if kind_f in ('', 'cover') and c.cover_image_url:
+                    items.append({
+                        'id': f'ccover_{c.id}',
+                        'raw_id': c.id,
+                        'source': 'college_cover',
+                        'institution_key': f'college:{c.id}',
+                        'institution_id': c.id,
+                        'institution_name': c.name,
+                        'city': c.city or '',
+                        'state': c.state or '',
+                        'sections': c.sections or ['engineering'],
+                        'kind': 'cover',
+                        'url': c.cover_image_url,
+                    })
+                if kind_f in ('', 'logo') and c.logo_url:
+                    items.append({
+                        'id': f'clogo_{c.id}',
+                        'raw_id': c.id,
+                        'source': 'college_logo',
+                        'institution_key': f'college:{c.id}',
+                        'institution_id': c.id,
+                        'institution_name': c.name,
+                        'city': c.city or '',
+                        'state': c.state or '',
+                        'sections': c.sections or ['engineering'],
+                        'kind': 'logo',
+                        'url': c.logo_url,
+                    })
+
+        if include_schools:
+            s_qs = BoardingSchool.objects.all()
+            if search:
+                s_qs = s_qs.filter(name__icontains=search)
+            if state_f:
+                s_qs = s_qs.filter(state__iexact=state_f)
+            if city_f:
+                s_qs = s_qs.filter(city__iexact=city_f)
+            if institution_key.startswith('school:'):
+                try:
+                    s_qs = s_qs.filter(id=int(institution_key.split(':', 1)[1]))
+                except ValueError:
+                    pass
+            elif institution_key.startswith('college:'):
+                s_qs = s_qs.none()
+
+            s_ids = list(s_qs.values_list('id', flat=True))
+            if kind_f in ('', 'gallery', 'cover', 'logo'):
+                simg_qs = BoardingSchoolImage.objects.select_related('school').filter(school_id__in=s_ids).order_by('-id')
+                if kind_f:
+                    simg_qs = simg_qs.filter(kind__iexact=kind_f)
+                for img in simg_qs:
+                    if not img.url:
+                        continue
+                    items.append({
+                        'id': f'simg_{img.id}',
+                        'raw_id': img.id,
+                        'source': 'school_image',
+                        'institution_key': f'school:{img.school_id}',
+                        'institution_id': img.school_id,
+                        'institution_name': img.school.name,
+                        'city': img.school.city or '',
+                        'state': img.school.state or '',
+                        'sections': ['boarding_school'],
+                        'kind': img.kind or 'gallery',
+                        'url': img.url,
+                    })
+            for s in s_qs.only('id', 'name', 'city', 'state', 'cover_image_url', 'logo_url'):
+                if kind_f in ('', 'cover') and s.cover_image_url:
+                    items.append({
+                        'id': f'scover_{s.id}',
+                        'raw_id': s.id,
+                        'source': 'school_cover',
+                        'institution_key': f'school:{s.id}',
+                        'institution_id': s.id,
+                        'institution_name': s.name,
+                        'city': s.city or '',
+                        'state': s.state or '',
+                        'sections': ['boarding_school'],
+                        'kind': 'cover',
+                        'url': s.cover_image_url,
+                    })
+                if kind_f in ('', 'logo') and s.logo_url:
+                    items.append({
+                        'id': f'slogo_{s.id}',
+                        'raw_id': s.id,
+                        'source': 'school_logo',
+                        'institution_key': f'school:{s.id}',
+                        'institution_id': s.id,
+                        'institution_name': s.name,
+                        'city': s.city or '',
+                        'state': s.state or '',
+                        'sections': ['boarding_school'],
+                        'kind': 'logo',
+                        'url': s.logo_url,
+                    })
+
+        total_count = len(items)
+        total_pages = max(1, (total_count + page_size - 1) // page_size)
+        if page > total_pages:
+            page = total_pages
+        start = (page - 1) * page_size
+        page_items = items[start:start + page_size]
+
+        # Build distinct pickers (when requested or on page 1)
+        inst_options = [
+            {'key': f'college:{c.id}', 'name': c.name, 'category': 'College'}
+            for c in College.objects.only('id', 'name').order_by('name')[:1500]
+        ] + [
+            {'key': f'school:{s.id}', 'name': s.name, 'category': 'Boarding School'}
+            for s in BoardingSchool.objects.only('id', 'name').order_by('name')[:1500]
         ]
-        return Response({'count': len(items), 'results': items})
+        states = sorted({
+            x for x in list(College.objects.values_list('state', flat=True).distinct()) + list(BoardingSchool.objects.values_list('state', flat=True).distinct())
+            if x
+        })
+        cities = sorted({
+            x for x in list(College.objects.values_list('city', flat=True).distinct()) + list(BoardingSchool.objects.values_list('city', flat=True).distinct())
+            if x
+        })[:500]
+
+        return Response({
+            'count': total_count,
+            'page': page,
+            'page_size': page_size,
+            'total_pages': total_pages,
+            'results': page_items,
+            'institutions': inst_options,
+            'states': states,
+            'cities': cities,
+        })
 
     def post(self, request):
         if not (request.user.is_superuser or request.user.is_staff):
             return Response({'error': 'Admin access required.'}, status=status.HTTP_403_FORBIDDEN)
-        from colleges.models import CollegeImage
-        img_id = request.data.get('id')
+        from colleges.models import College, CollegeImage, BoardingSchool, BoardingSchoolImage
+        img_id = str(request.data.get('id') or '')
         action_name = request.data.get('action')
         if action_name == 'reject' and img_id:
-            CollegeImage.objects.filter(id=img_id).delete()
+            if img_id.startswith('cimg_'):
+                CollegeImage.objects.filter(id=int(img_id.split('_', 1)[1])).delete()
+            elif img_id.startswith('simg_'):
+                BoardingSchoolImage.objects.filter(id=int(img_id.split('_', 1)[1])).delete()
+            elif img_id.startswith('ccover_'):
+                College.objects.filter(id=int(img_id.split('_', 1)[1])).update(cover_image_url='')
+            elif img_id.startswith('clogo_'):
+                College.objects.filter(id=int(img_id.split('_', 1)[1])).update(logo_url='')
+            elif img_id.startswith('scover_'):
+                BoardingSchool.objects.filter(id=int(img_id.split('_', 1)[1])).update(cover_image_url='')
+            elif img_id.startswith('slogo_'):
+                BoardingSchool.objects.filter(id=int(img_id.split('_', 1)[1])).update(logo_url='')
+            elif img_id.isdigit():
+                CollegeImage.objects.filter(id=int(img_id)).delete()
             return Response({'status': 'rejected'})
         return Response({'status': 'approved'})
 

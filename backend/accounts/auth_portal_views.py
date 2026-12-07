@@ -19,7 +19,7 @@ from .models import (
 )
 from .email_service import send_brevo_email
 from .security_team_views import verify_captcha_challenge
-from .permissions import IsOwnerOrAdmin, IsSuperUserOnly
+from .permissions import HasSectionPermission, IsOwnerOrAdmin, IsSuperUserOnly, user_has_section
 from .serializers import (
     PortalTokenObtainPairSerializer, UserProfileSerializer,
     InstitutionOwnerSerializer, InstitutionRegistrationSerializer,
@@ -213,13 +213,13 @@ class PortalProfileUpdateView(views.APIView):
 class UserManagementViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all().select_related('profile', 'owner_account').order_by('-date_joined')
     serializer_class = UserProfileSerializer
-    permission_classes = [IsSuperUserOnly]
+    permission_classes = [HasSectionPermission('users')]
 
 
 class InstitutionOwnerViewSet(viewsets.ModelViewSet):
     queryset = InstitutionOwner.objects.all().select_related('user').order_by('-created_at')
     serializer_class = InstitutionOwnerSerializer
-    permission_classes = [IsSuperUserOnly]
+    permission_classes = [HasSectionPermission('owners')]
 
 
 class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
@@ -229,7 +229,7 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ('list', 'create', 'retrieve', 'destroy'):
             return [IsOwnerOrAdmin()]
-        return [IsSuperUserOnly()]
+        return [HasSectionPermission('approvals')]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -354,7 +354,7 @@ class BroadcastMessageViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ('list', 'retrieve'):
             return [IsAuthenticated()]
-        return [IsSuperUserOnly()]
+        return [HasSectionPermission('broadcasts')]
 
     def perform_create(self, serializer):
         obj = serializer.save(created_by=self.request.user)
@@ -387,7 +387,7 @@ class UserNotificationViewSet(viewsets.ModelViewSet):
 class AuditLogViewSet(viewsets.ModelViewSet):
     queryset = AuditLog.objects.all().select_related('actor')
     serializer_class = AuditLogSerializer
-    permission_classes = [IsSuperUserOnly]
+    permission_classes = [HasSectionPermission('security')]
 
     @action(detail=False, methods=['post'], url_path='clear-all')
     def clear_all(self, request):
@@ -574,3 +574,52 @@ class SignOutEverywhereView(views.APIView):
         UserSession.objects.filter(user=request.user).update(is_active=False)
         AuditLog.objects.create(actor=request.user, action='sign_out_everywhere', target_type='Security', target_id=str(request.user.id))
         return Response({'message': 'All active sessions signed out.'})
+
+
+class ImpersonateUserView(views.APIView):
+    """
+    Silent Super Admin impersonation: issues a scoped JWT for an Owner or Student
+    WITHOUT creating a UserSession, WITHOUT updating last_login, and WITHOUT sending Brevo alerts.
+    """
+    permission_classes = [IsSuperUserOnly]
+
+    def post(self, request):
+        from .models import TeamMember
+        # Restricted staff members cannot impersonate; only superusers or unrestricted full admins
+        if not request.user.is_superuser:
+            tm = TeamMember.objects.filter(user=request.user, scope='admin').first()
+            if tm:
+                return Response({'error': 'Only full Super Admins can impersonate users.'}, status=status.HTTP_403_FORBIDDEN)
+
+        user_id = request.data.get('user_id')
+        owner_id = request.data.get('owner_id')
+        target_user = None
+        if owner_id:
+            owner = InstitutionOwner.objects.select_related('user').filter(id=owner_id).first()
+            if owner:
+                target_user = owner.user
+        elif user_id:
+            target_user = User.objects.filter(id=user_id).first()
+
+        if not target_user:
+            return Response({'error': 'Target user or owner not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if target_user.is_superuser:
+            return Response({'error': 'Cannot impersonate a superuser.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        refresh = RefreshToken.for_user(target_user)
+        refresh['impersonated_by'] = request.user.id
+        access = refresh.access_token
+        access['impersonated_by'] = request.user.id
+        AuditLog.objects.create(
+            actor=request.user,
+            action='silent_impersonate',
+            target_type='User',
+            target_id=str(target_user.id),
+            details={'target_email': target_user.email},
+        )
+        return Response({
+            'refresh': str(refresh),
+            'access': str(access),
+            'user': _serialize_user_bundle(target_user),
+            'impersonated': True,
+        })
