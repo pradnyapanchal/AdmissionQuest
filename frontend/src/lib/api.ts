@@ -74,13 +74,16 @@ api.interceptors.response.use(
       original._retry = true;
       const inImp = Boolean(sessionStorage.getItem(IMP_ACCESS_KEY));
       const refresh = inImp ? sessionStorage.getItem(IMP_REFRESH_KEY) : localStorage.getItem('aq_refresh_token');
-      if (refresh) {
+      const isAuthEndpoint = /\/auth\/(portal-login|login|register|refresh)\//.test(original.url || '');
+      if (refresh && !isAuthEndpoint) {
         try {
           const r = await axios.post(`${api.defaults.baseURL}/auth/refresh/`, { refresh });
           if (inImp) {
             sessionStorage.setItem(IMP_ACCESS_KEY, r.data.access);
+            if (r.data.refresh) sessionStorage.setItem(IMP_REFRESH_KEY, r.data.refresh);
           } else {
             localStorage.setItem('aq_access_token', r.data.access);
+            if (r.data.refresh) localStorage.setItem('aq_refresh_token', r.data.refresh);
           }
           original.headers.Authorization = `Bearer ${r.data.access}`;
           return api(original);
@@ -93,6 +96,17 @@ api.interceptors.response.use(
             localStorage.removeItem('aq_user');
           }
         }
+      } else if (!isAuthEndpoint) {
+        if (inImp) {
+          exitImpersonation();
+        } else {
+          localStorage.removeItem('aq_access_token');
+          localStorage.removeItem('aq_refresh_token');
+          localStorage.removeItem('aq_user');
+        }
+      }
+      if (!isAuthEndpoint && window.location.pathname.startsWith('/owner') && !window.location.pathname.startsWith('/owner/login')) {
+        window.location.href = '/owner/login?expired=1';
       }
     }
     return Promise.reject(err);

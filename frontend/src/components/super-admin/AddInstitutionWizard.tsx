@@ -450,9 +450,12 @@ export const AddInstitutionWizard: React.FC<{
     } catch (error: any) {
       if (progressTimer) clearInterval(progressTimer);
       setErr(
-        error.response?.data?.error ||
-          (error.code === 'ECONNABORTED' ? 'Import request timed out. Please retry.' : error.message) ||
-          'Save/import failed. Check required fields.'
+        error.response?.status === 401
+          ? 'Your session has expired or you are not logged in. Please log in again and retry.'
+          : error.response?.data?.error ||
+              error.response?.data?.detail ||
+              (error.code === 'ECONNABORTED' ? 'Import request timed out. Please retry.' : error.message) ||
+              'Save/import failed. Check required fields.'
       );
     } finally {
       if (progressTimer) clearInterval(progressTimer);
