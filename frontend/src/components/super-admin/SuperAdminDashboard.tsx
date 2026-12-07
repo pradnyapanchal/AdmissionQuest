@@ -98,6 +98,7 @@ LiveClock.displayName = 'LiveClock';
 type TabId =
   | 'overview'
   | 'cms'
+  | 'appearance'
   | 'colleges'
   | 'edit-institution'
   | 'review-queue'
@@ -884,6 +885,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 id: 'platform',
                 title: 'Platform & Security',
                 items: [
+                  { id: 'appearance', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Appearance & Theme' },
                   { id: 'staff-management', icon: <Users className="w-3.5 h-3.5" />, label: 'Staff & Roles (RBAC)' },
                   { id: 'notifications-history', icon: <Bell className="w-3.5 h-3.5" />, label: 'Notification History' },
                   { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Broadcast Messages' },
@@ -1365,13 +1367,32 @@ export const SuperAdminDashboard: React.FC = () => {
                   <input value={cms.counselling_eyebrow || ''} onChange={(e) => setCms({ ...cms, counselling_eyebrow: e.target.value })} placeholder="Eyebrow (Free counselling)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
                   <input value={cms.counselling_title || ''} onChange={(e) => setCms({ ...cms, counselling_title: e.target.value })} placeholder="Heading" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
                   <textarea rows={2} value={cms.counselling_desc || ''} onChange={(e) => setCms({ ...cms, counselling_desc: e.target.value })} placeholder="Description" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+                  <textarea rows={2} value={(cms.site_config?.counselling_bullets || []).join('\n')} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), counselling_bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) } })} placeholder="Counselling Bullets (one per line)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
                 </div>
               </div>
             </div>
 
-            {/* 4. About, FAQs & Footer */}
+            {/* 4. Browse, Journey, Exams & Scholarships */}
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">4. About, FAQs &amp; Footer</h3>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">4. Browse, Journey, Exams &amp; Scholarships</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <input value={cms.site_config?.browse_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), browse_eyebrow: e.target.value } })} placeholder="Browse Eyebrow (Browse)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.browse_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), browse_heading: e.target.value } })} placeholder="Browse Heading (Explore verified institutions)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.journey_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), journey_eyebrow: e.target.value } })} placeholder="Journey Eyebrow (Your admission journey)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.journey_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), journey_heading: e.target.value } })} placeholder="Journey Heading (From first search to first day.)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.journey_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), journey_desc: e.target.value } })} placeholder="Journey Subtitle" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.exams_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), exams_eyebrow: e.target.value } })} placeholder="Exams Eyebrow (Popular entrance exams)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.exams_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), exams_heading: e.target.value } })} placeholder="Exams Heading (Know what you are preparing for.)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.scholarships_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), scholarships_eyebrow: e.target.value } })} placeholder="Scholarships Eyebrow (Scholarships)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.scholarships_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), scholarships_heading: e.target.value } })} placeholder="Scholarships Heading (Colleges offering scholarships)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.scholarships_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), scholarships_desc: e.target.value } })} placeholder="Scholarships Subtitle" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.scholarships_filter_college || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), scholarships_filter_college: e.target.value } })} placeholder="Filter Scholarships by Institution Name (optional, blank = all)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              </div>
+            </div>
+
+            {/* 5. About, FAQs & Footer */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">5. About, FAQs &amp; Footer</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <input value={cms.about_eyebrow || ''} onChange={(e) => setCms({ ...cms, about_eyebrow: e.target.value })} placeholder="About Eyebrow" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                 <input value={cms.about_title || ''} onChange={(e) => setCms({ ...cms, about_title: e.target.value })} placeholder="About Title" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
@@ -1379,45 +1400,8 @@ export const SuperAdminDashboard: React.FC = () => {
                 <input value={cms.site_config?.faq_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_eyebrow: e.target.value } })} placeholder="FAQ Eyebrow (FAQ)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                 <input value={cms.site_config?.faq_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_heading: e.target.value } })} placeholder="FAQ Heading (Frequently asked questions)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                 <input value={cms.footer_tagline || ''} onChange={(e) => setCms({ ...cms, footer_tagline: e.target.value })} placeholder="Footer Tagline" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-              </div>
-            </div>
-
-            {/* 5. Super Admin Light Appearance & Theme */}
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">5. Super Admin Panel Light Appearance &amp; Theme</h3>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { key: 'sky', label: 'Soft Sky Light' },
-                  { key: 'mint', label: 'Soft Mint Light' },
-                  { key: 'lavender', label: 'Soft Lavender Light' },
-                  { key: 'ivory', label: 'Warm Ivory Light' },
-                ].map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => updateAdminTheme({ bg: opt.key })}
-                    className={`px-3 py-1.5 rounded-lg text-xs border cursor-pointer ${adminTheme.bg === opt.key ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold' : 'border-slate-300 bg-white text-slate-700'}`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
-                <select value={adminTheme.fontSize} onChange={(e) => updateAdminTheme({ fontSize: e.target.value })} className="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs">
-                  <option value="small">Font Size: Small</option>
-                  <option value="normal">Font Size: Normal</option>
-                  <option value="large">Font Size: Large</option>
-                </select>
-                <select value={adminTheme.fontFamily} onChange={(e) => updateAdminTheme({ fontFamily: e.target.value })} className="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs">
-                  <option value="Inter">Font: Inter</option>
-                  <option value="Plus Jakarta Sans">Font: Plus Jakarta Sans</option>
-                  <option value="Poppins">Font: Poppins</option>
-                  <option value="system-ui">Font: System Default</option>
-                </select>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                  <input type="checkbox" checked={adminTheme.gradient} onChange={(e) => updateAdminTheme({ gradient: e.target.checked })} />
-                  <span>Soft Light Gradient Background</span>
-                </label>
+                <textarea rows={2} value={cms.site_config?.footer_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_desc: e.target.value } })} placeholder="Footer Brand Description" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.footer_copyright || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_copyright: e.target.value } })} placeholder="Footer Copyright (© 2026 AdmissionQuest. All rights reserved.)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
               </div>
             </div>
 
@@ -2109,6 +2093,67 @@ export const SuperAdminDashboard: React.FC = () => {
 
         <div className={tab === 'broadcasts' ? 'space-y-4' : 'hidden'}>
           <BroadcastMessagesAdmin />
+        </div>
+
+        <div className={tab === 'appearance' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-6 space-y-5' : 'hidden'}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Appearance &amp; Theme</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Customize the Super Admin Panel light palette, gradient background, font family, and font size. Changes apply immediately.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => updateAdminTheme({ bg: 'sky', fontSize: 'normal', fontFamily: 'Inter', gradient: true })}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
+            >
+              Reset Default
+            </button>
+          </div>
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Light Background Palette</label>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { key: 'sky', label: 'Soft Sky Light' },
+                  { key: 'mint', label: 'Soft Mint Light' },
+                  { key: 'lavender', label: 'Soft Lavender Light' },
+                  { key: 'ivory', label: 'Warm Ivory Light' },
+                ].map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => updateAdminTheme({ bg: opt.key })}
+                    className={`px-3.5 py-2 rounded-lg text-xs border cursor-pointer transition-colors ${adminTheme.bg === opt.key ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Font Size</label>
+                <select value={adminTheme.fontSize} onChange={(e) => updateAdminTheme({ fontSize: e.target.value })} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                  <option value="small">Small (Compact)</option>
+                  <option value="normal">Standard (Normal)</option>
+                  <option value="large">Large (Readable)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Font Family</label>
+                <select value={adminTheme.fontFamily} onChange={(e) => updateAdminTheme({ fontFamily: e.target.value })} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs">
+                  <option value="Inter">Inter</option>
+                  <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                  <option value="Poppins">Poppins</option>
+                  <option value="system-ui">System Default</option>
+                </select>
+              </div>
+              <label className="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer pb-2">
+                <input type="checkbox" checked={adminTheme.gradient} onChange={(e) => updateAdminTheme({ gradient: e.target.checked })} className="rounded border-slate-300" />
+                <span>Use Soft Light Gradient Background</span>
+              </label>
+            </div>
+          </div>
         </div>
 
         <div className={tab === 'security' ? 'space-y-4' : 'hidden'}>

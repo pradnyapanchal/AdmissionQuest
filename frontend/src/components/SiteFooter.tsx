@@ -3,20 +3,41 @@
 import React from 'react';
 import Link from 'next/link';
 
-export const SiteFooter: React.FC = () => {
+interface SiteFooterProps {
+  siteConfig?: {
+    logo_url?: string;
+    logo_name?: string;
+    footer_desc?: string;
+    footer_copyright?: string;
+  };
+}
+
+export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig }) => {
+  const logoUrl = siteConfig?.logo_url || '/logo.png';
+  const logoName = siteConfig?.logo_name || 'AdmissionQuest';
+  const footerDesc =
+    siteConfig?.footer_desc ||
+    'Verified fees, cutoffs, placements, and admission guidance across Engineering Colleges, Management Colleges, and Boarding Schools in India.';
+  const footerCopyright =
+    siteConfig?.footer_copyright || '© 2026 AdmissionQuest. All rights reserved.';
+
   return (
-    <footer className="border-t border-[#8cafeb]/20 bg-[#040d1a]/95 text-[#e8f0fb] py-10 px-4 md:px-8">
+    <footer className="border-t border-[#8cafeb]/20 bg-[#081734]/95 text-[#e8f0fb] py-10 px-4 md:px-8">
       <div className="max-w-[1440px] mx-auto">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-7 pb-8 border-b border-[#8cafeb]/15">
           <div className="space-y-3 lg:col-span-1">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <img src="/logo.png" alt="AdmissionQuest" width={72} height={36} className="h-8 w-auto" />
+              <img src={logoUrl} alt={logoName} width={72} height={36} className="h-8 w-auto object-contain" />
               <span className="text-base font-bold tracking-tight text-white">
-                Admission<b className="text-[#7db4ff]">Quest</b>
+                {logoName === 'AdmissionQuest' ? (
+                  <>Admission<b className="text-[#7db4ff]">Quest</b></>
+                ) : (
+                  logoName
+                )}
               </span>
             </Link>
             <p className="text-[11px] leading-relaxed text-[#9db0ca]">
-              Verified fees, cutoffs, placements, and admission guidance across Engineering Colleges, Management Colleges, and Boarding Schools in India.
+              {footerDesc}
             </p>
           </div>
 
@@ -57,9 +78,9 @@ export const SiteFooter: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9db0ca]">
-          <span>&copy; 2026 AdmissionQuest. All rights reserved.</span>
-          <div className="flex items-center gap-4">
+        <div className="pt-5 flex flex-col items-center justify-center text-center gap-2 text-[11px] text-[#9db0ca]">
+          <span>{footerCopyright}</span>
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <Link href="/privacy" className="hover:text-[#35d0c0]">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-[#35d0c0]">Terms of Use</Link>
             <Link href="/refund" className="hover:text-[#35d0c0]">Refund Policy</Link>

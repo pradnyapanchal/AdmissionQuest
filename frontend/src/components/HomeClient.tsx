@@ -859,8 +859,8 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="hd rv">
             <div>
-              <span className="eb">Browse</span>
-              <h2>Explore verified institutions</h2>
+              <span className="eb">{siteConfig.browse_eyebrow || 'Browse'}</span>
+              <h2>{siteConfig.browse_heading || 'Explore verified institutions'}</h2>
             </div>
             <Link className="btn o" href={browseTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${browseTab}`}>
               View all →
@@ -913,9 +913,9 @@ export const HomeClient: React.FC<{
         <div className="stick">
           <div className="w jr">
             <div>
-              <span className="eb">Your admission journey</span>
-              <h2>From first search to first day.</h2>
-              <p className="sub">Five clear steps from exploring options to joining your chosen campus.</p>
+              <span className="eb">{siteConfig.journey_eyebrow || 'Your admission journey'}</span>
+              <h2>{siteConfig.journey_heading || 'From first search to first day.'}</h2>
+              <p className="sub">{siteConfig.journey_desc || 'Five clear steps from exploring options to joining your chosen campus.'}</p>
               <div className="rail"><i id="railf"></i></div>
               <ol className="dots"><li className="on">Discover</li><li>Compare</li><li>Shortlist</li><li>Apply</li><li>Join</li></ol>
             </div>
@@ -1298,8 +1298,8 @@ export const HomeClient: React.FC<{
           </div>
           <div className="w">
             <div className="rv">
-              <span className="eb">Popular entrance exams</span>
-              <h2>Know what you are preparing for.</h2>
+              <span className="eb">{siteConfig.exams_eyebrow || 'Popular entrance exams'}</span>
+              <h2>{siteConfig.exams_heading || 'Know what you are preparing for.'}</h2>
             </div>
           </div>
           <div className="hz-vp">
@@ -1365,27 +1365,44 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="hd">
             <div>
-              <span className="eb">Scholarships</span>
-              <h2 id="hx-sc">Colleges offering scholarships</h2>
-              <p className="sub">Eligibility and details as published by each institution.</p>
+              <span className="eb">{siteConfig.scholarships_eyebrow || 'Scholarships'}</span>
+              <h2 id="hx-sc">{siteConfig.scholarships_heading || 'Colleges offering scholarships'}</h2>
+              <p className="sub">{siteConfig.scholarships_desc || 'Eligibility and details as published by each institution.'}</p>
             </div>
-            {(homepage?.scholarships || []).length > 3 && (
-              <button
-                type="button"
-                className="btn o"
-                onClick={() => setShowAllScholarships((v) => !v)}
-              >
-                {showAllScholarships
-                  ? 'Show less ▴'
-                  : `Show all scholarships (${(homepage?.scholarships || []).length}) →`}
-              </button>
-            )}
+            {(() => {
+              const allSch = (homepage?.scholarships || []) as any[];
+              const filterQ = String(siteConfig.scholarships_filter_college || '').trim().toLowerCase();
+              const filteredSch = filterQ
+                ? allSch.filter((s: any) =>
+                    String(s.college_name || s.institution_name || s.title || '').toLowerCase().includes(filterQ)
+                  )
+                : allSch;
+              return filteredSch.length > 3 ? (
+                <button
+                  type="button"
+                  className="btn o"
+                  onClick={() => setShowAllScholarships((v) => !v)}
+                >
+                  {showAllScholarships
+                    ? 'Show less ▴'
+                    : `Show all scholarships (${filteredSch.length}) →`}
+                </button>
+              ) : null;
+            })()}
           </div>
           <div className={`hx-g ${showAllScholarships ? 'show-all' : ''}`} id="hx-scholarships">
-            {(homepage?.scholarships || []).length > 0 ? (
-              (homepage.scholarships as any[])
-                .slice(0, showAllScholarships ? undefined : 6)
-                .map((s: any) => (
+            {(() => {
+              const allSch = (homepage?.scholarships || []) as any[];
+              const filterQ = String(siteConfig.scholarships_filter_college || '').trim().toLowerCase();
+              const filteredSch = filterQ
+                ? allSch.filter((s: any) =>
+                    String(s.college__name || s.college_name || s.name || '').toLowerCase().includes(filterQ)
+                  )
+                : allSch;
+              return filteredSch.length > 0 ? (
+                filteredSch
+                  .slice(0, showAllScholarships ? undefined : 6)
+                  .map((s: any) => (
                   <Link key={s.id} className="hx-card" href={`/college/${s.college__slug}-scholarships`}>
                     <small>{s.college__city}</small>
                     <h4>{s.name}</h4>
@@ -1393,9 +1410,10 @@ export const HomeClient: React.FC<{
                     <em>{s.amount_raw || 'View scholarship details →'}</em>
                   </Link>
                 ))
-            ) : (
-              <div className="empty">Scholarship details will appear once college data is added.</div>
-            )}
+              ) : (
+                <div className="empty">Scholarship details will appear once college data is added.</div>
+              );
+            })()}
           </div>
         </div>
       </section>
@@ -1663,7 +1681,7 @@ export const HomeClient: React.FC<{
         </div>
       </section>
 
-      <SiteFooter />
+      <SiteFooter siteConfig={siteConfig} />
       <EntryPromoModal />
     </>
   );
