@@ -422,9 +422,9 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     );
   }
 
-  const activePaidSub = subs.find((s) => s.status === 'active' && Number(s.plan_price_inr ?? s.price_inr ?? 1) > 0);
+  const activePaidSub = subs.find((s) => s.status === 'active' && Number(s.plan_price_inr ?? s.price_inr ?? 0) > 0);
   const activePlanLabel = overview?.active_plan || activePaidSub?.plan_name || 'Free';
-  const isFreePlan = activePlanLabel.toLowerCase() === 'free' && !activePaidSub;
+  const isFreePlan = !activePaidSub && (activePlanLabel.toLowerCase().includes('free') || activePlanLabel.toLowerCase() === 'free');
 
   return (
     <div className="space-y-4">
@@ -1213,12 +1213,24 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       {section === 'appearance' && (
         <div className={`max-w-md ${cardCls} p-5 space-y-3`}>
           <div className="px-2.5 py-1.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800">
-            Appearance settings apply <strong>immediately</strong> without Super Admin approval.
+            Theme settings apply <strong>immediately</strong> to your Partner Portal.
           </div>
           <h2 className="text-xs font-bold text-slate-900">Partner Portal Appearance</h2>
           <div className="flex gap-2">
             {['cyan-blue', 'royal-navy', 'emerald'].map((t) => (
-              <button key={t} type="button" onClick={() => { setThemeAccent(t); setMsg(`Appearance theme "${t}" applied live.`); }} className={`px-3 py-2 rounded-lg text-xs border cursor-pointer ${themeAccent === t ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>
+              <button
+                key={t}
+                type="button"
+                onClick={() => {
+                  setThemeAccent(t);
+                  if (typeof window !== 'undefined') {
+                    localStorage.setItem('aq_owner_theme', t);
+                    window.dispatchEvent(new Event('aq-owner-theme-change'));
+                  }
+                  setMsg(`Appearance theme "${t}" applied live.`);
+                }}
+                className={`px-3 py-2 rounded-lg text-xs border cursor-pointer ${themeAccent === t ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
+              >
                 {t}
               </button>
             ))}

@@ -69,6 +69,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   const [ownerApprovalStatus, setOwnerApprovalStatus] = useState<string>('pending');
   const [mySiteUrl, setMySiteUrl] = useState<string>('');
   const [myInstName, setMyInstName] = useState<string>('');
+  const [themeAccent, setThemeAccent] = useState<string>('cyan-blue');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
@@ -93,6 +94,13 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       return;
     }
     setUser(u);
+    const syncTheme = () => {
+      const saved = localStorage.getItem('aq_owner_theme');
+      if (saved) setThemeAccent(saved);
+    };
+    syncTheme();
+    window.addEventListener('aq-owner-theme-change', syncTheme);
+
     const loadSiteUrl = async () => {
       try {
         const regRes = await api.get('/auth/registrations/');
@@ -107,6 +115,13 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
           } else if (!isSchool && approved.college) {
             const d = await api.get(`/colleges/${approved.college}/`);
             if (d.data?.slug) setMySiteUrl(`/college/${d.data.slug}`);
+          } else if (approved.institution_name) {
+            const ep = isSchool ? '/boarding-schools/' : '/colleges/';
+            const sRes = await api.get(`${ep}?search=${encodeURIComponent(approved.institution_name)}&page_size=1`);
+            const list = Array.isArray(sRes.data) ? sRes.data : sRes.data?.results || [];
+            if (list[0]?.slug) {
+              setMySiteUrl(`${isSchool ? '/boarding-school' : '/college'}/${list[0].slug}`);
+            }
           }
         }
       } catch {
@@ -219,9 +234,13 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   const isTeamMember = Boolean((user as any)?.team_member_id);
   const teamPerms: string[] = (user as any)?.team_permissions || [];
 
+  const navBg = themeAccent === 'emerald' ? 'bg-[#06241f]' : themeAccent === 'royal-navy' ? 'bg-[#0a1128]' : 'bg-[#06142e]';
+  const sideBg = themeAccent === 'emerald' ? 'bg-[#082d26]' : themeAccent === 'royal-navy' ? 'bg-[#0d1836]' : 'bg-[#081938]';
+  const activeItemGrad = themeAccent === 'emerald' ? 'from-emerald-600 to-teal-500' : themeAccent === 'royal-navy' ? 'from-indigo-600 to-blue-500' : 'from-blue-600 to-cyan-500';
+
   return (
     <div className="min-h-screen bg-[#f1f5f9] text-slate-900 flex flex-col">
-      <header className="sticky top-0 z-30 h-14 bg-[#06142e] border-b border-white/10 px-4 flex items-center justify-between text-white shadow-md">
+      <header className={`sticky top-0 z-30 h-14 ${navBg} border-b border-white/10 px-4 flex items-center justify-between text-white shadow-md`}>
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -255,18 +274,21 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
           >
             &larr; Back
           </button>
-          {mySiteUrl && (
+          {mySiteUrl ? (
             <Link
               href={mySiteUrl}
               target="_blank"
-              className="hidden sm:inline-block px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold border border-blue-400/30"
+              title="Open my institution public profile"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold border border-blue-400/30 max-w-[220px]"
             >
-              My School Site &nearr;
+              <span className="truncate">{myInstName || user?.organization_name || 'My School Profile'}</span>
+              <span>&nearr;</span>
             </Link>
+          ) : (
+            <span className="text-slate-200 font-semibold hidden md:inline px-2 truncate max-w-[180px]">
+              {myInstName || user?.organization_name || user?.name}
+            </span>
           )}
-          <span className="text-slate-200 font-semibold hidden md:inline px-2 truncate max-w-[180px]">
-            {myInstName || user?.organization_name || user?.name}
-          </span>
           <button
             onClick={() => {
               clearAuthSession();
@@ -283,7 +305,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
         <aside
           className={`${
             mobileOpen ? 'fixed inset-y-14 left-0 z-40 block w-64 shadow-2xl' : 'hidden'
-          } ${sidebarOpen ? 'lg:block lg:w-64' : 'lg:hidden'} shrink-0 bg-[#081938] border-r border-white/10 text-slate-200 p-3 overflow-y-auto`}
+          } ${sidebarOpen ? 'lg:block lg:w-64' : 'lg:hidden'} shrink-0 ${sideBg} border-r border-white/10 text-slate-200 p-3 overflow-y-auto`}
         >
           <div className="flex items-center justify-between px-2.5 mb-3">
             <div className="text-[10px] uppercase tracking-wider text-cyan-300/80 font-bold">
@@ -325,7 +347,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
                             onClick={() => setMobileOpen(false)}
                             className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition ${
                               active
-                                ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold shadow-sm'
+                                ? `bg-gradient-to-r ${activeItemGrad} text-white font-semibold shadow-sm`
                                 : 'text-slate-300 hover:bg-white/10 hover:text-white'
                             }`}
                           >
