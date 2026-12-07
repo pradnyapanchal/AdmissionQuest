@@ -106,8 +106,9 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
       </div>
       {err && <p className="text-[11px] text-rose-600">{err}</p>}
       {value && (
-        <div className="relative w-fit mt-1">
-          <img src={value} alt="Preview" className="h-14 w-auto rounded border border-slate-200 object-cover bg-slate-100" />
+        <div className="relative w-fit mt-1.5 flex items-center gap-2">
+          <img src={value} alt="Preview" className="h-20 w-20 rounded-xl border-2 border-blue-200 object-cover bg-slate-100 shadow-xs" />
+          <span className="text-[10px] text-emerald-700 font-semibold">Image Preview Ready</span>
         </div>
       )}
     </div>

@@ -715,7 +715,21 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
           <tbody className="divide-y divide-slate-100">
             {filtered.map((r) => (
               <tr key={r.id} className="hover:bg-slate-50">
-                <td className="px-3 py-2 font-semibold text-slate-900">{r.organization_name || r.first_name || r.username}</td>
+                <td className="px-3 py-2 font-semibold text-slate-900">
+                  <div className="flex items-center gap-2">
+                    {(r.avatar_url || r.profile?.avatar_url) ? (
+                      <img src={r.avatar_url || r.profile?.avatar_url} alt="DP" className="w-7 h-7 rounded-full object-cover border border-slate-200 shrink-0" />
+                    ) : (
+                      <span className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold flex items-center justify-center shrink-0">
+                        {String(r.organization_name || r.first_name || r.username || 'U').slice(0, 1).toUpperCase()}
+                      </span>
+                    )}
+                    <div>
+                      <div>{r.organization_name || r.first_name || r.username}</div>
+                      {(r.phone || r.profile?.phone) && <div className="text-[10px] text-slate-500 font-normal">{r.phone || r.profile?.phone}</div>}
+                    </div>
+                  </div>
+                </td>
                 <td className="px-3 py-2 text-slate-600">{r.email || r.user_email}</td>
                 <td className="px-3 py-2">
                   <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold capitalize">

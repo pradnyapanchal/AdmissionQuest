@@ -731,12 +731,12 @@ export const SuperAdminDashboard: React.FC = () => {
 
   const adminBgClass =
     adminTheme.bg === 'mint'
-      ? adminTheme.gradient ? 'bg-gradient-to-br from-emerald-50/70 via-teal-50/40 to-white' : 'bg-[#f0fdf4]'
+      ? adminTheme.gradient ? 'bg-gradient-to-br from-[#d1fae5] via-[#ecfdf5] to-[#f0fdfa]' : 'bg-[#ecfdf5]'
       : adminTheme.bg === 'lavender'
-      ? adminTheme.gradient ? 'bg-gradient-to-br from-indigo-50/70 via-violet-50/40 to-white' : 'bg-[#f5f3ff]'
+      ? adminTheme.gradient ? 'bg-gradient-to-br from-[#e0e7ff] via-[#ede9fe] to-[#faf5ff]' : 'bg-[#f5f3ff]'
       : adminTheme.bg === 'ivory'
-      ? adminTheme.gradient ? 'bg-gradient-to-br from-amber-50/60 via-orange-50/30 to-white' : 'bg-[#fffbeb]'
-      : adminTheme.gradient ? 'bg-gradient-to-br from-sky-50/80 via-blue-50/40 to-[#f1f5f9]' : 'bg-[#f1f5f9]';
+      ? adminTheme.gradient ? 'bg-gradient-to-br from-[#fef3c7] via-[#fffbeb] to-[#fff7ed]' : 'bg-[#fffbeb]'
+      : adminTheme.gradient ? 'bg-gradient-to-br from-[#dbeafe] via-[#eff6ff] to-[#f8fafc]' : 'bg-[#eff6ff]';
   const adminFontSize = adminTheme.fontSize === 'small' ? '13px' : adminTheme.fontSize === 'large' ? '16px' : '14px';
 
   return (
@@ -860,6 +860,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 id: 'seo_group',
                 title: 'Content & SEO',
                 items: [
+                  { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Homepage Content & Brand' },
                   { id: 'top-lists', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Top Schools & Curated Lists' },
                   { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
                   { id: 'school-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'School & College SEO Titles' },

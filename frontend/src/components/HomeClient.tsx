@@ -1540,16 +1540,18 @@ export const HomeClient: React.FC<{
                 alt={content.counselling_title || 'Free Admission Counselling'}
                 className="cf-arch-img"
               />
-              <span className="eb">{content.counselling_eyebrow || 'Free counselling'}</span>
-              <h2>{content.counselling_title || 'Your next campus is one conversation away.'}</h2>
-              <p>{content.counselling_desc || 'Share a few details and a counsellor will reach out to guide your shortlist.'}</p>
-              <ul className="cf-perks">
-                {counsellingBullets.map((b, i) => (
-                  <li key={i}>✓ {b}</li>
-                ))}
-              </ul>
             </div>
             <form className="r" id="cform" onSubmit={handleLeadSubmit} noValidate>
+              <div>
+                <span className="eb">{content.counselling_eyebrow || 'Free counselling'}</span>
+                <h2 style={{ marginTop: '6px', marginBottom: '6px' }}>{content.counselling_title || 'Your next campus is one conversation away.'}</h2>
+                <p style={{ marginBottom: '10px' }}>{content.counselling_desc || 'Share a few details and a counsellor will reach out to guide your shortlist.'}</p>
+                <ul className="cf-perks" style={{ marginBottom: '14px' }}>
+                  {counsellingBullets.map((b, i) => (
+                    <li key={i}>✓ {b}</li>
+                  ))}
+                </ul>
+              </div>
               <div className="cf-row2">
                 <input
                   name="n"

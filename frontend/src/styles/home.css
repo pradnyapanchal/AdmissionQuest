@@ -1322,7 +1322,7 @@ button {
 
 /* === Lighter Royal Sapphire Blue Theme (Matches Brand Vibes, User-Friendly) === */
 :root {
-  --bg: #1d3b72;
+  --bg: #1b386e;
   --card: rgba(34, 68, 128, 0.72);
   --ink: #f1f6ff;
   --mut: #cfe0fa;
@@ -1332,17 +1332,25 @@ button {
   --teal: #35d0c0;
   --gold: #f0c975;
   --line: rgba(165, 200, 255, 0.24);
-  --sh: 0 22px 44px -22px rgba(8, 20, 48, 0.55);
+  --sh: 0 22px 44px -22px rgba(8, 20, 48, 0.45);
 }
 html {
-  background: radial-gradient(ellipse at 70% 10%, #2b55a0, #1d3b72 62%, #17305e 100%) fixed !important;
+  background: radial-gradient(ellipse at 70% 10%, #2b55a0, #1b386e 62%, #162e5c 100%) fixed !important;
 }
 body {
   color: #f1f6ff;
 }
+#bg3d, #zc3 {
+  opacity: 0.42 !important;
+  mix-blend-mode: screen !important;
+}
+.vg {
+  background: radial-gradient(ellipse at 50% 45%, rgba(30, 64, 124, 0.08) 0%, rgba(20, 45, 92, 0.52) 100%) !important;
+}
 .nv {
-  background: rgba(24, 50, 98, 0.9) !important;
-  border-bottom: 1px solid rgba(165, 200, 255, 0.2) !important;
+  background: linear-gradient(90deg, rgba(22, 48, 96, 0.96) 0%, rgba(34, 72, 140, 0.96) 50%, rgba(22, 48, 96, 0.96) 100%) !important;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.25) !important;
+  box-shadow: 0 4px 20px rgba(10, 26, 58, 0.32) !important;
   color: #f1f6ff !important;
 }
 .nv .logo span, .nv .nl a {
@@ -1356,28 +1364,49 @@ body {
   background: radial-gradient(ellipse at 72% 18%, rgba(79, 146, 255, 0.25), transparent 62%) !important;
 }
 .mqs {
-  background: rgba(26, 54, 106, 0.72) !important;
+  background: linear-gradient(90deg, rgba(24, 52, 102, 0.82), rgba(32, 68, 132, 0.82)) !important;
 }
 .jt {
-  background: rgba(24, 50, 98, 0.88) !important;
+  background: linear-gradient(90deg, rgba(22, 48, 96, 0.94) 0%, rgba(32, 68, 132, 0.94) 50%, rgba(22, 48, 96, 0.94) 100%) !important;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.22) !important;
 }
 .alt {
   background: rgba(28, 59, 114, 0.55) !important;
 }
 .cf {
-  background: rgba(30, 62, 118, 0.78) !important;
-  border: 1px solid rgba(165, 200, 255, 0.26) !important;
+  background: linear-gradient(135deg, rgba(29, 62, 118, 0.88) 0%, rgba(38, 79, 148, 0.88) 100%) !important;
+  border: 1px solid rgba(165, 200, 255, 0.28) !important;
   border-radius: 24px !important;
   padding: clamp(24px, 4vw, 48px) !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) !important;
+  gap: clamp(24px, 4vw, 48px) !important;
   align-items: center !important;
+}
+.cf .l {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.cf .r {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .cf-arch-img {
   width: 100%;
-  max-width: 360px;
-  aspect-ratio: 4/4.2;
+  max-width: 380px;
+  aspect-ratio: 4/4.3;
   object-fit: cover;
-  border-radius: 180px 180px 24px 24px;
-  border: 3px solid rgba(165, 200, 255, 0.35);
-  box-shadow: 0 20px 40px -20px rgba(8, 20, 48, 0.65);
-  margin-bottom: 18px;
+  border-radius: 190px 190px 24px 24px;
+  border: 3px solid rgba(165, 200, 255, 0.38);
+  box-shadow: 0 22px 44px -20px rgba(8, 20, 48, 0.65);
+}
+@media (max-width: 860px) {
+  .cf {
+    grid-template-columns: 1fr !important;
+  }
+  .cf-arch-img {
+    max-width: 280px;
+  }
 }

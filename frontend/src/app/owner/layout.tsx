@@ -106,7 +106,14 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       if (saved) setThemeAccent(saved);
       try {
         const rawCfg = localStorage.getItem('aq_owner_theme_cfg');
-        if (rawCfg) setThemeCfg((prev) => ({ ...prev, ...JSON.parse(rawCfg) }));
+        if (rawCfg) {
+          const parsed = JSON.parse(rawCfg);
+          setThemeCfg((prev) => ({ ...prev, ...parsed }));
+          if (typeof document !== 'undefined') {
+            document.documentElement.style.fontSize =
+              parsed.fontSize === 'small' ? '14px' : parsed.fontSize === 'large' ? '18px' : '16px';
+          }
+        }
       } catch {}
     };
     syncTheme();
@@ -250,12 +257,12 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   const activeItemGrad = themeAccent === 'emerald' ? 'from-emerald-600 to-teal-500' : themeAccent === 'royal-navy' ? 'from-indigo-600 to-blue-500' : 'from-blue-600 to-cyan-500';
   const pageBgClass =
     themeCfg.bg === 'mint'
-      ? themeCfg.gradient ? 'bg-gradient-to-br from-emerald-50/70 via-teal-50/40 to-white' : 'bg-[#f0fdf4]'
+      ? themeCfg.gradient ? 'bg-gradient-to-br from-[#d1fae5] via-[#ecfdf5] to-[#f0fdfa]' : 'bg-[#ecfdf5]'
       : themeCfg.bg === 'lavender'
-      ? themeCfg.gradient ? 'bg-gradient-to-br from-indigo-50/70 via-violet-50/40 to-white' : 'bg-[#f5f3ff]'
+      ? themeCfg.gradient ? 'bg-gradient-to-br from-[#e0e7ff] via-[#ede9fe] to-[#faf5ff]' : 'bg-[#f5f3ff]'
       : themeCfg.bg === 'ivory'
-      ? themeCfg.gradient ? 'bg-gradient-to-br from-amber-50/60 via-orange-50/30 to-white' : 'bg-[#fffbeb]'
-      : themeCfg.gradient ? 'bg-gradient-to-br from-sky-50/80 via-blue-50/40 to-white' : 'bg-[#f1f5f9]';
+      ? themeCfg.gradient ? 'bg-gradient-to-br from-[#fef3c7] via-[#fffbeb] to-[#fff7ed]' : 'bg-[#fffbeb]'
+      : themeCfg.gradient ? 'bg-gradient-to-br from-[#dbeafe] via-[#eff6ff] to-[#f8fafc]' : 'bg-[#eff6ff]';
   const fontSizeStyle = themeCfg.fontSize === 'small' ? '13px' : themeCfg.fontSize === 'large' ? '16px' : '14px';
 
   return (

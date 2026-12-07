@@ -266,6 +266,10 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
   useEffect(() => {
     setUser(getStoredUser());
+    try {
+      const rawCfg = localStorage.getItem('aq_owner_theme_cfg');
+      if (rawCfg) setThemeCfg((prev) => ({ ...prev, ...JSON.parse(rawCfg) }));
+    } catch {}
     loadSectionData();
     const id = setInterval(loadSectionData, 12000);
     window.addEventListener('focus', loadSectionData);
@@ -1325,6 +1329,20 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
               Changes to your Owner Name, DP (Photo), Phone, or Organization require <strong>Super Admin Approval</strong> before updating live.
             </div>
             <h2 className="text-sm font-bold text-slate-900">My Owner Account Profile &amp; DP</h2>
+            <div className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              {ownerProfileForm.avatar_url ? (
+                <img src={ownerProfileForm.avatar_url} alt="Owner DP" className="w-16 h-16 rounded-full object-cover border-2 border-blue-300 bg-white shrink-0" />
+              ) : (
+                <div className="w-16 h-16 rounded-full bg-blue-100 text-blue-700 font-extrabold text-lg flex items-center justify-center shrink-0">
+                  {(ownerProfileForm.name || ownerProfileForm.organization_name || 'O').slice(0, 1).toUpperCase()}
+                </div>
+              )}
+              <div className="text-xs">
+                <div className="font-bold text-slate-900 text-sm">{ownerProfileForm.name || 'Owner Name'}</div>
+                <div className="text-slate-600">{ownerProfileForm.designation || 'Institution Partner'} · {ownerProfileForm.organization_name || 'Organization'}</div>
+                <div className="text-slate-500 text-[11px]">{ownerProfileForm.email}</div>
+              </div>
+            </div>
             <ImageUploadField
               label="Owner Profile Photo (DP)"
               value={ownerProfileForm.avatar_url}
