@@ -86,7 +86,7 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
   const isAllowedInCurrentPortal = useCallback((role?: string) => {
     if (!role) return false;
     if (pathname.startsWith('/super-admin')) return role === 'admin';
-    if (pathname.startsWith('/owner')) return role === 'owner';
+    if (pathname.startsWith('/owner')) return role === 'owner' || role === 'institution_owner' || role === 'admin';
     // Public website & Student panel (/account/*): ONLY show student notifications, NEVER admin/owner
     return role === 'student';
   }, [pathname]);

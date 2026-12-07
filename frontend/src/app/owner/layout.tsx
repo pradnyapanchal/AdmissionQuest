@@ -191,7 +191,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   if (isAuthPage) return <>{children}</>;
   if (!ready) return <PortalLoadingLogo label="Verifying Partner Approval..." />;
 
-  if (ownerApprovalStatus && ownerApprovalStatus !== 'approved') {
+  if (ownerApprovalStatus === 'rejected') {
     return (
       <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4">
         <div className="max-w-lg w-full bg-white border border-amber-300 rounded-2xl p-8 shadow-lg text-center space-y-4">
@@ -266,7 +266,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
           </span>
         </div>
         <div className="flex items-center gap-2 text-[11px]">
-          <NotificationBell />
+          <NotificationBell dark />
           <button
             type="button"
             onClick={() => router.back()}

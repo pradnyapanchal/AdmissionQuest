@@ -373,25 +373,20 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   }
 
   const ownerStatus = overview?.owner?.status;
-  if (ownerStatus && ownerStatus !== 'approved') {
+  if (ownerStatus === 'rejected') {
     return (
-      <div className="max-w-xl bg-white border border-amber-300 rounded-2xl p-6 shadow-sm space-y-3">
-        <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase">
-          {ownerStatus === 'rejected' ? 'Account Rejected' : 'Pending Super Admin Approval'}
+      <div className="max-w-xl bg-white border border-rose-300 rounded-2xl p-6 shadow-sm space-y-3">
+        <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold uppercase">
+          Account Rejected
         </span>
-        <h2 className="text-base font-bold text-slate-900">
-          {ownerStatus === 'rejected'
-            ? 'Your Institution Registration Was Not Approved'
-            : 'Your Owner Panel Is Locked Pending Super Admin Approval'}
-        </h2>
+        <h2 className="text-base font-bold text-slate-900">Your Institution Registration Was Not Approved</h2>
         <p className="text-xs text-slate-600 leading-relaxed">
-          {ownerStatus === 'rejected'
-            ? 'Your institution account has been rejected by Super Admin. Please contact support or re-register with valid details.'
-            : 'Thank you for registering! Super Admin is reviewing your institution details. Once approved, you will receive a congratulations email and full access to your Owner Panel.'}
+          Your institution account has been rejected by Super Admin. Please contact support or re-register with valid details.
         </p>
       </div>
     );
   }
+  const pendingApprovalCount = changeRequests.filter((c) => c.status === 'pending').length;
 
   const inputCls = 'w-full px-3 py-2 text-xs rounded-lg bg-slate-50 border border-slate-300 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500';
   const cardCls = 'bg-white border border-slate-200 rounded-xl shadow-xs';
@@ -444,6 +439,16 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
           <span className="text-[11px] font-semibold text-emerald-700">Paid Plan Active — Full Leads &amp; Features Unlocked</span>
         )}
       </div>
+      {pendingApprovalCount > 0 && (
+        <div className="px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong>Approval Waiting:</strong> You have <strong>{pendingApprovalCount}</strong> submitted change request(s) awaiting Super Admin approval. Your form remains unlocked — you can continue editing anytime.
+          </span>
+          <Link href="/owner/approvals" className="font-bold text-amber-800 underline">
+            View Approval Status &rarr;
+          </Link>
+        </div>
+      )}
       {msg && (
         <div className="px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between">
           <span>{msg}</span>
