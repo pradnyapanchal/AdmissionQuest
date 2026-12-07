@@ -16,8 +16,12 @@ export const ApprovalsCrmAdmin: React.FC = () => {
   const [broadcasts, setBroadcasts] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [inspectReg, setInspectReg] = useState<any | null>(null);
   const [inspectChange, setInspectChange] = useState<any | null>(null);
+  const [rejectModal, setRejectModal] = useState<{ kind: 'reg' | 'change'; id: number; title: string } | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
 
   const [staffForm, setStaffForm] = useState({ name: '', email: '', role_title: 'Content & SEO Editor', password: '', permissions: ['manage_seo', 'manage_blogs'] as string[] });
   const [bTitle, setBTitle] = useState('');
@@ -63,9 +67,15 @@ export const ApprovalsCrmAdmin: React.FC = () => {
 
   async function handleDelete(endpoint: string, id: number, label: string) {
     if (!confirm(`Delete ${label} #${id}?`)) return;
-    await api.delete(`${endpoint}${id}/`);
-    setMsg(`${label} #${id} deleted.`);
-    loadAll();
+    setErr('');
+    setMsg('');
+    try {
+      await api.delete(`${endpoint}${id}/`);
+      setMsg(`${label} #${id} deleted.`);
+      loadAll();
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || e?.response?.data?.detail || `Could not delete ${label} #${id}.`);
+    }
   }
 
   async function handleClearAuditLogs() {
@@ -75,33 +85,51 @@ export const ApprovalsCrmAdmin: React.FC = () => {
     loadAll();
   }
 
-  async function handleApproveReg(id: number, action: 'approve' | 'reject' | 'revert') {
-    if (action === 'reject') {
-      const reason = prompt('Enter rejection reason (optional — leave blank to reject without reason):', '');
-      if (reason === null) return;
-      await api.post(`/auth/registrations/${id}/reject/`, { reason: reason.trim() });
-    } else if (action === 'revert') {
-      await api.post(`/auth/registrations/${id}/revert/`, {});
-    } else {
-      await api.post(`/auth/registrations/${id}/approve/`);
+  async function handleApproveReg(id: number, action: 'approve' | 'reject' | 'revert', reasonText = '') {
+    setErr('');
+    setMsg('');
+    setActionBusyId(`reg-${id}`);
+    try {
+      if (action === 'reject') {
+        await api.post(`/auth/registrations/${id}/reject/`, { reason: reasonText.trim() });
+        setMsg(`Registration #${id} rejected.${reasonText.trim() ? ` Reason: ${reasonText.trim()}` : ''}`);
+      } else if (action === 'revert') {
+        await api.post(`/auth/registrations/${id}/revert/`, {});
+        setMsg(`Registration #${id} reverted to pending.`);
+      } else {
+        const res = await api.post(`/auth/registrations/${id}/approve/`);
+        const emailNote = res.data?.email_notified ? ' Congratulations email sent!' : ' (Email could not be sent — check BREVO_API_KEY on server.)';
+        setMsg(`Registration #${id} approved!${emailNote}`);
+      }
+      loadAll();
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || e?.response?.data?.detail || `Action "${action}" failed for Registration #${id}.`);
+    } finally {
+      setActionBusyId(null);
     }
-    setMsg(`Registration #${id} ${action === 'revert' ? 'reverted to pending' : action + 'd'}.`);
-    loadAll();
   }
 
-  async function handleOwnerChange(id: number, action: 'approve' | 'reject' | 'revert') {
-    if (action === 'reject') {
-      const reason = prompt('Enter rejection reason (optional — leave blank to reject without reason):', '');
-      if (reason === null) return;
-      await api.post(`/auth/owner-changes/${id}/reject/`, { reason: reason.trim() });
-    } else if (action === 'revert') {
-      const note = prompt('Enter revert note (optional):', 'Reverted by Super Admin') || 'Reverted by Super Admin';
-      await api.post(`/auth/owner-changes/${id}/revert/`, { note });
-    } else {
-      await api.post(`/auth/owner-changes/${id}/approve/`);
+  async function handleOwnerChange(id: number, action: 'approve' | 'reject' | 'revert', reasonText = '') {
+    setErr('');
+    setMsg('');
+    setActionBusyId(`chg-${id}`);
+    try {
+      if (action === 'reject') {
+        await api.post(`/auth/owner-changes/${id}/reject/`, { reason: reasonText.trim() });
+        setMsg(`Owner change request #${id} rejected.`);
+      } else if (action === 'revert') {
+        await api.post(`/auth/owner-changes/${id}/revert/`, { note: 'Reverted by Super Admin' });
+        setMsg(`Owner change request #${id} reverted to pending.`);
+      } else {
+        await api.post(`/auth/owner-changes/${id}/approve/`);
+        setMsg(`Owner change request #${id} approved & published!`);
+      }
+      loadAll();
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || e?.response?.data?.detail || `Action "${action}" failed for Change #${id}.`);
+    } finally {
+      setActionBusyId(null);
     }
-    setMsg(`Owner change request #${id} ${action === 'revert' ? 'reverted to pending' : action + 'd'}.`);
-    loadAll();
   }
 
   async function handleReviewAction(id: number, statusVal: string) {
@@ -152,6 +180,13 @@ export const ApprovalsCrmAdmin: React.FC = () => {
         ))}
       </div>
 
+      {err && (
+        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center justify-between">
+          <span>{err}</span>
+          <button type="button" onClick={() => setErr('')} className="underline text-[11px] cursor-pointer">Dismiss</button>
+        </div>
+      )}
+
       {msg && <div className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">{msg}</div>}
 
       {subTab === 'registrations' && (
@@ -194,21 +229,21 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                   </td>
                   <td className="px-3 py-2 uppercase font-semibold">{r.status}</td>
                   <td className="px-3 py-2 text-right space-x-1.5 whitespace-nowrap">
-                    <button onClick={() => setInspectReg(r)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">
+                    <button type="button" onClick={() => setInspectReg(r)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">
                       View Details
                     </button>
-                    <button onClick={() => handleApproveReg(r.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px] cursor-pointer">
-                      Approve
+                    <button type="button" disabled={actionBusyId === `reg-${r.id}`} onClick={() => handleApproveReg(r.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px] font-semibold cursor-pointer disabled:opacity-50">
+                      {actionBusyId === `reg-${r.id}` ? 'Working...' : 'Approve'}
                     </button>
-                    <button onClick={() => handleApproveReg(r.id, 'reject')} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px] cursor-pointer">
+                    <button type="button" disabled={actionBusyId === `reg-${r.id}`} onClick={() => { setRejectReason(''); setRejectModal({ kind: 'reg', id: r.id, title: r.institution_name }); }} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px] font-semibold cursor-pointer disabled:opacity-50">
                       Reject
                     </button>
                     {r.status !== 'pending' && (
-                      <button onClick={() => handleApproveReg(r.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] cursor-pointer">
+                      <button type="button" onClick={() => handleApproveReg(r.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] cursor-pointer">
                         Revert
                       </button>
                     )}
-                    <button onClick={() => handleDelete('/auth/registrations/', r.id, 'Registration')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] cursor-pointer">
+                    <button type="button" onClick={() => handleDelete('/auth/registrations/', r.id, 'Registration')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] cursor-pointer">
                       Delete
                     </button>
                   </td>
@@ -276,8 +311,56 @@ export const ApprovalsCrmAdmin: React.FC = () => {
               </div>
             )}
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
-              <button onClick={() => { handleApproveReg(inspectReg.id, 'approve'); setInspectReg(null); }} className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Approve &amp; Send Email</button>
-              <button onClick={() => { handleApproveReg(inspectReg.id, 'reject'); setInspectReg(null); }} className="px-4 py-2 rounded-lg bg-amber-500 text-white font-bold cursor-pointer">Reject</button>
+              <button type="button" onClick={() => { handleApproveReg(inspectReg.id, 'approve'); setInspectReg(null); }} className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Approve &amp; Send Email</button>
+              <button type="button" onClick={() => { const id = inspectReg.id; const t = inspectReg.institution_name; setInspectReg(null); setRejectReason(''); setRejectModal({ kind: 'reg', id, title: t }); }} className="px-4 py-2 rounded-lg bg-amber-500 text-white font-bold cursor-pointer">Reject</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {rejectModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">Reject: {rejectModal.title}</h3>
+                <p className="text-[11px] text-slate-500">Enter an optional reason to email the owner, or reject without a reason.</p>
+              </div>
+              <button type="button" onClick={() => setRejectModal(null)} className="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 cursor-pointer">Close</button>
+            </div>
+            <textarea
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Optional rejection reason (e.g., Incomplete documents, invalid official email)..."
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900"
+            />
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = rejectModal;
+                  setRejectModal(null);
+                  if (target.kind === 'reg') handleApproveReg(target.id, 'reject', '');
+                  else handleOwnerChange(target.id, 'reject', '');
+                }}
+                className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold cursor-pointer"
+              >
+                Reject Without Reason
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = rejectModal;
+                  const reason = rejectReason;
+                  setRejectModal(null);
+                  if (target.kind === 'reg') handleApproveReg(target.id, 'reject', reason);
+                  else handleOwnerChange(target.id, 'reject', reason);
+                }}
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer"
+              >
+                Confirm Reject
+              </button>
             </div>
           </div>
         </div>
@@ -301,13 +384,13 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                   <td className="px-3 py-2">{cr.title}{cr.rejection_reason ? <div className="text-[10px] text-rose-600">Reason: {cr.rejection_reason}</div> : null}</td>
                   <td className="px-3 py-2 uppercase">{cr.status}</td>
                   <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
-                    <button onClick={() => setInspectChange(cr)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">View Payload</button>
-                    <button onClick={() => handleOwnerChange(cr.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px] cursor-pointer">Approve</button>
-                    <button onClick={() => handleOwnerChange(cr.id, 'reject')} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px] cursor-pointer">Reject</button>
+                    <button type="button" onClick={() => setInspectChange(cr)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">View Payload</button>
+                    <button type="button" disabled={actionBusyId === `chg-${cr.id}`} onClick={() => handleOwnerChange(cr.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px] cursor-pointer disabled:opacity-50">Approve</button>
+                    <button type="button" disabled={actionBusyId === `chg-${cr.id}`} onClick={() => { setRejectReason(''); setRejectModal({ kind: 'change', id: cr.id, title: cr.title }); }} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px] cursor-pointer disabled:opacity-50">Reject</button>
                     {cr.status !== 'pending' && (
-                      <button onClick={() => handleOwnerChange(cr.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] cursor-pointer">Revert</button>
+                      <button type="button" onClick={() => handleOwnerChange(cr.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] cursor-pointer">Revert</button>
                     )}
-                    <button onClick={() => handleDelete('/auth/owner-changes/', cr.id, 'Change Request')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] cursor-pointer">Delete</button>
+                    <button type="button" onClick={() => handleDelete('/auth/owner-changes/', cr.id, 'Change Request')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] cursor-pointer">Delete</button>
                   </td>
                 </tr>
               ))}

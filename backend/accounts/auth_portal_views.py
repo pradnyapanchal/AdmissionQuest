@@ -359,9 +359,10 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
             body='Your institution ownership is verified. You can now sign in, add branches/schools, and subscribe to unlock student leads.',
             link='/owner/dashboard',
         )
-        target_email = (reg.owner.user.email or reg.official_email or '').strip()
+        target_email = (getattr(reg.owner.user, 'email', '') or getattr(reg, 'contact_email', '') or '').strip()
+        email_res = {}
         if target_email:
-            send_brevo_email(
+            email_res = send_brevo_email(
                 to_email=target_email,
                 subject=f'AdmissionQuest Partner Approved: {reg.institution_name}',
                 html_content=(
@@ -373,30 +374,34 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
         AuditLog.objects.create(
             actor=request.user, action='approve_institution_registration',
             target_type='InstitutionRegistration', target_id=str(reg.id),
-            details={'institution': reg.institution_name, 'email': target_email},
+            details={'institution': reg.institution_name, 'email': target_email, 'email_res': email_res},
         )
-        return Response({'status': 'approved', 'email_notified': bool(target_email)})
+        return Response({'status': 'approved', 'email_notified': bool(target_email and email_res.get('ok')), 'email_result': email_res})
 
     @action(detail=True, methods=['post'], url_path='reject')
     def reject(self, request, pk=None):
         reg = self.get_object()
-        reason = (request.data.get('reason') or request.data.get('rejection_reason') or 'Rejected by Super Admin').strip()
+        reason = (request.data.get('reason') or request.data.get('rejection_reason') or '').strip()
         reg.status = 'rejected'
-        reg.rejection_reason = reason
+        reg.rejection_reason = reason or 'Rejected by Super Admin'
         reg.reviewed_by = request.user
         reg.save(update_fields=['status', 'rejection_reason', 'reviewed_by', 'updated_at'])
-        UserNotification.objects.create(
-            user=reg.owner.user,
-            title=f'Institution Submission Rejected: {reg.institution_name}',
-            body=f'Reason: {reason}',
-            link='/owner/approvals',
-        )
-        send_brevo_email(
-            to_email=reg.owner.user.email,
-            subject=f'AdmissionQuest Submission Rejected: {reg.institution_name}',
-            html_content=f'<p>Your submission for <strong>{reg.institution_name}</strong> was rejected.</p><p><strong>Reason:</strong> {reason}</p>',
-        )
-        return Response({'status': 'rejected', 'rejection_reason': reason})
+        if reg.owner and reg.owner.user:
+            UserNotification.objects.create(
+                user=reg.owner.user,
+                title=f'Institution Submission Rejected: {reg.institution_name}',
+                body=f'Reason: {reg.rejection_reason}',
+                link='/owner/approvals',
+            )
+        target_email = (getattr(reg.owner.user, 'email', '') or getattr(reg, 'contact_email', '') or '').strip()
+        email_res = {}
+        if target_email:
+            email_res = send_brevo_email(
+                to_email=target_email,
+                subject=f'AdmissionQuest Submission Rejected: {reg.institution_name}',
+                html_content=f'<p>Your submission for <strong>{reg.institution_name}</strong> was rejected.</p><p><strong>Reason:</strong> {reg.rejection_reason}</p>',
+            )
+        return Response({'status': 'rejected', 'rejection_reason': reg.rejection_reason, 'email_result': email_res})
 
     @action(detail=True, methods=['post'], url_path='revert')
     def revert(self, request, pk=None):

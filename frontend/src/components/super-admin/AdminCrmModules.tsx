@@ -290,6 +290,7 @@ export const PhotoQueueAdmin: React.FC = () => {
   const [formatFilter, setFormatFilter] = useState('valid_images');
   const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [wmCfg, setWmCfg] = useState({ enabled: true, text: 'ADMISSIONQUEST', style: 'diagonal', color: 'white', opacity: 60, size: 70 });
   const [msg, setMsg] = useState('');
 
   const isValidImageUrl = (url: string, fmt: string) => {
@@ -314,6 +315,9 @@ export const PhotoQueueAdmin: React.FC = () => {
 
   const load = useCallback(async () => {
     try {
+      api.get('/sections/watermark-settings/').then((r) => {
+        if (r.data) setWmCfg((prev) => ({ ...prev, ...r.data }));
+      }).catch(() => {});
       const p = new URLSearchParams();
       if (search.trim()) p.set('search', search.trim());
       if (institutionFilter) p.set('institution_id', institutionFilter);
@@ -380,16 +384,21 @@ export const PhotoQueueAdmin: React.FC = () => {
     setSelectedIds(new Set(visiblePhotos.map((p) => p.id)));
   };
 
-  const runBulkAction = async (action: 'approve' | 'reject' | 'watermark') => {
+  const runBulkAction = async (action: 'approve' | 'reject' | 'watermark' | 'remove_watermark') => {
     const targets = visiblePhotos.filter((p) => selectedIds.has(p.id));
     if (targets.length === 0) return;
     setBulkBusy(true);
     try {
+      const latestWm = await api.get('/sections/watermark-settings/').then((r) => r.data || wmCfg).catch(() => wmCfg);
+      setWmCfg((prev) => ({ ...prev, ...latestWm }));
       for (const p of targets) {
         await api.post('/sections/photo-queue/', {
           id: p.id,
           action: action === 'reject' ? 'reject' : 'approve',
           watermark: action === 'watermark',
+          override_watermark: action === 'watermark',
+          remove_watermark: action === 'remove_watermark',
+          watermark_config: action === 'watermark' ? latestWm : undefined,
         });
       }
       if (action === 'reject') {
@@ -399,8 +408,10 @@ export const PhotoQueueAdmin: React.FC = () => {
       }
       setMsg(
         action === 'watermark'
-          ? `Applied AdmissionQuest watermark & approved ${targets.length} JPG/PNG/downloaded photos.`
-          : `${action === 'approve' ? 'Approved' : 'Rejected'} ${targets.length} selected photos.`
+          ? `Overrode & applied latest Watermark Studio settings (${latestWm.text || 'ADMISSIONQUEST'}, ${latestWm.opacity ?? 60}% opacity) to ${targets.length} photos.`
+          : action === 'remove_watermark'
+            ? `Removed watermark from ${targets.length} selected photos.`
+            : `${action === 'approve' ? 'Approved' : 'Rejected'} ${targets.length} selected photos.`
       );
       setSelectedIds(new Set());
     } catch {
@@ -470,10 +481,13 @@ export const PhotoQueueAdmin: React.FC = () => {
                 Clear ({selectedIds.size})
               </button>
               <button type="button" disabled={bulkBusy} onClick={() => runBulkAction('watermark')} className="px-3 py-1 rounded bg-blue-600 text-white font-bold cursor-pointer hover:bg-blue-700 disabled:opacity-50">
-                💧 Watermark Selected ({selectedIds.size})
+                💧 Apply Latest Watermark / Override ({selectedIds.size})
+              </button>
+              <button type="button" disabled={bulkBusy} onClick={() => runBulkAction('remove_watermark')} className="px-3 py-1 rounded bg-amber-600 text-white font-bold cursor-pointer hover:bg-amber-700 disabled:opacity-50">
+                🧹 Remove Watermark ({selectedIds.size})
               </button>
               <button type="button" disabled={bulkBusy} onClick={() => runBulkAction('approve')} className="px-3 py-1 rounded bg-emerald-600 text-white font-bold cursor-pointer hover:bg-emerald-700 disabled:opacity-50">
-                ✓ Approve Selected ({selectedIds.size})
+                ✓ Approve ({selectedIds.size})
               </button>
               <button type="button" disabled={bulkBusy} onClick={() => runBulkAction('reject')} className="px-3 py-1 rounded bg-rose-600 text-white font-bold cursor-pointer hover:bg-rose-700 disabled:opacity-50">
                 ✕ Reject Selected ({selectedIds.size})
@@ -503,7 +517,19 @@ export const PhotoQueueAdmin: React.FC = () => {
             <div key={p.id} className={`border rounded-xl overflow-hidden bg-white flex flex-col ${isChecked ? 'border-blue-500 ring-2 ring-blue-500/30' : 'border-slate-200'}`}>
               <div className="relative h-44 bg-slate-950 flex items-center justify-center overflow-hidden">
                 <img src={p.url} alt={p.institution_name} className="w-full h-full object-cover" />
-                <span className="absolute text-xs font-extrabold text-white/60 -rotate-12 tracking-widest pointer-events-none">ADMISSIONQUEST</span>
+                {wmCfg.enabled && (
+                  <span
+                    className="absolute font-extrabold tracking-widest uppercase pointer-events-none select-none"
+                    style={{
+                      color: wmCfg.color === 'white' ? '#ffffff' : '#e2e8f0',
+                      opacity: (wmCfg.opacity ?? 60) / 100,
+                      fontSize: `${Math.max(10, Math.round(((wmCfg.size ?? 70) / 100) * 18))}px`,
+                      transform: wmCfg.style === 'diagonal' ? 'rotate(-16deg)' : 'none',
+                    }}
+                  >
+                    {wmCfg.text || 'ADMISSIONQUEST'}
+                  </span>
+                )}
                 <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] uppercase font-semibold">{p.kind}</span>
                 <label className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded bg-white/90 text-slate-900 text-[10px] font-bold cursor-pointer shadow">
                   <input type="checkbox" checked={isChecked} onChange={() => toggleSelect(p.id)} className="w-3.5 h-3.5" />
