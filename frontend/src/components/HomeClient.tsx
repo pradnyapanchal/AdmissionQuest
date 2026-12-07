@@ -393,6 +393,7 @@ export const HomeClient: React.FC<{
         <nav className="nl" id="nl">
           <Link href="/">Home</Link>
           <Link href="/about">About Us</Link>
+          <Link href="/top-schools">Top Schools</Link>
           <Link href="/compare">Compare</Link>
           <Link href="/admissions">Admissions Guide</Link>
           <Link href="/blogs">Blogs</Link>

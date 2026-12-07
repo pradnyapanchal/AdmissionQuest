@@ -2,16 +2,25 @@
 
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
-import { DataActionsBar } from '@/components/DataActionsBar';
 
 export const LandingPagesSeoAdmin: React.FC = () => {
-  const [subTab, setSubTab] = useState<'landing' | 'toplists' | 'editorial'>('landing');
+  const [hubTab, setHubTab] = useState<'pages' | 'bulk' | 'faqs' | 'health' | 'versions'>('pages');
   const [pages, setPages] = useState<any[]>([]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [versions, setVersions] = useState<any[]>([]);
-  const [topLists, setTopLists] = useState<any[]>([]);
-  const [editorials, setEditorials] = useState<any[]>([]);
+  const [sharedFaqs, setSharedFaqs] = useState<any[]>([]);
+  const [bulkCandidates, setBulkCandidates] = useState<any[]>([]);
+  const [selectedBulkKeys, setSelectedBulkKeys] = useState<string[]>([]);
+  const [catFilter, setCatFilter] = useState<'all' | 'engineering' | 'management' | 'boarding_school'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
+  const [search, setSearch] = useState('');
   const [msg, setMsg] = useState('');
+
+  // 6-Step Wizard State
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardStep, setWizardStep] = useState<number>(1);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [faqDraft, setFaqDraft] = useState({ question: '', answer: '' });
+  const [newSharedFaq, setNewSharedFaq] = useState({ question: '', answer: '' });
 
   const emptyForm = {
     page_key: '',
@@ -38,7 +47,6 @@ export const LandingPagesSeoAdmin: React.FC = () => {
     fee_weight: 0.3,
     seo_title: '',
     seo_description: '',
-    focus_keyword: '',
     no_index: false,
     breadcrumb_label: '',
     h1: '',
@@ -54,30 +62,28 @@ export const LandingPagesSeoAdmin: React.FC = () => {
     author_bio: '',
     custom_faqs: [] as { question: string; answer: string }[],
   };
-
   const [form, setForm] = useState(emptyForm);
-  const [topForm, setTopForm] = useState({ title: '', slug: '', category: 'engineering', description: '', seo_title: '', seo_description: '' });
-  const [edForm, setEdForm] = useState({ kind: 'guide', title: '', slug: '', summary: '', body: '', media_url: '', seo_title: '', seo_description: '', focus_keyword: '' });
 
   const pick = (d: any) => (Array.isArray(d) ? d : d?.results || []);
 
   async function loadAll() {
     try {
-      const [pRes, vRes, tRes, eRes] = await Promise.all([
+      const [pRes, vRes, fRes] = await Promise.all([
         api.get('/sections/seo-pages/'),
         api.get('/sections/landing-versions/').catch(() => ({ data: [] })),
-        api.get('/sections/top-lists/').catch(() => ({ data: [] })),
-        api.get('/sections/editorial-content/').catch(() => ({ data: [] })),
+        api.get('/sections/faqs/').catch(() => ({ data: [] })),
       ]);
-      const pList = pick(pRes.data);
-      setPages(pList);
+      setPages(pick(pRes.data));
       setVersions(pick(vRes.data));
-      setTopLists(pick(tRes.data));
-      setEditorials(pick(eRes.data));
-      if (!selectedId && pList.length > 0) {
-        selectPage(pList[0]);
-      }
-    } catch { /* ignore */ }
+      setSharedFaqs(pick(fRes.data));
+    } catch {}
+  }
+
+  async function loadBulkCandidates() {
+    try {
+      const res = await api.get('/sections/seo-pages/bulk-candidates/');
+      setBulkCandidates(res.data?.candidates || []);
+    } catch {}
   }
 
   useEffect(() => {
@@ -85,313 +91,519 @@ export const LandingPagesSeoAdmin: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function selectPage(p: any) {
+  function openNewWizard() {
+    setSelectedId(null);
+    setForm(emptyForm);
+    setWizardStep(1);
+    setWizardOpen(true);
+  }
+
+  function openEditWizard(p: any) {
     setSelectedId(p.id);
     setForm({
       ...emptyForm,
       ...p,
       custom_faqs: Array.isArray(p.custom_faqs) ? p.custom_faqs : [],
     });
+    setWizardStep(1);
+    setWizardOpen(true);
   }
 
-  async function handleSavePage(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSavePage(e?: React.FormEvent) {
+    if (e) e.preventDefault();
     setMsg('');
     if (selectedId) {
       await api.patch(`/sections/seo-pages/${selectedId}/`, form);
-      setMsg(`Saved & snapshotted SEO page "${form.page_key}".`);
+      setMsg(`Saved & snapshotted "${form.page_key}".`);
     } else {
       const res = await api.post('/sections/seo-pages/', form);
       setSelectedId(res.data?.id || null);
-      setMsg(`Created SEO page "${form.page_key}".`);
+      setMsg(`Created landing page "${form.page_key}".`);
     }
+    setWizardOpen(false);
     loadAll();
   }
 
-  async function handleRecalculate() {
-    if (!selectedId) return;
-    const res = await api.post(`/sections/seo-pages/${selectedId}/recalculate-stats/`);
-    selectPage(res.data);
-    setMsg('Auto-computed stats recalculated from PostgreSQL.');
+  async function handleRecalculate(id?: number) {
+    const targetId = id || selectedId;
+    if (!targetId) return;
+    const res = await api.post(`/sections/seo-pages/${targetId}/recalculate-stats/`);
+    if (selectedId === targetId) {
+      setForm({ ...emptyForm, ...res.data, custom_faqs: Array.isArray(res.data.custom_faqs) ? res.data.custom_faqs : [] });
+    }
+    setMsg('Live ScopeStats recalculated from PostgreSQL.');
     loadAll();
   }
 
-  async function handleDeletePage(id: number) {
-    if (!confirm('Delete this SEO landing page?')) return;
-    await api.delete(`/sections/seo-pages/${id}/`);
-    setSelectedId(null);
-    setForm(emptyForm);
-    setMsg('Landing page deleted.');
+  async function handleRestoreVersion(versionId: number, landingPageId: number) {
+    await api.post(`/sections/seo-pages/${landingPageId}/restore-version/`, { version_id: versionId });
+    setMsg('Restored version snapshot.');
     loadAll();
   }
 
-  async function handleRestoreVersion(versionId: number) {
-    if (!selectedId) return;
-    const res = await api.post(`/sections/seo-pages/${selectedId}/restore-version/`, { version_id: versionId });
-    selectPage(res.data);
-    setMsg('Restored selected version snapshot.');
+  async function handleBulkGenerate() {
+    const items = bulkCandidates.filter((c) => selectedBulkKeys.includes(c.page_key));
+    if (!items.length) return;
+    const res = await api.post('/sections/seo-pages/bulk-generate/', { items });
+    setMsg(`Created ${res.data?.created_count || 0} new SEO landing pages.`);
+    setSelectedBulkKeys([]);
+    loadAll();
+    loadBulkCandidates();
   }
+
+  const filteredPages = pages.filter((p) => {
+    if (catFilter !== 'all' && (p.institution_type || p.page_key) !== catFilter) return false;
+    if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      const txt = `${p.page_key} ${p.url_path} ${p.city} ${p.state} ${p.seo_title} ${p.h1}`.toLowerCase();
+      if (!txt.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const healthWarnings = pages.map((p) => {
+    const issues: string[] = [];
+    if (!p.seo_title) issues.push('Missing SEO Title');
+    else if (p.seo_title.length > 65) issues.push('SEO Title > 65 chars');
+    if (!p.seo_description) issues.push('Missing Meta Description');
+    if (!p.h1) issues.push('Missing H1 Heading');
+    if (!p.intro_paragraph) issues.push('Missing Intro Paragraph');
+    return { ...p, issues };
+  }).filter((p) => p.issues.length > 0);
 
   return (
     <div className="space-y-4 text-xs text-slate-800">
-      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2.5">
-        {[
-          { id: 'landing', label: `Listing & Below-Listing SEO Pages (${pages.length})` },
-          { id: 'toplists', label: `Top 10 / Top 20 Lists (${topLists.length})` },
-          { id: 'editorial', label: `Guides, Videos, Stories & Pages (${editorials.length})` },
-        ].map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setSubTab(t.id as any)}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold ${
-              subTab === t.id ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {/* Hub Header */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold text-slate-900">SEO Landing Pages, Bulk Wizard &amp; ScopeStats Hub</h2>
+            <p className="text-xs text-slate-500">
+              Manage City × Category × Board listing SEO pages, 6-step editorial editor, FAQ library, SEO-health scanner, custom ranking weights, and 1-click version rollback.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {msg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{msg}</span>}
+            <button type="button" onClick={openNewWizard} className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
+              + New Landing Page (6-Step Wizard)
+            </button>
+          </div>
+        </div>
 
-      {msg && <div className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">{msg}</div>}
+        {/* Sub-Tabs matching GurukulGateway */}
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: 'pages', label: `Landing Pages (${pages.length})` },
+            { id: 'bulk', label: 'Bulk-Create Wizard (≥5 Institutions)' },
+            { id: 'faqs', label: `Shared FAQ Library (${sharedFaqs.length})` },
+            { id: 'health', label: `SEO-Health Dashboard (${healthWarnings.length} warnings)` },
+            { id: 'versions', label: `Version Rollback (${versions.length})` },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setHubTab(t.id as any);
+                if (t.id === 'bulk') loadBulkCandidates();
+              }}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
+                hubTab === t.id ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
 
-      {subTab === 'landing' && (
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
-            <div className="flex items-center justify-between">
-              <strong className="text-slate-900">Pages</strong>
-              <button
-                type="button"
-                onClick={() => { setSelectedId(null); setForm(emptyForm); }}
-                className="px-2 py-1 rounded bg-blue-600 text-white text-[10px] font-semibold"
-              >
-                + New Page
-              </button>
-            </div>
-            <DataActionsBar rows={pages} filename="listing_seo_pages" title="Listing SEO Pages" onRefresh={loadAll} />
-            <div className="space-y-1 max-h-[520px] overflow-y-auto pt-1">
-              {pages.map((p) => (
-                <div
-                  key={p.id}
-                  onClick={() => selectPage(p)}
-                  className={`p-2 rounded-lg border cursor-pointer flex items-center justify-between ${
-                    selectedId === p.id ? 'bg-blue-50 border-blue-400' : 'bg-slate-50 border-slate-200'
+        {/* 1. LANDING PAGES TABLE */}
+        {hubTab === 'pages' && (
+          <div className="space-y-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold text-slate-500 mr-1">Category Type:</span>
+              {[
+                ['all', `All Types (${pages.length})`],
+                ['engineering', `Engineering (${pages.filter((p) => (p.institution_type || p.page_key) === 'engineering').length})`],
+                ['management', `Management (${pages.filter((p) => (p.institution_type || p.page_key) === 'management').length})`],
+                ['boarding_school', `Boarding Schools (${pages.filter((p) => (p.institution_type || p.page_key) === 'boarding_school').length})`],
+              ].map(([id, lbl]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setCatFilter(id as any)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
+                    catFilter === id ? 'bg-blue-600 text-white' : 'bg-white border border-slate-300 text-slate-700'
                   }`}
                 >
-                  <div className="min-w-0">
-                    <div className="font-semibold truncate">{p.page_key}</div>
-                    <div className="text-[10px] text-slate-500 truncate">{p.url_path || `/${p.page_key}`}</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); handleDeletePage(p.id); }}
-                    className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px]"
-                  >
-                    Del
-                  </button>
-                </div>
+                  {lbl}
+                </button>
               ))}
             </div>
-          </div>
 
-          <form onSubmit={handleSavePage} className="lg:col-span-3 bg-white border border-slate-200 rounded-xl p-4 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-              <h3 className="font-bold text-sm text-slate-900">
-                {selectedId ? `Editing: ${form.page_key}` : 'Create New Listing / Landing SEO Page'}
-              </h3>
-              <div className="flex items-center gap-2">
-                {selectedId && (
-                  <button type="button" onClick={handleRecalculate} className="px-2.5 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold">
-                    Recalculate Stats from DB
-                  </button>
-                )}
-                <button type="submit" className="px-4 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold">
-                  Save &amp; Snapshot
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-              <input type="text" required placeholder="Page Key (e.g. colleges, engineering)" value={form.page_key} onChange={(e) => setForm({ ...form, page_key: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-              <input type="text" placeholder="URL Path (/colleges)" value={form.url_path} onChange={(e) => setForm({ ...form, url_path: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-              <select value={form.institution_type} onChange={(e) => setForm({ ...form, institution_type: e.target.value })} className="px-2.5 py-1.5 border rounded">
-                <option value="engineering">Engineering</option>
-                <option value="management">Management</option>
-                <option value="boarding_school">Boarding School</option>
-              </select>
-              <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="px-2.5 py-1.5 border rounded">
+            <div className="flex flex-wrap gap-2">
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by URL slug, city, state, or meta title..."
+                className="flex-1 min-w-[220px] px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+              />
+              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)} className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+                <option value="all">All Statuses</option>
                 <option value="published">Published</option>
                 <option value="draft">Draft</option>
               </select>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <input type="text" placeholder="City" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-              <input type="text" placeholder="State" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-              <input type="text" placeholder="Board / Stream" value={form.board_or_stream} onChange={(e) => setForm({ ...form, board_or_stream: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-              <input type="text" placeholder="Fee To / Default Sort" value={form.default_sort} onChange={(e) => setForm({ ...form, default_sort: e.target.value })} className="px-2.5 py-1.5 border rounded" />
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+                  <tr>
+                    <th className="px-3 py-2.5">Landing Page URL &amp; Meta Title</th>
+                    <th className="px-3 py-2.5">Scope (City · Board · Type)</th>
+                    <th className="px-3 py-2.5">Live ScopeStats</th>
+                    <th className="px-3 py-2.5">Custom Ranking</th>
+                    <th className="px-3 py-2.5">Status &amp; Updated</th>
+                    <th className="px-3 py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredPages.map((p) => (
+                    <tr key={p.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-2.5 max-w-xs">
+                        <div className="font-bold text-slate-900 truncate">{p.seo_title || p.h1 || p.page_key}</div>
+                        <div className="text-[11px] text-blue-600 truncate">
+                          {p.live_href || p.url_path || `/${p.page_key}`} · {(p.custom_faqs || []).length} FAQs
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-600">
+                        {[p.city, p.state, p.board_or_stream, p.institution_type || p.page_key].filter(Boolean).join(' · ') || 'All India'}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <div className="font-bold text-emerald-700">{p.institution_count || 0} institutions</div>
+                        <div className="text-[10px] text-slate-500">
+                          {p.avg_fee ? `Avg ₹${Number(p.avg_fee).toLocaleString('en-IN')}` : ''} ★ {p.avg_rating || 4.4}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold">
+                          {p.ranking_mode === 'weighted'
+                            ? `Weighted (${Math.round((p.rating_weight || 0.7) * 100)}% ★ / ${Math.round((p.fee_weight || 0.3) * 100)}% ₹)`
+                            : p.ranking_mode || 'weighted'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${p.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                          {p.status || 'published'}
+                        </span>
+                        <div className="text-[10px] text-slate-400 mt-0.5">{String(p.updated_at || '').slice(0, 10)}</div>
+                      </td>
+                      <td className="px-3 py-2.5 text-right space-x-1.5 whitespace-nowrap">
+                        <a
+                          href={p.live_href || (p.institution_type === 'boarding_school' ? '/boarding-schools' : '/colleges')}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block px-2.5 py-1 rounded border border-slate-300 bg-white text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Open Live ↗
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => openEditWizard(p)}
+                          className="px-2.5 py-1 rounded bg-blue-600 text-white text-[11px] font-semibold cursor-pointer"
+                        >
+                          Edit (6 Steps)
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
+          </div>
+        )}
 
-            {/* Auto-Computed + Manual Override Stats & Ranking Formula */}
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong className="text-slate-900">Stats &amp; Ranking Formula (Auto + Manual Override)</strong>
-                <label className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-700">
-                  <input type="checkbox" checked={form.manual_stats_override} onChange={(e) => setForm({ ...form, manual_stats_override: e.target.checked })} />
-                  <span>Manual Override Enabled</span>
+        {/* 2. BULK-CREATE WIZARD */}
+        {hubTab === 'bulk' && (
+          <div className="space-y-3 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <div>
+                <div className="font-bold text-slate-900">City × Category Opportunities (≥5 Institutions)</div>
+                <div className="text-[11px] text-slate-500">Select cities to auto-generate SEO landing pages with live ScopeStats &amp; meta tags.</div>
+              </div>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setSelectedBulkKeys(bulkCandidates.map((c) => c.page_key))} className="px-3 py-1.5 rounded border border-slate-300 bg-white text-xs font-semibold cursor-pointer">
+                  Select All ({bulkCandidates.length})
+                </button>
+                <button type="button" onClick={handleBulkGenerate} disabled={!selectedBulkKeys.length} className="px-4 py-1.5 rounded bg-blue-600 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer">
+                  Bulk Create ({selectedBulkKeys.length})
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {bulkCandidates.map((c) => (
+                <label key={c.page_key} className="border border-slate-200 rounded-xl p-3 flex items-start gap-2.5 cursor-pointer hover:border-blue-400">
+                  <input
+                    type="checkbox"
+                    checked={selectedBulkKeys.includes(c.page_key)}
+                    onChange={() =>
+                      setSelectedBulkKeys((prev) =>
+                        prev.includes(c.page_key) ? prev.filter((x) => x !== c.page_key) : [...prev, c.page_key]
+                      )
+                    }
+                  />
+                  <div>
+                    <div className="font-bold text-slate-900">{c.city}, {c.state}</div>
+                    <div className="text-[11px] text-blue-700 capitalize">{c.institution_type.replace('_', ' ')} · {c.count} institutions</div>
+                    <div className="text-[10px] text-slate-400 truncate mt-0.5">{c.url_path}</div>
+                  </div>
                 </label>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-                <div><label className="text-[10px] text-slate-500">Count</label><input type="number" value={form.institution_count} onChange={(e) => setForm({ ...form, institution_count: Number(e.target.value), manual_stats_override: true })} className="w-full px-2 py-1 border rounded bg-white" /></div>
-                <div><label className="text-[10px] text-slate-500">Fee Min</label><input type="number" value={form.fee_min} onChange={(e) => setForm({ ...form, fee_min: Number(e.target.value), manual_stats_override: true })} className="w-full px-2 py-1 border rounded bg-white" /></div>
-                <div><label className="text-[10px] text-slate-500">Fee Max</label><input type="number" value={form.fee_max} onChange={(e) => setForm({ ...form, fee_max: Number(e.target.value), manual_stats_override: true })} className="w-full px-2 py-1 border rounded bg-white" /></div>
-                <div><label className="text-[10px] text-slate-500">Avg Fee</label><input type="number" value={form.avg_fee} onChange={(e) => setForm({ ...form, avg_fee: Number(e.target.value), manual_stats_override: true })} className="w-full px-2 py-1 border rounded bg-white" /></div>
-                <div><label className="text-[10px] text-slate-500">Avg Rating</label><input type="number" step="0.1" value={form.avg_rating} onChange={(e) => setForm({ ...form, avg_rating: Number(e.target.value), manual_stats_override: true })} className="w-full px-2 py-1 border rounded bg-white" /></div>
-                <div><label className="text-[10px] text-slate-500">Reviews</label><input type="number" value={form.review_count} onChange={(e) => setForm({ ...form, review_count: Number(e.target.value), manual_stats_override: true })} className="w-full px-2 py-1 border rounded bg-white" /></div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 3. SHARED FAQ LIBRARY */}
+        {hubTab === 'faqs' && (
+          <div className="space-y-3 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <input value={newSharedFaq.question} onChange={(e) => setNewSharedFaq({ ...newSharedFaq, question: e.target.value })} placeholder="Shared FAQ Question..." className="px-3 py-1.5 rounded border border-slate-300 bg-white" />
+              <input value={newSharedFaq.answer} onChange={(e) => setNewSharedFaq({ ...newSharedFaq, answer: e.target.value })} placeholder="Answer..." className="px-3 py-1.5 rounded border border-slate-300 bg-white" />
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!newSharedFaq.question.trim()) return;
+                  await api.post('/sections/faqs/', newSharedFaq);
+                  setNewSharedFaq({ question: '', answer: '' });
+                  loadAll();
+                }}
+                className="px-3 py-1.5 rounded bg-blue-600 text-white font-semibold cursor-pointer"
+              >
+                + Add to FAQ Library
+              </button>
+            </div>
+            {sharedFaqs.map((f) => (
+              <div key={f.id} className="border border-slate-200 rounded-lg p-3 flex justify-between gap-2">
                 <div>
-                  <label className="text-[10px] text-slate-500">Ranking Mode</label>
-                  <select value={form.ranking_mode} onChange={(e) => setForm({ ...form, ranking_mode: e.target.value })} className="w-full px-2 py-1 border rounded bg-white">
-                    <option value="weighted">weighted</option>
-                    <option value="rating_desc">rating_desc</option>
-                    <option value="fee_asc">fee_asc</option>
-                  </select>
+                  <div className="font-bold text-slate-900">{f.question}</div>
+                  <div className="text-slate-600 mt-0.5">{f.answer}</div>
                 </div>
-                <div><label className="text-[10px] text-slate-500">Rating Weight</label><input type="number" step="0.1" value={form.rating_weight} onChange={(e) => setForm({ ...form, rating_weight: Number(e.target.value) })} className="w-full px-2 py-1 border rounded bg-white" /></div>
-                <div><label className="text-[10px] text-slate-500">Fee Weight</label><input type="number" step="0.1" value={form.fee_weight} onChange={(e) => setForm({ ...form, fee_weight: Number(e.target.value) })} className="w-full px-2 py-1 border rounded bg-white" /></div>
-              </div>
-            </div>
-
-            {/* Meta & Technical SEO */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input type="text" placeholder="SEO Title" value={form.seo_title} onChange={(e) => setForm({ ...form, seo_title: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-              <input type="text" placeholder="H1 Heading" value={form.h1} onChange={(e) => setForm({ ...form, h1: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-              <input type="text" placeholder="Focus Keyword" value={form.focus_keyword} onChange={(e) => setForm({ ...form, focus_keyword: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-            </div>
-            <textarea rows={2} placeholder="Meta Description" value={form.seo_description} onChange={(e) => setForm({ ...form, seo_description: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
-
-            {/* Below-Listing Editorial SEO Content */}
-            <div className="space-y-2">
-              <strong className="text-slate-900 block">Above &amp; Below-Listing SEO Content Sections</strong>
-              <textarea rows={2} placeholder="introText (Top Intro Paragraph)" value={form.intro_paragraph} onChange={(e) => setForm({ ...form, intro_paragraph: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <textarea rows={2} placeholder="overviewText (Below Listing Overview)" value={form.overview_text} onChange={(e) => setForm({ ...form, overview_text: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-                <textarea rows={2} placeholder="whyPopularText (Why Popular)" value={form.why_popular_text} onChange={(e) => setForm({ ...form, why_popular_text: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-                <textarea rows={2} placeholder="admissionProcessText (Admission Process)" value={form.admission_process_text} onChange={(e) => setForm({ ...form, admission_process_text: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-                <textarea rows={2} placeholder="howToChooseText (How to Choose)" value={form.how_to_choose_text} onChange={(e) => setForm({ ...form, how_to_choose_text: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-                <textarea rows={2} placeholder="methodologyText (Methodology)" value={form.methodology_text} onChange={(e) => setForm({ ...form, methodology_text: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-                <textarea rows={2} placeholder="bottomText (Closing Below-Listing SEO)" value={form.bottom_text} onChange={(e) => setForm({ ...form, bottom_text: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-              </div>
-            </div>
-
-            {/* Author & Custom FAQs */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input type="text" placeholder="Author Name" value={form.author_name} onChange={(e) => setForm({ ...form, author_name: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-              <input type="text" placeholder="Author Role" value={form.author_role} onChange={(e) => setForm({ ...form, author_role: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-              <input type="text" placeholder="Breadcrumb Label" value={form.breadcrumb_label} onChange={(e) => setForm({ ...form, breadcrumb_label: e.target.value })} className="px-2.5 py-1.5 border rounded" />
-            </div>
-
-            {selectedId && versions.filter((v) => v.landing_page === selectedId).length > 0 && (
-              <div className="border-t pt-3 space-y-1">
-                <strong className="text-[11px] text-slate-700">Version History &amp; Rollback</strong>
-                <div className="flex flex-wrap gap-1.5">
-                  {versions
-                    .filter((v) => v.landing_page === selectedId)
-                    .slice(0, 5)
-                    .map((v) => (
-                      <button
-                        key={v.id}
-                        type="button"
-                        onClick={() => handleRestoreVersion(v.id)}
-                        className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-[10px]"
-                      >
-                        Restore {String(v.created_at).slice(0, 16)}
-                      </button>
-                    ))}
-                </div>
-              </div>
-            )}
-          </form>
-        </div>
-      )}
-
-      {subTab === 'toplists' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              await api.post('/sections/top-lists/', topForm);
-              setTopForm({ title: '', slug: '', category: 'engineering', description: '', seo_title: '', seo_description: '' });
-              setMsg('Top ranking list created.');
-              loadAll();
-            }}
-            className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5"
-          >
-            <h3 className="font-bold">Create Top 10 / Top 20 List</h3>
-            <input type="text" required placeholder="List Title" value={topForm.title} onChange={(e) => setTopForm({ ...topForm, title: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
-            <input type="text" required placeholder="Slug (top-20-engineering)" value={topForm.slug} onChange={(e) => setTopForm({ ...topForm, slug: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
-            <select value={topForm.category} onChange={(e) => setTopForm({ ...topForm, category: e.target.value })} className="w-full px-2.5 py-1.5 border rounded">
-              <option value="engineering">Engineering</option>
-              <option value="management">Management</option>
-              <option value="boarding_school">Boarding School</option>
-            </select>
-            <textarea rows={2} placeholder="Description" value={topForm.description} onChange={(e) => setTopForm({ ...topForm, description: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
-            <button type="submit" className="w-full py-2 rounded bg-blue-600 text-white font-semibold">Save Top List</button>
-          </form>
-          <div className="md:col-span-2 bg-white border border-slate-200 rounded-xl p-4 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-bold">Curated Top Lists ({topLists.length})</h3>
-              <DataActionsBar rows={topLists} filename="top_ranking_lists" title="Top Ranking Lists" onRefresh={loadAll} />
-            </div>
-            {topLists.map((tl) => (
-              <div key={tl.id} className="p-2.5 rounded border flex items-center justify-between">
-                <div><div className="font-semibold">{tl.title}</div><div className="text-[10px] text-slate-500">/{tl.slug} &bull; {tl.category}</div></div>
-                <button onClick={async () => { await api.delete(`/sections/top-lists/${tl.id}/`); loadAll(); }} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">Delete</button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await api.delete(`/sections/faqs/${f.id}/`);
+                    loadAll();
+                  }}
+                  className="text-rose-600 font-semibold cursor-pointer shrink-0"
+                >
+                  Delete
+                </button>
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
 
-      {subTab === 'editorial' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              await api.post('/sections/editorial-content/', edForm);
-              setEdForm({ kind: 'guide', title: '', slug: '', summary: '', body: '', media_url: '', seo_title: '', seo_description: '', focus_keyword: '' });
-              setMsg('Content item published.');
-              loadAll();
-            }}
-            className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5"
-          >
-            <h3 className="font-bold">Create Guide / Video / Story / Page</h3>
-            <select value={edForm.kind} onChange={(e) => setEdForm({ ...edForm, kind: e.target.value })} className="w-full px-2.5 py-1.5 border rounded">
-              <option value="guide">Guide</option>
-              <option value="video">Video</option>
-              <option value="story">Success Story</option>
-              <option value="career">Career</option>
-              <option value="why_us">Why Us</option>
-              <option value="our_story">Our Story</option>
-              <option value="page">Custom Page</option>
-            </select>
-            <input type="text" required placeholder="Title" value={edForm.title} onChange={(e) => setEdForm({ ...edForm, title: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
-            <input type="text" required placeholder="Slug" value={edForm.slug} onChange={(e) => setEdForm({ ...edForm, slug: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
-            <input type="text" placeholder="Media / Video URL (optional)" value={edForm.media_url} onChange={(e) => setEdForm({ ...edForm, media_url: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
-            <textarea rows={3} placeholder="Content Body" value={edForm.body} onChange={(e) => setEdForm({ ...edForm, body: e.target.value })} className="w-full px-2.5 py-1.5 border rounded" />
-            <button type="submit" className="w-full py-2 rounded bg-blue-600 text-white font-semibold">Publish Content</button>
-          </form>
-          <div className="md:col-span-2 bg-white border border-slate-200 rounded-xl p-4 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-bold">Editorial &amp; Dynamic Pages ({editorials.length})</h3>
-              <DataActionsBar rows={editorials} filename="editorial_content" title="Editorial Content" onRefresh={loadAll} />
-            </div>
-            {editorials.map((ed) => (
-              <div key={ed.id} className="p-2.5 rounded border flex items-center justify-between">
-                <div><div className="font-semibold">{ed.title}</div><div className="text-[10px] text-slate-500">{ed.kind} &bull; /{ed.slug}</div></div>
-                <button onClick={async () => { await api.delete(`/sections/editorial-content/${ed.id}/`); loadAll(); }} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">Delete</button>
+        {/* 4. SEO-HEALTH DASHBOARD */}
+        {hubTab === 'health' && (
+          <div className="space-y-2.5 pt-2">
+            {healthWarnings.length === 0 ? (
+              <div className="p-6 text-center text-emerald-700 font-semibold bg-emerald-50 rounded-xl border border-emerald-200">
+                0 SEO warnings! All landing pages have valid Titles, Meta Descriptions, H1s, and Intro Paragraphs.
               </div>
-            ))}
+            ) : (
+              healthWarnings.map((p) => (
+                <div key={p.id} className="border border-amber-200 bg-amber-50/50 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-slate-900">{p.page_key} ({p.url_path || '/'})</div>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {p.issues.map((iss: string) => (
+                        <span key={iss} className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">{iss}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => openEditWizard(p)} className="px-3 py-1.5 rounded bg-blue-600 text-white text-xs font-semibold cursor-pointer">
+                    Fix in 6-Step Editor
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* 5. VERSION ROLLBACK */}
+        {hubTab === 'versions' && (
+          <div className="space-y-2 pt-2">
+            {versions.length === 0 ? (
+              <div className="p-6 text-center text-slate-400">No version snapshots recorded yet.</div>
+            ) : (
+              versions.map((v) => (
+                <div key={v.id} className="border border-slate-200 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-slate-900">Page #{v.landing_page} · {v.note}</div>
+                    <div className="text-[11px] text-slate-500">Saved by {v.saved_by} on {String(v.created_at || '').slice(0, 16)}</div>
+                  </div>
+                  <button type="button" onClick={() => handleRestoreVersion(v.id, v.landing_page)} className="px-3 py-1.5 rounded bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+                    Restore Snapshot
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 6-STEP EDITOR MODAL */}
+      {wizardOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="sticky top-0 z-10 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  {selectedId ? `Edit Landing Page: ${form.page_key}` : 'New SEO Landing Page (6-Step Wizard)'}
+                </h3>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {[
+                    [1, '1. URL & Scope'],
+                    [2, '2. Meta & SEO'],
+                    [3, '3. Editorial Content'],
+                    [4, '4. ScopeStats & Ranking'],
+                    [5, '5. FAQs & Author'],
+                    [6, '6. Review & Publish'],
+                  ].map(([n, lbl]) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setWizardStep(n as number)}
+                      className={`px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer ${
+                        wizardStep === n ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button type="button" onClick={() => setWizardOpen(false)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer">
+                Close
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePage} className="p-6 space-y-4">
+              {wizardStep === 1 && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input required placeholder="Page Key (e.g. engineering-pune)" value={form.page_key} onChange={(e) => setForm({ ...form, page_key: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                  <input placeholder="URL Path (e.g. /engineering-pune)" value={form.url_path} onChange={(e) => setForm({ ...form, url_path: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                  <input placeholder="Live Href (e.g. /colleges?city=Pune)" value={form.live_href} onChange={(e) => setForm({ ...form, live_href: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                  <select value={form.institution_type} onChange={(e) => setForm({ ...form, institution_type: e.target.value })} className="px-3 py-2 border rounded-lg">
+                    <option value="engineering">Engineering</option>
+                    <option value="management">Management</option>
+                    <option value="boarding_school">Boarding School</option>
+                  </select>
+                  <input placeholder="City (optional)" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                  <input placeholder="State (optional)" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                  <input placeholder="Board / Stream" value={form.board_or_stream} onChange={(e) => setForm({ ...form, board_or_stream: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                  <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="px-3 py-2 border rounded-lg">
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                  </select>
+                </div>
+              )}
+
+              {wizardStep === 2 && (
+                <div className="space-y-3">
+                  <input placeholder="SEO Meta Title (≤ 60 chars)" value={form.seo_title} onChange={(e) => setForm({ ...form, seo_title: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                  <textarea rows={2} placeholder="SEO Meta Description (≤ 160 chars)" value={form.seo_description} onChange={(e) => setForm({ ...form, seo_description: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                  <input placeholder="H1 Heading" value={form.h1} onChange={(e) => setForm({ ...form, h1: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                  <input placeholder="Breadcrumb Label" value={form.breadcrumb_label} onChange={(e) => setForm({ ...form, breadcrumb_label: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                </div>
+              )}
+
+              {wizardStep === 3 && (
+                <div className="space-y-3">
+                  <textarea rows={2} placeholder="Intro Paragraph (Above Listing)" value={form.intro_paragraph} onChange={(e) => setForm({ ...form, intro_paragraph: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                  <textarea rows={2} placeholder="Overview Section (Below Listing)" value={form.overview_text} onChange={(e) => setForm({ ...form, overview_text: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                  <textarea rows={2} placeholder="Why Popular Section" value={form.why_popular_text} onChange={(e) => setForm({ ...form, why_popular_text: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                  <textarea rows={2} placeholder="Admission Process Section" value={form.admission_process_text} onChange={(e) => setForm({ ...form, admission_process_text: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                  <textarea rows={2} placeholder="How to Choose / Methodology" value={form.how_to_choose_text} onChange={(e) => setForm({ ...form, how_to_choose_text: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                </div>
+              )}
+
+              {wizardStep === 4 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between bg-slate-50 p-3 rounded-lg border">
+                    <span className="font-bold">Live ScopeStats: {form.institution_count} institutions · Avg ₹{form.avg_fee} · ★ {form.avg_rating}</span>
+                    {selectedId && (
+                      <button type="button" onClick={() => handleRecalculate()} className="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-semibold cursor-pointer">
+                        Recalculate Live ScopeStats
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <select value={form.ranking_mode} onChange={(e) => setForm({ ...form, ranking_mode: e.target.value })} className="px-3 py-2 border rounded-lg">
+                      <option value="weighted">Weighted (Rating + Fee)</option>
+                      <option value="rating_desc">Highest Rating First</option>
+                      <option value="fee_asc">Lowest Fee First</option>
+                    </select>
+                    <input type="number" step="0.05" value={form.rating_weight} onChange={(e) => setForm({ ...form, rating_weight: Number(e.target.value) })} placeholder="Rating Weight (0.7)" className="px-3 py-2 border rounded-lg" />
+                    <input type="number" step="0.05" value={form.fee_weight} onChange={(e) => setForm({ ...form, fee_weight: Number(e.target.value) })} placeholder="Fee Weight (0.3)" className="px-3 py-2 border rounded-lg" />
+                  </div>
+                </div>
+              )}
+
+              {wizardStep === 5 && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input placeholder="Author Name" value={form.author_name} onChange={(e) => setForm({ ...form, author_name: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                    <input placeholder="Author Role" value={form.author_role} onChange={(e) => setForm({ ...form, author_role: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input placeholder="FAQ Question" value={faqDraft.question} onChange={(e) => setFaqDraft({ ...faqDraft, question: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                    <input placeholder="FAQ Answer" value={faqDraft.answer} onChange={(e) => setFaqDraft({ ...faqDraft, answer: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!faqDraft.question.trim()) return;
+                        setForm({ ...form, custom_faqs: [...form.custom_faqs, faqDraft] });
+                        setFaqDraft({ question: '', answer: '' });
+                      }}
+                      className="px-3 py-2 rounded-lg bg-blue-600 text-white font-semibold cursor-pointer"
+                    >
+                      + Add FAQ
+                    </button>
+                  </div>
+                  {form.custom_faqs.map((fq, idx) => (
+                    <div key={idx} className="flex justify-between p-2 rounded bg-slate-50 border">
+                      <span><b>Q:</b> {fq.question}</span>
+                      <button type="button" onClick={() => setForm({ ...form, custom_faqs: form.custom_faqs.filter((_, i) => i !== idx) })} className="text-rose-600 font-semibold cursor-pointer">Remove</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {wizardStep === 6 && (
+                <div className="bg-slate-50 border rounded-xl p-4 space-y-2">
+                  <div className="font-bold text-slate-900">Ready to Save &amp; Publish</div>
+                  <div>Page Key: <b>{form.page_key}</b> · URL: <b>{form.live_href || form.url_path}</b></div>
+                  <div>SEO Title: <b>{form.seo_title || '—'}</b></div>
+                  <div>H1: <b>{form.h1 || '—'}</b> · FAQs: <b>{form.custom_faqs.length}</b></div>
+                </div>
+              )}
+
+              <div className="flex justify-between pt-3 border-t">
+                <button type="button" disabled={wizardStep <= 1} onClick={() => setWizardStep((s) => Math.max(1, s - 1))} className="px-4 py-2 rounded-lg border border-slate-300 disabled:opacity-40 cursor-pointer">
+                  ← Previous Step
+                </button>
+                <div className="flex gap-2">
+                  {wizardStep < 6 && (
+                    <button type="button" onClick={() => setWizardStep((s) => Math.min(6, s + 1))} className="px-4 py-2 rounded-lg bg-slate-900 text-white font-semibold cursor-pointer">
+                      Next Step →
+                    </button>
+                  )}
+                  <button type="submit" className="px-5 py-2 rounded-lg bg-blue-600 text-white font-bold cursor-pointer">
+                    Save &amp; Publish Landing Page
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
         </div>
       )}

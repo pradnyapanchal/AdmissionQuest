@@ -37,6 +37,7 @@ export function PublicPageShell({
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200 whitespace-nowrap">
             <Link href="/" className="hover:text-[#7db4ff] transition-colors">Home</Link>
             <Link href="/about" className="hover:text-[#7db4ff] transition-colors">About Us</Link>
+            <Link href="/top-schools" className="hover:text-[#7db4ff] transition-colors">Top Schools</Link>
             <Link href="/compare" className="hover:text-[#7db4ff] transition-colors">Compare</Link>
             <Link href="/admissions" className="hover:text-[#7db4ff] transition-colors">Admissions Guide</Link>
             <Link href="/blogs" className="hover:text-[#7db4ff] transition-colors">Blogs</Link>

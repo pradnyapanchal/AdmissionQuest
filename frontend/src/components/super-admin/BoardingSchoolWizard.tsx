@@ -1178,9 +1178,6 @@ export const BoardingSchoolWizard: React.FC<{
             <div><label className={lbl}>Min Grade / Max Grade</label><div className="grid grid-cols-2 gap-2"><input placeholder="Min (e.g. Class 4)" value={minGrade} onChange={(e) => setMinGrade(e.target.value)} className={inp} /><input placeholder="Max (e.g. Class 12)" value={maxGrade} onChange={(e) => setMaxGrade(e.target.value)} className={inp} /></div></div>
             <div><label className={lbl}>SEO Meta Title</label><input placeholder="Custom SEO Title" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} className={inp} /></div>
             <div><label className={lbl}>SEO Meta Description</label><input placeholder="Custom SEO Description" value={seoDesc} onChange={(e) => setSeoDesc(e.target.value)} className={inp} /></div>
-            <div><label className={lbl}>Focus Keyword</label><input placeholder="e.g. best boarding school dehradun" value={focusKeyword} onChange={(e) => setFocusKeyword(e.target.value)} className={inp} /></div>
-            <div><label className={lbl}>Canonical URL</label><input placeholder="https://admission-quest.vercel.app/boarding-school/..." value={canonicalUrl} onChange={(e) => setCanonicalUrl(e.target.value)} className={inp} /></div>
-            <div><label className={lbl}>Meta Robots</label><input placeholder="index, follow" value={metaRobots} onChange={(e) => setMetaRobots(e.target.value)} className={inp} /></div>
             <div><label className={lbl}>Image Alt Text</label><input placeholder="Campus main building exterior" value={imageAltText} onChange={(e) => setImageAltText(e.target.value)} className={inp} /></div>
           </div>
           <div className="flex justify-between pt-4 border-t border-slate-100">

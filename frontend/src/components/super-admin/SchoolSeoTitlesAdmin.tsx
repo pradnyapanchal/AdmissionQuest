@@ -444,25 +444,6 @@ export const SchoolSeoTitlesAdmin: React.FC = () => {
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
                   />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <input
-                    value={form.focus_keyword}
-                    onChange={(e) => setForm({ ...form, focus_keyword: e.target.value })}
-                    placeholder="Focus Keyword"
-                    className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
-                  />
-                  <input
-                    value={form.canonical_url}
-                    onChange={(e) => setForm({ ...form, canonical_url: e.target.value })}
-                    placeholder="Canonical URL (optional)"
-                    className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
-                  />
-                  <select value={form.meta_robots} onChange={(e) => setForm({ ...form, meta_robots: e.target.value })} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
-                    <option value="index, follow">index, follow</option>
-                    <option value="noindex, follow">noindex, follow</option>
-                    <option value="noindex, nofollow">noindex, nofollow</option>
-                  </select>
-                </div>
                 <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
                   {saving ? 'Saving...' : 'Save SEO Title & Description'}
                 </button>

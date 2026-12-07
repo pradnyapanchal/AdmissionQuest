@@ -1083,7 +1083,7 @@ export const SuperAdminDashboard: React.FC = () => {
             <div className="bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4">
               <h2 className="text-sm font-bold text-slate-900">Listing Page &amp; Homepage SEO Settings</h2>
               <p className="text-xs text-slate-500">
-                Controls Custom SEO Title, Meta Description, Focus Keyword, Canonical URL, and Meta Robots for each listing page.
+                Controls Custom SEO Title and Meta Description for each listing page.
               </p>
               <div className="space-y-4">
                 {seoPages.map((p, idx) => (
@@ -1094,7 +1094,7 @@ export const SuperAdminDashboard: React.FC = () => {
                         Save SEO
                       </button>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <input
                         value={p.seo_title || ''}
                         onChange={(e) => {
@@ -1106,16 +1106,6 @@ export const SuperAdminDashboard: React.FC = () => {
                         className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
                       />
                       <input
-                        value={p.focus_keyword || ''}
-                        onChange={(e) => {
-                          const next = [...seoPages];
-                          next[idx] = { ...p, focus_keyword: e.target.value };
-                          setSeoPages(next);
-                        }}
-                        placeholder="Focus Keyword"
-                        className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                      />
-                      <input
                         value={p.seo_description || ''}
                         onChange={(e) => {
                           const next = [...seoPages];
@@ -1123,7 +1113,7 @@ export const SuperAdminDashboard: React.FC = () => {
                           setSeoPages(next);
                         }}
                         placeholder="Meta Description"
-                        className="md:col-span-3 bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                        className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
                       />
                     </div>
                   </div>

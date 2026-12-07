@@ -1154,8 +1154,18 @@ export const SecurityAccountAdmin: React.FC = () => {
 /* ------------------------------------------------------------------ */
 export const TopListsCuratedAdmin: React.FC = () => {
   const [lists, setLists] = useState<any[]>([]);
-  const [showNew, setShowNew] = useState(false);
-  const [form, setForm] = useState({ title: '', slug: '', badge: 'Curated Rankings', session_label: '2026-27', summary: '' });
+  const [editing, setEditing] = useState<any | null>(null);
+  const [form, setForm] = useState({
+    title: '',
+    slug: '',
+    category: 'engineering',
+    city: 'India',
+    description: '',
+    institutions: [] as any[],
+  });
+  const [instSearch, setInstSearch] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [msg, setMsg] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -1168,15 +1178,85 @@ export const TopListsCuratedAdmin: React.FC = () => {
     load();
   }, [load]);
 
-  const createList = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await api.post('/sections/top-lists/', {
-      ...form,
-      slug: form.slug || form.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      is_active: true,
+  useEffect(() => {
+    const q = instSearch.trim();
+    if (q.length < 2) {
+      setSearchResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const [cRes, bRes] = await Promise.all([
+          api.get(`/colleges/?search=${encodeURIComponent(q)}&page_size=8`).catch(() => ({ data: { results: [] } })),
+          api.get(`/boarding-schools/?search=${encodeURIComponent(q)}&page_size=8`).catch(() => ({ data: { results: [] } })),
+        ]);
+        const cRows = (cRes.data?.results || []).map((c: any) => ({
+          id: c.id,
+          kind: 'college',
+          name: c.name,
+          slug: c.slug,
+          city: c.city || '',
+          state: c.state || '',
+          rating: c.rating || 4.5,
+          fee_display: c.highest_package_lpa ? `₹${c.highest_package_lpa} LPA` : (c.ownership || 'Private'),
+        }));
+        const bRows = (bRes.data?.results || []).map((s: any) => ({
+          id: s.id,
+          kind: 'boarding_school',
+          name: s.name,
+          slug: s.slug,
+          city: s.city || '',
+          state: s.state || '',
+          rating: s.rating || 4.5,
+          fee_display: s.annual_fee_min_inr ? `₹${Number(s.annual_fee_min_inr).toLocaleString('en-IN')}/yr` : 'Residential',
+        }));
+        setSearchResults([...bRows, ...cRows]);
+      } catch {}
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [instSearch]);
+
+  const openNew = (preset?: Partial<typeof form>) => {
+    setEditing({ id: null });
+    setForm({
+      title: preset?.title || '',
+      slug: preset?.slug || '',
+      category: preset?.category || 'engineering',
+      city: preset?.city || 'India',
+      description: preset?.description || '',
+      institutions: preset?.institutions || [],
     });
-    setForm({ title: '', slug: '', badge: 'Curated Rankings', session_label: '2026-27', summary: '' });
-    setShowNew(false);
+  };
+
+  const openEdit = (item: any) => {
+    setEditing(item);
+    setForm({
+      title: item.title || '',
+      slug: item.slug || '',
+      category: item.category || 'engineering',
+      city: item.city || 'India',
+      description: item.description || '',
+      institutions: Array.isArray(item.institutions) ? item.institutions : [],
+    });
+  };
+
+  const saveList = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      ...form,
+      slug: form.slug.trim() || form.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+      seo_title: `${form.title} | AdmissionQuest`,
+      seo_description: form.description,
+      is_active: true,
+    };
+    if (editing?.id) {
+      await api.patch(`/sections/top-lists/${editing.id}/`, payload);
+      setMsg(`Updated "${form.title}".`);
+    } else {
+      await api.post('/sections/top-lists/', payload);
+      setMsg(`Created "${form.title}".`);
+    }
+    setEditing(null);
     load();
   };
 
@@ -1184,46 +1264,133 @@ export const TopListsCuratedAdmin: React.FC = () => {
     <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Top Institutions &amp; Curated Lists Manager ({lists.length})</h2>
-          <p className="text-xs text-slate-500">Create, customize, and manage curated Top 10 / Top 20 / Low-Fee ranking lists.</p>
+          <h2 className="text-base font-bold text-slate-900">Top Schools &amp; Curated Lists Manager ({lists.length})</h2>
+          <p className="text-xs text-slate-500">Create, search, customize, and edit curated Top 20 / Top 10 / Low-Fee ranking lists shown on /top-schools.</p>
         </div>
-        <button type="button" onClick={() => setShowNew(!showNew)} className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">
-          + Create Custom List
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {msg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{msg}</span>}
+          <a href="/top-schools" target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">
+            View Public /top-schools ↗
+          </a>
+          <button
+            type="button"
+            onClick={() => openNew({
+              title: 'Top 20 Low Fees Colleges & Schools in India 2027-28',
+              category: 'engineering',
+              city: 'India',
+              description: 'Affordable, high-ROI colleges and boarding schools across India with transparent annual fee structures.',
+            })}
+            className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+          >
+            + Add Low Fees List
+          </button>
+          <button type="button" onClick={() => openNew()} className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">
+            + Create Custom List
+          </button>
+        </div>
       </div>
 
-      {showNew && (
-        <form onSubmit={createList} className="border border-blue-200 bg-blue-50/40 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-          <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="List Title (e.g. Top 20 Engineering Colleges 2026)" className="bg-white border border-slate-300 rounded px-3 py-1.5 text-xs md:col-span-2" />
-          <input value={form.badge} onChange={(e) => setForm({ ...form, badge: e.target.value })} placeholder="Badge (e.g. All India Rankings)" className="bg-white border border-slate-300 rounded px-3 py-1.5 text-xs" />
-          <textarea value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} placeholder="Short summary..." className="bg-white border border-slate-300 rounded px-3 py-1.5 text-xs md:col-span-3" />
-          <button type="submit" className="px-3.5 py-1.5 rounded bg-[#0f1e3d] text-white text-xs font-semibold w-fit cursor-pointer">Save Curated List</button>
+      {editing && (
+        <form onSubmit={saveList} className="border-2 border-indigo-200 bg-indigo-50/40 rounded-xl p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-indigo-100 pb-2">
+            <h3 className="text-sm font-bold text-slate-900">{editing.id ? `Edit List: ${form.title}` : 'Create New Curated Top List'}</h3>
+            <button type="button" onClick={() => setEditing(null)} className="px-3 py-1 rounded border border-slate-300 bg-white text-xs cursor-pointer">Cancel</button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+            <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="List Title (e.g. Top 20 Boarding Schools in India 2027-28)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 md:col-span-2" />
+            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="bg-white border border-slate-300 rounded-lg px-3 py-2">
+              <option value="engineering">Engineering</option>
+              <option value="management">Management</option>
+              <option value="boarding_school">Boarding School</option>
+            </select>
+            <input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="City / Region (e.g. India, Dehradun)" className="bg-white border border-slate-300 rounded-lg px-3 py-2" />
+            <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Editorial summary for this curated ranking list..." className="bg-white border border-slate-300 rounded-lg px-3 py-2 md:col-span-4" />
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+            <div className="font-bold text-xs text-slate-800">Search &amp; Add Schools / Colleges ({form.institutions.length} Selected)</div>
+            <input
+              value={instSearch}
+              onChange={(e) => setInstSearch(e.target.value)}
+              placeholder="Type college or boarding school name to add..."
+              className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs"
+            />
+            {searchResults.length > 0 && (
+              <div className="max-h-40 overflow-y-auto border border-slate-200 rounded-lg divide-y">
+                {searchResults.map((r) => (
+                  <button
+                    key={`${r.kind}-${r.id}`}
+                    type="button"
+                    onClick={() => {
+                      if (!form.institutions.some((x) => x.slug === r.slug)) {
+                        setForm({ ...form, institutions: [...form.institutions, r] });
+                      }
+                      setInstSearch('');
+                      setSearchResults([]);
+                    }}
+                    className="w-full text-left px-3 py-1.5 hover:bg-blue-50 flex justify-between items-center text-xs cursor-pointer"
+                  >
+                    <span><b>{r.name}</b> ({r.city}, {r.state})</span>
+                    <span className="text-[10px] text-blue-600 font-semibold">+ Add</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {form.institutions.map((inst, i) => (
+                <span key={`${inst.slug}-${i}`} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-medium">
+                  #{i + 1} {inst.name}
+                  <button type="button" onClick={() => setForm({ ...form, institutions: form.institutions.filter((_, k) => k !== i) })} className="text-rose-600 font-bold cursor-pointer">×</button>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <button type="submit" className="px-4 py-2 rounded-lg bg-[#0f1e3d] text-white text-xs font-semibold cursor-pointer">
+            Save Curated List
+          </button>
         </form>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {lists.map((item, idx) => (
-          <div key={item.id} className="border border-slate-200 rounded-xl p-4 space-y-2 flex flex-col justify-between">
+          <div key={item.id} className="border border-slate-200 rounded-xl p-4 space-y-2.5 flex flex-col justify-between bg-white hover:shadow-sm transition-shadow">
             <div>
               <div className="flex items-center justify-between text-[10px]">
-                <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">{item.badge || 'Curated'}</span>
-                <span className="text-slate-400">#{idx + 1}</span>
+                <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold capitalize">
+                  {item.city || 'India'} · {(item.category || 'engineering').replace('_', ' ')}
+                </span>
+                <span className="text-slate-400 font-semibold">#{idx + 1}</span>
               </div>
-              <h3 className="text-sm font-bold text-slate-900 mt-2">{item.title}</h3>
-              <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">{item.summary}</p>
+              <h3 className="text-sm font-bold text-slate-900 mt-2 leading-snug">{item.title}</h3>
+              <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">{item.description}</p>
+              <div className="flex items-center gap-2 mt-2.5 text-[10px]">
+                <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">Session: 2027-28</span>
+                <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">
+                  {Array.isArray(item.institutions) ? item.institutions.length : 0} Selected
+                </span>
+              </div>
             </div>
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-              <span className="text-[10px] text-slate-500">Session: {item.session_label || '2026-27'}</span>
-              <button
-                type="button"
-                onClick={async () => {
-                  await api.delete(`/sections/top-lists/${item.id}/`);
-                  load();
-                }}
-                className="text-rose-600 hover:underline text-[11px]"
-              >
-                Delete
-              </button>
+            <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs">
+              <a href={`/top-schools#${item.slug}`} target="_blank" rel="noreferrer" className="text-blue-600 font-semibold hover:underline text-[11px]">
+                View Live →
+              </a>
+              <div className="flex gap-1.5">
+                <button type="button" onClick={() => openEdit(item)} className="px-2.5 py-1 rounded border border-slate-300 text-slate-700 text-[11px] font-semibold cursor-pointer">
+                  Edit List
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!window.confirm(`Delete "${item.title}"?`)) return;
+                    await api.delete(`/sections/top-lists/${item.id}/`);
+                    load();
+                  }}
+                  className="px-2.5 py-1 rounded bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-semibold cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           </div>
         ))}

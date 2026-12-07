@@ -277,6 +277,102 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
         obj.save()
         return Response(ListingPageSEOSerializer(obj).data)
 
+    @action(detail=False, methods=['get'], url_path='bulk-candidates', permission_classes=[IsSuperAdmin])
+    def bulk_candidates(self, request):
+        from django.utils.text import slugify
+        existing_keys = set(ListingPageSEO.objects.values_list('page_key', flat=True))
+        candidates = []
+        # Engineering & Management by City
+        for sec, label, path_prefix in [
+            ('engineering', 'Engineering Colleges', '/colleges?stream=Engineering&city='),
+            ('management', 'Management B-Schools', '/colleges?stream=Management&city='),
+        ]:
+            rows = (
+                College.objects.filter(status='published', sections__contains=[sec])
+                .exclude(city='')
+                .values('city', 'state')
+                .annotate(cnt=Count('id'), avg_r=Avg('rating'))
+                .filter(cnt__gte=5)
+                .order_by('-cnt')[:60]
+            )
+            for r in rows:
+                city = (r['city'] or '').strip()
+                state = (r['state'] or '').strip()
+                pk = slugify(f"top-{sec}-colleges-in-{city}")[:110]
+                if pk in existing_keys:
+                    continue
+                candidates.append({
+                    'page_key': pk,
+                    'institution_type': sec,
+                    'city': city,
+                    'state': state,
+                    'count': r['cnt'],
+                    'avg_rating': round(float(r['avg_r'] or 4.3), 2),
+                    'url_path': f"/{pk}",
+                    'live_href': f"{path_prefix}{city}",
+                    'title_preview': f"Best {label} in {city}, {state} (2027-28) | AdmissionQuest",
+                })
+        # Boarding Schools by City
+        s_rows = (
+            BoardingSchool.objects.filter(status='published')
+            .exclude(city='')
+            .values('city', 'state')
+            .annotate(cnt=Count('id'), avg_r=Avg('rating'))
+            .filter(cnt__gte=5)
+            .order_by('-cnt')[:40]
+        )
+        for r in s_rows:
+            city = (r['city'] or '').strip()
+            state = (r['state'] or '').strip()
+            pk = slugify(f"boarding-schools-in-{city}")[:110]
+            if pk in existing_keys:
+                continue
+            candidates.append({
+                'page_key': pk,
+                'institution_type': 'boarding_school',
+                'city': city,
+                'state': state,
+                'count': r['cnt'],
+                'avg_rating': round(float(r['avg_r'] or 4.4), 2),
+                'url_path': f"/{pk}",
+                'live_href': f"/boarding-schools?city={city}",
+                'title_preview': f"Best Boarding Schools in {city}, {state} (2027-28) | AdmissionQuest",
+            })
+        return Response({'count': len(candidates), 'candidates': candidates})
+
+    @action(detail=False, methods=['post'], url_path='bulk-generate', permission_classes=[IsSuperAdmin])
+    def bulk_generate(self, request):
+        from django.utils.text import slugify
+        items = request.data.get('items') or []
+        created = []
+        for it in items[:100]:
+            city = (it.get('city') or '').strip()
+            state = (it.get('state') or '').strip()
+            inst_type = (it.get('institution_type') or 'engineering').strip()
+            pk = (it.get('page_key') or slugify(f"{inst_type}-in-{city}"))[:110]
+            if not pk or ListingPageSEO.objects.filter(page_key=pk).exists():
+                continue
+            label = 'Boarding Schools' if inst_type == 'boarding_school' else ('Management B-Schools' if inst_type == 'management' else 'Engineering Colleges')
+            live_href = f"/boarding-schools?city={city}" if inst_type == 'boarding_school' else f"/colleges?stream={inst_type.title()}&city={city}"
+            obj = ListingPageSEO.objects.create(
+                page_key=pk,
+                url_path=f"/{pk}",
+                live_href=live_href,
+                status='published',
+                city=city,
+                state=state,
+                institution_type=inst_type,
+                institution_count=int(it.get('count') or 0),
+                avg_rating=float(it.get('avg_rating') or 4.3),
+                seo_title=f"Best {label} in {city}, {state} (2027-28) — Fees & Admissions | AdmissionQuest",
+                seo_description=f"Compare verified {label} in {city}, {state}. Check annual fees, cutoffs, campus facilities, placements, and 2027-28 admission dates.",
+                h1=f"Top {label} in {city}, {state}",
+                intro_paragraph=f"Explore verified {label} in {city}, {state} ranked transparently by academic outcomes, fees, and campus facilities.",
+            )
+            created.append(obj.id)
+        cache.delete('aq_homepage_aggregate')
+        return Response({'created_count': len(created), 'created_ids': created})
+
 
 class LandingPageVersionViewSet(viewsets.ModelViewSet):
     queryset = LandingPageVersion.objects.all()
@@ -284,10 +380,62 @@ class LandingPageVersionViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdmin]
 
 
+def _ensure_default_top_lists():
+    if TopRankingList.objects.exists():
+        return
+    eng_top = [
+        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 4.5), 'fee_display': f"₹{c.highest_package_lpa} LPA Max" if c.highest_package_lpa else (c.ownership or 'Private')}
+        for c in College.objects.filter(status='published', sections__contains=['engineering']).order_by('-rating', 'name')[:20]
+    ]
+    mgmt_top = [
+        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 4.5), 'fee_display': f"₹{c.highest_package_lpa} LPA Max" if c.highest_package_lpa else (c.ownership or 'Private')}
+        for c in College.objects.filter(status='published', sections__contains=['management']).order_by('-rating', 'name')[:20]
+    ]
+    bs_top = [
+        {'id': s.id, 'kind': 'boarding_school', 'name': s.name, 'slug': s.slug, 'city': s.city, 'state': s.state, 'rating': float(s.rating or 4.5), 'fee_display': f"₹{int(s.annual_fee_min_inr):,}/yr" if s.annual_fee_min_inr else 'Residential'}
+        for s in BoardingSchool.objects.filter(status='published').order_by('-rating', 'name')[:20]
+    ]
+    delhi_eng = [
+        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 4.4), 'fee_display': c.ownership or 'Verified'}
+        for c in College.objects.filter(status='published', sections__contains=['engineering'], state__icontains='Delhi').order_by('-rating', 'name')[:10]
+    ]
+    mh_mgmt = [
+        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 4.4), 'fee_display': c.ownership or 'Verified'}
+        for c in College.objects.filter(status='published', sections__contains=['management'], state__icontains='Maharashtra').order_by('-rating', 'name')[:10]
+    ]
+    presets = [
+        ('Top 20 Engineering Colleges in India 2027-28: Fees, Cutoffs & Placements', 'top-20-engineering-colleges-india', 'engineering', 'All India Engineering Rankings', 'India', 'India is home to premier engineering institutions recognized for academic rigor, NIRF rankings, research labs, and campus placements.', eng_top),
+        ('Top 20 Management B-Schools in India 2027-28: MBA, PGDM & ROI', 'top-20-management-bschools-india', 'management', 'All India Management Rankings', 'India', 'Curated B-Schools ranked transparently by CAT/XAT cutoffs, median CTC, alumni network, and total programme ROI.', mgmt_top),
+        ('Top 20 Boarding Schools in India 2027-28: Fees, Boards & Campus Life', 'top-20-boarding-schools-india', 'boarding_school', 'All India Residential Rankings', 'India', 'India’s leading residential boarding schools offering CBSE, ICSE, IB, and Cambridge curricula with 24x7 pastoral care.', bs_top),
+        ('Top 10 Engineering Colleges in Delhi NCR 2027-28: Cutoffs & Fees', 'top-10-engineering-delhi-ncr', 'engineering', 'Delhi NCR Academic Rankings', 'New Delhi', 'Leading B.Tech and M.Tech campuses in Delhi NCR known for strong coding culture, research, and tech placements.', delhi_eng),
+        ('Top 10 Management Colleges in Maharashtra 2027-28: Fees & Placements', 'top-10-management-maharashtra', 'management', 'Maharashtra B-School Hub', 'Maharashtra', 'Premier MBA and PGDM institutes across Mumbai and Pune offering high corporate exposure and recruiter diversity.', mh_mgmt),
+    ]
+    for title, slug, cat, badge, city, desc, items in presets:
+        TopRankingList.objects.create(
+            title=title,
+            slug=slug,
+            category=cat,
+            city=city,
+            description=desc,
+            institutions=items,
+            seo_title=f"{title} | AdmissionQuest",
+            seo_description=desc,
+            is_active=True,
+        )
+
+
 class TopRankingListViewSet(viewsets.ModelViewSet):
     queryset = TopRankingList.objects.all()
     serializer_class = TopRankingListSerializer
     permission_classes = [IsSuperAdminOrReadOnly]
+
+    def get_queryset(self):
+        _ensure_default_top_lists()
+        qs = super().get_queryset()
+        cat = self.request.query_params.get('category')
+        if cat and cat != 'all':
+            qs = qs.filter(category=cat)
+        return qs
 
 
 class EditorialContentViewSet(viewsets.ModelViewSet):

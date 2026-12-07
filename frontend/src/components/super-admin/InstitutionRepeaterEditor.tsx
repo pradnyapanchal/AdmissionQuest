@@ -1285,10 +1285,6 @@ export const InstitutionRepeaterEditor: React.FC<{
               <input value={item.seo_title || ''} onChange={(e) => onChange({ ...item, seo_title: e.target.value })} placeholder="SEO Title Override (<= 65 chars)" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Focus Keyword</label>
-              <input value={item.focus_keyword || ''} onChange={(e) => onChange({ ...item, focus_keyword: e.target.value })} placeholder="Focus Keyword" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-            </div>
-            <div className="md:col-span-2">
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">Image Alt Text</label>
               <input value={item.image_alt_text || ''} onChange={(e) => onChange({ ...item, image_alt_text: e.target.value })} placeholder="Image Alt Text" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
             </div>
