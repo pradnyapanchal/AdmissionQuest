@@ -1553,57 +1553,77 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="cf rv">
             <div className="l">
-              <img
-                src={counsellingImg}
-                alt={content.counselling_title || 'Free Admission Counselling'}
-                className="cf-arch-img"
-              />
+              <span className="eb">{content.counselling_eyebrow || 'Free counselling'}</span>
+              <h2 style={{ margin: '4px 0 6px' }}>{content.counselling_title || 'Your next campus is one conversation away.'}</h2>
+              <p style={{ margin: '0 0 8px' }}>{content.counselling_desc || 'Share a few details and a counsellor will reach out to guide your shortlist.'}</p>
+              <ul className="cf-perks" style={{ margin: '0 0 6px' }}>
+                {counsellingBullets.map((b, i) => (
+                  <li key={i}>✓ {b}</li>
+                ))}
+              </ul>
+              <div className="cf-photo-wrap">
+                <img
+                  src={counsellingImg}
+                  alt={content.counselling_title || 'Free Admission Counselling'}
+                  className="cf-photo-img"
+                />
+              </div>
             </div>
             <form className="r" id="cform" onSubmit={handleLeadSubmit} noValidate>
-              <div>
-                <span className="eb">{content.counselling_eyebrow || 'Free counselling'}</span>
-                <h2 style={{ marginTop: '6px', marginBottom: '6px' }}>{content.counselling_title || 'Your next campus is one conversation away.'}</h2>
-                <p style={{ marginBottom: '10px' }}>{content.counselling_desc || 'Share a few details and a counsellor will reach out to guide your shortlist.'}</p>
-                <ul className="cf-perks" style={{ marginBottom: '14px' }}>
-                  {counsellingBullets.map((b, i) => (
-                    <li key={i}>✓ {b}</li>
-                  ))}
-                </ul>
+              <div style={{ marginBottom: '4px' }}>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#ffffff' }}>Book Your Free Session</h3>
+                <p style={{ margin: '3px 0 0', fontSize: '0.78rem', color: '#bfdbfe' }}>Get personalized shortlisting &amp; fee guidance within 24 hours.</p>
               </div>
               <div className="cf-row2">
+                <div>
+                  <label className="cf-field-label" htmlFor="cform-name">Full Name *</label>
+                  <input
+                    id="cform-name"
+                    name="n"
+                    placeholder="Your full name"
+                    value={leadForm.name}
+                    onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
+                    autoComplete="name"
+                  />
+                </div>
+                <div>
+                  <label className="cf-field-label" htmlFor="cform-phone">Phone Number *</label>
+                  <input
+                    id="cform-phone"
+                    name="p"
+                    placeholder="10-digit mobile number"
+                    value={leadForm.phone}
+                    onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
+                    inputMode="tel"
+                    autoComplete="tel"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="cf-field-label" htmlFor="cform-email">Email Address</label>
                 <input
-                  name="n"
-                  placeholder="Your full name"
-                  value={leadForm.name}
-                  onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
-                  autoComplete="name"
-                />
-                <input
-                  name="p"
-                  placeholder="Phone number"
-                  value={leadForm.phone}
-                  onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
-                  inputMode="tel"
-                  autoComplete="tel"
+                  id="cform-email"
+                  name="e"
+                  placeholder="you@example.com"
+                  type="email"
+                  value={leadForm.email}
+                  onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
+                  autoComplete="email"
                 />
               </div>
-              <input
-                name="e"
-                placeholder="Email address"
-                type="email"
-                value={leadForm.email}
-                onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
-                autoComplete="email"
-              />
-              <select
-                name="c"
-                value={leadForm.stream_interest}
-                onChange={(e) => setLeadForm({ ...leadForm, stream_interest: e.target.value })}
-              >
-                <option value="Management Colleges">Management Colleges (MBA / PGDM)</option>
-                <option value="Engineering Colleges">Engineering Colleges (B.Tech / M.Tech)</option>
-                <option value="Boarding Schools">Residential Boarding Schools</option>
-              </select>
+              <div>
+                <label className="cf-field-label" htmlFor="cform-stream">Preferred Category</label>
+                <select
+                  id="cform-stream"
+                  name="c"
+                  value={leadForm.stream_interest}
+                  onChange={(e) => setLeadForm({ ...leadForm, stream_interest: e.target.value })}
+                >
+                  <option value="Management Colleges">Management Colleges (MBA / PGDM)</option>
+                  <option value="Engineering Colleges">Engineering Colleges (B.Tech / M.Tech)</option>
+                  <option value="Boarding Schools">Residential Boarding Schools</option>
+                </select>
+              </div>
               <button className="btn cf-submit" type="submit">
                 Get Free Counselling &rarr;
               </button>

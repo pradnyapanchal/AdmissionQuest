@@ -321,6 +321,17 @@ class BoardingSchoolDetailSerializer(serializers.ModelSerializer):
 
 
 class CounsellingLeadSerializer(serializers.ModelSerializer):
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            data = dict(data)
+            if isinstance(data.get('stream_interest'), str):
+                data['stream_interest'] = data['stream_interest'][:100]
+            if isinstance(data.get('phone'), str):
+                data['phone'] = data['phone'][:50]
+            if isinstance(data.get('source'), str):
+                data['source'] = data['source'][:64]
+        return super().to_internal_value(data)
+
     class Meta:
         model = CounsellingLead
         fields = '__all__'

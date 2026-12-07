@@ -651,6 +651,16 @@ class CounsellingLeadViewSet(viewsets.ModelViewSet):
     serializer_class = CounsellingLeadSerializer
     pagination_class = StandardPagination
 
+    def perform_authentication(self, request):
+        if self.action == 'create':
+            try:
+                super().perform_authentication(request)
+            except Exception:
+                # Never reject a public counselling lead if a stale/expired JWT is in localStorage
+                return
+            return
+        super().perform_authentication(request)
+
     def get_permissions(self):
         if self.action == 'create':
             return [AllowAny()]

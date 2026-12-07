@@ -1320,7 +1320,7 @@ button {
 }
 
 
-/* === Cohesive Deep-to-Mid Sapphire Navy Theme (Matches Brand & Circuit Artwork) === */
+/* === Cohesive Deep-to-Mid Sapphire Navy Theme (Original Animations Preserved, Blue Accents Only) === */
 :root {
   --bg: #0d234a;
   --card: rgba(19, 49, 102, 0.72);
@@ -1330,7 +1330,10 @@ button {
   --ac: #3d7bff;
   --ac2: #2a65e0;
   --teal: #35d0c0;
-  --gold: #f0c975;
+  --gold: #60a5fa;
+  --amber: #38bdf8;
+  --amber-2: #2563eb;
+  --amber-ink: #60a5fa;
   --line: rgba(147, 197, 253, 0.22);
   --sh: 0 22px 44px -22px rgba(4, 12, 30, 0.55);
 }
@@ -1340,12 +1343,16 @@ html {
 body {
   color: #f1f6ff;
 }
-#bg3d, #zc3 {
-  opacity: 0.45 !important;
-  mix-blend-mode: screen !important;
+.hero14 .tag14 {
+  color: #7db4ff !important;
+  background: rgba(61, 123, 255, 0.14) !important;
+  border-color: rgba(125, 180, 255, 0.35) !important;
 }
-.vg {
-  background: radial-gradient(ellipse at 50% 45%, rgba(19, 49, 102, 0.06) 0%, rgba(10, 27, 58, 0.45) 100%) !important;
+.hero14 .tag14:before {
+  background: #38bdf8 !important;
+}
+.hero14 h1 em {
+  color: #60a5fa !important;
 }
 .nv {
   background: rgba(11, 27, 56, 0.88) !important;
@@ -1372,49 +1379,83 @@ body {
   background: radial-gradient(ellipse at 72% 18%, rgba(79, 146, 255, 0.25), transparent 62%) !important;
 }
 .mqs {
-  background: linear-gradient(90deg, rgba(24, 52, 102, 0.82), rgba(32, 68, 132, 0.82)) !important;
+  background: linear-gradient(90deg, rgba(16, 40, 82, 0.88), rgba(24, 58, 118, 0.88)) !important;
 }
-.jt {
-  background: linear-gradient(90deg, rgba(22, 48, 96, 0.94) 0%, rgba(32, 68, 132, 0.94) 50%, rgba(22, 48, 96, 0.94) 100%) !important;
-  border-bottom: 1px solid rgba(147, 197, 253, 0.22) !important;
-}
+/* Distinct website blue shades per section */
+#paths { background: linear-gradient(180deg, rgba(15, 39, 82, 0.72), rgba(18, 46, 96, 0.72)) !important; }
+#browse { background: linear-gradient(180deg, rgba(11, 29, 64, 0.80), rgba(14, 36, 78, 0.80)) !important; }
+#journey { background: linear-gradient(180deg, rgba(19, 49, 102, 0.74), rgba(14, 38, 82, 0.74)) !important; }
+#elig { background: linear-gradient(180deg, rgba(12, 32, 68, 0.82), rgba(16, 42, 88, 0.82)) !important; }
+#featured { background: linear-gradient(180deg, rgba(18, 46, 94, 0.74), rgba(13, 34, 74, 0.74)) !important; }
+#rankings { background: linear-gradient(180deg, rgba(10, 26, 58, 0.78), rgba(15, 39, 82, 0.78)) !important; }
+#packages { background: linear-gradient(180deg, rgba(20, 52, 106, 0.74), rgba(14, 37, 80, 0.74)) !important; }
+#locations { background: linear-gradient(180deg, rgba(12, 31, 66, 0.80), rgba(17, 44, 92, 0.80)) !important; }
+#courses { background: linear-gradient(180deg, rgba(17, 45, 94, 0.74), rgba(13, 35, 76, 0.74)) !important; }
+#exams { background: linear-gradient(180deg, rgba(11, 28, 60, 0.74), rgba(14, 36, 76, 0.74)) !important; }
+#scholarships { background: linear-gradient(180deg, rgba(16, 41, 86, 0.76), rgba(12, 32, 70, 0.76)) !important; }
+/* Refine by attributes: keep clean so ONLY the rain animation + cards show */
+#budget { background: rgba(10, 24, 52, 0.16) !important; }
+#blogs { background: linear-gradient(180deg, rgba(15, 38, 82, 0.78), rgba(12, 30, 66, 0.78)) !important; }
+#help { background: linear-gradient(180deg, rgba(11, 29, 62, 0.84), rgba(15, 38, 80, 0.84)) !important; }
+#about { background: linear-gradient(180deg, rgba(14, 36, 76, 0.78), rgba(10, 26, 56, 0.82)) !important; }
 .alt {
-  background: rgba(28, 59, 114, 0.55) !important;
+  background: rgba(20, 48, 98, 0.72) !important;
 }
+/* Redesigned Counselling Section (.cf) */
 .cf {
-  background: linear-gradient(135deg, rgba(29, 62, 118, 0.88) 0%, rgba(38, 79, 148, 0.88) 100%) !important;
-  border: 1px solid rgba(165, 200, 255, 0.28) !important;
+  background: linear-gradient(135deg, rgba(18, 45, 92, 0.92) 0%, rgba(26, 62, 124, 0.92) 100%) !important;
+  border: 1px solid rgba(147, 197, 253, 0.24) !important;
   border-radius: 24px !important;
-  padding: clamp(24px, 4vw, 48px) !important;
+  padding: clamp(24px, 4vw, 44px) !important;
   display: grid !important;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) !important;
-  gap: clamp(24px, 4vw, 48px) !important;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) !important;
+  gap: clamp(24px, 4vw, 44px) !important;
   align-items: center !important;
+  box-shadow: 0 24px 50px -24px rgba(4, 12, 30, 0.65) !important;
 }
 .cf .l {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: center;
-  align-items: center;
+  gap: 14px;
+}
+.cf-photo-wrap {
+  width: 100%;
+  margin-top: 6px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(147, 197, 253, 0.28);
+  box-shadow: 0 16px 32px -18px rgba(4, 12, 30, 0.7);
+}
+.cf-photo-img {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+  display: block;
 }
 .cf .r {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  background: rgba(8, 21, 48, 0.62);
+  border: 1px solid rgba(147, 197, 253, 0.22);
+  border-radius: 18px;
+  padding: clamp(20px, 3vw, 28px);
 }
-.cf-arch-img {
-  width: 100%;
-  max-width: 380px;
-  aspect-ratio: 4/4.3;
-  object-fit: cover;
-  border-radius: 190px 190px 24px 24px;
-  border: 3px solid rgba(165, 200, 255, 0.38);
-  box-shadow: 0 22px 44px -20px rgba(8, 20, 48, 0.65);
+.cf-field-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #bfdbfe;
+  margin-bottom: 5px;
 }
 @media (max-width: 860px) {
   .cf {
     grid-template-columns: 1fr !important;
   }
-  .cf-arch-img {
-    max-width: 280px;
+  .cf-photo-img {
+    height: 180px;
   }
 }

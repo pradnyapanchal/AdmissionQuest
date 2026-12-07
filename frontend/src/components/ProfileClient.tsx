@@ -633,23 +633,27 @@ export const ProfileClient: React.FC<{
     try {
       await api.post('/leads/', {
         name: leadForm.name.trim(),
-        phone: leadForm.phone.trim(),
+        phone: leadForm.phone.trim().slice(0, 50),
         email: leadForm.email.trim(),
         college: kind === 'college' ? data?.id : undefined,
         boarding_school: kind === 'boarding_school' ? data?.id : undefined,
         source: 'institution_profile',
-        stream_interest: `${kind === 'boarding_school' ? 'Boarding School' : 'College'} — ${data?.name || ''}${leadForm.interest ? ` (${leadForm.interest})` : ''}`,
+        stream_interest: `${kind === 'boarding_school' ? 'Boarding School' : 'College'} — ${data?.name || ''}${leadForm.interest ? ` (${leadForm.interest})` : ''}`.slice(0, 100),
       });
       setLeadStatus('Thank you! A counsellor will call you back shortly.');
       setLeadForm({ name: '', phone: '', email: '', interest: '' });
     } catch (err: any) {
       const d = err?.response?.data;
+      const firstVal = d && typeof d === 'object' ? Object.values(d)[0] : undefined;
+      const firstStr = Array.isArray(firstVal) ? firstVal[0] : typeof firstVal === 'string' ? firstVal : undefined;
       const detail =
         d?.email?.[0] ||
         d?.phone?.[0] ||
         d?.name?.[0] ||
+        d?.stream_interest?.[0] ||
         d?.error ||
         d?.detail ||
+        firstStr ||
         'Could not submit right now. Please check your details and try again.';
       setLeadStatus(detail);
     } finally {
