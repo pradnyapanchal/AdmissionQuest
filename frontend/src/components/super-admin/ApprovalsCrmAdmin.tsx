@@ -618,7 +618,7 @@ export const ApprovalsCrmAdmin: React.FC = () => {
       )}
 
       {rejectModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
               <div>
@@ -743,6 +743,11 @@ export const ApprovalsCrmAdmin: React.FC = () => {
 
             {/* Modal Body */}
             <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              {err && (
+                <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                  {err}
+                </div>
+              )}
               {changeDiffLoading ? (
                 <div className="py-12 text-center text-slate-500 font-medium">Comparing submitted changes against live profile...</div>
               ) : changeDiff ? (

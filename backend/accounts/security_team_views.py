@@ -649,13 +649,32 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
                 )
 
         if approved_keys and live_inst:
-            # Build a filtered update dict containing ONLY approved keys + required identity keys from live_inst
-            filtered = {
-                'canonical_key': live_inst.canonical_key,
-                'name': proposed.get('name') if 'name' in approved_keys else live_inst.name,
-                'city': proposed.get('city') if 'city' in approved_keys else live_inst.city,
-                'state': proposed.get('state') if 'state' in approved_keys else live_inst.state,
-            }
+            from colleges.serializers import CollegeDetailSerializer, BoardingSchoolDetailSerializer
+            if kind == 'boarding_school' or hasattr(live_inst, 'boards'):
+                base_data = BoardingSchoolDetailSerializer(live_inst).data
+                SCALAR_PRESERVE = (
+                    'name', 'popular_name', 'slug', 'country', 'state', 'city', 'locality',
+                    'address', 'pincode', 'latitude', 'longitude', 'website', 'phone', 'email',
+                    'boards', 'boarding_type', 'gender_type', 'grades_offered', 'ownership',
+                    'established_year', 'campus_area_acres', 'student_teacher_ratio',
+                    'annual_fee_min_inr', 'annual_fee_max_inr', 'about', 'campus_description',
+                    'logo_url', 'cover_image_url', 'rating', 'is_verified',
+                )
+            else:
+                base_data = CollegeDetailSerializer(live_inst).data
+                SCALAR_PRESERVE = (
+                    'name', 'popular_name', 'slug', 'country', 'state', 'city', 'locality',
+                    'address', 'pincode', 'latitude', 'longitude', 'website', 'phone', 'email',
+                    'sections', 'streams', 'specialties', 'institution_type', 'ownership',
+                    'established_year', 'affiliation', 'accreditation', 'description',
+                    'campus_description', 'logo_url', 'cover_image_url',
+                    'highest_package_lpa', 'average_package_lpa', 'median_package_lpa',
+                    'placement_percent', 'rating', 'is_verified',
+                )
+            filtered = {'canonical_key': live_inst.canonical_key}
+            for sk in SCALAR_PRESERVE:
+                if sk in base_data:
+                    filtered[sk] = base_data[sk]
             for k in approved_keys:
                 if k in proposed:
                     filtered[k] = proposed[k]
@@ -697,16 +716,12 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             summary_lines.append('Rejected: ' + '; '.join([f"{k.replace('_', ' ').title()} ({r})" for k, r in rejected_items]))
         summary_msg = ' | '.join(summary_lines) or 'Reviewed by Super Admin.'
 
-        UserNotification.objects.create(
-            user=cr.owner.user,
+        self._notify_owner(
+            cr,
             title=f'Change Review Update: {cr.title}',
             body=summary_msg,
-            link='/owner/approvals',
-        )
-        send_brevo_email(
-            to_email=cr.owner.user.email,
             subject=f'AdmissionQuest Change Review: {cr.title}',
-            html_content=f'<p>Your change request <strong>{cr.title}</strong> was reviewed:</p><p>{summary_msg}</p>',
+            html=f'<p>Your change request <strong>{cr.title}</strong> was reviewed:</p><p>{summary_msg}</p>',
         )
         return Response({
             'status': cr.status,
@@ -714,6 +729,21 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             'rejected_count': len(rejected_items),
             'rejection_reason': cr.rejection_reason,
         })
+
+    def _notify_owner(self, cr, title: str, body: str, subject: str, html: str):
+        recipients = set()
+        if cr.owner and cr.owner.user:
+            recipients.add(cr.owner.user)
+        for tm in TeamMember.objects.select_related('user').filter(owner=cr.owner, scope='owner', is_active=True):
+            if tm.user:
+                recipients.add(tm.user)
+        for u in recipients:
+            UserNotification.objects.create(user=u, title=title, body=body, link='/owner/approvals')
+        to_email = (cr.owner.user.email if cr.owner and cr.owner.user else '') or (
+            cr.owner.registrations.exclude(official_email='').values_list('official_email', flat=True).first() or ''
+        )
+        if to_email:
+            send_brevo_email(to_email=to_email, subject=subject, html_content=html)
 
     @action(detail=True, methods=['post'], url_path='approve')
     def approve(self, request, pk=None):
@@ -809,16 +839,12 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             for k in (payload.get('colleges', [{}])[0].keys() if isinstance(payload.get('colleges'), list) and payload.get('colleges') else payload.keys())
             if k not in ('institution_id', 'institution_kind', 'institution_slug', 'canonical_key', 'sections', 'field_decisions')
         )[:240]
-        UserNotification.objects.create(
-            user=cr.owner.user,
+        self._notify_owner(
+            cr,
             title=f'Change Approved: {cr.title}',
             body=f'Approved and published live: {changed_summary or cr.title}.',
-            link='/owner/approvals',
-        )
-        send_brevo_email(
-            to_email=cr.owner.user.email,
             subject=f'AdmissionQuest Change Approved: {cr.title}',
-            html_content=f'<p>Your change request <strong>{cr.title}</strong> has been approved by Super Admin and is now live.</p><p><strong>Approved items:</strong> {changed_summary or cr.title}</p>',
+            html=f'<p>Your change request <strong>{cr.title}</strong> has been approved by Super Admin and is now live.</p><p><strong>Approved items:</strong> {changed_summary or cr.title}</p>',
         )
         return Response({'status': 'approved'})
 
@@ -837,18 +863,14 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             target_id=str(cr.id),
             details={'title': cr.title, 'reason': reason},
         )
-        UserNotification.objects.create(
-            user=cr.owner.user,
+        self._notify_owner(
+            cr,
             title=f'Change Rejected: {cr.title}',
             body=f'Reason: {cr.rejection_reason}',
-            link='/owner/approvals',
-        )
-        send_brevo_email(
-            to_email=cr.owner.user.email,
             subject=f'AdmissionQuest Change Rejected: {cr.title}',
-            html_content=f'<p>Your change request <strong>{cr.title}</strong> was rejected.</p><p><strong>Reason:</strong> {reason}</p>',
+            html=f'<p>Your change request <strong>{cr.title}</strong> was rejected.</p><p><strong>Reason:</strong> {cr.rejection_reason}</p>',
         )
-        return Response({'status': 'rejected', 'rejection_reason': reason})
+        return Response({'status': 'rejected', 'rejection_reason': cr.rejection_reason})
 
     @action(detail=True, methods=['post'], url_path='revert')
     def revert(self, request, pk=None):
