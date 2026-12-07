@@ -402,6 +402,35 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
             invoice_number=f"INV-{timezone.now().strftime('%Y%m')}-{pay.id:05d}",
             amount_inr=plan.price_inr,
         )
+        # Auto-add to Featured when a paid subscription is activated (Super Admin can still add/remove anytime)
+        if float(plan.price_inr or 0) > 0:
+            try:
+                from sections.models import FeaturedInstitution
+                from accounts.models import InstitutionRegistration
+                target_college = sub.college
+                target_school = sub.boarding_school
+                if not target_college and not target_school:
+                    reg = InstitutionRegistration.objects.filter(owner=owner, status='approved').first()
+                    if reg:
+                        target_college = reg.college
+                        target_school = reg.boarding_school
+                if target_college and not FeaturedInstitution.objects.filter(college=target_college).exists():
+                    sec = (target_college.sections or ['engineering'])[0]
+                    FeaturedInstitution.objects.create(
+                        college=target_college,
+                        section=sec if sec in ('engineering', 'management', 'boarding_school') else 'engineering',
+                        badge=f'{plan.name} Partner',
+                        is_active=True,
+                    )
+                elif target_school and not FeaturedInstitution.objects.filter(boarding_school=target_school).exists():
+                    FeaturedInstitution.objects.create(
+                        boarding_school=target_school,
+                        section='boarding_school',
+                        badge=f'{plan.name} Partner',
+                        is_active=True,
+                    )
+            except Exception:
+                pass
         UserNotification.objects.create(
             user=request.user,
             title=f'Subscription Activated: {plan.name}',

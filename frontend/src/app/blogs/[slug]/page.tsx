@@ -69,8 +69,16 @@ export default function BlogDetailPage() {
             )}
           </div>
 
+          <style>{`
+            .aq-article-body .post-banner { width: 100%; max-height: 360px; object-fit: cover; border-radius: 16px; margin: 16px 0; }
+            .aq-article-body .post-gallery { display: grid; gap: 14px; margin: 16px 0; }
+            .aq-article-body .post-gallery.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .aq-article-body .post-gallery.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .aq-article-body .post-gallery img { width: 100%; height: 220px; object-fit: cover; border-radius: 14px; margin: 0; }
+            @media (max-width: 640px) { .aq-article-body .post-gallery.cols-2, .aq-article-body .post-gallery.cols-3 { grid-template-columns: 1fr; } }
+          `}</style>
           <div
-            className="prose prose-invert max-w-none prose-headings:text-white prose-h1:text-3xl prose-h2:text-2xl prose-h3:text-xl prose-p:text-slate-200 prose-p:leading-relaxed prose-a:text-[#7db4ff] prose-img:rounded-2xl"
+            className="aq-article-body prose prose-invert max-w-none prose-headings:text-white prose-h1:text-3xl prose-h2:text-2xl prose-h3:text-xl prose-p:text-slate-200 prose-p:leading-relaxed prose-a:text-[#7db4ff] prose-img:rounded-2xl"
             dangerouslySetInnerHTML={{ __html: blog.content || `<p>${blog.snippet || ''}</p>` }}
           />
 

@@ -179,15 +179,31 @@ export function InstitutionRankerAdmin() {
                       {item.is_featured ? 'Featured ★' : 'Standard'}
                     </button>
                   </td>
-                  <td className="px-4 py-2.5 text-right">
+                  <td className="px-4 py-2.5 text-right space-x-1.5 whitespace-nowrap">
                     <button
                       type="button"
                       disabled={savingId === item.id}
                       onClick={() => saveRank(item)}
-                      className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] disabled:opacity-50"
+                      className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] disabled:opacity-50 cursor-pointer"
                     >
-                      {savingId === item.id ? 'Saving...' : 'Save Rank'}
+                      {savingId === item.id ? 'Saving...' : item.manual_rank ? 'Save Rank' : '+ Add Ranked'}
                     </button>
+                    {item.manual_rank && (
+                      <button
+                        type="button"
+                        disabled={savingId === item.id}
+                        onClick={() => {
+                          setRankDrafts((prev) => ({ ...prev, [item.id]: '' }));
+                          api.post('/set-rank/', { kind, id: item.id, manual_rank: null, is_featured: item.is_featured }).then(() => {
+                            setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, manual_rank: null } : x)));
+                            setMsg(`Removed rank from ${item.name}.`);
+                          });
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold text-[11px] cursor-pointer"
+                      >
+                        Remove Rank
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))

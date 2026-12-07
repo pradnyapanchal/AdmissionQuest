@@ -48,6 +48,7 @@ import {
   BroadcastMessagesAdmin,
   SecurityAccountAdmin,
   TopListsCuratedAdmin,
+  EditorialPagesCrudAdmin,
 } from './AdminCrmModules';
 import { NotificationBell } from '../NotificationBell';
 import { PortalLoadingLogo } from '../PortalLoadingLogo';
@@ -111,7 +112,8 @@ type TabId =
   | 'support-tickets'
   | 'broadcasts'
   | 'security'
-  | 'top-lists';
+  | 'top-lists'
+  | 'editorial-crud';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
 export const SuperAdminDashboard: React.FC = () => {
@@ -701,6 +703,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   { id: 'landing-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Listing & Editorial SEO' },
                   { id: 'rank-institutions', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Rank Institutions' },
                   { id: 'blogs-cms', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Blogs & Scheduler CMS' },
+                  { id: 'editorial-crud', icon: <Home className="w-3.5 h-3.5" />, label: 'About Us & Guides CRUD' },
                   { id: 'seo-suite', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Free SEO Suite & CWV' },
                   { id: 'plans-billing', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Plans CRUD & Billing' },
                 ],
@@ -1802,6 +1805,10 @@ export const SuperAdminDashboard: React.FC = () => {
 
         <div className={tab === 'top-lists' ? 'space-y-4' : 'hidden'}>
           <TopListsCuratedAdmin />
+        </div>
+
+        <div className={tab === 'editorial-crud' ? 'space-y-4' : 'hidden'}>
+          <EditorialPagesCrudAdmin />
         </div>
 
         <div className={tab === 'plans-billing' ? 'space-y-4' : 'hidden'}>

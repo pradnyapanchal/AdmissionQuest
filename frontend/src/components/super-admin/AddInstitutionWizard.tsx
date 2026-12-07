@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { BoardingSchoolWizard } from './BoardingSchoolWizard';
+import { ImageUploadField } from '../ImageUploadField';
 
 type ImportMode = 'form' | 'excel' | 'csv' | 'json' | 'sql';
 
@@ -518,72 +519,170 @@ export const AddInstitutionWizard: React.FC<{
 
             {activeTab === 1 && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input
-                  required
-                  placeholder="Official Name *"
-                  value={basic.name}
-                  onChange={(e) => setBasic({ ...basic, name: e.target.value, slug: basic.slug || slugify(e.target.value) })}
-                  className={inp}
-                />
-                <input placeholder="Popular / Short Name" value={basic.popular_name} onChange={(e) => setBasic({ ...basic, popular_name: e.target.value })} className={inp} />
-                <input placeholder="URL Slug *" value={basic.slug} onChange={(e) => setBasic({ ...basic, slug: e.target.value })} className={inp} />
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Official Name * <span className="font-normal text-slate-400">(Hero Title)</span></label>
+                  <input
+                    required
+                    placeholder="Official Name *"
+                    value={basic.name}
+                    onChange={(e) => setBasic({ ...basic, name: e.target.value, slug: basic.slug || slugify(e.target.value) })}
+                    className={`w-full ${inp}`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Popular / Short Name <span className="font-normal text-slate-400">(Section Headings)</span></label>
+                  <input placeholder="e.g. IIIT Delhi" value={basic.popular_name} onChange={(e) => setBasic({ ...basic, popular_name: e.target.value })} className={`w-full ${inp}`} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">URL Slug * <span className="font-normal text-slate-400">(/college/slug)</span></label>
+                  <input placeholder="URL Slug *" value={basic.slug} onChange={(e) => setBasic({ ...basic, slug: e.target.value })} className={`w-full ${inp}`} />
+                </div>
                 {instMode === 'college' ? (
                   <>
-                    <input placeholder="Streams * (Engineering, Management)" value={basic.streams} onChange={(e) => setBasic({ ...basic, streams: e.target.value })} className={inp} />
-                    <input placeholder="Specialties (AI & ML, Finance)" value={basic.specialties} onChange={(e) => setBasic({ ...basic, specialties: e.target.value })} className={inp} />
-                    <select value={basic.institution_type} onChange={(e) => setBasic({ ...basic, institution_type: e.target.value })} className={inp}>
-                      <option value="University">University</option>
-                      <option value="Autonomous">Autonomous</option>
-                      <option value="Affiliated College">Affiliated College</option>
-                      <option value="Deemed">Deemed</option>
-                      <option value="Institute of National Importance">Institute of National Importance</option>
-                    </select>
-                    <input placeholder="Affiliation" value={basic.affiliation} onChange={(e) => setBasic({ ...basic, affiliation: e.target.value })} className={inp} />
-                    <input placeholder="Accreditation (NAAC A+, NBA, AICTE)" value={basic.accreditation} onChange={(e) => setBasic({ ...basic, accreditation: e.target.value })} className={inp} />
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Streams * <span className="font-normal text-slate-400">(Engineering, Management)</span></label>
+                      <input placeholder="Streams * (Engineering, Management)" value={basic.streams} onChange={(e) => setBasic({ ...basic, streams: e.target.value })} className={`w-full ${inp}`} />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Specialties <span className="font-normal text-slate-400">(Overview &amp; Courses)</span></label>
+                      <input placeholder="AI & ML, CSE, Finance" value={basic.specialties} onChange={(e) => setBasic({ ...basic, specialties: e.target.value })} className={`w-full ${inp}`} />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Institution Type <span className="font-normal text-slate-400">(Hero Eyebrow)</span></label>
+                      <select value={basic.institution_type} onChange={(e) => setBasic({ ...basic, institution_type: e.target.value })} className={`w-full ${inp}`}>
+                        <option value="University">University</option>
+                        <option value="Autonomous">Autonomous</option>
+                        <option value="Affiliated College">Affiliated College</option>
+                        <option value="Deemed">Deemed</option>
+                        <option value="Institute of National Importance">Institute of National Importance</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Affiliation</label>
+                      <input placeholder="Affiliation" value={basic.affiliation} onChange={(e) => setBasic({ ...basic, affiliation: e.target.value })} className={`w-full ${inp}`} />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Accreditation <span className="font-normal text-slate-400">(Hero Badges)</span></label>
+                      <input placeholder="NAAC A+, NBA, AICTE" value={basic.accreditation} onChange={(e) => setBasic({ ...basic, accreditation: e.target.value })} className={`w-full ${inp}`} />
+                    </div>
                   </>
                 ) : (
                   <>
-                    <input placeholder="Boards (CBSE, ICSE, IB)" value={basic.boards} onChange={(e) => setBasic({ ...basic, boards: e.target.value })} className={inp} />
-                    <select value={basic.boarding_type} onChange={(e) => setBasic({ ...basic, boarding_type: e.target.value })} className={inp}>
-                      <option value="Full Boarding">Full Boarding</option>
-                      <option value="Day Boarding">Day Boarding</option>
-                      <option value="Weekly Boarding">Weekly Boarding</option>
-                    </select>
-                    <select value={basic.gender_type} onChange={(e) => setBasic({ ...basic, gender_type: e.target.value })} className={inp}>
-                      <option value="Co-ed">Co-ed</option>
-                      <option value="Boys Only">Boys Only</option>
-                      <option value="Girls Only">Girls Only</option>
-                    </select>
-                    <input placeholder="Grades Offered (Class IV to XII)" value={basic.grades_offered} onChange={(e) => setBasic({ ...basic, grades_offered: e.target.value })} className={inp} />
-                    <input placeholder="Annual Fee Min (INR)" value={basic.annual_fee_min_inr} onChange={(e) => setBasic({ ...basic, annual_fee_min_inr: e.target.value })} className={inp} />
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Boards</label>
+                      <input placeholder="CBSE, ICSE, IB" value={basic.boards} onChange={(e) => setBasic({ ...basic, boards: e.target.value })} className={`w-full ${inp}`} />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Boarding Type</label>
+                      <select value={basic.boarding_type} onChange={(e) => setBasic({ ...basic, boarding_type: e.target.value })} className={`w-full ${inp}`}>
+                        <option value="Full Boarding">Full Boarding</option>
+                        <option value="Day Boarding">Day Boarding</option>
+                        <option value="Weekly Boarding">Weekly Boarding</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Gender Type</label>
+                      <select value={basic.gender_type} onChange={(e) => setBasic({ ...basic, gender_type: e.target.value })} className={`w-full ${inp}`}>
+                        <option value="Co-ed">Co-ed</option>
+                        <option value="Boys Only">Boys Only</option>
+                        <option value="Girls Only">Girls Only</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Grades Offered</label>
+                      <input placeholder="Class IV to XII" value={basic.grades_offered} onChange={(e) => setBasic({ ...basic, grades_offered: e.target.value })} className={`w-full ${inp}`} />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">Annual Fee Min (INR)</label>
+                      <input placeholder="Annual Fee Min (INR)" value={basic.annual_fee_min_inr} onChange={(e) => setBasic({ ...basic, annual_fee_min_inr: e.target.value })} className={`w-full ${inp}`} />
+                    </div>
                   </>
                 )}
-                <select value={basic.ownership} onChange={(e) => setBasic({ ...basic, ownership: e.target.value })} className={inp}>
-                  <option value="Private">Private</option>
-                  <option value="Government">Government</option>
-                  <option value="Public-Private">Public-Private</option>
-                </select>
-                <input type="number" placeholder="Established Year (e.g. 1960)" value={basic.established_year} onChange={(e) => setBasic({ ...basic, established_year: e.target.value })} className={inp} />
-                <textarea placeholder="About / Overview *" value={basic.description} onChange={(e) => setBasic({ ...basic, description: e.target.value })} className={`md:col-span-3 h-24 ${inp}`} />
-                <textarea placeholder="Campus Description" value={basic.campus_description} onChange={(e) => setBasic({ ...basic, campus_description: e.target.value })} className={`md:col-span-3 h-20 ${inp}`} />
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Ownership <span className="font-normal text-slate-400">(Quick Facts)</span></label>
+                  <select value={basic.ownership} onChange={(e) => setBasic({ ...basic, ownership: e.target.value })} className={`w-full ${inp}`}>
+                    <option value="Private">Private</option>
+                    <option value="Government">Government</option>
+                    <option value="Public-Private">Public-Private</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Established Year <span className="font-normal text-slate-400">(Hero &amp; Quick Facts)</span></label>
+                  <input type="number" placeholder="e.g. 2008" value={basic.established_year} onChange={(e) => setBasic({ ...basic, established_year: e.target.value })} className={`w-full ${inp}`} />
+                </div>
+                <div className="md:col-span-3">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">About / Overview * <span className="font-normal text-slate-400">(Overview Tab — About Card)</span></label>
+                  <textarea placeholder="About / Overview *" value={basic.description} onChange={(e) => setBasic({ ...basic, description: e.target.value })} className={`w-full h-24 ${inp}`} />
+                </div>
+                <div className="md:col-span-3">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Campus &amp; Environment <span className="font-normal text-slate-400">(Overview Tab — Campus Card)</span></label>
+                  <textarea placeholder="Campus Description" value={basic.campus_description} onChange={(e) => setBasic({ ...basic, campus_description: e.target.value })} className={`w-full h-20 ${inp}`} />
+                </div>
               </div>
             )}
 
             {activeTab === 2 && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input required placeholder="Country *" value={basic.country} onChange={(e) => setBasic({ ...basic, country: e.target.value })} className={inp} />
-                <input required placeholder="State *" value={basic.state} onChange={(e) => setBasic({ ...basic, state: e.target.value })} className={inp} />
-                <input required placeholder="City *" value={basic.city} onChange={(e) => setBasic({ ...basic, city: e.target.value })} className={inp} />
-                <input placeholder="Locality" value={basic.locality} onChange={(e) => setBasic({ ...basic, locality: e.target.value })} className={inp} />
-                <input placeholder="Pincode (6 digits)" value={basic.pincode} onChange={(e) => setBasic({ ...basic, pincode: e.target.value })} className={inp} />
-                <input placeholder="Official Website URL" value={basic.website} onChange={(e) => setBasic({ ...basic, website: e.target.value })} className={inp} />
-                <textarea placeholder="Full Address" value={basic.address} onChange={(e) => setBasic({ ...basic, address: e.target.value })} className={`md:col-span-3 h-16 ${inp}`} />
-                <input placeholder="Latitude" value={basic.latitude} onChange={(e) => setBasic({ ...basic, latitude: e.target.value })} className={inp} />
-                <input placeholder="Longitude" value={basic.longitude} onChange={(e) => setBasic({ ...basic, longitude: e.target.value })} className={inp} />
-                <input placeholder="Primary Phone" value={basic.phone} onChange={(e) => setBasic({ ...basic, phone: e.target.value })} className={inp} />
-                <input placeholder="Primary Email" value={basic.email} onChange={(e) => setBasic({ ...basic, email: e.target.value })} className={inp} />
-                <input placeholder="Logo URL" value={basic.logo_url} onChange={(e) => setBasic({ ...basic, logo_url: e.target.value })} className={inp} />
-                <input placeholder="Cover Banner URL" value={basic.cover_image_url} onChange={(e) => setBasic({ ...basic, cover_image_url: e.target.value })} className={inp} />
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Country *</label>
+                  <input required placeholder="Country *" value={basic.country} onChange={(e) => setBasic({ ...basic, country: e.target.value })} className={`w-full ${inp}`} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">State *</label>
+                  <input required placeholder="State *" value={basic.state} onChange={(e) => setBasic({ ...basic, state: e.target.value })} className={`w-full ${inp}`} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">City *</label>
+                  <input required placeholder="City *" value={basic.city} onChange={(e) => setBasic({ ...basic, city: e.target.value })} className={`w-full ${inp}`} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Locality</label>
+                  <input placeholder="Locality" value={basic.locality} onChange={(e) => setBasic({ ...basic, locality: e.target.value })} className={`w-full ${inp}`} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Pincode</label>
+                  <input placeholder="Pincode (6 digits)" value={basic.pincode} onChange={(e) => setBasic({ ...basic, pincode: e.target.value })} className={`w-full ${inp}`} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Official Website URL</label>
+                  <input placeholder="https://..." value={basic.website} onChange={(e) => setBasic({ ...basic, website: e.target.value })} className={`w-full ${inp}`} />
+                </div>
+                <div className="md:col-span-3">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Full Address <span className="font-normal text-slate-400">(Campus &amp; Contact Tab)</span></label>
+                  <textarea placeholder="Full Address" value={basic.address} onChange={(e) => setBasic({ ...basic, address: e.target.value })} className={`w-full h-16 ${inp}`} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Latitude</label>
+                  <input placeholder="Latitude" value={basic.latitude} onChange={(e) => setBasic({ ...basic, latitude: e.target.value })} className={`w-full ${inp}`} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Longitude</label>
+                  <input placeholder="Longitude" value={basic.longitude} onChange={(e) => setBasic({ ...basic, longitude: e.target.value })} className={`w-full ${inp}`} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Primary Phone</label>
+                  <input placeholder="Primary Phone" value={basic.phone} onChange={(e) => setBasic({ ...basic, phone: e.target.value })} className={`w-full ${inp}`} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Primary Email</label>
+                  <input placeholder="Primary Email" value={basic.email} onChange={(e) => setBasic({ ...basic, email: e.target.value })} className={`w-full ${inp}`} />
+                </div>
+                <div>
+                  <ImageUploadField
+                    label="Logo Image (JPG/PNG/WebP)"
+                    value={basic.logo_url}
+                    onChange={(val) => setBasic({ ...basic, logo_url: val })}
+                    placeholder="Logo URL or upload"
+                  />
+                </div>
+                <div>
+                  <ImageUploadField
+                    label="Cover Banner Image (JPG/PNG/WebP)"
+                    value={basic.cover_image_url}
+                    onChange={(val) => setBasic({ ...basic, cover_image_url: val })}
+                    placeholder="Cover Banner URL or upload"
+                  />
+                </div>
               </div>
             )}
 

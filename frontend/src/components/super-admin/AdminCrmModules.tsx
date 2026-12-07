@@ -19,6 +19,10 @@ export const WatermarkStudioAdmin: React.FC = () => {
   });
   const [target, setTarget] = useState<'all' | 'filter' | 'pick' | 'first_n'>('all');
   const [limit, setLimit] = useState(100);
+  const [instList, setInstList] = useState<any[]>([]);
+  const [instQuery, setInstQuery] = useState('');
+  const [instCategory, setInstCategory] = useState('');
+  const [pickedIds, setPickedIds] = useState<number[]>([]);
   const [samples, setSamples] = useState<any[]>([]);
   const [batchResult, setBatchResult] = useState<any>(null);
   const [msg, setMsg] = useState('');
@@ -28,6 +32,24 @@ export const WatermarkStudioAdmin: React.FC = () => {
       if (r.data) setCfg((prev) => ({ ...prev, ...r.data }));
     }).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      try {
+        const p = new URLSearchParams({ page_size: '60' });
+        if (instQuery.trim()) p.set('search', instQuery.trim());
+        if (instCategory && instCategory !== 'boarding_school') p.set('section', instCategory);
+        const [cRes, bRes] = await Promise.all([
+          instCategory === 'boarding_school' ? Promise.resolve({ data: { results: [] } }) : api.get(`/colleges/?${p.toString()}`),
+          instCategory && instCategory !== 'boarding_school' ? Promise.resolve({ data: { results: [] } }) : api.get(`/boarding-schools/?page_size=40${instQuery.trim() ? `&search=${encodeURIComponent(instQuery.trim())}` : ''}`),
+        ]);
+        const cols = (cRes.data?.results || []).map((x: any) => ({ ...x, _kind: 'College' }));
+        const schs = (bRes.data?.results || []).map((x: any) => ({ ...x, _kind: 'Boarding School' }));
+        setInstList([...cols, ...schs]);
+      } catch {}
+    }, 250);
+    return () => clearTimeout(t);
+  }, [instQuery, instCategory]);
 
   const saveStandard = async () => {
     await api.patch('/sections/watermark-settings/', cfg);
@@ -148,6 +170,49 @@ export const WatermarkStudioAdmin: React.FC = () => {
                   </button>
                 ))}
               </div>
+              {(target === 'pick' || target === 'filter') && (
+                <div className="space-y-2 border border-slate-200 rounded-lg p-3 bg-slate-50">
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      value={instQuery}
+                      onChange={(e) => setInstQuery(e.target.value)}
+                      placeholder="Search colleges & boarding schools..."
+                      className="flex-1 min-w-[160px] bg-white border border-slate-300 rounded px-2.5 py-1 text-xs"
+                    />
+                    <select
+                      value={instCategory}
+                      onChange={(e) => setInstCategory(e.target.value)}
+                      className="bg-white border border-slate-300 rounded px-2.5 py-1 text-xs"
+                    >
+                      <option value="">All Categories</option>
+                      <option value="engineering">Engineering</option>
+                      <option value="management">Management</option>
+                      <option value="boarding_school">Boarding School</option>
+                    </select>
+                  </div>
+                  <div className="max-h-40 overflow-y-auto bg-white border border-slate-200 rounded divide-y divide-slate-100">
+                    {instList.map((inst) => {
+                      const checked = pickedIds.includes(inst.id);
+                      return (
+                        <label key={`${inst._kind}-${inst.id}`} className="flex items-center justify-between px-2.5 py-1.5 text-xs hover:bg-slate-50 cursor-pointer">
+                          <span className="flex items-center gap-2 truncate">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) =>
+                                setPickedIds((prev) => (e.target.checked ? [...prev, inst.id] : prev.filter((x) => x !== inst.id)))
+                              }
+                            />
+                            <span className="font-medium text-slate-800 truncate">{inst.name}</span>
+                          </span>
+                          <span className="text-[10px] text-slate-400 shrink-0 ml-2">{inst._kind} · {inst.city}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <div className="text-[10px] text-slate-500">Showing {instList.length} institutions · Selected: {pickedIds.length}</div>
+                </div>
+              )}
               {target === 'first_n' && (
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">Number of Institutions</label>
@@ -208,14 +273,22 @@ export const WatermarkStudioAdmin: React.FC = () => {
 export const PhotoQueueAdmin: React.FC = () => {
   const [photos, setPhotos] = useState<any[]>([]);
   const [idx, setIdx] = useState(0);
+  const [search, setSearch] = useState('');
+  const [sectionFilter, setSectionFilter] = useState('');
+  const [kindFilter, setKindFilter] = useState('');
   const [msg, setMsg] = useState('');
 
   const load = useCallback(async () => {
     try {
-      const res = await api.get('/sections/photo-queue/');
+      const p = new URLSearchParams();
+      if (search.trim()) p.set('search', search.trim());
+      if (sectionFilter) p.set('section', sectionFilter);
+      if (kindFilter) p.set('kind', kindFilter);
+      const res = await api.get(`/sections/photo-queue/?${p.toString()}`);
       setPhotos(res.data?.results || []);
+      setIdx(0);
     } catch {}
-  }, []);
+  }, [search, sectionFilter, kindFilter]);
 
   useEffect(() => {
     load();
@@ -256,6 +329,25 @@ export const PhotoQueueAdmin: React.FC = () => {
           <p className="text-xs text-slate-500">Keyboard shortcuts: <b>A</b> Approve · <b>R</b> Reject · <b>N</b>/→ Next · <b>P</b>/← Previous</p>
         </div>
         {msg && <span className="text-xs px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold">{msg}</span>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Filter by institution name..."
+          className="px-3 py-1.5 rounded border border-slate-300 text-xs bg-white flex-1 min-w-[180px]"
+        />
+        <select value={sectionFilter} onChange={(e) => setSectionFilter(e.target.value)} className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white">
+          <option value="">All Categories</option>
+          <option value="engineering">Engineering</option>
+          <option value="management">Management</option>
+        </select>
+        <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value)} className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white">
+          <option value="">All Image Types</option>
+          <option value="gallery">Gallery</option>
+          <option value="cover">Cover</option>
+          <option value="logo">Logo</option>
+        </select>
       </div>
       {!cur ? (
         <div className="py-12 text-center text-xs text-slate-400">No photos in moderation queue.</div>
@@ -618,25 +710,36 @@ export const SupportTicketsAdmin: React.FC = () => {
   }, [load]);
 
   const filtered = tickets.filter((t) => {
-    if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+    if (statusFilter === 'pending' && t.status !== 'open') return false;
+    if (statusFilter === 'unsolved' && t.status !== 'in_progress') return false;
+    if (statusFilter === 'solved' && t.status !== 'resolved' && t.status !== 'closed') return false;
     if (search.trim()) {
-      return `${t.id} ${t.subject} ${t.message} ${t.user_email || ''}`.toLowerCase().includes(search.toLowerCase());
+      return `${t.id} ${t.subject} ${t.message} ${t.user_email || ''} ${t.role || ''}`.toLowerCase().includes(search.toLowerCase());
     }
     return true;
   });
 
+  const pendingCnt = tickets.filter((t) => t.status === 'open').length;
+  const unsolvedCnt = tickets.filter((t) => t.status === 'in_progress').length;
+  const solvedCnt = tickets.filter((t) => t.status === 'resolved' || t.status === 'closed').length;
+
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
       <div>
-        <h2 className="text-base font-bold text-slate-900">Support Tickets ({filtered.length})</h2>
-        <p className="text-xs text-slate-500">Review and respond to support enquiries raised by institution owners and students.</p>
+        <h2 className="text-base font-bold text-slate-900">Support Tickets &amp; Owner Enquiries ({filtered.length})</h2>
+        <p className="text-xs text-slate-500">Segregate and resolve Owner &amp; Student enquiries cleanly (Pending, Unsolved, Solved).</p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by ticket ID, subject, email..." className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs flex-1 min-w-[220px]" />
-        <div className="flex gap-1.5">
-          {['all', 'open', 'in_progress', 'resolved', 'closed'].map((s) => (
-            <button key={s} type="button" onClick={() => setStatusFilter(s)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize cursor-pointer ${statusFilter === s ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}>
-              {s.replace('_', ' ')}
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by ticket ID, subject, owner email..." className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs flex-1 min-w-[220px]" />
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            ['all', `All (${tickets.length})`],
+            ['pending', `Pending (${pendingCnt})`],
+            ['unsolved', `Unsolved (${unsolvedCnt})`],
+            ['solved', `Solved (${solvedCnt})`],
+          ].map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setStatusFilter(id)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${statusFilter === id ? 'bg-[#0f1e3d] text-white' : 'bg-slate-100 text-slate-700'}`}>
+              {label}
             </button>
           ))}
         </div>
@@ -1006,6 +1109,136 @@ export const TopListsCuratedAdmin: React.FC = () => {
             </div>
           </div>
         ))}
+      </div>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* 9. ABOUT US, ADMISSIONS GUIDE & EDITORIAL PAGES CRUD                */
+/* ------------------------------------------------------------------ */
+export const EditorialPagesCrudAdmin: React.FC = () => {
+  const [rows, setRows] = useState<any[]>([]);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState({
+    kind: 'guide',
+    title: '',
+    slug: '',
+    summary: '',
+    body: '',
+    seo_title: '',
+    seo_description: '',
+    is_published: true,
+  });
+  const [msg, setMsg] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api.get('/sections/editorial-content/');
+      setRows(Array.isArray(res.data) ? res.data : res.data?.results || []);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      ...form,
+      slug: form.slug.trim() || form.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+    };
+    if (editingId) {
+      await api.patch(`/sections/editorial-content/${editingId}/`, payload);
+      setMsg('Updated editorial page!');
+    } else {
+      await api.post('/sections/editorial-content/', payload);
+      setMsg('Created editorial page!');
+    }
+    setEditingId(null);
+    setForm({ kind: 'guide', title: '', slug: '', summary: '', body: '', seo_title: '', seo_description: '', is_published: true });
+    load();
+  };
+
+  return (
+    <div className="space-y-4">
+      <form onSubmit={handleSave} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">About Us, Admissions Guide &amp; Editorial Pages CRUD</h2>
+            <p className="text-xs text-slate-500">Create, edit, or delete About Us, Why Us, Admissions Guide, and Custom Resource sections.</p>
+          </div>
+          {msg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{msg}</span>}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Section / Page Type</label>
+            <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white">
+              <option value="guide">Admissions Guide</option>
+              <option value="our_story">About Us / Our Story</option>
+              <option value="why_us">Why AdmissionQuest</option>
+              <option value="story">Success Story</option>
+              <option value="career">Careers</option>
+              <option value="page">Custom Page</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Title *</label>
+            <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Engineering Admissions Guide 2026" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">URL Slug</label>
+            <input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} placeholder="auto-generated if blank" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+          </div>
+          <div className="md:col-span-3">
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Summary</label>
+            <input value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} placeholder="Short summary..." className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+          </div>
+          <div className="md:col-span-3">
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Full Body Content (HTML or Text)</label>
+            <textarea rows={4} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} placeholder="Write full content for About Us or Admissions Guide..." className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">SEO Title</label>
+            <input value={form.seo_title} onChange={(e) => setForm({ ...form, seo_title: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+          </div>
+          <div className="md:col-span-2">
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">SEO Meta Description</label>
+            <input value={form.seo_description} onChange={(e) => setForm({ ...form, seo_description: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <button type="submit" className="px-4 py-2 rounded-lg bg-[#0f1e3d] text-white text-xs font-semibold cursor-pointer">
+            {editingId ? 'Save Changes' : '+ Create Page Section'}
+          </button>
+          {editingId && (
+            <button type="button" onClick={() => { setEditingId(null); setForm({ kind: 'guide', title: '', slug: '', summary: '', body: '', seo_title: '', seo_description: '', is_published: true }); }} className="px-3 py-2 rounded-lg border border-slate-300 text-xs">
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
+
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2.5">
+        <h3 className="text-sm font-bold text-slate-900">Saved About Us &amp; Admissions Guide Entries ({rows.length})</h3>
+        {rows.length === 0 ? (
+          <p className="text-xs text-slate-400">No entries yet. Create your first About Us or Admissions Guide entry above.</p>
+        ) : (
+          rows.map((r) => (
+            <div key={r.id} className="border border-slate-200 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold uppercase mr-2">{r.kind}</span>
+                <span className="font-bold text-slate-900">{r.title}</span>
+                <p className="text-[11px] text-slate-500 mt-0.5">{r.summary}</p>
+              </div>
+              <div className="space-x-2">
+                <button type="button" onClick={() => { setEditingId(r.id); setForm({ kind: r.kind, title: r.title, slug: r.slug, summary: r.summary, body: r.body, seo_title: r.seo_title || '', seo_description: r.seo_description || '', is_published: r.is_published !== false }); }} className="text-blue-600 hover:underline font-medium">Edit</button>
+                <button type="button" onClick={async () => { await api.delete(`/sections/editorial-content/${r.id}/`); load(); }} className="text-rose-600 hover:underline">Delete</button>
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

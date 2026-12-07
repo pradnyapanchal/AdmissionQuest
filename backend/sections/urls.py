@@ -27,6 +27,7 @@ from .views import (
     WatermarkSettingsView,
     WatermarkBatchView,
     PhotoModerationQueueView,
+    DynamicListingStatsAPIView,
 )
 
 router = DefaultRouter()
@@ -58,5 +59,6 @@ urlpatterns = [
     path('watermark-settings/', WatermarkSettingsView.as_view(), name='sections_watermark_settings'),
     path('watermark-batch/', WatermarkBatchView.as_view(), name='sections_watermark_batch'),
     path('photo-queue/', PhotoModerationQueueView.as_view(), name='sections_photo_queue'),
+    path('listing-stats/', DynamicListingStatsAPIView.as_view(), name='sections_listing_stats'),
     path('', include(router.urls)),
 ]

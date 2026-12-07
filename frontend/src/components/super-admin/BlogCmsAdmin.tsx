@@ -286,7 +286,21 @@ export function BlogCmsAdmin() {
               </button>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('bold'); }} className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold cursor-pointer">B</button>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('italic'); }} className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs italic cursor-pointer">I</button>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('superscript'); }} className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs cursor-pointer" title="Superscript">x²</button>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('subscript'); }} className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs cursor-pointer" title="Subscript">x₂</button>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('insertUnorderedList'); }} className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs cursor-pointer">• List</button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!editorRef.current) return;
+                  editorRef.current.focus();
+                  const gridHtml = `<div class="post-gallery cols-2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0;"><div style="padding:16px;border:1px dashed #94a3b8;border-radius:12px;text-align:center;color:#64748b;font-size:12px;">Photo 1 (replace or upload)</div><div style="padding:16px;border:1px dashed #94a3b8;border-radius:12px;text-align:center;color:#64748b;font-size:12px;">Photo 2 (replace or upload)</div></div><p><br/></p>`;
+                  document.execCommand('insertHTML', false, gridHtml);
+                }}
+                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                ⊞ 2-Col Grid
+              </button>
 
               <input
                 ref={inlineImgInputRef}
@@ -313,10 +327,19 @@ export function BlogCmsAdmin() {
 
               <button
                 type="button"
-                onClick={() => setHtmlImportOpen((v) => !v)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-700 cursor-pointer"
+                onClick={() => {
+                  if (!htmlImportOpen && editorRef.current) {
+                    setRawHtmlInput(editorRef.current.innerHTML);
+                  } else if (htmlImportOpen && editorRef.current) {
+                    editorRef.current.innerHTML = rawHtmlInput;
+                  }
+                  setHtmlImportOpen((v) => !v);
+                }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer ${
+                  htmlImportOpen ? 'bg-[#0f1e3d] border-[#0f1e3d] text-white' : 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                }`}
               >
-                <Code2 className="w-3.5 h-3.5" /> Import HTML
+                <Code2 className="w-3.5 h-3.5" /> {htmlImportOpen ? '👁 Visual Mode' : '</> HTML Mode'}
               </button>
             </div>
 

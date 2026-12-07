@@ -257,12 +257,32 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
         reg.owner.is_verified = True
         reg.owner.status = 'approved'
         reg.owner.save(update_fields=['is_verified', 'status', 'updated_at'])
+        if reg.owner.user and not reg.owner.user.is_active:
+            reg.owner.user.is_active = True
+            reg.owner.user.save(update_fields=['is_active'])
+        UserNotification.objects.create(
+            user=reg.owner.user,
+            title=f'Institution Approved: {reg.institution_name}',
+            body='Your institution ownership is verified. You can now sign in, add branches/schools, and subscribe to unlock student leads.',
+            link='/owner/dashboard',
+        )
+        target_email = (reg.owner.user.email or reg.official_email or '').strip()
+        if target_email:
+            send_brevo_email(
+                to_email=target_email,
+                subject=f'AdmissionQuest Partner Approved: {reg.institution_name}',
+                html_content=(
+                    f'<h2>Congratulations!</h2>'
+                    f'<p>Your institution registration for <strong>{reg.institution_name}</strong> has been verified and approved by the AdmissionQuest team.</p>'
+                    f'<p>You can now sign in to your Owner Portal to manage your profile, add new branches/schools, and activate a subscription plan to unlock student leads.</p>'
+                ),
+            )
         AuditLog.objects.create(
             actor=request.user, action='approve_institution_registration',
             target_type='InstitutionRegistration', target_id=str(reg.id),
-            details={'institution': reg.institution_name},
+            details={'institution': reg.institution_name, 'email': target_email},
         )
-        return Response({'status': 'approved'})
+        return Response({'status': 'approved', 'email_notified': bool(target_email)})
 
     @action(detail=True, methods=['post'], url_path='reject')
     def reject(self, request, pk=None):

@@ -354,20 +354,22 @@ export const InstitutionRepeaterEditor: React.FC<{
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1.5">
+      <nav className="flex flex-nowrap items-center gap-4 overflow-x-auto border-b border-slate-200 px-1" aria-label="Editor Tabs">
         {tabs.map(([id, label]) => (
           <button
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
-              tab === id ? 'bg-blue-600 text-white' : 'bg-white shadow-sm border border-blue-100 text-slate-500'
+            className={`py-2.5 text-xs whitespace-nowrap border-b-2 transition cursor-pointer shrink-0 ${
+              tab === id
+                ? 'border-[#0f1e3d] text-[#0f1e3d] font-semibold'
+                : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 font-medium'
             }`}
           >
             {label}
           </button>
         ))}
-      </div>
+      </nav>
 
       {tab === 'basic' && (
         <form onSubmit={onSaveBasic} className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -415,56 +417,126 @@ export const InstitutionRepeaterEditor: React.FC<{
             </div>
           )}
 
-          <input value={item.name || ''} onChange={(e) => onChange({ ...item, name: e.target.value })} placeholder="Name *" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.popular_name || ''} onChange={(e) => onChange({ ...item, popular_name: e.target.value })} placeholder="Popular Name" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.slug || ''} onChange={(e) => onChange({ ...item, slug: e.target.value })} placeholder="URL Slug *" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.canonical_key || ''} onChange={(e) => onChange({ ...item, canonical_key: e.target.value })} placeholder="Canonical Key *" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.country || 'India'} onChange={(e) => onChange({ ...item, country: e.target.value })} placeholder="Country *" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.state || ''} onChange={(e) => onChange({ ...item, state: e.target.value })} placeholder="State *" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.city || ''} onChange={(e) => onChange({ ...item, city: e.target.value })} placeholder="City *" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.locality || ''} onChange={(e) => onChange({ ...item, locality: e.target.value })} placeholder="Locality" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.pincode || ''} onChange={(e) => onChange({ ...item, pincode: e.target.value })} placeholder="Pincode (6 digits)" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.address || ''} onChange={(e) => onChange({ ...item, address: e.target.value })} placeholder="Full Street Address" className="md:col-span-3 bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.latitude || ''} onChange={(e) => onChange({ ...item, latitude: e.target.value })} placeholder="Latitude" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.longitude || ''} onChange={(e) => onChange({ ...item, longitude: e.target.value })} placeholder="Longitude" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.website || ''} onChange={(e) => onChange({ ...item, website: e.target.value })} placeholder="Official Website" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.phone || ''} onChange={(e) => onChange({ ...item, phone: e.target.value })} placeholder="Phone" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.email || ''} onChange={(e) => onChange({ ...item, email: e.target.value })} placeholder="Email" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.ownership || ''} onChange={(e) => onChange({ ...item, ownership: e.target.value })} placeholder="Ownership (Government / Private)" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <input value={item.established_year || ''} onChange={(e) => onChange({ ...item, established_year: e.target.value })} placeholder="Established Year" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Official Name * <span className="font-normal text-slate-400">(Profile Hero &amp; Cards)</span></label>
+            <input value={item.name || ''} onChange={(e) => onChange({ ...item, name: e.target.value })} placeholder="Official Name *" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Popular / Short Name <span className="font-normal text-slate-400">(Section Headings)</span></label>
+            <input value={item.popular_name || ''} onChange={(e) => onChange({ ...item, popular_name: e.target.value })} placeholder="e.g. IIIT Delhi" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">URL Slug * <span className="font-normal text-slate-400">(/college/slug)</span></label>
+            <input value={item.slug || ''} onChange={(e) => onChange({ ...item, slug: e.target.value })} placeholder="URL Slug *" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Country</label>
+            <input value={item.country || 'India'} onChange={(e) => onChange({ ...item, country: e.target.value })} placeholder="Country *" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">State * <span className="font-normal text-slate-400">(Hero &amp; Quick Facts)</span></label>
+            <input value={item.state || ''} onChange={(e) => onChange({ ...item, state: e.target.value })} placeholder="State *" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">City * <span className="font-normal text-slate-400">(Hero &amp; Search Filters)</span></label>
+            <input value={item.city || ''} onChange={(e) => onChange({ ...item, city: e.target.value })} placeholder="City *" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Locality</label>
+            <input value={item.locality || ''} onChange={(e) => onChange({ ...item, locality: e.target.value })} placeholder="Locality" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Pincode</label>
+            <input value={item.pincode || ''} onChange={(e) => onChange({ ...item, pincode: e.target.value })} placeholder="Pincode (6 digits)" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Official Website <span className="font-normal text-slate-400">(Campus &amp; Contact)</span></label>
+            <input value={item.website || ''} onChange={(e) => onChange({ ...item, website: e.target.value })} placeholder="https://..." className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div className="md:col-span-3">
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Full Street Address <span className="font-normal text-slate-400">(Campus &amp; Contact Tab)</span></label>
+            <input value={item.address || ''} onChange={(e) => onChange({ ...item, address: e.target.value })} placeholder="Full Street Address" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Primary Phone <span className="font-normal text-slate-400">(Campus &amp; Contact)</span></label>
+            <input value={item.phone || ''} onChange={(e) => onChange({ ...item, phone: e.target.value })} placeholder="Phone" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Primary Email <span className="font-normal text-slate-400">(Campus &amp; Contact)</span></label>
+            <input value={item.email || ''} onChange={(e) => onChange({ ...item, email: e.target.value })} placeholder="Email" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Ownership <span className="font-normal text-slate-400">(Hero Badge &amp; Quick Facts)</span></label>
+            <input value={item.ownership || ''} onChange={(e) => onChange({ ...item, ownership: e.target.value })} placeholder="Government / Private" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Established Year <span className="font-normal text-slate-400">(Hero &amp; Quick Facts)</span></label>
+            <input value={item.established_year || ''} onChange={(e) => onChange({ ...item, established_year: e.target.value })} placeholder="e.g. 2008" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
           {kind === 'college' ? (
             <>
-              <input value={item.institution_type || ''} onChange={(e) => onChange({ ...item, institution_type: e.target.value })} placeholder="Institution Type" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input value={item.affiliation || ''} onChange={(e) => onChange({ ...item, affiliation: e.target.value })} placeholder="Affiliation" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input
-                value={Array.isArray(item.streams) ? item.streams.join(', ') : item.streams || ''}
-                onChange={(e) => onChange({ ...item, streams: e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean) })}
-                placeholder="Streams (Engineering, Management)"
-                className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
-              />
-              <input
-                value={Array.isArray(item.accreditation) ? item.accreditation.join(', ') : item.accreditation || ''}
-                onChange={(e) => onChange({ ...item, accreditation: e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean) })}
-                placeholder="Accreditation (NAAC A+, NBA, AICTE)"
-                className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
-              />
-              <input
-                value={Array.isArray(item.specialties) ? item.specialties.join(', ') : item.specialties || ''}
-                onChange={(e) => onChange({ ...item, specialties: e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean) })}
-                placeholder="Specialties (AI & ML, Finance)"
-                className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
-              />
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Institution Type <span className="font-normal text-slate-400">(Hero Eyebrow)</span></label>
+                <input value={item.institution_type || ''} onChange={(e) => onChange({ ...item, institution_type: e.target.value })} placeholder="Autonomous / University" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Affiliation / University</label>
+                <input value={item.affiliation || ''} onChange={(e) => onChange({ ...item, affiliation: e.target.value })} placeholder="e.g. AICTE / State Univ" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Streams <span className="font-normal text-slate-400">(Engineering, Management)</span></label>
+                <input
+                  value={Array.isArray(item.streams) ? item.streams.join(', ') : item.streams || ''}
+                  onChange={(e) => onChange({ ...item, streams: e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean) })}
+                  placeholder="Engineering, Management"
+                  className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Accreditation <span className="font-normal text-slate-400">(Hero Eyebrow &amp; Badges)</span></label>
+                <input
+                  value={Array.isArray(item.accreditation) ? item.accreditation.join(', ') : item.accreditation || ''}
+                  onChange={(e) => onChange({ ...item, accreditation: e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean) })}
+                  placeholder="NAAC A+, NBA, AICTE"
+                  className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Specialties / Branches <span className="font-normal text-slate-400">(Overview &amp; Courses Fallback)</span></label>
+                <input
+                  value={Array.isArray(item.specialties) ? item.specialties.join(', ') : item.specialties || ''}
+                  onChange={(e) => onChange({ ...item, specialties: e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean) })}
+                  placeholder="CSE, AI & ML, ECE, Finance"
+                  className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                />
+              </div>
             </>
           ) : (
             <>
-              <input value={item.boarding_type || ''} onChange={(e) => onChange({ ...item, boarding_type: e.target.value })} placeholder="Boarding Type" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input value={item.gender_type || ''} onChange={(e) => onChange({ ...item, gender_type: e.target.value })} placeholder="Gender Type" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input value={item.grades_offered || ''} onChange={(e) => onChange({ ...item, grades_offered: e.target.value })} placeholder="Grades Offered" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input value={item.min_grade || ''} onChange={(e) => onChange({ ...item, min_grade: e.target.value })} placeholder="Min Grade" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input value={item.max_grade || ''} onChange={(e) => onChange({ ...item, max_grade: e.target.value })} placeholder="Max Grade" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input value={item.medium_of_instruction || 'English'} onChange={(e) => onChange({ ...item, medium_of_instruction: e.target.value })} placeholder="Medium of Instruction" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input value={item.annual_fee_min_inr || ''} onChange={(e) => onChange({ ...item, annual_fee_min_inr: e.target.value })} placeholder="Annual Fee Min (INR)" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input value={item.annual_fee_max_inr || ''} onChange={(e) => onChange({ ...item, annual_fee_max_inr: e.target.value })} placeholder="Annual Fee Max (INR)" className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Boarding Type</label>
+                <input value={item.boarding_type || ''} onChange={(e) => onChange({ ...item, boarding_type: e.target.value })} placeholder="Full Boarding" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Gender Type</label>
+                <input value={item.gender_type || ''} onChange={(e) => onChange({ ...item, gender_type: e.target.value })} placeholder="Co-ed / Boys / Girls" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Grades Offered</label>
+                <input value={item.grades_offered || ''} onChange={(e) => onChange({ ...item, grades_offered: e.target.value })} placeholder="Class IV to XII" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Medium of Instruction</label>
+                <input value={item.medium_of_instruction || 'English'} onChange={(e) => onChange({ ...item, medium_of_instruction: e.target.value })} placeholder="English" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Annual Fee Min (INR)</label>
+                <input value={item.annual_fee_min_inr || ''} onChange={(e) => onChange({ ...item, annual_fee_min_inr: e.target.value })} placeholder="e.g. 250000" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Annual Fee Max (INR)</label>
+                <input value={item.annual_fee_max_inr || ''} onChange={(e) => onChange({ ...item, annual_fee_max_inr: e.target.value })} placeholder="e.g. 450000" className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+              </div>
             </>
           )}
           <div className="md:col-span-1">

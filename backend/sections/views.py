@@ -730,22 +730,33 @@ class WatermarkBatchView(views.APIView):
 
 
 class PhotoModerationQueueView(views.APIView):
-    """List & moderate uploaded institution gallery/cover photos."""
+    """List & moderate uploaded institution gallery/cover photos with filters."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         if not (request.user.is_superuser or request.user.is_staff):
             return Response({'error': 'Admin access required.'}, status=status.HTTP_403_FORBIDDEN)
         from colleges.models import CollegeImage
+        qs = CollegeImage.objects.select_related('college').order_by('-id')
+        search = (request.query_params.get('search') or '').strip()
+        kind = (request.query_params.get('kind') or '').strip()
+        section = (request.query_params.get('section') or '').strip()
+        if search:
+            qs = qs.filter(college__name__icontains=search)
+        if kind:
+            qs = qs.filter(kind__iexact=kind)
+        if section:
+            qs = qs.filter(college__sections__icontains=section)
         items = [
             {
                 'id': img.id,
                 'institution_id': img.college_id,
                 'institution_name': img.college.name,
+                'sections': img.college.sections or [],
                 'kind': img.kind,
                 'url': img.url,
             }
-            for img in CollegeImage.objects.select_related('college').order_by('-id')[:60]
+            for img in qs[:80]
         ]
         return Response({'count': len(items), 'results': items})
 
@@ -759,3 +770,74 @@ class PhotoModerationQueueView(views.APIView):
             CollegeImage.objects.filter(id=img_id).delete()
             return Response({'status': 'rejected'})
         return Response({'status': 'approved'})
+
+
+class DynamicListingStatsAPIView(views.APIView):
+    """Returns live PostgreSQL counts, ownership/fee breakdowns & top 10 institutions for dynamic SEO listing sections."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        from colleges.models import College, BoardingSchool
+        category = (request.query_params.get('category') or 'engineering').strip().lower()
+        city = (request.query_params.get('city') or '').strip()
+        state = (request.query_params.get('state') or '').strip()
+
+        if category == 'boarding_school':
+            qs = BoardingSchool.objects.filter(status='published')
+            if city:
+                qs = qs.filter(city__iexact=city)
+            if state:
+                qs = qs.filter(state__iexact=state)
+            total = qs.count()
+            top_10 = [
+                {
+                    'name': s.name,
+                    'slug': s.slug,
+                    'city': s.city,
+                    'state': s.state,
+                    'fee': f"₹{int(s.annual_fee_min_inr):,}" if s.annual_fee_min_inr else 'On Request',
+                    'established': s.established_year or '—',
+                    'board': ', '.join(s.boards or []) if isinstance(s.boards, list) else (s.boards or 'CBSE'),
+                    'rating': float(s.rating or 4.5),
+                }
+                for s in qs.order_by('-rating', 'name')[:10]
+            ]
+            return Response({
+                'category': category,
+                'total': total,
+                'top_10': top_10,
+                'ownership_counts': [],
+            })
+
+        qs = College.objects.filter(status='published')
+        if category in ('engineering', 'management'):
+            qs = qs.filter(sections__contains=[category])
+        if city:
+            qs = qs.filter(city__iexact=city)
+        if state:
+            qs = qs.filter(state__iexact=state)
+        total = qs.count()
+        priv_count = qs.filter(ownership__icontains='Private').count()
+        govt_count = qs.filter(ownership__icontains='Government').count() + qs.filter(ownership__icontains='Public').count()
+        top_10 = [
+            {
+                'name': c.name,
+                'slug': c.slug,
+                'city': c.city,
+                'state': c.state,
+                'fee': f"₹{c.highest_package_lpa} LPA" if c.highest_package_lpa else (c.ownership or '—'),
+                'established': c.established_year or '—',
+                'board': ', '.join(c.accreditation or []) if isinstance(c.accreditation, list) else 'AICTE',
+                'rating': float(c.rating or 4.5),
+            }
+            for c in qs.order_by('-rating', 'name')[:10]
+        ]
+        return Response({
+            'category': category,
+            'total': total,
+            'ownership_counts': [
+                {'label': 'Private Institutions', 'count': priv_count},
+                {'label': 'Government / Public Institutions', 'count': govt_count},
+            ],
+            'top_10': top_10,
+        })
