@@ -57,6 +57,9 @@ export const SchoolSeoTitlesAdmin: React.FC = () => {
 
   // Editing modal/drawer for individual institution
   const [editing, setEditing] = useState<any | null>(null);
+  const [historyRows, setHistoryRows] = useState<any[]>([]);
+  const [historyTitle, setHistoryTitle] = useState('');
+  const [showHistory, setShowHistory] = useState(false);
   const [editFocusField, setEditFocusField] = useState<'title' | 'desc'>('title');
   const titleInputRef = useRef<HTMLInputElement>(null);
   const descInputRef = useRef<HTMLTextAreaElement>(null);
@@ -184,7 +187,10 @@ export const SchoolSeoTitlesAdmin: React.FC = () => {
     });
     try {
       const ep = item._kind === 'boarding_school' ? `/boarding-schools/${item.slug || item.id}/` : `/colleges/${item.slug || item.id}/`;
-      const res = await api.get(ep);
+      const [res, hRes] = await Promise.all([
+        api.get(ep),
+        api.get(`/sections/seo-versions/?entity_type=${item._kind}&entity_id=${item.id}`).catch(() => ({ data: [] })),
+      ]);
       const d = res.data;
       setForm({
         seo_title: d.seo_title || '',
@@ -193,7 +199,34 @@ export const SchoolSeoTitlesAdmin: React.FC = () => {
         canonical_url: d.canonical_url || '',
         meta_robots: d.meta_robots || 'index, follow',
       });
+      setHistoryRows(Array.isArray(hRes.data) ? hRes.data : hRes.data?.results || []);
     } catch {}
+  };
+
+  const openHistory = async (entityType: string, entityId: number | string, label: string) => {
+    setHistoryTitle(label);
+    setShowHistory(true);
+    try {
+      const res = await api.get(`/sections/seo-versions/?entity_type=${entityType}&entity_id=${entityId}`);
+      setHistoryRows(Array.isArray(res.data) ? res.data : res.data?.results || []);
+    } catch {
+      setHistoryRows([]);
+    }
+  };
+
+  const handleRevertSeo = async (versionId: number) => {
+    const res = await api.post(`/sections/seo-versions/${versionId}/revert/`);
+    setMsg('Reverted SEO Title & Description to selected historical version.');
+    if (editing && String(editing.id) === String(res.data?.entity_id)) {
+      setForm((f) => ({
+        ...f,
+        seo_title: res.data?.seo_title || '',
+        seo_description: res.data?.seo_description || '',
+      }));
+    }
+    setShowHistory(false);
+    loadDefaultTemplate();
+    load();
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -303,9 +336,16 @@ export const SchoolSeoTitlesAdmin: React.FC = () => {
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
               />
             </div>
-            <button type="button" onClick={saveDefaultTemplate} className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
-              Save Default Templates
-            </button>
+            <div className="flex gap-2">
+              <button type="button" onClick={saveDefaultTemplate} className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+                Save Default Templates
+              </button>
+              {tplRecordId && (
+                <button type="button" onClick={() => openHistory('listing', tplRecordId, 'Default SEO Template')} className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold cursor-pointer">
+                  History &amp; Revert
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
@@ -506,7 +546,14 @@ export const SchoolSeoTitlesAdmin: React.FC = () => {
                           {hasCustom ? 'Custom' : 'Template'}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-3 py-2 text-right space-x-1.5 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => openHistory(r._kind, r.id, r.name)}
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-[11px] font-semibold cursor-pointer"
+                        >
+                          History / Revert
+                        </button>
                         <button
                           type="button"
                           onClick={() => openEditor(r)}
@@ -531,6 +578,44 @@ export const SchoolSeoTitlesAdmin: React.FC = () => {
           </div>
         </div>
       </div>
+      {/* SEO History & 1-Click Revert Modal */}
+      {showHistory && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[85vh] overflow-y-auto p-5 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">SEO Change History &amp; Revert</h3>
+                <p className="text-[11px] text-slate-500">{historyTitle}</p>
+              </div>
+              <button type="button" onClick={() => setShowHistory(false)} className="px-3 py-1 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer">Close</button>
+            </div>
+            {historyRows.length === 0 ? (
+              <p className="text-xs text-slate-400 py-8 text-center">No SEO change history recorded yet for this item.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {historyRows.map((h) => (
+                  <div key={h.id} className="border border-slate-200 rounded-xl p-3 space-y-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        {h.saved_by || 'Super Admin'} · {String(h.created_at || '').slice(0, 16).replace('T', ' ')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRevertSeo(h.id)}
+                        className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold cursor-pointer"
+                      >
+                        ↺ Revert to This Version
+                      </button>
+                    </div>
+                    <div className="font-bold text-slate-900">Title: {h.seo_title || '—'}</div>
+                    <div className="text-slate-600">Desc: {h.seo_description || '—'}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

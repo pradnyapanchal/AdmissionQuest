@@ -47,7 +47,30 @@ class BaseAdminOrReadViewSet(viewsets.ModelViewSet):
         cache.clear()
 
     def perform_update(self, serializer):
-        super().perform_update(serializer)
+        old_inst = self.get_object()
+        old_title = getattr(old_inst, 'seo_title', '') or ''
+        old_desc = getattr(old_inst, 'seo_description', '') or ''
+        obj = serializer.save()
+        if hasattr(obj, 'seo_title') and ('seo_title' in self.request.data or 'seo_description' in self.request.data):
+            if (obj.seo_title or '') != old_title or (obj.seo_description or '') != old_desc:
+                from sections.models import SeoVersion
+                etype = 'boarding_school' if obj.__class__.__name__ == 'BoardingSchool' else 'college'
+                # Snapshot previous value first if no history exists yet
+                if not SeoVersion.objects.filter(entity_type=etype, entity_id=str(obj.id)).exists() and (old_title or old_desc):
+                    SeoVersion.objects.create(
+                        entity_type=etype,
+                        entity_id=str(obj.id),
+                        seo_title=old_title,
+                        seo_description=old_desc,
+                        saved_by='Previous Value',
+                    )
+                SeoVersion.objects.create(
+                    entity_type=etype,
+                    entity_id=str(obj.id),
+                    seo_title=obj.seo_title or '',
+                    seo_description=obj.seo_description or '',
+                    saved_by=getattr(self.request.user, 'username', 'Super Admin'),
+                )
         cache.clear()
 
     def perform_destroy(self, instance):
@@ -456,8 +479,29 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         cache.clear()
 
     def perform_update(self, serializer):
+        old_inst = self.get_object()
+        old_title = old_inst.seo_title or ''
+        old_desc = old_inst.seo_description or ''
         obj = serializer.save()
         self._sync_nested(obj, self.request.data)
+        if 'seo_title' in self.request.data or 'seo_description' in self.request.data:
+            if (obj.seo_title or '') != old_title or (obj.seo_description or '') != old_desc:
+                from sections.models import SeoVersion
+                if not SeoVersion.objects.filter(entity_type='boarding_school', entity_id=str(obj.id)).exists() and (old_title or old_desc):
+                    SeoVersion.objects.create(
+                        entity_type='boarding_school',
+                        entity_id=str(obj.id),
+                        seo_title=old_title,
+                        seo_description=old_desc,
+                        saved_by='Previous Value',
+                    )
+                SeoVersion.objects.create(
+                    entity_type='boarding_school',
+                    entity_id=str(obj.id),
+                    seo_title=obj.seo_title or '',
+                    seo_description=obj.seo_description or '',
+                    saved_by=getattr(self.request.user, 'username', 'Super Admin'),
+                )
         cache.clear()
 
     def get_queryset(self):

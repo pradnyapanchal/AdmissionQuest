@@ -214,12 +214,21 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         obj = serializer.save()
+        saved_by = getattr(self.request.user, 'username', 'Super Admin')
         LandingPageVersion.objects.create(
             landing_page=obj,
-            saved_by=getattr(self.request.user, 'username', 'Super Admin'),
+            saved_by=saved_by,
             note=self.request.data.get('version_note') or 'Updated via Super Admin',
             snapshot=ListingPageSEOSerializer(obj).data,
         )
+        if 'seo_title' in self.request.data or 'seo_description' in self.request.data:
+            SeoVersion.objects.create(
+                entity_type='listing',
+                entity_id=str(obj.id),
+                seo_title=obj.seo_title or '',
+                seo_description=obj.seo_description or '',
+                saved_by=saved_by,
+            )
         cache.delete('aq_homepage_aggregate')
 
     @action(detail=True, methods=['post'], url_path='recalculate-stats')
@@ -609,6 +618,43 @@ class SeoVersionViewSet(viewsets.ModelViewSet):
     queryset = SeoVersion.objects.all()
     serializer_class = SeoVersionSerializer
     permission_classes = [IsSuperAdminOrReadOnly]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        et = self.request.query_params.get('entity_type')
+        eid = self.request.query_params.get('entity_id')
+        if et:
+            qs = qs.filter(entity_type=et)
+        if eid:
+            qs = qs.filter(entity_id=str(eid))
+        return qs
+
+    @action(detail=True, methods=['post'], url_path='revert', permission_classes=[IsSuperAdmin])
+    def revert(self, request, pk=None):
+        ver = self.get_object()
+        if ver.entity_type == 'college':
+            College.objects.filter(id=ver.entity_id).update(
+                seo_title=ver.seo_title,
+                seo_description=ver.seo_description,
+            )
+        elif ver.entity_type == 'boarding_school':
+            BoardingSchool.objects.filter(id=ver.entity_id).update(
+                seo_title=ver.seo_title,
+                seo_description=ver.seo_description,
+            )
+        elif ver.entity_type == 'listing':
+            ListingPageSEO.objects.filter(id=ver.entity_id).update(
+                seo_title=ver.seo_title,
+                seo_description=ver.seo_description,
+            )
+        cache.clear()
+        return Response({
+            'status': 'reverted',
+            'entity_type': ver.entity_type,
+            'entity_id': ver.entity_id,
+            'seo_title': ver.seo_title,
+            'seo_description': ver.seo_description,
+        })
 
 
 class WebVitalsLogViewSet(viewsets.ModelViewSet):

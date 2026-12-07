@@ -79,6 +79,9 @@ export const AddInstitutionWizard: React.FC<{
     // SEO & Publish
     status: 'published',
     is_verified: true,
+    rating: '0',
+    manual_rank: '',
+    image_alt_text: '',
     seo_title: '',
     seo_description: '',
     source_url: '',
@@ -875,6 +878,9 @@ export const AddInstitutionWizard: React.FC<{
                   </label>
                   <input placeholder="SEO Title Override" value={basic.seo_title} onChange={(e) => setBasic({ ...basic, seo_title: e.target.value })} className={inp} />
                   <input placeholder="Source URL" value={basic.source_url} onChange={(e) => setBasic({ ...basic, source_url: e.target.value })} className={inp} />
+                  <input type="number" step="0.1" min="0" max="5" placeholder="Initial Rating (0 = New)" value={basic.rating} onChange={(e) => setBasic({ ...basic, rating: e.target.value })} className={inp} />
+                  <input type="number" min="1" placeholder="Manual Rank (optional)" value={basic.manual_rank} onChange={(e) => setBasic({ ...basic, manual_rank: e.target.value })} className={inp} />
+                  <input placeholder="Image Alt Text" value={basic.image_alt_text} onChange={(e) => setBasic({ ...basic, image_alt_text: e.target.value })} className={`md:col-span-2 ${inp}`} />
                   <textarea placeholder="Meta Description Override" value={basic.seo_description} onChange={(e) => setBasic({ ...basic, seo_description: e.target.value })} className={`md:col-span-2 h-16 ${inp}`} />
                 </div>
               </div>
@@ -962,14 +968,89 @@ export const AddInstitutionWizard: React.FC<{
               </button>
             </div>
             {importMode === 'form' ? (
-              <div className="bg-white border border-slate-200 rounded-lg p-3 text-xs space-y-1">
-                <div className="font-semibold text-sm text-slate-900">{basic.name || 'Untitled Institution'}</div>
-                <div className="text-slate-500">
-                  {[basic.city, basic.state, basic.country].filter(Boolean).join(', ') || 'Location not set'} ·{' '}
-                  {instMode === 'boarding_school' ? 'Boarding School' : sections.join(', ')}
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden text-xs space-y-4 shadow-sm">
+                {/* Hero Banner matching /college/iiit-delhi */}
+                <div className="bg-[#051028] text-white">
+                  {basic.cover_image_url && (
+                    <img src={basic.cover_image_url} alt={basic.image_alt_text || basic.name} className="w-full h-40 object-cover opacity-80" />
+                  )}
+                  <div className="p-5 flex items-start gap-4">
+                    {basic.logo_url && <img src={basic.logo_url} alt="Logo" className="w-14 h-14 rounded-xl bg-white p-1 object-contain shrink-0" />}
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap gap-1.5 text-[10px]">
+                        <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 font-semibold">{basic.ownership}</span>
+                        <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-200 font-semibold">{basic.institution_type}</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 font-semibold">{sections.join(' & ').toUpperCase()}</span>
+                        {basic.is_verified && <span className="px-2 py-0.5 rounded bg-amber-400 text-[#051028] font-bold">✓ Verified</span>}
+                      </div>
+                      <h4 className="text-lg font-extrabold">{basic.name || 'College Name Not Set'} {basic.popular_name ? `(${basic.popular_name})` : ''}</h4>
+                      <div className="text-slate-300">
+                        {[basic.locality, basic.city || 'City', basic.state || 'State', basic.pincode].filter(Boolean).join(', ')} · Est. {basic.established_year || '—'} · {basic.affiliation || 'Autonomous'}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div className="text-slate-600 pt-1">
-                  Highlights: {highlights.length} · Courses: {courses.length} · Fees: {fees.length} · Cutoffs: {cutoffs.length} · Placements: {placements.length} · Facilities: {facilities.length}
+
+                <div className="p-5 space-y-4">
+                  {/* KPIs Strip */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-[10px] text-slate-500">Highest Package</div><div className="font-bold text-slate-900">{basic.highest_package_lpa ? `₹${basic.highest_package_lpa} LPA` : '—'}</div></div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-[10px] text-slate-500">Average Package</div><div className="font-bold text-slate-900">{basic.average_package_lpa ? `₹${basic.average_package_lpa} LPA` : '—'}</div></div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-[10px] text-slate-500">Placement %</div><div className="font-bold text-slate-900">{basic.placement_percent ? `${basic.placement_percent}%` : '—'}</div></div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-[10px] text-slate-500">Rating</div><div className="font-bold text-slate-900">{Number(basic.rating) > 0 ? `★ ${basic.rating}` : 'New (Real Rating)'}</div></div>
+                  </div>
+
+                  {/* Overview & Campus Description */}
+                  {(basic.description || basic.campus_description) && (
+                    <div className="p-4 rounded-xl border border-slate-200 space-y-1">
+                      <div className="font-bold text-slate-900">About &amp; Campus Overview</div>
+                      {basic.description && <p className="text-slate-600">{basic.description}</p>}
+                      {basic.campus_description && <p className="text-slate-500">{basic.campus_description}</p>}
+                    </div>
+                  )}
+
+                  {/* All Repeater Sections */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="p-3 rounded-xl border border-slate-200">
+                      <div className="font-bold text-slate-900 mb-1">Highlights ({highlights.length})</div>
+                      {highlights.length ? highlights.map((h, i) => <div key={i}>• <b>{h.label}:</b> {h.value}</div>) : <span className="text-slate-400">None added</span>}
+                    </div>
+                    <div className="p-3 rounded-xl border border-slate-200">
+                      <div className="font-bold text-slate-900 mb-1">Courses ({courses.length})</div>
+                      {courses.length ? courses.map((c, i) => <div key={i}>• {c.degree} {c.specialization} ({c.seats || '—'} seats)</div>) : <span className="text-slate-400">None added</span>}
+                    </div>
+                    <div className="p-3 rounded-xl border border-slate-200">
+                      <div className="font-bold text-slate-900 mb-1">Fees ({fees.length})</div>
+                      {fees.length ? fees.map((f, i) => <div key={i}>• {f.label || f.fee_type}: ₹{f.amount_min_inr || f.annual_fee_min_inr || '—'}</div>) : <span className="text-slate-400">None added</span>}
+                    </div>
+                    <div className="p-3 rounded-xl border border-slate-200">
+                      <div className="font-bold text-slate-900 mb-1">Exams ({exams.length}) &amp; Cutoffs ({cutoffs.length})</div>
+                      <div>{exams.map((x) => x.exam).join(', ') || 'No exams'} · {cutoffs.length} cutoff rows</div>
+                    </div>
+                    <div className="p-3 rounded-xl border border-slate-200">
+                      <div className="font-bold text-slate-900 mb-1">Placements ({placements.length}) &amp; Recruiters</div>
+                      <div>{recruitersText || 'No recruiters added'}</div>
+                    </div>
+                    <div className="p-3 rounded-xl border border-slate-200">
+                      <div className="font-bold text-slate-900 mb-1">Rankings ({rankings.length}) &amp; Scholarships ({scholarships.length})</div>
+                      {rankings.slice(0, 3).map((rk, i) => <div key={i}>• {rk.agency} #{rk.rank} ({rk.year})</div>)}
+                    </div>
+                    <div className="p-3 rounded-xl border border-slate-200">
+                      <div className="font-bold text-slate-900 mb-1">Facilities ({facilities.length}) &amp; FAQs ({faqs.length})</div>
+                      <div>{facilities.map((f) => f.facility || f).join(', ') || 'None added'}</div>
+                    </div>
+                    <div className="p-3 rounded-xl border border-slate-200">
+                      <div className="font-bold text-slate-900 mb-1">Contacts ({contacts.length}), Docs ({documents.length}), Media ({images.length})</div>
+                      <div>Email: {basic.email || '—'} · Phone: {basic.phone || '—'} · Web: {basic.website || '—'}</div>
+                    </div>
+                  </div>
+
+                  {/* SEO Preview */}
+                  <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
+                    <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Google Search Preview</div>
+                    <div className="text-blue-700 font-semibold">{basic.seo_title || `${basic.name || 'College'} in ${basic.city || 'City'}, ${basic.state || 'State'} | AdmissionQuest`}</div>
+                    <div className="text-slate-600 text-[11px]">{basic.seo_description || basic.description || 'Explore fees, courses, placements, and cutoffs.'}</div>
+                  </div>
                 </div>
               </div>
             ) : previewRows.length > 0 ? (

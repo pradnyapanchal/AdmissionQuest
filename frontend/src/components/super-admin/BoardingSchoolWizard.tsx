@@ -213,7 +213,7 @@ export const BoardingSchoolWizard: React.FC<{
   const [isVerified, setIsVerified] = useState(initialData?.is_verified ?? true);
   const [isFeatured, setIsFeatured] = useState(initialData?.is_featured ?? false);
   const [manualRank, setManualRank] = useState(initialData?.manual_rank ? String(initialData.manual_rank) : '');
-  const [rating, setRating] = useState(initialData?.rating ? String(initialData.rating) : '4.5');
+  const [rating, setRating] = useState(initialData?.rating ? String(initialData.rating) : '0');
   const [hostel, setHostel] = useState(initialData?.hostel ?? true);
   const [international, setInternational] = useState(initialData?.international ?? false);
   const [partner, setPartner] = useState(initialData?.partner ?? false);
@@ -398,7 +398,7 @@ export const BoardingSchoolWizard: React.FC<{
         is_verified: isVerified,
         is_featured: isFeatured,
         manual_rank: manualRank ? Number(manualRank) : null,
-        rating: rating ? Number(rating) : 4.5,
+        rating: rating ? Number(rating) : 0,
         hostel,
         international,
         partner,
@@ -1260,6 +1260,32 @@ export const BoardingSchoolWizard: React.FC<{
                       </div>
                     ))}
                   </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 rounded-xl border border-slate-200 space-y-1">
+                  <div className="font-bold text-slate-900">Contact &amp; Campus Details</div>
+                  <div>Phone: <b>{phone || '—'}</b> · Email: <b>{email || '—'}</b></div>
+                  <div>Website: <b>{website || '—'}</b> · Affiliation: <b>{affiliationNo || '—'}</b></div>
+                  <div>Session: <b>{academicSession}</b> · Timing: <b>{schoolTiming}</b></div>
+                  <div>Medium: <b>{medium}</b> · Languages: <b>{languages.join(', ') || '—'}</b></div>
+                  <div>Students: <b>{studentCount || '—'}</b> · Teachers: <b>{teacherCount || '—'}</b> · Admission Fee: <b>{admissionFeeInr ? `₹${admissionFeeInr}` : '—'}</b></div>
+                </div>
+                <div className="p-4 rounded-xl border border-slate-200 space-y-1">
+                  <div className="font-bold text-slate-900">Admissions Process &amp; Documents</div>
+                  <div>Deadline: <b>{deadlineDate || '—'}</b> · Urgent Dates: <b>{urgentDates.length}</b></div>
+                  <div>Admission Steps ({admissionSteps.length}): {admissionSteps.slice(0, 3).join(' → ')}</div>
+                  <div>Required Docs ({docsRequired.length}): {docsRequired.slice(0, 4).join(', ')}</div>
+                  <div>Optional Docs ({docsOptional.length}): {docsOptional.slice(0, 3).join(', ')}</div>
+                </div>
+              </div>
+
+              {(results.length > 0 || alumni.length > 0 || faqs.length > 0 || awards.length > 0) && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="p-3 rounded-xl border border-slate-200"><div className="font-bold text-slate-900 mb-1">Board Results ({results.length})</div>{results.slice(0, 3).map((r, i) => <div key={i}>{r.year} {r.board} {r.level}: {r.passPercent}%</div>)}</div>
+                  <div className="p-3 rounded-xl border border-slate-200"><div className="font-bold text-slate-900 mb-1">Alumni ({alumni.length}) &amp; Awards ({awards.length})</div>{alumni.slice(0, 3).map((a, i) => <div key={i}>{a.name} ({a.batch})</div>)}</div>
+                  <div className="p-3 rounded-xl border border-slate-200"><div className="font-bold text-slate-900 mb-1">FAQs ({faqs.length}) · Media ({images.length} photos, {videos.length} videos)</div>{faqs.slice(0, 2).map((f, i) => <div key={i} className="truncate">Q: {f.question}</div>)}</div>
                 </div>
               )}
 

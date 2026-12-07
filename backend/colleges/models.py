@@ -48,7 +48,7 @@ class College(models.Model):
     scraped_at = models.DateTimeField(blank=True, null=True)
 
     # Portal operational fields
-    rating = models.FloatField(default=4.5)
+    rating = models.FloatField(default=0.0)
     view_count = models.PositiveIntegerField(default=0)
     is_verified = models.BooleanField(default=False)
     is_featured = models.BooleanField(default=False, db_index=True)
@@ -434,7 +434,7 @@ class BoardingSchool(models.Model):
     cover_image = models.ImageField(upload_to='school_covers/', blank=True, null=True)
     cover_image_url = models.TextField(blank=True, null=True)
 
-    rating = models.FloatField(default=4.5)
+    rating = models.FloatField(default=0.0)
     view_count = models.PositiveIntegerField(default=0)
     is_verified = models.BooleanField(default=False)
     is_featured = models.BooleanField(default=False, db_index=True)
