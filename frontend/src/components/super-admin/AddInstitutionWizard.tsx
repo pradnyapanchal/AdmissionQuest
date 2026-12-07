@@ -64,7 +64,22 @@ export const AddInstitutionWizard: React.FC<{
       email: initialData.email || '',
       logo_url: initialData.logo_url || '',
       cover_image_url: initialData.cover_image_url || '',
+      highest_package_lpa: initialData.highest_package_lpa != null ? String(initialData.highest_package_lpa) : '',
+      average_package_lpa: initialData.average_package_lpa != null ? String(initialData.average_package_lpa) : '',
+      median_package_lpa: initialData.median_package_lpa != null ? String(initialData.median_package_lpa) : '',
+      placement_percent: initialData.placement_percent != null ? String(initialData.placement_percent) : '',
+      rating: initialData.rating != null ? String(initialData.rating) : '0',
+      manual_rank: initialData.manual_rank != null ? String(initialData.manual_rank) : '',
+      seo_title: initialData.seo_title || '',
+      seo_description: initialData.seo_description || '',
+      source_url: initialData.source_url || '',
+      image_alt_text: initialData.image_alt_text || '',
+      status: initialData.status || 'published',
+      is_verified: Boolean(initialData.is_verified),
     }));
+    if (Array.isArray(initialData.sections) && initialData.sections.length) {
+      setSections(initialData.sections);
+    }
     if (Array.isArray(initialData.highlights)) setHighlights(initialData.highlights);
     if (Array.isArray(initialData.courses)) setCourses(initialData.courses);
     if (Array.isArray(initialData.fees)) setFees(initialData.fees);
@@ -75,7 +90,7 @@ export const AddInstitutionWizard: React.FC<{
     if (Array.isArray(initialData.recruiters)) {
       setRecruitersText(
         initialData.recruiters
-          .map((r: any) => (typeof r === 'string' ? r : r?.name || r?.recruiter || r?.company || ''))
+          .map((r: any) => (typeof r === 'string' ? r : r?.company_name || r?.name || r?.recruiter || r?.company || ''))
           .filter(Boolean)
           .join(', ')
       );
@@ -318,16 +333,73 @@ export const AddInstitutionWizard: React.FC<{
         };
         if (ownerApprovalMode) {
           startProcessingTimer(20, 90, 'Submitting changes for Super Admin approval...');
+          const normStr = (v: any) => (v === null || v === undefined ? '' : String(v).trim());
+          const stripMeta = (arr: any) =>
+            (Array.isArray(arr) ? arr : []).map((x: any) => {
+              if (!x || typeof x !== 'object') return normStr(x);
+              const clean: any = {};
+              for (const [k, v] of Object.entries(x)) {
+                if (['id', 'college', 'school', 'boarding_school', 'created_at', 'updated_at'].includes(k)) continue;
+                if (v !== null && v !== undefined && v !== '') clean[k] = v;
+              }
+              return clean;
+            });
+          const ownerPayload: Record<string, any> = {
+            ...payload,
+            institution_id: initialData?.id,
+            institution_slug: basic.slug,
+            institution_kind: instMode,
+          };
+          delete ownerPayload.add_to_featured;
+          delete ownerPayload.featured_badge;
+          delete ownerPayload.section;
+          delete ownerPayload.rating;
+          delete ownerPayload.manual_rank;
+          delete ownerPayload.status;
+          delete ownerPayload.is_verified;
+
+          const changedKeys: string[] = [];
+          if (initialData) {
+            const scalarKeys = [
+              'name', 'popular_name', 'slug', 'institution_type', 'ownership', 'established_year',
+              'affiliation', 'description', 'campus_description', 'country', 'state', 'city',
+              'locality', 'address', 'pincode', 'latitude', 'longitude', 'website', 'phone', 'email',
+              'logo_url', 'cover_image_url', 'highest_package_lpa', 'average_package_lpa',
+              'median_package_lpa', 'placement_percent', 'seo_title', 'seo_description',
+              'source_url', 'image_alt_text',
+            ];
+            for (const k of scalarKeys) {
+              if (normStr(ownerPayload[k]) !== normStr(initialData[k])) {
+                changedKeys.push(k);
+              }
+            }
+            for (const lk of ['streams', 'specialties', 'accreditation', 'sections']) {
+              const prevArr = Array.isArray(initialData[lk]) ? initialData[lk].map(normStr).filter(Boolean) : normStr(initialData[lk]).split(',').map((s: string) => s.trim()).filter(Boolean);
+              const nextArr = Array.isArray(ownerPayload[lk]) ? ownerPayload[lk].map(normStr).filter(Boolean) : normStr(ownerPayload[lk]).split(',').map((s: string) => s.trim()).filter(Boolean);
+              if (JSON.stringify(prevArr) !== JSON.stringify(nextArr)) changedKeys.push(lk);
+            }
+            const prevRec = (Array.isArray(initialData.recruiters) ? initialData.recruiters : [])
+              .map((r: any) => normStr(typeof r === 'string' ? r : r?.company_name || r?.name || r?.recruiter || r?.company))
+              .filter(Boolean);
+            if (JSON.stringify(prevRec) !== JSON.stringify(ownerPayload.recruiters || [])) changedKeys.push('recruiters');
+
+            for (const ak of ['highlights', 'courses', 'fees', 'entrance_exams', 'important_dates', 'cutoffs', 'placements', 'rankings', 'scholarships', 'facilities', 'faqs', 'contacts', 'documents', 'images']) {
+              if (JSON.stringify(stripMeta(initialData[ak])) !== JSON.stringify(stripMeta(ownerPayload[ak]))) {
+                changedKeys.push(ak);
+              }
+            }
+            const prevSocial = initialData.social_links && typeof initialData.social_links === 'object' ? Object.fromEntries(Object.entries(initialData.social_links).filter(([, v]) => normStr(v))) : {};
+            if (JSON.stringify(prevSocial) !== JSON.stringify(ownerPayload.social_links || {})) changedKeys.push('social_links');
+          }
+          ownerPayload.changed_keys = changedKeys;
+
           await api.post('/auth/owner-changes/', {
             target_type: 'profile',
             action: 'update',
-            title: `Full Profile Update: ${basic.name}`,
-            payload: {
-              ...payload,
-              institution_id: initialData?.id,
-              institution_slug: basic.slug,
-              institution_kind: instMode,
-            },
+            title: changedKeys.length
+              ? `${basic.name}: Updated ${changedKeys.slice(0, 3).map((k) => k.replace(/_/g, ' ')).join(', ')}${changedKeys.length > 3 ? ` (+${changedKeys.length - 3})` : ''}`
+              : `Profile Update: ${basic.name}`,
+            payload: ownerPayload,
           });
           if (progressTimer) clearInterval(progressTimer);
           setSaveProgress(100);

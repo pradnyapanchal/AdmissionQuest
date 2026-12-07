@@ -503,6 +503,7 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
         ]
 
         decisions = payload.get('field_decisions') if isinstance(payload.get('field_decisions'), dict) else {}
+        explicit_changed = set(payload['changed_keys']) if isinstance(payload.get('changed_keys'), list) else None
 
         field_diffs = []
         seen_keys = set()
@@ -514,7 +515,7 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             new_v = proposed.get(key)
             if key not in proposed:
                 continue
-            changed = _norm(old_v) != _norm(new_v)
+            changed = (key in explicit_changed) if explicit_changed is not None else (_norm(old_v) != _norm(new_v))
             field_diffs.append({
                 'key': key,
                 'label': label,
@@ -548,7 +549,7 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             seen_keys.add(key)
             old_items = live.get(key)
             new_items = proposed.get(key)
-            changed = _norm(old_items) != _norm(new_items)
+            changed = (key in explicit_changed) if explicit_changed is not None else (_norm(old_items) != _norm(new_items))
             old_count = len(old_items) if isinstance(old_items, (list, dict)) else (1 if old_items else 0)
             new_count = len(new_items) if isinstance(new_items, (list, dict)) else (1 if new_items else 0)
             section_diffs.append({
@@ -563,17 +564,18 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             })
 
         # Any extra top-level scalar/object keys not in the standard lists
-        IGNORED_KEYS = {'institution_id', 'institution_kind', 'institution_slug', 'canonical_key', 'colleges', 'boarding_schools', 'field_decisions'}
+        IGNORED_KEYS = {'institution_id', 'institution_kind', 'institution_slug', 'canonical_key', 'colleges', 'boarding_schools', 'field_decisions', 'changed_keys', 'section', 'add_to_featured', 'featured_badge'}
         for key, new_v in proposed.items():
             if key in seen_keys or key in IGNORED_KEYS:
                 continue
             old_v = live.get(key)
+            changed = (key in explicit_changed) if explicit_changed is not None else (_norm(old_v) != _norm(new_v))
             field_diffs.append({
                 'key': key,
                 'label': key.replace('_', ' ').title(),
                 'old_value': old_v,
                 'new_value': new_v,
-                'changed': _norm(old_v) != _norm(new_v),
+                'changed': changed,
                 'decision': decisions.get(key),
             })
 
