@@ -193,7 +193,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
           }
         })
       );
-      if (section === 'approvals' || section === 'profile' || section === 'media' || section === 'results' || section === 'announcements')
+      if (section === 'approvals' || section === 'profile' || section === 'media' || section === 'results' || section === 'announcements' || section === 'overview' || section === 'analytics')
         tasks.push(api.get('/auth/owner-changes/').then((r) => setChangeRequests(pick(r.data))));
       if (section === 'leads' || section === 'enquiries' || section === 'overview' || section === 'analytics')
         tasks.push(
@@ -204,9 +204,9 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
         );
       if (section === 'enquiries')
         tasks.push(api.get('/auth/tickets/').then((r) => setTickets(pick(r.data))));
-      if (section === 'admissions' || section === 'selection')
+      if (section === 'admissions' || section === 'selection' || section === 'overview' || section === 'analytics')
         tasks.push(api.get('/applications/').then((r) => setApps(pick(r.data))));
-      if (section === 'reviews')
+      if (section === 'reviews' || section === 'overview' || section === 'analytics')
         tasks.push(api.get('/reviews/').then((r) => setReviews(pick(r.data))));
       if (section === 'subscription' || section === 'checkout') {
         tasks.push(api.get('/plans/', { params: { active_only: 'true' } }).then((r) => setPlans(pick(r.data))));
@@ -456,33 +456,82 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {(section === 'overview' || section === 'analytics') && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {[
-              { label: 'Total Leads', val: overview?.total_leads ?? leads.length, color: 'text-blue-600' },
-              { label: 'Applications', val: overview?.total_applications ?? 0, color: 'text-emerald-600' },
-              { label: 'Submissions', val: registrations.length, color: 'text-amber-600' },
-              { label: 'Active Plan', val: overview?.active_plan || 'Free', color: 'text-violet-600' },
+              { label: 'Total Leads', val: leads.length || overview?.total_leads || 0, sub: isFreePlan ? 'Contacts Locked' : 'Full Access', color: 'text-blue-600', href: '/owner/leads' },
+              { label: 'New Leads', val: leads.filter((l) => l.stage === 'new').length, sub: 'Awaiting follow-up', color: 'text-cyan-600', href: '/owner/leads' },
+              { label: 'Applications', val: apps.length || overview?.total_applications || 0, sub: 'Student submissions', color: 'text-emerald-600', href: '/owner/admissions' },
+              { label: 'Pending Approvals', val: changeRequests.filter((c) => c.status === 'pending').length, sub: `${changeRequests.length} total requests`, color: 'text-amber-600', href: '/owner/approvals' },
+              { label: 'Reviews', val: reviews.length, sub: reviews.length ? `${(reviews.reduce((a, r) => a + Number(r.rating || 0), 0) / reviews.length).toFixed(1)} ★ avg` : 'No reviews yet', color: 'text-indigo-600', href: '/owner/reviews' },
+              { label: 'Active Plan', val: activePlanLabel, sub: isFreePlan ? 'Upgrade to unlock' : 'Paid Active', color: isFreePlan ? 'text-amber-700' : 'text-violet-600', href: '/owner/subscription' },
             ].map((k) => (
-              <div key={k.label} className={`${cardCls} p-4`}>
-                <div className="text-[11px] font-medium text-slate-500">{k.label}</div>
-                <div className={`text-lg font-bold mt-1 ${k.color}`}>{k.val}</div>
-              </div>
+              <Link key={k.label} href={k.href} className={`${cardCls} p-4 hover:border-blue-300 transition block`}>
+                <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">{k.label}</div>
+                <div className={`text-xl font-extrabold mt-1 ${k.color}`}>{k.val}</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">{k.sub}</div>
+              </Link>
             ))}
           </div>
-          <div className={`${cardCls} p-4`}>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h2 className="text-xs font-bold text-slate-900">Recent Leads ({leads.length})</h2>
-              <DataActionsBar rows={leads} filename="owner_overview_leads" title="Owner Leads" onRefresh={loadSectionData} />
-            </div>
-            {leads.slice(0, 6).map((l) => (
-              <div key={l.id} className={`p-2.5 ${rowCls} flex items-center justify-between text-xs mb-1.5`}>
-                <span className="text-slate-700">
-                  <strong className="text-slate-900">{l.name}</strong> &bull;{' '}
-                  {l.contact_locked ? <span className="text-amber-700 font-medium">Subscribe to unlock contact</span> : l.phone}
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700 uppercase">{l.stage}</span>
-              </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { label: 'Edit Institution Profile', desc: 'Courses, Fees, Cutoffs & FAQs', href: '/owner/institutions' },
+              { label: 'Media & Gallery', desc: 'Upload Logo, Cover & Photos', href: '/owner/media' },
+              { label: 'Leads & Enquiries CRM', desc: `${leads.length} enquiries from your profile`, href: '/owner/leads' },
+              { label: 'Plans & Billing', desc: isFreePlan ? 'Unlock student phone & email' : 'View invoices & active plan', href: '/owner/subscription' },
+            ].map((q) => (
+              <Link key={q.label} href={q.href} className="p-3.5 rounded-xl bg-gradient-to-br from-[#06142e] to-[#0e2755] text-white hover:opacity-95 transition shadow-xs">
+                <div className="text-xs font-bold">{q.label} &rarr;</div>
+                <div className="text-[10px] text-slate-300 mt-0.5">{q.desc}</div>
+              </Link>
             ))}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className={`${cardCls} p-4`}>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 className="text-xs font-bold text-slate-900">Recent Counselling Leads ({leads.length})</h2>
+                <DataActionsBar rows={leads} filename="owner_overview_leads" title="Owner Leads" onRefresh={loadSectionData} />
+              </div>
+              {leads.length === 0 ? (
+                <p className="text-xs text-slate-500 py-4 text-center">No counselling leads for your institution yet.</p>
+              ) : (
+                leads.slice(0, 6).map((l) => (
+                  <div key={l.id} className={`p-2.5 ${rowCls} flex items-center justify-between text-xs mb-1.5`}>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 truncate">{l.name}</div>
+                      <div className="text-[11px] text-slate-600 truncate">
+                        {l.contact_locked ? <span className="text-amber-700 font-medium">Subscribe to unlock phone &amp; email</span> : `${l.phone}${l.email ? ' · ' + l.email : ''}`}
+                        {l.stream_interest ? ` · ${l.stream_interest}` : ''}
+                      </div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700 uppercase shrink-0">{l.stage}</span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className={`${cardCls} p-4 space-y-2`}>
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold text-slate-900">Recent Approval Requests ({changeRequests.length})</h2>
+                <Link href="/owner/approvals" className="text-[11px] font-semibold text-blue-600 hover:underline">View All &rarr;</Link>
+              </div>
+              {changeRequests.length === 0 ? (
+                <p className="text-xs text-slate-500 py-4 text-center">No profile change requests submitted yet.</p>
+              ) : (
+                changeRequests.slice(0, 6).map((cr) => (
+                  <div key={cr.id} className={`p-2.5 ${rowCls} flex items-center justify-between gap-2 text-xs`}>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 truncate">{cr.title}</div>
+                      {cr.rejection_reason && <div className="text-[10px] text-rose-600 truncate">{cr.rejection_reason}</div>}
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                      cr.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : cr.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'
+                    }`}>{cr.status}</span>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}

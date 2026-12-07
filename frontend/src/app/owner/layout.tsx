@@ -7,27 +7,58 @@ import { api, clearAuthSession, getStoredUser, PortalUser } from '@/lib/api';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 import { NotificationBell } from '@/components/NotificationBell';
 
-const OWNER_SIDEBAR = [
-  { href: '/owner/dashboard', label: 'Dashboard', perm: null },
-  { href: '/owner/analytics', label: 'Analytics', perm: 'view_analytics' },
-  { href: '/owner/institutions', label: 'My Institutions', perm: 'edit_profile' },
-  { href: '/owner/schools/new', label: 'Add Institution', perm: 'edit_profile' },
-  { href: '/owner/profile', label: 'Edit Profile (Approval)', perm: 'edit_profile' },
-  { href: '/owner/media', label: 'Media & Gallery', perm: 'manage_media' },
-  { href: '/owner/results', label: 'Results & Placements', perm: 'edit_profile' },
-  { href: '/owner/announcements', label: 'Announcements', perm: 'edit_profile' },
-  { href: '/owner/approvals', label: 'Approval Status', perm: null },
-  { href: '/owner/leads', label: 'Leads CRM', perm: 'view_leads' },
-  { href: '/owner/enquiries', label: 'Enquiries', perm: 'view_leads' },
-  { href: '/owner/admissions', label: 'Admissions', perm: 'manage_admissions' },
-  { href: '/owner/selection', label: 'Selection Queue', perm: 'manage_admissions' },
-  { href: '/owner/reviews', label: 'Reviews', perm: null },
-  { href: '/owner/subscription', label: 'Subscription Plans', perm: 'view_billing' },
-  { href: '/owner/checkout', label: 'Test Checkout', perm: 'view_billing' },
-  { href: '/owner/billing', label: 'Invoices & Billing', perm: 'view_billing' },
-  { href: '/owner/team', label: 'Team & Access', perm: 'manage_team' },
-  { href: '/owner/support', label: 'Enquiry Tickets', perm: null },
-  { href: '/owner/appearance', label: 'Appearance', perm: null },
+interface OwnerNavGroup {
+  key: string;
+  label: string;
+  items: { href: string; label: string; aliases?: string[]; perm: string | null }[];
+}
+
+const OWNER_NAV_GROUPS: OwnerNavGroup[] = [
+  {
+    key: 'overview',
+    label: 'OVERVIEW',
+    items: [
+      { href: '/owner/dashboard', label: 'Dashboard', perm: null },
+      { href: '/owner/analytics', label: 'Analytics', perm: 'view_analytics' },
+    ],
+  },
+  {
+    key: 'institution',
+    label: 'INSTITUTION & PROFILE',
+    items: [
+      { href: '/owner/institutions', label: 'My Institution & Profile', aliases: ['/owner/profile', '/owner/schools/new'], perm: 'edit_profile' },
+      { href: '/owner/media', label: 'Media & Gallery', perm: 'manage_media' },
+      { href: '/owner/results', label: 'Results & Placements', perm: 'edit_profile' },
+      { href: '/owner/announcements', label: 'Announcements', perm: 'edit_profile' },
+      { href: '/owner/approvals', label: 'Approval Status', perm: null },
+    ],
+  },
+  {
+    key: 'leads',
+    label: 'LEADS & ADMISSIONS',
+    items: [
+      { href: '/owner/leads', label: 'Leads & Enquiries CRM', aliases: ['/owner/enquiries'], perm: 'view_leads' },
+      { href: '/owner/admissions', label: 'Admissions & Selection', aliases: ['/owner/selection'], perm: 'manage_admissions' },
+      { href: '/owner/reviews', label: 'Reviews', perm: null },
+    ],
+  },
+  {
+    key: 'billing',
+    label: 'PLANS & BILLING',
+    items: [
+      { href: '/owner/subscription', label: 'Plans & Checkout', aliases: ['/owner/checkout'], perm: 'view_billing' },
+      { href: '/owner/billing', label: 'Invoices & Billing', perm: 'view_billing' },
+    ],
+  },
+  {
+    key: 'team',
+    label: 'TEAM & SUPPORT',
+    items: [
+      { href: '/owner/team', label: 'Team & Access', perm: 'manage_team' },
+      { href: '/owner/support', label: 'Enquiry Tickets', perm: null },
+      { href: '/owner/appearance', label: 'Appearance', perm: null },
+    ],
+  },
 ];
 
 export default function OwnerLayout({ children }: { children: React.ReactNode }) {
@@ -36,8 +67,17 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   const [user, setUser] = useState<PortalUser | null>(null);
   const [ready, setReady] = useState(false);
   const [ownerApprovalStatus, setOwnerApprovalStatus] = useState<string>('pending');
+  const [mySiteUrl, setMySiteUrl] = useState<string>('');
+  const [myInstName, setMyInstName] = useState<string>('');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    overview: true,
+    institution: true,
+    leads: true,
+    billing: true,
+    team: true,
+  });
 
   const isAuthPage = pathname === '/owner/login';
 
@@ -53,6 +93,27 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       return;
     }
     setUser(u);
+    const loadSiteUrl = async () => {
+      try {
+        const regRes = await api.get('/auth/registrations/');
+        const regs = Array.isArray(regRes.data) ? regRes.data : regRes.data?.results || [];
+        const approved = regs.find((x: any) => x.status === 'approved') || regs[0];
+        if (approved) {
+          setMyInstName(approved.institution_name || '');
+          const isSchool = approved.kind === 'boarding_school' || approved.section === 'boarding_school';
+          if (isSchool && approved.boarding_school) {
+            const d = await api.get(`/boarding-schools/${approved.boarding_school}/`);
+            if (d.data?.slug) setMySiteUrl(`/boarding-school/${d.data.slug}`);
+          } else if (!isSchool && approved.college) {
+            const d = await api.get(`/colleges/${approved.college}/`);
+            if (d.data?.slug) setMySiteUrl(`/college/${d.data.slug}`);
+          }
+        }
+      } catch {
+        // ignore
+      }
+    };
+    loadSiteUrl();
     if (u.role === 'owner') {
       api
         .get('/owner/overview/')
@@ -159,13 +220,13 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   const teamPerms: string[] = (user as any)?.team_permissions || [];
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col">
-      <header className="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur border-b border-slate-200 px-4 flex items-center justify-between shadow-sm">
+    <div className="min-h-screen bg-[#f1f5f9] text-slate-900 flex flex-col">
+      <header className="sticky top-0 z-30 h-14 bg-[#06142e] border-b border-white/10 px-4 flex items-center justify-between text-white shadow-md">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="lg:hidden px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 border border-slate-200"
+            className="lg:hidden px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/15 cursor-pointer"
           >
             {mobileOpen ? 'Close Menu' : 'Menu'}
           </button>
@@ -173,15 +234,15 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
             title={sidebarOpen ? 'Close Sidebar' : 'Open Sidebar'}
-            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 border border-slate-200 transition cursor-pointer"
+            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/15 transition cursor-pointer"
           >
             <span>{sidebarOpen ? '« Close Sidebar' : '» Open Sidebar'}</span>
           </button>
-          <Link href="/owner/dashboard" className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <Link href="/owner/dashboard" className="text-sm font-bold text-white flex items-center gap-2">
             <img src="/logo.png" alt="AdmissionQuest" className="h-6 w-auto" />
-            <span>Admission<b className="text-blue-600">Quest</b></span>
+            <span>Admission<b className="text-cyan-400">Quest</b></span>
           </Link>
-          <span className="hidden sm:inline-block text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span className="hidden sm:inline-block text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
             Partner Portal
           </span>
         </div>
@@ -190,35 +251,43 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium border border-slate-200 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium border border-white/15 cursor-pointer"
           >
             &larr; Back
           </button>
-          <Link href="/" className="hidden sm:inline-block px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium border border-slate-200">
-            Public Site
-          </Link>
-          <span className="text-slate-700 font-semibold hidden md:inline px-2">{user?.organization_name || user?.name}</span>
+          {mySiteUrl && (
+            <Link
+              href={mySiteUrl}
+              target="_blank"
+              className="hidden sm:inline-block px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold border border-blue-400/30"
+            >
+              My School Site &nearr;
+            </Link>
+          )}
+          <span className="text-slate-200 font-semibold hidden md:inline px-2 truncate max-w-[180px]">
+            {myInstName || user?.organization_name || user?.name}
+          </span>
           <button
             onClick={() => {
               clearAuthSession();
               router.push('/owner/login');
             }}
-            className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold border border-rose-200 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-semibold border border-rose-400/30 cursor-pointer"
           >
             Logout
           </button>
         </div>
       </header>
 
-      <div className="flex flex-1 max-w-[1480px] w-full mx-auto">
+      <div className="flex flex-1 w-full">
         <aside
           className={`${
-            mobileOpen ? 'fixed inset-y-14 left-0 z-40 block w-60 shadow-xl' : 'hidden'
-          } ${sidebarOpen ? 'lg:block lg:w-60' : 'lg:hidden'} shrink-0 bg-white border-r border-slate-200 p-3 overflow-y-auto`}
+            mobileOpen ? 'fixed inset-y-14 left-0 z-40 block w-64 shadow-2xl' : 'hidden'
+          } ${sidebarOpen ? 'lg:block lg:w-64' : 'lg:hidden'} shrink-0 bg-[#081938] border-r border-white/10 text-slate-200 p-3 overflow-y-auto`}
         >
-          <div className="flex items-center justify-between px-2.5 mb-2">
-            <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
-              Institution Partner
+          <div className="flex items-center justify-between px-2.5 mb-3">
+            <div className="text-[10px] uppercase tracking-wider text-cyan-300/80 font-bold">
+              Partner Navigation
             </div>
             <button
               type="button"
@@ -226,29 +295,48 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
                 setSidebarOpen(false);
                 setMobileOpen(false);
               }}
-              className="text-[10px] font-semibold text-slate-500 hover:text-slate-800 px-1.5 py-0.5 rounded hover:bg-slate-100 cursor-pointer"
+              className="text-[10px] font-semibold text-slate-300 hover:text-white px-1.5 py-0.5 rounded hover:bg-white/10 cursor-pointer"
             >
               Close
             </button>
           </div>
-          <nav className="space-y-0.5">
-            {OWNER_SIDEBAR.map((item) => {
-              const active = pathname === item.href;
-              const locked = isTeamMember && item.perm && !teamPerms.includes(item.perm);
+          <nav className="space-y-2">
+            {OWNER_NAV_GROUPS.map((group) => {
+              const isOpen = openGroups[group.key] !== false;
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    active
-                      ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-semibold shadow-sm'
-                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  {locked && <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">Locked</span>}
-                </Link>
+                <div key={group.key} className="border-b border-white/10 pb-2 last:border-b-0">
+                  <button
+                    type="button"
+                    onClick={() => setOpenGroups((prev) => ({ ...prev, [group.key]: !isOpen }))}
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 hover:text-white cursor-pointer"
+                  >
+                    <span>{group.label}</span>
+                    <span>{isOpen ? '▾' : '▸'}</span>
+                  </button>
+                  {isOpen && (
+                    <div className="mt-1 space-y-0.5">
+                      {group.items.map((item) => {
+                        const active = pathname === item.href || Boolean(item.aliases?.includes(pathname));
+                        const locked = isTeamMember && item.perm && !teamPerms.includes(item.perm);
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setMobileOpen(false)}
+                            className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition ${
+                              active
+                                ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-semibold shadow-sm'
+                                : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                            }`}
+                          >
+                            <span>{item.label}</span>
+                            {locked && <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-semibold">Locked</span>}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </nav>

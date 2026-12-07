@@ -547,10 +547,34 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
                 pass
         UserNotification.objects.create(
             user=request.user,
-            title=f'Subscription Activated: {plan.name}',
-            body=f'Test payment {txn_id} succeeded. Invoice {inv.invoice_number} is ready.',
+            title=f'Plan Activated: {plan.name}',
+            body=f'Payment {txn_id} (₹{plan.price_inr}) succeeded. Invoice {inv.invoice_number} is ready. Valid until {sub.expires_at.strftime("%d %b %Y")}.',
             link='/owner/billing',
         )
+        try:
+            from accounts.email_utils import send_brevo_email
+            from django.contrib.auth.models import User as AuthUser
+            if request.user.email:
+                send_brevo_email(
+                    to_email=request.user.email,
+                    subject=f'AdmissionQuest Plan Activated: {plan.name} ({inv.invoice_number})',
+                    html_content=(
+                        f'<p>Your <strong>{plan.name}</strong> subscription is now active!</p>'
+                        f'<p>Amount Paid: <strong>₹{plan.price_inr}</strong><br/>'
+                        f'Transaction ID: <strong>{txn_id}</strong><br/>'
+                        f'Invoice: <strong>{inv.invoice_number}</strong><br/>'
+                        f'Valid Until: <strong>{sub.expires_at.strftime("%d %b %Y")}</strong></p>'
+                    ),
+                )
+            for admin_u in AuthUser.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
+                UserNotification.objects.create(
+                    user=admin_u,
+                    title=f'Plan Payment: {owner.organization_name} ({plan.name})',
+                    body=f'₹{plan.price_inr} · Invoice {inv.invoice_number} · Txn {txn_id}',
+                    link='/super-admin?tab=billing',
+                )
+        except Exception:
+            pass
         return Response({
             'status': 'active',
             'subscription_id': sub.id,

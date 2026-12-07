@@ -802,15 +802,21 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             target_id=str(cr.id),
             details={'title': cr.title, 'owner': cr.owner.organization_name},
         )
+        changed_summary = ', '.join(
+            k.replace('_', ' ').title()
+            for k in (payload.get('colleges', [{}])[0].keys() if isinstance(payload.get('colleges'), list) and payload.get('colleges') else payload.keys())
+            if k not in ('institution_id', 'institution_kind', 'institution_slug', 'canonical_key', 'sections', 'field_decisions')
+        )[:240]
         UserNotification.objects.create(
             user=cr.owner.user,
             title=f'Change Approved: {cr.title}',
-            body='Your submitted change has been approved by Super Admin and is now live.',
+            body=f'Approved and published live: {changed_summary or cr.title}.',
+            link='/owner/approvals',
         )
         send_brevo_email(
             to_email=cr.owner.user.email,
             subject=f'AdmissionQuest Change Approved: {cr.title}',
-            html_content=f'<p>Your change request <strong>{cr.title}</strong> has been approved and is now live.</p>',
+            html_content=f'<p>Your change request <strong>{cr.title}</strong> has been approved by Super Admin and is now live.</p><p><strong>Approved items:</strong> {changed_summary or cr.title}</p>',
         )
         return Response({'status': 'approved'})
 
@@ -832,7 +838,8 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
         UserNotification.objects.create(
             user=cr.owner.user,
             title=f'Change Rejected: {cr.title}',
-            body=f'Reason: {reason}',
+            body=f'Reason: {cr.rejection_reason}',
+            link='/owner/approvals',
         )
         send_brevo_email(
             to_email=cr.owner.user.email,
