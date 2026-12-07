@@ -213,7 +213,7 @@ export const ListingClient: React.FC<{
           'radial-gradient(540px 420px at 55% 88%, rgba(20, 184, 166, 0.06), transparent 65%)',
           'linear-gradient(to right, rgba(147, 197, 253, 0.07) 1px, transparent 1px)',
           'linear-gradient(to bottom, rgba(147, 197, 253, 0.07) 1px, transparent 1px)',
-          'linear-gradient(180deg, #24488a 0%, #1d3b72 52%, #183261 100%)',
+          'linear-gradient(180deg, #0b1c38 0%, #0e2447 52%, #0a1832 100%)',
         ].join(', '),
         backgroundSize: 'auto, auto, auto, 44px 44px, 44px 44px, auto',
         backgroundAttachment: 'fixed',
