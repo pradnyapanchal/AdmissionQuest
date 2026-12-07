@@ -28,7 +28,7 @@ htmlcov/
 
 # Django
 staticfiles/
-media/
+/backend/media/
 *.log
 
 # ==============================

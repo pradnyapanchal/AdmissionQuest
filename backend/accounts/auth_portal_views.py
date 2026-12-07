@@ -181,6 +181,13 @@ class RegisterView(views.APIView):
                 body='Your institution registration has been received. You will receive an email once verified and approved.',
                 link='/owner/login',
             )
+            for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
+                UserNotification.objects.create(
+                    user=admin_u,
+                    title=f'New Institution Approval: {inst_name or org_name}',
+                    body=f'{full_name or email} registered {inst_name or org_name} ({city}, {state}). Review in Approval Inbox.',
+                    link='/super-admin',
+                )
             send_brevo_email(
                 to_email=email,
                 subject='AdmissionQuest Partner Registration Received (Pending Approval)',
@@ -311,7 +318,14 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
                 user=self.request.user,
                 organization_name=self.request.user.get_full_name() or self.request.user.username,
             )
-        serializer.save(owner=owner, status='pending')
+        reg = serializer.save(owner=owner, status='pending')
+        for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
+            UserNotification.objects.create(
+                user=admin_u,
+                title=f'New Institution Submission: {reg.institution_name}',
+                body=f'{owner.organization_name} submitted {reg.institution_name} ({reg.city}, {reg.state}) for approval.',
+                link='/super-admin',
+            )
 
     @action(detail=True, methods=['post'], url_path='approve')
     def approve(self, request, pk=None):

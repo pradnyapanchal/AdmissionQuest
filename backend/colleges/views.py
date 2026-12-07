@@ -633,3 +633,39 @@ class CounsellingLeadViewSet(viewsets.ModelViewSet):
         if self.action == 'create':
             return [AllowAny()]
         return [IsSuperUserOnly()]
+
+    def perform_create(self, serializer):
+        from django.contrib.auth.models import User
+        from django.db.models import Q
+        from accounts.models import UserNotification, InstitutionRegistration
+        u = self.request.user if self.request.user.is_authenticated else None
+        lead = serializer.save(user=u)
+        inst_name = (
+            lead.college.name if lead.college else
+            (lead.boarding_school.name if lead.boarding_school else 'AdmissionQuest')
+        )
+        for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
+            UserNotification.objects.create(
+                user=admin_u,
+                title=f'New Counselling Lead: {lead.name}',
+                body=f'{lead.name} enquired for {inst_name}.',
+                link='/super-admin',
+            )
+        owner_users = set()
+        if lead.assigned_owner and lead.assigned_owner.user:
+            owner_users.add(lead.assigned_owner.user)
+        if lead.college_id:
+            for reg in InstitutionRegistration.objects.filter(college_id=lead.college_id, status='approved').select_related('owner__user'):
+                if reg.owner and reg.owner.user:
+                    owner_users.add(reg.owner.user)
+        if lead.boarding_school_id:
+            for reg in InstitutionRegistration.objects.filter(boarding_school_id=lead.boarding_school_id, status='approved').select_related('owner__user'):
+                if reg.owner and reg.owner.user:
+                    owner_users.add(reg.owner.user)
+        for ou in owner_users:
+            UserNotification.objects.create(
+                user=ou,
+                title=f'New Student Lead: {lead.name}',
+                body=f'New counselling enquiry for {inst_name}. View in Leads CRM.',
+                link='/owner/leads',
+            )

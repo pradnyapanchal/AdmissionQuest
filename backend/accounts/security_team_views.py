@@ -381,6 +381,13 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             target_id=str(obj.id),
             details={'title': obj.title},
         )
+        for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
+            UserNotification.objects.create(
+                user=admin_u,
+                title=f'Owner Change Approval: {obj.title}',
+                body=f'{owner.organization_name} submitted a {obj.target_type} update for Super Admin approval.',
+                link='/super-admin',
+            )
 
     @action(detail=True, methods=['post'], url_path='approve')
     def approve(self, request, pk=None):
