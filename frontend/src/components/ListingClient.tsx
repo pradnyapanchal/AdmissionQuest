@@ -244,7 +244,7 @@ export const ListingClient: React.FC<{
       </header>
 
       <main className="w-full px-3 sm:px-4 md:px-8 py-4 sm:py-6 md:py-8">
-        <div className="max-w-[1440px] mx-auto space-y-4 sm:space-y-6">
+        <div className="w-full space-y-4 sm:space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs">
             <Breadcrumbs items={breadcrumbItems} />
             <button
@@ -787,7 +787,11 @@ export const ListingClient: React.FC<{
         </div>
       )}
 
-      <BelowListingSeoBlock pageKey={mode === 'boarding_school' ? 'boarding_school' : (searchParams.get('section') || 'colleges')} />
+      <BelowListingSeoBlock
+        pageKey={mode === 'boarding_school' ? 'boarding_school' : (searchParams.get('section') || 'colleges')}
+        state={state}
+        city={city}
+      />
       <SiteFooter />
     </div>
   );

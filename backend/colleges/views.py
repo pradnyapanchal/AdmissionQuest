@@ -200,7 +200,7 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
     def facets(self, request):
         section = (request.query_params.get('section') or '').strip().lower()
         state = (request.query_params.get('state') or '').strip()
-        cache_key = f'aq_college_facets:{section}:{state.lower()}'
+        cache_key = f'aq_college_facets_v2:{section}:{state.lower()}'
         cached = cache.get(cache_key)
         if cached is not None:
             return Response(cached)
@@ -216,8 +216,19 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
 
         city_qs = qs.filter(state__iexact=state) if state else qs
 
-        states = sorted({s.strip() for s in qs.values_list('state', flat=True) if s and s.strip()})
-        cities = sorted({c.strip() for c in city_qs.values_list('city', flat=True) if c and c.strip()})
+        def _dedupe_ci(vals):
+            seen = {}
+            for raw in vals:
+                if not raw or not str(raw).strip():
+                    continue
+                cleaned = ' '.join(str(raw).strip().split())
+                k = cleaned.lower()
+                if k not in seen or (cleaned.istitle() and not seen[k].istitle()):
+                    seen[k] = cleaned.title() if cleaned.isupper() or cleaned.islower() else cleaned
+            return sorted(seen.values())
+
+        states = _dedupe_ci(qs.values_list('state', flat=True))
+        cities = _dedupe_ci(city_qs.values_list('city', flat=True))
         ownerships = sorted({o.strip() for o in qs.values_list('ownership', flat=True) if o and o.strip()})
 
         sections_set = set()
@@ -540,7 +551,7 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
     @action(detail=False, methods=['get'], url_path='facets', permission_classes=[AllowAny])
     def facets(self, request):
         state = (request.query_params.get('state') or '').strip()
-        cache_key = f'aq_boarding_facets:{state.lower()}'
+        cache_key = f'aq_boarding_facets_v2:{state.lower()}'
         cached = cache.get(cache_key)
         if cached is not None:
             return Response(cached)
@@ -548,8 +559,19 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         qs = BoardingSchool.objects.all()
         city_qs = qs.filter(state__iexact=state) if state else qs
 
-        states = sorted({s.strip() for s in qs.values_list('state', flat=True) if s and s.strip()})
-        cities = sorted({c.strip() for c in city_qs.values_list('city', flat=True) if c and c.strip()})
+        def _dedupe_ci(vals):
+            seen = {}
+            for raw in vals:
+                if not raw or not str(raw).strip():
+                    continue
+                cleaned = ' '.join(str(raw).strip().split())
+                k = cleaned.lower()
+                if k not in seen or (cleaned.istitle() and not seen[k].istitle()):
+                    seen[k] = cleaned.title() if cleaned.isupper() or cleaned.islower() else cleaned
+            return sorted(seen.values())
+
+        states = _dedupe_ci(qs.values_list('state', flat=True))
+        cities = _dedupe_ci(city_qs.values_list('city', flat=True))
         ownerships = sorted({o.strip() for o in qs.values_list('ownership', flat=True) if o and o.strip()})
         gender_types = sorted({g.strip() for g in qs.values_list('gender_type', flat=True) if g and g.strip()})
         boarding_types = sorted({b.strip() for b in qs.values_list('boarding_type', flat=True) if b and b.strip()})

@@ -1192,7 +1192,7 @@ class DynamicListingStatsAPIView(views.APIView):
                     'fee': f"₹{int(s.annual_fee_min_inr):,}" if s.annual_fee_min_inr else 'On Request',
                     'established': s.established_year or '—',
                     'board': ', '.join(s.boards or []) if isinstance(s.boards, list) else (s.boards or 'CBSE'),
-                    'rating': float(s.rating or 4.5),
+                    'rating': float(s.rating or 0),
                 }
                 for s in qs.order_by('-rating', 'name')[:10]
             ]

@@ -4,37 +4,86 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 
-export const BelowListingSeoBlock: React.FC<{ pageKey: string }> = ({ pageKey }) => {
+export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; city?: string }> = ({
+  pageKey,
+  state = '',
+  city = '',
+}) => {
   const [seo, setSeo] = useState<any>(null);
   const [liveStats, setLiveStats] = useState<any>(null);
 
   useEffect(() => {
-    const cat = pageKey === 'boarding_school' ? 'boarding_school' : pageKey === 'management' ? 'management' : pageKey === 'engineering' ? 'engineering' : 'colleges';
+    const cat =
+      pageKey === 'boarding_school'
+        ? 'boarding_school'
+        : pageKey === 'management'
+          ? 'management'
+          : pageKey === 'engineering'
+            ? 'engineering'
+            : 'colleges';
+
     api
-      .get('/sections/seo-pages/', { params: { page_key: pageKey } })
+      .get('/sections/seo-pages/')
       .then((res) => {
         const list = Array.isArray(res.data) ? res.data : res.data?.results || [];
-        if (list.length > 0 && list[0].status !== 'draft') setSeo(list[0]);
-        else setSeo(null);
+        const published = list.filter((p: any) => p.status !== 'draft');
+        const cLow = city.trim().toLowerCase();
+        const sLow = state.trim().toLowerCase();
+        const exactCityState =
+          cLow && sLow
+            ? published.find(
+                (p: any) =>
+                  (p.city || '').trim().toLowerCase() === cLow &&
+                  (p.state || '').trim().toLowerCase() === sLow &&
+                  (p.institution_type === cat || p.page_key === pageKey)
+              )
+            : null;
+        const exactCity =
+          cLow
+            ? published.find(
+                (p: any) =>
+                  (p.city || '').trim().toLowerCase() === cLow &&
+                  (p.institution_type === cat || p.page_key === pageKey)
+              )
+            : null;
+        const exactState =
+          sLow
+            ? published.find(
+                (p: any) =>
+                  (p.state || '').trim().toLowerCase() === sLow &&
+                  !(p.city || '').trim() &&
+                  (p.institution_type === cat || p.page_key === pageKey)
+              )
+            : null;
+        const baseMatch = published.find((p: any) => p.page_key === pageKey) || null;
+        setSeo(exactCityState || exactCity || exactState || baseMatch);
       })
       .catch(() => setSeo(null));
 
     api
-      .get('/sections/listing-stats/', { params: { category: cat } })
+      .get('/sections/listing-stats/', {
+        params: {
+          category: cat,
+          ...(state ? { state } : {}),
+          ...(city ? { city } : {}),
+        },
+      })
       .then((res) => setLiveStats(res.data))
       .catch(() => setLiveStats(null));
-  }, [pageKey]);
+  }, [pageKey, state, city]);
 
-  const catTitle =
+  const baseName =
     pageKey === 'boarding_school'
-      ? 'Boarding Schools in India'
+      ? 'Boarding Schools'
       : pageKey === 'management'
-      ? 'Management & MBA Colleges in India'
-      : pageKey === 'engineering'
-      ? 'Engineering Colleges in India'
-      : 'Colleges & Universities in India';
+        ? 'Management & MBA Colleges'
+        : pageKey === 'engineering'
+          ? 'Engineering Colleges'
+          : 'Colleges & Universities';
+  const locLabel = [city, state].filter(Boolean).join(', ') || 'India';
+  const catTitle = `${baseName} in ${locLabel}`;
 
-  const totalCount = seo?.institution_count || liveStats?.total || 0;
+  const totalCount = liveStats?.total ?? seo?.institution_count ?? 0;
   const top10: any[] = liveStats?.top_10 || [];
   const ownershipCounts: any[] = liveStats?.ownership_counts || [];
 
@@ -88,14 +137,14 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string }> = ({ pageKey })
         ];
 
   return (
-    <section className="max-w-7xl mx-auto px-4 py-10 space-y-6 text-slate-100">
-      {/* Intro & Live Key Highlights Table */}
-      <div className="bg-[#08193d]/90 border border-blue-400/25 rounded-2xl p-6 sm:p-8 space-y-5">
+    <section className="w-full px-4 sm:px-6 lg:px-10 py-8 space-y-6 text-slate-900">
+      {/* Intro & Live Key Highlights Table (Full Width, Light Theme) */}
+      <div className="w-full bg-[#f4f8ff] border border-blue-200 rounded-2xl p-6 sm:p-8 space-y-5 shadow-md">
         <div className="space-y-2">
-          <h2 className="text-xl sm:text-2xl font-bold text-white">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[#0f1f3d]">
             {seo?.h1 || `${catTitle} — Complete Guide, Fees & Rankings`}
           </h2>
-          <p className="text-xs sm:text-sm leading-relaxed text-slate-300">
+          <p className="text-xs sm:text-sm leading-relaxed text-slate-700">
             {seo?.intro_paragraph ||
               `Explore ${totalCount.toLocaleString('en-IN')} verified ${catTitle.toLowerCase()} with complete fee breakdowns, accepted entrance exams, cutoffs, placement packages, and verified student reviews.`}
           </p>
@@ -103,31 +152,31 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string }> = ({ pageKey })
 
         {/* Key Highlights Summary Table */}
         <div className="space-y-2">
-          <h3 className="text-sm font-bold text-cyan-300">{catTitle}: Key Highlights</h3>
-          <div className="overflow-x-auto border border-blue-400/25 rounded-xl">
+          <h3 className="text-sm font-bold text-blue-700">{catTitle}: Key Highlights</h3>
+          <div className="overflow-x-auto border border-blue-200 rounded-xl bg-white">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#04102b] text-slate-300 uppercase text-[10px]">
+              <thead className="bg-blue-50 text-slate-700 uppercase text-[10px]">
                 <tr>
-                  <th className="px-4 py-2.5 border-b border-blue-400/20">Category</th>
-                  <th className="px-4 py-2.5 border-b border-blue-400/20">Live Details</th>
+                  <th className="px-4 py-2.5 border-b border-blue-200">Category</th>
+                  <th className="px-4 py-2.5 border-b border-blue-200">Live Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-blue-400/15 bg-[#061533]/60">
+              <tbody className="divide-y divide-blue-100 bg-white">
                 <tr>
-                  <td className="px-4 py-2.5 font-semibold text-white">Total Listed Institutions</td>
-                  <td className="px-4 py-2.5 text-slate-200">{totalCount.toLocaleString('en-IN')}+ verified institutions</td>
+                  <td className="px-4 py-2.5 font-semibold text-slate-900">Total Listed Institutions</td>
+                  <td className="px-4 py-2.5 text-slate-700">{totalCount.toLocaleString('en-IN')}+ verified institutions</td>
                 </tr>
                 {ownershipCounts.length > 0 && (
                   <tr>
-                    <td className="px-4 py-2.5 font-semibold text-white">Ownership Breakdown</td>
-                    <td className="px-4 py-2.5 text-slate-200">
+                    <td className="px-4 py-2.5 font-semibold text-slate-900">Ownership Breakdown</td>
+                    <td className="px-4 py-2.5 text-slate-700">
                       {ownershipCounts.map((o: any) => `${o.label}: ${o.count.toLocaleString('en-IN')}`).join(' · ')}
                     </td>
                   </tr>
                 )}
                 <tr>
-                  <td className="px-4 py-2.5 font-semibold text-white">Admission Process</td>
-                  <td className="px-4 py-2.5 text-slate-200">Registration → Entrance Exam / Assessment → Counselling → Document Verification</td>
+                  <td className="px-4 py-2.5 font-semibold text-slate-900">Admission Process</td>
+                  <td className="px-4 py-2.5 text-slate-700">Registration → Entrance Exam / Assessment → Counselling → Document Verification</td>
                 </tr>
               </tbody>
             </table>
@@ -137,33 +186,33 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string }> = ({ pageKey })
         {/* Dynamic Top 10 Table */}
         {top10.length > 0 && (
           <div className="space-y-2 pt-2">
-            <h3 className="text-sm font-bold text-cyan-300">Top 10 {catTitle}</h3>
-            <div className="overflow-x-auto border border-blue-400/25 rounded-xl">
+            <h3 className="text-sm font-bold text-blue-700">Top {Math.min(10, top10.length)} {catTitle}</h3>
+            <div className="overflow-x-auto border border-blue-200 rounded-xl bg-white">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#04102b] text-slate-300 uppercase text-[10px]">
+                <thead className="bg-blue-50 text-slate-700 uppercase text-[10px]">
                   <tr>
-                    <th className="px-4 py-2.5 border-b border-blue-400/20">Rank</th>
-                    <th className="px-4 py-2.5 border-b border-blue-400/20">Institution Name</th>
-                    <th className="px-4 py-2.5 border-b border-blue-400/20">City, State</th>
-                    <th className="px-4 py-2.5 border-b border-blue-400/20">Package / Fee</th>
-                    <th className="px-4 py-2.5 border-b border-blue-400/20 text-right">Rating</th>
+                    <th className="px-4 py-2.5 border-b border-blue-200">Rank</th>
+                    <th className="px-4 py-2.5 border-b border-blue-200">Institution Name</th>
+                    <th className="px-4 py-2.5 border-b border-blue-200">City, State</th>
+                    <th className="px-4 py-2.5 border-b border-blue-200">Package / Fee</th>
+                    <th className="px-4 py-2.5 border-b border-blue-200 text-right">Rating</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-blue-400/15 bg-[#061533]/60">
+                <tbody className="divide-y divide-blue-100 bg-white">
                   {top10.map((inst, idx) => (
-                    <tr key={inst.slug} className="hover:bg-blue-500/10">
-                      <td className="px-4 py-2 font-bold text-cyan-300">#{idx + 1}</td>
+                    <tr key={inst.slug} className="hover:bg-blue-50/50">
+                      <td className="px-4 py-2 font-bold text-blue-700">#{idx + 1}</td>
                       <td className="px-4 py-2 font-semibold">
                         <Link
                           href={pageKey === 'boarding_school' ? `/boarding-school/${inst.slug}` : `/college/${inst.slug}`}
-                          className="text-[#7db4ff] hover:underline"
+                          className="text-blue-600 hover:underline"
                         >
                           {inst.name}
                         </Link>
                       </td>
-                      <td className="px-4 py-2 text-slate-300">{[inst.city, inst.state].filter(Boolean).join(', ')}</td>
-                      <td className="px-4 py-2 text-slate-200">{inst.fee}</td>
-                      <td className="px-4 py-2 text-right font-semibold text-amber-300">{inst.rating} ★</td>
+                      <td className="px-4 py-2 text-slate-600">{[inst.city, inst.state].filter(Boolean).join(', ')}</td>
+                      <td className="px-4 py-2 text-slate-800">{inst.fee}</td>
+                      <td className="px-4 py-2 text-right font-semibold text-amber-600">{inst.rating ?? 0} ★</td>
                     </tr>
                   ))}
                 </tbody>
@@ -174,33 +223,33 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string }> = ({ pageKey })
 
         {/* Editorial Guide Sections */}
         {sections.map((sec) => (
-          <div key={sec.title} className="space-y-1.5 border-t border-blue-400/15 pt-4">
-            <h3 className="text-sm font-bold text-cyan-300">{sec.title}</h3>
-            <p className="text-xs leading-relaxed text-slate-300 whitespace-pre-line">{sec.body}</p>
+          <div key={sec.title} className="space-y-1.5 border-t border-blue-200 pt-4">
+            <h3 className="text-sm font-bold text-blue-700">{sec.title}</h3>
+            <p className="text-xs leading-relaxed text-slate-700 whitespace-pre-line">{sec.body}</p>
           </div>
         ))}
 
         {/* FAQs */}
-        <div className="space-y-2.5 border-t border-blue-400/15 pt-4">
-          <h3 className="text-sm font-bold text-cyan-300">{catTitle} (FAQs)</h3>
+        <div className="space-y-2.5 border-t border-blue-200 pt-4">
+          <h3 className="text-sm font-bold text-blue-700">{catTitle} (FAQs)</h3>
           <div className="space-y-2">
             {faqs.map((faq: any, idx: number) => (
-              <details key={idx} className="bg-[#04102b]/80 border border-blue-400/20 rounded-xl p-3">
-                <summary className="text-xs font-semibold text-white cursor-pointer">{faq.question}</summary>
-                <p className="text-xs text-slate-300 mt-2 leading-relaxed">{faq.answer}</p>
+              <details key={idx} className="bg-white border border-blue-200 rounded-xl p-3">
+                <summary className="text-xs font-semibold text-slate-900 cursor-pointer">{faq.question}</summary>
+                <p className="text-xs text-slate-600 mt-2 leading-relaxed">{faq.answer}</p>
               </details>
             ))}
           </div>
         </div>
 
         {/* Author Bio */}
-        <div className="border-t border-blue-400/15 pt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <div className="border-t border-blue-200 pt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
           <div>
-            Published by <strong className="text-slate-200">{seo?.author_name || 'AdmissionQuest Editorial Desk'}</strong>
+            Published by <strong className="text-slate-800">{seo?.author_name || 'AdmissionQuest Editorial Desk'}</strong>
             {seo?.author_role ? ` · ${seo.author_role}` : ' · Verified Education Research Team'}
             {seo?.author_bio ? ` — ${seo.author_bio}` : ''}
           </div>
-          <span>Live Database Synced</span>
+          <span>Live Database Synced · Editable in Super Admin → Listing &amp; Editorial SEO</span>
         </div>
       </div>
     </section>
