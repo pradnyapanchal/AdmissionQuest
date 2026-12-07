@@ -203,30 +203,41 @@ export const ListingClient: React.FC<{
 
   return (
     <div
-      className="min-h-screen bg-gradient-to-b from-[#eff6ff] via-[#f8fafc] to-white text-slate-900"
+      className="min-h-screen bg-[#1b386b] text-[#f1f6ff]"
       style={{
         fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
+        backgroundColor: '#1b386b',
+        backgroundImage: [
+          'radial-gradient(640px 460px at 8% 42%, rgba(56, 189, 248, 0.22), transparent 65%)',
+          'radial-gradient(620px 440px at 88% 18%, rgba(59, 130, 246, 0.22), transparent 65%)',
+          'radial-gradient(540px 420px at 55% 88%, rgba(20, 184, 166, 0.14), transparent 65%)',
+          'linear-gradient(to right, rgba(147, 197, 253, 0.12) 1px, transparent 1px)',
+          'linear-gradient(to bottom, rgba(147, 197, 253, 0.12) 1px, transparent 1px)',
+          'linear-gradient(180deg, #24488a 0%, #1d3b72 52%, #183261 100%)',
+        ].join(', '),
+        backgroundSize: 'auto, auto, auto, 44px 44px, 44px 44px, auto',
+        backgroundAttachment: 'fixed',
       }}
     >
-      <header className="sticky top-0 z-40 h-14 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between shadow-xs">
-        <Link className="logo shrink-0 flex items-center gap-2 font-bold text-slate-900" href="/">
-          <img className="lg-mark" src="/logo.png" alt="AdmissionQuest" width={72} height={36} />
+      <header className="nv" style={{ position: 'sticky', top: 0, zIndex: 40 }}>
+        <Link className="logo shrink-0" href="/">
+          <img className="lg-mark" src="/logo.png" alt="AdmissionQuest" width={83} height={42} />
           <span>
-            Admission<b className="text-blue-600">Quest</b>
+            Admission<b style={{ color: '#7db4ff' }}>Quest</b>
           </span>
         </Link>
         <div className="hidden sm:flex items-center gap-4">
-          <Link href="/colleges?section=management" className="text-sm text-slate-600 hover:text-blue-600 font-medium whitespace-nowrap">
+          <Link href="/colleges?section=management" className="text-sm text-[#dbeafe] hover:text-[#35d0c0] whitespace-nowrap">
             Management
           </Link>
-          <Link href="/colleges?section=engineering" className="text-sm text-slate-600 hover:text-blue-600 font-medium whitespace-nowrap">
+          <Link href="/colleges?section=engineering" className="text-sm text-[#dbeafe] hover:text-[#35d0c0] whitespace-nowrap">
             Engineering
           </Link>
-          <Link href="/boarding-schools" className="text-sm text-slate-600 hover:text-blue-600 font-medium whitespace-nowrap">
+          <Link href="/boarding-schools" className="text-sm text-[#dbeafe] hover:text-[#35d0c0] whitespace-nowrap">
             Boarding Schools
           </Link>
         </div>
-        <Link href="/boarding-schools" className="sm:hidden text-xs font-medium text-blue-600 whitespace-nowrap">
+        <Link href="/boarding-schools" className="sm:hidden text-xs font-medium text-[#35d0c0] whitespace-nowrap">
           Schools &rarr;
         </Link>
       </header>

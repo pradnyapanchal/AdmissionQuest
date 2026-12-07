@@ -1320,103 +1320,56 @@ button {
 }
 
 
-/* === User-Friendly Light Theme Overrides (Homepage & Listing Pages) === */
+/* === Lighter Royal Sapphire Blue Theme (Matches Brand Vibes, User-Friendly) === */
 :root {
-  --bg: #f4f8ff;
-  --card: #ffffff;
-  --ink: #0f172a;
-  --mut: #475569;
-  --navy: #1e3a8a;
-  --ac: #2563eb;
-  --ac2: #1d4ed8;
-  --teal: #0d9488;
-  --gold: #b45309;
-  --line: rgba(37, 99, 235, 0.14);
-  --sh: 0 18px 40px -22px rgba(15, 23, 42, 0.14);
+  --bg: #1d3b72;
+  --card: rgba(34, 68, 128, 0.72);
+  --ink: #f1f6ff;
+  --mut: #cfe0fa;
+  --navy: #173161;
+  --ac: #3d7bff;
+  --ac2: #2a65e0;
+  --teal: #35d0c0;
+  --gold: #f0c975;
+  --line: rgba(165, 200, 255, 0.24);
+  --sh: 0 22px 44px -22px rgba(8, 20, 48, 0.55);
 }
 html {
-  background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 45%, #ffffff 100%) fixed !important;
+  background: radial-gradient(ellipse at 70% 10%, #2b55a0, #1d3b72 62%, #17305e 100%) fixed !important;
 }
 body {
-  color: #0f172a;
-}
-#bg3d, #zc3, .vg {
-  opacity: 0.18 !important;
+  color: #f1f6ff;
 }
 .nv {
-  background: rgba(255, 255, 255, 0.94) !important;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
-  color: #0f172a !important;
-  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05) !important;
+  background: rgba(24, 50, 98, 0.9) !important;
+  border-bottom: 1px solid rgba(165, 200, 255, 0.2) !important;
+  color: #f1f6ff !important;
 }
 .nv .logo span, .nv .nl a {
-  color: #0f172a !important;
+  color: #f1f6ff !important;
 }
 .nv .nl a:hover {
-  color: #2563eb !important;
+  color: #35d0c0 !important;
 }
 .hero {
-  color: #0f172a !important;
-  background: radial-gradient(ellipse at 70% 15%, rgba(59, 130, 246, 0.12), transparent 60%) !important;
-}
-.hero h1, .hs b {
-  color: #0f172a !important;
-}
-.hero h1 em {
-  color: #2563eb !important;
-}
-.hc > p, .pop, .hs span {
-  color: #475569 !important;
-}
-.pop a {
-  color: #1d4ed8 !important;
-  border-bottom-color: rgba(37, 99, 235, 0.3) !important;
-}
-.tag, .tag14 {
-  background: rgba(255, 255, 255, 0.9) !important;
-  color: #1d4ed8 !important;
-  border-color: rgba(37, 99, 235, 0.25) !important;
+  color: #ffffff !important;
+  background: radial-gradient(ellipse at 72% 18%, rgba(79, 146, 255, 0.25), transparent 62%) !important;
 }
 .mqs {
-  background: rgba(255, 255, 255, 0.92) !important;
-}
-.mq span {
-  color: #0f172a !important;
-}
-.mq.r2 span:not(.d) {
-  -webkit-text-stroke: 1px rgba(37, 99, 235, 0.35) !important;
+  background: rgba(26, 54, 106, 0.72) !important;
 }
 .jt {
-  background: rgba(255, 255, 255, 0.95) !important;
-}
-.jt a {
-  color: #475569 !important;
-}
-.jt a:hover {
-  color: #2563eb !important;
-  border-color: #2563eb !important;
-}
-section h2, section h3, section h4 {
-  color: #0f172a;
+  background: rgba(24, 50, 98, 0.88) !important;
 }
 .alt {
-  background: #eef5ff !important;
-}
-.pn-n {
-  -webkit-text-stroke: 1px rgba(37, 99, 235, 0.12) !important;
+  background: rgba(28, 59, 114, 0.55) !important;
 }
 .cf {
-  background: #ffffff !important;
-  border: 1px solid rgba(37, 99, 235, 0.16) !important;
+  background: rgba(30, 62, 118, 0.78) !important;
+  border: 1px solid rgba(165, 200, 255, 0.26) !important;
   border-radius: 24px !important;
   padding: clamp(24px, 4vw, 48px) !important;
-  box-shadow: 0 24px 48px -28px rgba(15, 23, 42, 0.16) !important;
   align-items: center !important;
-}
-.cf .r input, .cf .r select {
-  background: #f8fafc !important;
-  color: #0f172a !important;
-  border: 1px solid #cbd5e1 !important;
 }
 .cf-arch-img {
   width: 100%;
@@ -1424,22 +1377,7 @@ section h2, section h3, section h4 {
   aspect-ratio: 4/4.2;
   object-fit: cover;
   border-radius: 180px 180px 24px 24px;
-  border: 4px solid #e0eaff;
-  box-shadow: 0 20px 40px -20px rgba(37, 99, 235, 0.3);
+  border: 3px solid rgba(165, 200, 255, 0.35);
+  box-shadow: 0 20px 40px -20px rgba(8, 20, 48, 0.65);
   margin-bottom: 18px;
-}
-#about details {
-  background: #ffffff !important;
-  border: 1px solid rgba(37, 99, 235, 0.14) !important;
-  color: #0f172a !important;
-}
-#about details summary {
-  color: #0f172a !important;
-}
-#about details p {
-  color: #475569 !important;
-}
-.btn.o {
-  color: #1e3a8a !important;
-  border-color: rgba(37, 99, 235, 0.25) !important;
 }
