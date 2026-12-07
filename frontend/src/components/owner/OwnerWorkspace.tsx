@@ -75,15 +75,31 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   const [err, setErr] = useState('');
   const [checkingOutId, setCheckingOutId] = useState<number | null>(null);
 
+  const [showInstPreview, setShowInstPreview] = useState(false);
+
   // Forms
   const [instForm, setInstForm] = useState({
     institution_name: '',
-    section: 'engineering',
+    section: 'boarding_school',
     city: '',
     state: '',
+    address: '',
+    pincode: '',
     official_email: '',
     official_phone: '',
     website: '',
+    established_year: '',
+    ownership: 'Private',
+    boards: 'CBSE',
+    boarding_type: 'Full Boarding',
+    gender_type: 'Co-ed',
+    grades_offered: 'Class IV to XII',
+    annual_fee_min_inr: '',
+    annual_fee_max_inr: '',
+    logo_url: '',
+    cover_image_url: '',
+    facilities: '',
+    description: '',
   });
   const [changeForm, setChangeForm] = useState({ title: '', details: '' });
   const [teamForm, setTeamForm] = useState({ name: '', email: '', role_title: 'Admissions Counsellor', password: '', permissions: ['view_leads'] as string[] });
@@ -175,7 +191,29 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     e.preventDefault();
     const kind = instForm.section === 'boarding_school' ? 'boarding_school' : 'college';
     await api.post('/auth/registrations/', { ...instForm, kind });
-    setInstForm({ institution_name: '', section: 'engineering', city: '', state: '', official_email: '', official_phone: '', website: '' });
+    setInstForm({
+      institution_name: '',
+      section: 'boarding_school',
+      city: '',
+      state: '',
+      address: '',
+      pincode: '',
+      official_email: '',
+      official_phone: '',
+      website: '',
+      established_year: '',
+      ownership: 'Private',
+      boards: 'CBSE',
+      boarding_type: 'Full Boarding',
+      gender_type: 'Co-ed',
+      grades_offered: 'Class IV to XII',
+      annual_fee_min_inr: '',
+      annual_fee_max_inr: '',
+      logo_url: '',
+      cover_image_url: '',
+      facilities: '',
+      description: '',
+    });
     setMsg('Institution submitted for Super Admin approval.');
     loadSectionData();
   }
@@ -283,23 +321,66 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {(section === 'institutions' || section === 'new_school') && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <form onSubmit={handleSubmitInstitution} className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2.5">
-            <h2 className="text-xs font-bold text-white">Register / Claim Institution (Approval Required)</h2>
-            <input type="text" required value={instForm.institution_name} onChange={(e) => setInstForm({ ...instForm, institution_name: e.target.value })} placeholder="Institution Name" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <select value={instForm.section} onChange={(e) => setInstForm({ ...instForm, section: e.target.value })} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white">
-              <option value="engineering">Engineering College</option>
-              <option value="management">Management College</option>
-              <option value="boarding_school">Boarding School</option>
-            </select>
-            <div className="grid grid-cols-2 gap-2">
-              <input type="text" required value={instForm.city} onChange={(e) => setInstForm({ ...instForm, city: e.target.value })} placeholder="City" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <input type="text" required value={instForm.state} onChange={(e) => setInstForm({ ...instForm, state: e.target.value })} placeholder="State" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+          <form onSubmit={handleSubmitInstitution} className="lg:col-span-2 bg-[#071633] border border-blue-400/20 rounded-xl p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-white">Add / Claim School or College Branch (All Fields)</h2>
+              <button
+                type="button"
+                onClick={() => setShowInstPreview(true)}
+                className="px-3 py-1.5 rounded-lg border border-cyan-400/40 bg-cyan-500/10 text-cyan-200 text-xs font-semibold hover:bg-cyan-500/20 cursor-pointer"
+              >
+                👁 Preview Before Submitting
+              </button>
             </div>
-            <input type="email" value={instForm.official_email} onChange={(e) => setInstForm({ ...instForm, official_email: e.target.value })} placeholder="Official Email" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <input type="tel" value={instForm.official_phone} onChange={(e) => setInstForm({ ...instForm, official_phone: e.target.value })} placeholder="Phone" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <button type="submit" className="w-full py-2 rounded-lg bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white text-xs font-semibold">Submit for Approval</button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input type="text" required value={instForm.institution_name} onChange={(e) => setInstForm({ ...instForm, institution_name: e.target.value })} placeholder="Institution / School Name *" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <select value={instForm.section} onChange={(e) => setInstForm({ ...instForm, section: e.target.value })} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white">
+                <option value="boarding_school">Boarding School</option>
+                <option value="engineering">Engineering College</option>
+                <option value="management">Management College</option>
+              </select>
+              <input type="text" required value={instForm.city} onChange={(e) => setInstForm({ ...instForm, city: e.target.value })} placeholder="City *" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" required value={instForm.state} onChange={(e) => setInstForm({ ...instForm, state: e.target.value })} placeholder="State *" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={instForm.address} onChange={(e) => setInstForm({ ...instForm, address: e.target.value })} placeholder="Full Campus Address" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={instForm.pincode} onChange={(e) => setInstForm({ ...instForm, pincode: e.target.value })} placeholder="Pincode" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="email" value={instForm.official_email} onChange={(e) => setInstForm({ ...instForm, official_email: e.target.value })} placeholder="Official Email" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="tel" value={instForm.official_phone} onChange={(e) => setInstForm({ ...instForm, official_phone: e.target.value })} placeholder="Official Phone" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="url" value={instForm.website} onChange={(e) => setInstForm({ ...instForm, website: e.target.value })} placeholder="Official Website URL (https://...)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={instForm.established_year} onChange={(e) => setInstForm({ ...instForm, established_year: e.target.value })} placeholder="Established Year (e.g. 1998)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={instForm.boards} onChange={(e) => setInstForm({ ...instForm, boards: e.target.value })} placeholder={instForm.section === 'boarding_school' ? 'Boards (CBSE, ICSE, IB)' : 'Accreditation (AICTE, NAAC, NBA)'} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <select value={instForm.ownership} onChange={(e) => setInstForm({ ...instForm, ownership: e.target.value })} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white">
+                <option value="Private">Private</option>
+                <option value="Government">Government</option>
+                <option value="Trust / Society">Trust / Society</option>
+              </select>
+              {instForm.section === 'boarding_school' && (
+                <>
+                  <select value={instForm.boarding_type} onChange={(e) => setInstForm({ ...instForm, boarding_type: e.target.value })} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white">
+                    <option value="Full Boarding">Full Boarding</option>
+                    <option value="Day Cum Boarding">Day Cum Boarding</option>
+                    <option value="Weekly Boarding">Weekly Boarding</option>
+                    <option value="Day Boarding">Day Boarding</option>
+                  </select>
+                  <select value={instForm.gender_type} onChange={(e) => setInstForm({ ...instForm, gender_type: e.target.value })} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white">
+                    <option value="Co-ed">Co-ed</option>
+                    <option value="Boys">Boys</option>
+                    <option value="Girls">Girls</option>
+                  </select>
+                  <input type="text" value={instForm.grades_offered} onChange={(e) => setInstForm({ ...instForm, grades_offered: e.target.value })} placeholder="Grades Offered (e.g. Class IV to XII)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+                </>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <input type="number" value={instForm.annual_fee_min_inr} onChange={(e) => setInstForm({ ...instForm, annual_fee_min_inr: e.target.value })} placeholder="Min Annual Fee (₹)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+                <input type="number" value={instForm.annual_fee_max_inr} onChange={(e) => setInstForm({ ...instForm, annual_fee_max_inr: e.target.value })} placeholder="Max Annual Fee (₹)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              </div>
+              <input type="url" value={instForm.logo_url} onChange={(e) => setInstForm({ ...instForm, logo_url: e.target.value })} placeholder="Logo Image URL" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="url" value={instForm.cover_image_url} onChange={(e) => setInstForm({ ...instForm, cover_image_url: e.target.value })} placeholder="Cover Banner URL" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+            </div>
+            <input type="text" value={instForm.facilities} onChange={(e) => setInstForm({ ...instForm, facilities: e.target.value })} placeholder="Key Facilities (comma-separated, e.g. Smart Classrooms, Hostel, Swimming Pool, Labs)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+            <textarea rows={3} value={instForm.description} onChange={(e) => setInstForm({ ...instForm, description: e.target.value })} placeholder="About / Campus Overview & Highlights..." className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+            <button type="submit" className="w-full py-2.5 rounded-lg bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white text-xs font-semibold cursor-pointer">Submit for Super Admin Approval</button>
           </form>
-          <div className="lg:col-span-2 bg-[#071633] border border-blue-400/20 rounded-xl p-4">
+          <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 className="text-xs font-bold text-white">Submitted Institutions ({registrations.length})</h2>
               <DataActionsBar rows={registrations} filename="owner_institutions" title="Submitted Institutions" onRefresh={loadSectionData} dark />
@@ -625,6 +706,31 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                 {t}
               </button>
             ))}
+          </div>
+        </div>
+      )}
+      {showInstPreview && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#071633] border border-blue-400/30 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4 text-xs text-slate-200">
+            <div className="flex items-center justify-between border-b border-blue-400/20 pb-3">
+              <h3 className="text-sm font-bold text-white">Institution Profile Preview</h3>
+              <button type="button" onClick={() => setShowInstPreview(false)} className="px-3 py-1 rounded-lg border border-blue-400/30 text-xs cursor-pointer">Close</button>
+            </div>
+            {instForm.cover_image_url && <img src={instForm.cover_image_url} alt="Cover" className="w-full h-40 object-cover rounded-xl" />}
+            <div className="flex items-center gap-3">
+              {instForm.logo_url && <img src={instForm.logo_url} alt="Logo" className="w-12 h-12 rounded-xl bg-white p-1 object-contain" />}
+              <div>
+                <div className="text-base font-extrabold text-white">{instForm.institution_name || 'Institution Name'}</div>
+                <div className="text-cyan-300">{[instForm.city, instForm.state, instForm.pincode].filter(Boolean).join(', ') || 'City, State'} · {instForm.ownership}</div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800"><div className="text-[10px] text-slate-400">Category</div><div className="font-bold text-white capitalize">{instForm.section.replace('_', ' ')}</div></div>
+              <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800"><div className="text-[10px] text-slate-400">Annual Fee</div><div className="font-bold text-white">{instForm.annual_fee_min_inr ? `₹${Number(instForm.annual_fee_min_inr).toLocaleString('en-IN')}` : '—'} – {instForm.annual_fee_max_inr ? `₹${Number(instForm.annual_fee_max_inr).toLocaleString('en-IN')}` : '—'}</div></div>
+              <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800"><div className="text-[10px] text-slate-400">Boards / Est.</div><div className="font-bold text-white">{instForm.boards} · {instForm.established_year || '—'}</div></div>
+            </div>
+            {instForm.facilities && <div><span className="font-bold text-white">Facilities:</span> {instForm.facilities}</div>}
+            {instForm.description && <p className="text-slate-300 whitespace-pre-line">{instForm.description}</p>}
           </div>
         </div>
       )}

@@ -74,6 +74,7 @@ export const BoardingSchoolWizard: React.FC<{
   const isEdit = Boolean(initialData?.id);
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const [err, setErr] = useState('');
   const [draftSavedTime, setDraftSavedTime] = useState<string | null>(null);
 
@@ -81,6 +82,7 @@ export const BoardingSchoolWizard: React.FC<{
   const [boardingType, setBoardingType] = useState(initialData?.boarding_type || 'Full Boarding');
   const [genderType, setGenderType] = useState(initialData?.gender_type || 'Co-ed');
   const [name, setName] = useState(initialData?.name || '');
+  const [popularName, setPopularName] = useState(initialData?.popular_name || '');
   const [slug, setSlug] = useState(initialData?.slug || '');
   const [branchName, setBranchName] = useState(initialData?.branch_name || '');
   const [isMainCampus, setIsMainCampus] = useState(initialData?.is_main_campus ?? true);
@@ -90,6 +92,10 @@ export const BoardingSchoolWizard: React.FC<{
   const [boards, setBoards] = useState<string[]>(initialData?.boards?.length ? initialData.boards : ['CBSE']);
   const [medium, setMedium] = useState(initialData?.medium_of_instruction || 'English');
   const [languages, setLanguages] = useState<string[]>(initialData?.languages?.length ? initialData.languages : ['English', 'Hindi', 'Sanskrit']);
+  const [country, setCountry] = useState(initialData?.country || 'India');
+  const [minGrade, setMinGrade] = useState(initialData?.min_grade || '');
+  const [maxGrade, setMaxGrade] = useState(initialData?.max_grade || '');
+  const [admissionFeeInr, setAdmissionFeeInr] = useState(initialData?.admission_fee_inr ? String(initialData.admission_fee_inr) : '');
 
   // Step 2: Location & Contact (Phone/Email stored admin-only)
   const [address, setAddress] = useState(initialData?.address || '');
@@ -205,11 +211,18 @@ export const BoardingSchoolWizard: React.FC<{
   // Step 9: Publication & Flags
   const [status, setStatus] = useState(initialData?.status || 'published');
   const [isVerified, setIsVerified] = useState(initialData?.is_verified ?? true);
+  const [isFeatured, setIsFeatured] = useState(initialData?.is_featured ?? false);
+  const [manualRank, setManualRank] = useState(initialData?.manual_rank ? String(initialData.manual_rank) : '');
+  const [rating, setRating] = useState(initialData?.rating ? String(initialData.rating) : '4.5');
   const [hostel, setHostel] = useState(initialData?.hostel ?? true);
   const [international, setInternational] = useState(initialData?.international ?? false);
   const [partner, setPartner] = useState(initialData?.partner ?? false);
   const [seoTitle, setSeoTitle] = useState(initialData?.seo_title || '');
   const [seoDesc, setSeoDesc] = useState(initialData?.seo_description || '');
+  const [focusKeyword, setFocusKeyword] = useState(initialData?.focus_keyword || '');
+  const [canonicalUrl, setCanonicalUrl] = useState(initialData?.canonical_url || '');
+  const [metaRobots, setMetaRobots] = useState(initialData?.meta_robots || 'index, follow');
+  const [imageAltText, setImageAltText] = useState(initialData?.image_alt_text || '');
 
   // Restore draft on mount for new schools
   useEffect(() => {
@@ -313,8 +326,14 @@ export const BoardingSchoolWizard: React.FC<{
   };
 
   const handleSave = async () => {
-    if (!name.trim() || !city.trim() || !state.trim()) {
-      setErr('School Name, City, and State are required.');
+    if (!name.trim()) {
+      setErr('School Name is required (Step 1: Identity).');
+      setStep(1);
+      return;
+    }
+    if (!city.trim() || !state.trim()) {
+      setErr('City and State are required (Step 2: Location).');
+      setStep(2);
       return;
     }
     setSaving(true);
@@ -322,6 +341,7 @@ export const BoardingSchoolWizard: React.FC<{
     try {
       const payload = {
         name: name.trim(),
+        popular_name: popularName.trim(),
         slug: slug.trim() || undefined,
         branch_name: branchName.trim(),
         is_main_campus: isMainCampus,
@@ -332,6 +352,9 @@ export const BoardingSchoolWizard: React.FC<{
         boards,
         medium_of_instruction: medium,
         languages,
+        country: country.trim() || 'India',
+        min_grade: minGrade.trim() || (selectedClasses[0] || ''),
+        max_grade: maxGrade.trim() || (selectedClasses[selectedClasses.length - 1] || ''),
         established_year: founded ? Number(founded) : null,
         address: address.trim(),
         locality: locality.trim(),
@@ -356,6 +379,7 @@ export const BoardingSchoolWizard: React.FC<{
         awards,
         annual_fee_min_inr: feeMin ? Number(feeMin) : null,
         annual_fee_max_inr: feeMax ? Number(feeMax) : null,
+        admission_fee_inr: admissionFeeInr ? Number(admissionFeeInr) : null,
         application_fee: applicationFee ? Number(applicationFee) : null,
         fees_note: feesNote.trim(),
         logo_url: logoUrl.trim(),
@@ -372,11 +396,18 @@ export const BoardingSchoolWizard: React.FC<{
         alumni,
         status,
         is_verified: isVerified,
+        is_featured: isFeatured,
+        manual_rank: manualRank ? Number(manualRank) : null,
+        rating: rating ? Number(rating) : 4.5,
         hostel,
         international,
         partner,
         seo_title: seoTitle.trim(),
         seo_description: seoDesc.trim(),
+        focus_keyword: focusKeyword.trim(),
+        canonical_url: canonicalUrl.trim(),
+        meta_robots: metaRobots.trim() || 'index, follow',
+        image_alt_text: imageAltText.trim(),
         fees: classFees.map((f) => ({
           ...f,
           annual_fee_inr: f.annual_fee_inr ? Number(f.annual_fee_inr) : null,
@@ -421,6 +452,21 @@ export const BoardingSchoolWizard: React.FC<{
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowPreview(true)}
+            className="rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold px-3 py-1.5 transition cursor-pointer"
+          >
+            👁 Preview Before Saving
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleSave}
+            className="rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 transition cursor-pointer disabled:opacity-50"
+          >
+            {saving ? 'Saving...' : isEdit ? 'Update School' : 'Save & Publish'}
+          </button>
           <button
             type="button"
             onClick={saveDraft}
@@ -493,6 +539,10 @@ export const BoardingSchoolWizard: React.FC<{
             <div>
               <label className={lbl}>Boarding School Name *</label>
               <input placeholder="e.g. The Doon School" value={name} onChange={(e) => setName(e.target.value)} className={inp} />
+            </div>
+            <div>
+              <label className={lbl}>Popular / Short Name</label>
+              <input placeholder="e.g. Doon School" value={popularName} onChange={(e) => setPopularName(e.target.value)} className={inp} />
             </div>
             <div>
               <label className={lbl}>URL Slug (auto if blank)</label>
@@ -1117,18 +1167,118 @@ export const BoardingSchoolWizard: React.FC<{
             </div>
             <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-700 pt-5">
               <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={isVerified} onChange={(e) => setIsVerified(e.target.checked)} /> Verified</label>
+              <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} /> Featured</label>
               <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={hostel} onChange={(e) => setHostel(e.target.checked)} /> Hostel Facility</label>
               <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={international} onChange={(e) => setInternational(e.target.checked)} /> International</label>
               <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={partner} onChange={(e) => setPartner(e.target.checked)} /> Featured Partner</label>
             </div>
+            <div><label className={lbl}>Rating (1.0 – 5.0)</label><input type="number" step="0.1" min="1" max="5" value={rating} onChange={(e) => setRating(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>Manual Rank (optional)</label><input type="number" min="1" placeholder="e.g. 1" value={manualRank} onChange={(e) => setManualRank(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>One-Time Admission Fee (INR)</label><input type="number" placeholder="e.g. 50000" value={admissionFeeInr} onChange={(e) => setAdmissionFeeInr(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>Min Grade / Max Grade</label><div className="grid grid-cols-2 gap-2"><input placeholder="Min (e.g. Class 4)" value={minGrade} onChange={(e) => setMinGrade(e.target.value)} className={inp} /><input placeholder="Max (e.g. Class 12)" value={maxGrade} onChange={(e) => setMaxGrade(e.target.value)} className={inp} /></div></div>
             <div><label className={lbl}>SEO Meta Title</label><input placeholder="Custom SEO Title" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} className={inp} /></div>
             <div><label className={lbl}>SEO Meta Description</label><input placeholder="Custom SEO Description" value={seoDesc} onChange={(e) => setSeoDesc(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>Focus Keyword</label><input placeholder="e.g. best boarding school dehradun" value={focusKeyword} onChange={(e) => setFocusKeyword(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>Canonical URL</label><input placeholder="https://admission-quest.vercel.app/boarding-school/..." value={canonicalUrl} onChange={(e) => setCanonicalUrl(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>Meta Robots</label><input placeholder="index, follow" value={metaRobots} onChange={(e) => setMetaRobots(e.target.value)} className={inp} /></div>
+            <div><label className={lbl}>Image Alt Text</label><input placeholder="Campus main building exterior" value={imageAltText} onChange={(e) => setImageAltText(e.target.value)} className={inp} /></div>
           </div>
           <div className="flex justify-between pt-4 border-t border-slate-100">
             <button type="button" onClick={() => setStep(8)} className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">← Back</button>
-            <button type="button" disabled={saving} onClick={handleSave} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2.5 text-xs shadow-xs transition cursor-pointer disabled:opacity-50">
-              {saving ? 'Saving Boarding School...' : isEdit ? 'Update Boarding School →' : 'Save & Publish Boarding School →'}
-            </button>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setShowPreview(true)} className="rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-5 py-2.5 text-xs transition cursor-pointer">
+                👁 Preview Before Saving
+              </button>
+              <button type="button" disabled={saving} onClick={handleSave} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-2.5 text-xs shadow-xs transition cursor-pointer disabled:opacity-50">
+                {saving ? 'Saving Boarding School...' : isEdit ? 'Update Boarding School →' : 'Save & Publish Boarding School →'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* LIVE PROFILE PREVIEW MODAL */}
+      {showPreview && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="sticky top-0 z-10 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Boarding School Profile Preview</h3>
+                <p className="text-[11px] text-slate-500">Live preview of how every field renders on /boarding-school/{slug || 'your-school'}</p>
+              </div>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setShowPreview(false)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer">Close</button>
+                <button type="button" disabled={saving} onClick={() => { setShowPreview(false); handleSave(); }} className="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">
+                  {saving ? 'Saving...' : 'Save & Publish'}
+                </button>
+              </div>
+            </div>
+            <div className="p-6 space-y-5 text-xs text-slate-800">
+              <div className="rounded-2xl overflow-hidden border border-slate-200 bg-[#051028] text-white">
+                {coverUrl && <img src={coverUrl} alt={imageAltText || name} className="w-full h-44 object-cover opacity-80" />}
+                <div className="p-5 flex items-start gap-4">
+                  {logoUrl && <img src={logoUrl} alt="Logo" className="w-14 h-14 rounded-xl bg-white p-1 object-contain shrink-0" />}
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap gap-1.5 text-[10px]">
+                      <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 font-semibold">{boardingType}</span>
+                      <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-200 font-semibold">{genderType}</span>
+                      <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 font-semibold">{boards.join(', ') || 'CBSE'}</span>
+                      {admissionsOpen && <span className="px-2 py-0.5 rounded bg-amber-400 text-[#051028] font-bold">Admissions Open {academicSession}</span>}
+                    </div>
+                    <h4 className="text-lg font-extrabold">{name || 'School Name Not Set'} {popularName ? `(${popularName})` : ''}</h4>
+                    <div className="text-slate-300">{[locality, city || 'City', state || 'State', pincode].filter(Boolean).join(', ')} · Est. {founded || '—'}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-[10px] text-slate-500">Annual Fee Range</div><div className="font-bold text-slate-900">{feeMin ? `₹${Number(feeMin).toLocaleString('en-IN')}` : '—'} – {feeMax ? `₹${Number(feeMax).toLocaleString('en-IN')}` : '—'}</div></div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-[10px] text-slate-500">Grades Offered</div><div className="font-bold text-slate-900">{selectedClasses.length ? `${selectedClasses[0]} – ${selectedClasses[selectedClasses.length - 1]}` : '—'}</div></div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-[10px] text-slate-500">Campus Area / Ratio</div><div className="font-bold text-slate-900">{campusAcres ? `${campusAcres} Acres` : '—'} · {ratio || '—'}</div></div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200"><div className="text-[10px] text-slate-500">Rating &amp; Ownership</div><div className="font-bold text-slate-900">★ {rating} · {ownership}</div></div>
+              </div>
+
+              {(about || description) && (
+                <div className="p-4 rounded-xl border border-slate-200 space-y-1">
+                  <div className="font-bold text-slate-900">About School</div>
+                  <p className="text-slate-600 whitespace-pre-line">{about || description}</p>
+                </div>
+              )}
+
+              {highlights.length > 0 && (
+                <div className="p-4 rounded-xl border border-slate-200">
+                  <div className="font-bold text-slate-900 mb-2">Key Highlights ({highlights.length})</div>
+                  <ul className="list-disc pl-5 space-y-1 text-slate-600">{highlights.map((h, i) => <li key={i}>{h}</li>)}</ul>
+                </div>
+              )}
+
+              {classFees.length > 0 && (
+                <div className="p-4 rounded-xl border border-slate-200">
+                  <div className="font-bold text-slate-900 mb-2">Class-wise Fee Structure ({classFees.length} rows)</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {classFees.slice(0, 8).map((cf, i) => (
+                      <div key={i} className="p-2 rounded bg-slate-50 border border-slate-200">
+                        <div className="font-bold">{cf.grade_group}</div>
+                        <div className="text-blue-700 font-semibold">₹{Number(cf.annual_fee_inr || 0).toLocaleString('en-IN')}/yr</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 rounded-xl border border-slate-200">
+                  <div className="font-bold text-slate-900 mb-1">Facilities ({facilities.length})</div>
+                  <div className="flex flex-wrap gap-1">{facilities.length ? facilities.map((f, i) => <span key={i} className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px]">{f.facility}</span>) : <span className="text-slate-400">None selected</span>}</div>
+                </div>
+                <div className="p-4 rounded-xl border border-slate-200">
+                  <div className="font-bold text-slate-900 mb-1">SEO Google Preview</div>
+                  <div className="text-blue-700 font-semibold truncate">{seoTitle || `${name || 'School Name'} in ${city || 'City'}, ${state || 'State'} | AdmissionQuest`}</div>
+                  <div className="text-emerald-700 text-[10px]">https://admission-quest.vercel.app/boarding-school/{slug || 'school-slug'}</div>
+                  <div className="text-slate-500 text-[11px] line-clamp-2 mt-0.5">{seoDesc || description || 'Explore fees, admission dates, facilities, and reviews.'}</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
