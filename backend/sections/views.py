@@ -415,15 +415,20 @@ def _ensure_default_top_lists():
         {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 0), 'fee_display': c.ownership or 'Verified'}
         for c in College.objects.filter(status='published', sections__contains=['engineering'], state__icontains='Delhi').order_by('-rating', 'name')[:20]
     ]
-    presets = [
-        ('Top 20 Mumbai Colleges 2027-28: Engineering, Management, Fees & Placements', 'top-20-mumbai-colleges', 'engineering', 'Mumbai', 'Premier Engineering and Management colleges in Mumbai curated from live AdmissionQuest records.', mumbai_top),
-        ('Top 20 Pune Colleges 2027-28: Fees, Cutoffs & Placements', 'top-20-pune-colleges', 'engineering', 'Pune', 'Leading Engineering and MBA/PGDM institutes in Pune ranked transparently by verified data.', pune_top),
-        ('Top 20 Engineering Colleges in India 2027-28: Fees, Cutoffs & Placements', 'top-20-engineering-colleges-india', 'engineering', 'India', 'India is home to premier engineering institutions recognized for academic rigor, NIRF rankings, research labs, and campus placements.', eng_top),
-        ('Top 20 Management B-Schools in India 2027-28: MBA, PGDM & ROI', 'top-20-management-bschools-india', 'management', 'India', 'Curated B-Schools ranked transparently by CAT/XAT cutoffs, median CTC, alumni network, and total programme ROI.', mgmt_top),
-        ('Top 20 Boarding Schools in India 2027-28: Fees, Boards & Campus Life', 'top-20-boarding-schools-india', 'boarding_school', 'India', 'India’s leading residential boarding schools offering CBSE, ICSE, IB, and Cambridge curricula with 24x7 pastoral care.', bs_top),
-        ('Top 20 Engineering Colleges in Delhi NCR 2027-28: Cutoffs & Fees', 'top-10-engineering-delhi-ncr', 'engineering', 'New Delhi', 'Leading B.Tech and M.Tech campuses in Delhi NCR known for strong coding culture, research, and tech placements.', delhi_eng),
+    low_fee_bs = [
+        {'id': s.id, 'kind': 'boarding_school', 'name': s.name, 'slug': s.slug, 'city': s.city, 'state': s.state, 'rating': float(s.rating or 0), 'fee_display': f"₹{int(s.annual_fee_min_inr):,}/yr" if s.annual_fee_min_inr else 'Affordable Residential'}
+        for s in BoardingSchool.objects.filter(status='published', annual_fee_min_inr__isnull=False).order_by('annual_fee_min_inr', '-rating')[:20]
     ]
-    for title, slug, cat, city, desc, items in presets:
+    presets = [
+        ('Top 20 Mumbai Colleges 2027-28: Engineering, Management, Fees & Placements', 'top-20-mumbai-colleges', 'engineering', 'Mumbai', 'Mumbai Metropolitan Rankings', 'Premier Engineering and Management colleges in Mumbai curated from live AdmissionQuest records.', mumbai_top),
+        ('Top 20 Pune Colleges 2027-28: Fees, Cutoffs & Placements', 'top-20-pune-colleges', 'engineering', 'Pune', 'Pune Academic Hub', 'Leading Engineering and MBA/PGDM institutes in Pune ranked transparently by verified data.', pune_top),
+        ('Top 20 Engineering Colleges in India 2027-28: Fees, Cutoffs & Placements', 'top-20-engineering-colleges-india', 'engineering', 'India', 'All India Engineering Rankings', 'India is home to premier engineering institutions recognized for academic rigor, NIRF rankings, research labs, and campus placements.', eng_top),
+        ('Top 20 Management B-Schools in India 2027-28: MBA, PGDM & ROI', 'top-20-management-bschools-india', 'management', 'India', 'All India B-School Rankings', 'Curated B-Schools ranked transparently by CAT/XAT cutoffs, median CTC, alumni network, and total programme ROI.', mgmt_top),
+        ('Top 20 Boarding Schools in India 2027-28: Fees, Boards & Campus Life', 'top-20-boarding-schools-india', 'boarding_school', 'India', 'All India Residential Rankings', 'India’s leading residential boarding schools offering CBSE, ICSE, IB, and Cambridge curricula with 24x7 pastoral care.', bs_top),
+        ('Top 20 Engineering Colleges in Delhi NCR 2027-28: Cutoffs & Fees', 'top-10-engineering-delhi-ncr', 'engineering', 'New Delhi', 'Delhi NCR Academic Rankings', 'Leading B.Tech and M.Tech campuses in Delhi NCR known for strong coding culture, research, and tech placements.', delhi_eng),
+        ('Low Fees Boarding Schools in India 2027-28: Affordable Residential Education', 'top-20-low-fees-boarding-schools-india', 'boarding_school', 'India', 'Affordable Residential Education', 'Verified residential institutions in India offering quality academics and hostel facilities under affordable annual fee structures.', low_fee_bs),
+    ]
+    for title, slug, cat, city, eyebrow, desc, items in presets:
         if slug in existing_slugs or not items:
             continue
         TopRankingList.objects.create(
@@ -431,8 +436,10 @@ def _ensure_default_top_lists():
             slug=slug,
             category=cat,
             city=city,
+            eyebrow_badge=eyebrow,
+            session_tag='2027-28',
             description=desc,
-            institutions=items,
+            items=items,
             seo_title=f"{title} | AdmissionQuest",
             seo_description=desc,
             is_active=True,

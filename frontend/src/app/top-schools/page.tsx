@@ -15,6 +15,8 @@ interface TopList {
   slug: string;
   category?: string;
   city?: string;
+  eyebrow_badge?: string;
+  session_tag?: string;
   description?: string;
   institutions?: Array<{ id?: number | string; name?: string; slug?: string }>;
 }
@@ -152,7 +154,7 @@ export default function TopSchoolsPage() {
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-md px-2.5 py-1 text-[0.7rem] font-bold border border-cyan-400/30 bg-cyan-500/10 text-cyan-300 capitalize">
-                      {item.city || 'India'} · {(item.category || 'engineering').replace('_', ' ')}
+                      {item.eyebrow_badge || `${item.city || 'India'} · ${(item.category || 'engineering').replace('_', ' ')}`}
                     </span>
                     <span className="text-xs font-bold text-slate-400 group-hover:text-cyan-300 transition-colors">
                       #{idx + 1}
@@ -174,7 +176,7 @@ export default function TopSchoolsPage() {
 
                 <div className="mt-6 border-t border-blue-400/15 pt-4 flex items-center justify-between gap-2">
                   <span className="text-[0.72rem] font-semibold px-2.5 py-1 rounded-md border border-emerald-400/30 bg-emerald-500/10 text-emerald-300">
-                    Session 2027–28 · {Array.isArray(item.institutions) ? item.institutions.length : 0} Ranked
+                    Session {item.session_tag || '2027–28'} · {Array.isArray(item.institutions) ? item.institutions.length : 0} Ranked
                   </span>
                   <Link
                     href={`/top-schools/${item.slug}`}

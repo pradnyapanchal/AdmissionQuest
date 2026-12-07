@@ -1155,17 +1155,30 @@ export const SecurityAccountAdmin: React.FC = () => {
 export const TopListsCuratedAdmin: React.FC = () => {
   const [lists, setLists] = useState<any[]>([]);
   const [editing, setEditing] = useState<any | null>(null);
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     title: '',
+    eyebrow_badge: 'Curated Rankings',
+    session_tag: '2027-28',
     slug: '',
-    category: 'engineering',
+    category: 'all',
     city: 'India',
     description: '',
     institutions: [] as any[],
   });
+  const [allCatalog, setAllCatalog] = useState<any[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
   const [instSearch, setInstSearch] = useState('');
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [sortBy, setSortBy] = useState<'low_fee' | 'high_rating' | 'name_az' | 'high_fee'>('high_rating');
+  const [cityFilter, setCityFilter] = useState<string>('All');
   const [msg, setMsg] = useState('');
+
+  const toSlug = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
 
   const load = useCallback(async () => {
     try {
@@ -1174,54 +1187,76 @@ export const TopListsCuratedAdmin: React.FC = () => {
     } catch {}
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  useEffect(() => {
-    const q = instSearch.trim();
-    if (q.length < 2) {
-      setSearchResults([]);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      try {
-        const [cRes, bRes] = await Promise.all([
-          api.get(`/colleges/?search=${encodeURIComponent(q)}&page_size=8`).catch(() => ({ data: { results: [] } })),
-          api.get(`/boarding-schools/?search=${encodeURIComponent(q)}&page_size=8`).catch(() => ({ data: { results: [] } })),
-        ]);
-        const cRows = (cRes.data?.results || []).map((c: any) => ({
+  const loadCatalog = useCallback(async () => {
+    if (allCatalog.length > 0) return;
+    setCatalogLoading(true);
+    try {
+      const [cRes, bRes] = await Promise.all([
+        api.get('/colleges/?page_size=250').catch(() => ({ data: { results: [] } })),
+        api.get('/boarding-schools/?page_size=250').catch(() => ({ data: { results: [] } })),
+      ]);
+      const cRows = (cRes.data?.results || []).map((c: any) => {
+        const feeNum = Number(c.annual_fee_min_inr || c.tuition_fee_inr || 0);
+        return {
           id: c.id,
           kind: 'college',
           name: c.name,
           slug: c.slug,
           city: c.city || '',
           state: c.state || '',
-          rating: c.rating || 4.5,
-          fee_display: c.highest_package_lpa ? `₹${c.highest_package_lpa} LPA` : (c.ownership || 'Private'),
-        }));
-        const bRows = (bRes.data?.results || []).map((s: any) => ({
+          type_label: Array.isArray(c.sections) && c.sections.length ? c.sections.join(' / ') : 'College',
+          boards: c.accreditation || c.ownership || 'AICTE / UGC',
+          rating: Number(c.rating || 4.5),
+          fee_num: feeNum > 0 ? feeNum : 9999999,
+          fee_display:
+            feeNum > 0
+              ? `₹${(feeNum / 100000).toFixed(2)} Lakh / yr`
+              : c.highest_package_lpa
+                ? `₹${c.highest_package_lpa} LPA Max`
+                : c.ownership || 'Private',
+        };
+      });
+      const bRows = (bRes.data?.results || []).map((s: any) => {
+        const feeNum = Number(s.annual_fee_min_inr || 0);
+        return {
           id: s.id,
           kind: 'boarding_school',
           name: s.name,
           slug: s.slug,
           city: s.city || '',
           state: s.state || '',
-          rating: s.rating || 4.5,
-          fee_display: s.annual_fee_min_inr ? `₹${Number(s.annual_fee_min_inr).toLocaleString('en-IN')}/yr` : 'Residential',
-        }));
-        setSearchResults([...bRows, ...cRows]);
-      } catch {}
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [instSearch]);
+          type_label: s.boarding_type || 'Boarding School',
+          boards: Array.isArray(s.boards) ? s.boards.join(' / ') : s.boards || 'CBSE / ICSE / IB',
+          rating: Number(s.rating || 4.5),
+          fee_num: feeNum > 0 ? feeNum : 9999999,
+          fee_display: feeNum > 0 ? `₹${(feeNum / 100000).toFixed(2)} Lakh / yr` : 'Residential',
+        };
+      });
+      setAllCatalog([...bRows, ...cRows]);
+    } catch {
+    } finally {
+      setCatalogLoading(false);
+    }
+  }, [allCatalog.length]);
 
-  const openNew = (preset?: Partial<typeof form>) => {
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const openNew = (preset?: Partial<typeof form>, defaultSort: 'low_fee' | 'high_rating' = 'high_rating') => {
+    loadCatalog();
+    setSlugTouched(false);
+    setSortBy(defaultSort);
+    setCityFilter('All');
+    setInstSearch('');
+    const title = preset?.title || '';
     setEditing({ id: null });
     setForm({
-      title: preset?.title || '',
-      slug: preset?.slug || '',
-      category: preset?.category || 'engineering',
+      title,
+      eyebrow_badge: preset?.eyebrow_badge || 'Curated Rankings',
+      session_tag: preset?.session_tag || '2027-28',
+      slug: preset?.slug || toSlug(title),
+      category: preset?.category || 'all',
       city: preset?.city || 'India',
       description: preset?.description || '',
       institutions: preset?.institutions || [],
@@ -1229,172 +1264,524 @@ export const TopListsCuratedAdmin: React.FC = () => {
   };
 
   const openEdit = (item: any) => {
+    loadCatalog();
+    setSlugTouched(true);
+    setCityFilter('All');
+    setInstSearch('');
+    const itemsList = Array.isArray(item.institutions)
+      ? item.institutions
+      : Array.isArray(item.items)
+        ? item.items
+        : [];
     setEditing(item);
     setForm({
       title: item.title || '',
+      eyebrow_badge: item.eyebrow_badge || `${item.city || 'India'} Rankings`,
+      session_tag: item.session_tag || '2027-28',
       slug: item.slug || '',
-      category: item.category || 'engineering',
+      category: item.category || 'all',
       city: item.city || 'India',
       description: item.description || '',
-      institutions: Array.isArray(item.institutions) ? item.institutions : [],
+      institutions: itemsList,
     });
+  };
+
+  const filteredCatalog = React.useMemo(() => {
+    const q = instSearch.trim().toLowerCase();
+    let rows = allCatalog.filter((r) => {
+      if (cityFilter !== 'All') {
+        const cf = cityFilter.toLowerCase();
+        const matchCity =
+          (r.city || '').toLowerCase().includes(cf) ||
+          (r.state || '').toLowerCase().includes(cf);
+        if (!matchCity) return false;
+      }
+      if (q) {
+        const hay = `${r.name} ${r.city} ${r.state} ${r.boards} ${r.type_label}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    rows = [...rows].sort((a, b) => {
+      if (sortBy === 'low_fee') return a.fee_num - b.fee_num;
+      if (sortBy === 'high_fee') {
+        const fa = a.fee_num >= 9999999 ? 0 : a.fee_num;
+        const fb = b.fee_num >= 9999999 ? 0 : b.fee_num;
+        return fb - fa;
+      }
+      if (sortBy === 'name_az') return (a.name || '').localeCompare(b.name || '');
+      return (b.rating || 0) - (a.rating || 0);
+    });
+    return rows;
+  }, [allCatalog, cityFilter, instSearch, sortBy]);
+
+  const toggleInstitution = (inst: any) => {
+    const exists = form.institutions.some((x) => x.slug === inst.slug);
+    if (exists) {
+      setForm({ ...form, institutions: form.institutions.filter((x) => x.slug !== inst.slug) });
+    } else {
+      setForm({ ...form, institutions: [...form.institutions, inst] });
+    }
+  };
+
+  const moveInstitution = (index: number, dir: -1 | 1) => {
+    const next = [...form.institutions];
+    const target = index + dir;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    setForm({ ...form, institutions: next });
+  };
+
+  const quickAddTopN = (n: number) => {
+    const next = [...form.institutions];
+    for (const r of filteredCatalog.slice(0, n)) {
+      if (!next.some((x) => x.slug === r.slug)) next.push(r);
+    }
+    setForm({ ...form, institutions: next });
+  };
+
+  const selectAllFiltered = () => {
+    const next = [...form.institutions];
+    for (const r of filteredCatalog) {
+      if (!next.some((x) => x.slug === r.slug)) next.push(r);
+    }
+    setForm({ ...form, institutions: next });
   };
 
   const saveList = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = {
-      ...form,
-      slug: form.slug.trim() || form.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
-      seo_title: `${form.title} | AdmissionQuest`,
-      seo_description: form.description,
-      is_active: true,
-    };
-    if (editing?.id) {
-      await api.patch(`/sections/top-lists/${editing.id}/`, payload);
-      setMsg(`Updated "${form.title}".`);
-    } else {
-      await api.post('/sections/top-lists/', payload);
-      setMsg(`Created "${form.title}".`);
+    setSaving(true);
+    try {
+      const payload = {
+        title: form.title,
+        eyebrow_badge: form.eyebrow_badge || 'Curated Rankings',
+        session_tag: form.session_tag || '2027-28',
+        slug: form.slug.trim() || toSlug(form.title),
+        category: form.category === 'all' ? 'engineering' : form.category,
+        city: form.city || 'India',
+        description: form.description,
+        items: form.institutions,
+        institutions: form.institutions,
+        seo_title: `${form.title} | AdmissionQuest`,
+        seo_description: form.description,
+        is_active: true,
+      };
+      if (editing?.id) {
+        await api.patch(`/sections/top-lists/${editing.id}/`, payload);
+        setMsg(`Updated "${form.title}".`);
+      } else {
+        await api.post('/sections/top-lists/', payload);
+        setMsg(`Created "${form.title}".`);
+      }
+      setEditing(null);
+      load();
+    } catch {
+      setMsg('Could not save ranking list. Check slug uniqueness and required fields.');
+    } finally {
+      setSaving(false);
     }
-    setEditing(null);
-    load();
   };
 
+  const CITY_CHIPS = ['All', 'Dehradun', 'Pune', 'Mumbai', 'New Delhi', 'Bengaluru', 'Hyderabad', 'Chennai', 'Ajmer', 'Shimla', 'Karnataka', 'Uttarakhand'];
+
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Top Schools &amp; Curated Lists Manager ({lists.length})</h2>
-          <p className="text-xs text-slate-500">Create, search, customize, and edit curated Top 20 / Top 10 / Low-Fee ranking lists shown on /top-schools.</p>
+          <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <span>🏆</span> Top Schools &amp; Curated Lists Manager
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Create, search, customize, and edit curated ranking lists (e.g. <strong>Low Fees School</strong>, Top 20 Engineering / Management / Boarding Schools). Full search system and live preview included.
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {msg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{msg}</span>}
-          <a href="/top-schools" target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">
+          {msg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold">{msg}</span>}
+          <a href="/top-schools" target="_blank" rel="noreferrer" className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">
             View Public /top-schools ↗
           </a>
           <button
             type="button"
-            onClick={() => openNew({
-              title: 'Top 20 Low Fees Colleges & Schools in India 2027-28',
-              category: 'engineering',
-              city: 'India',
-              description: 'Affordable, high-ROI colleges and boarding schools across India with transparent annual fee structures.',
-            })}
-            className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold cursor-pointer"
+            onClick={() =>
+              openNew(
+                {
+                  title: 'Low Fees Schools in India',
+                  eyebrow_badge: 'Affordable Residential Education',
+                  session_tag: '2027-28',
+                  category: 'boarding_school',
+                  city: 'India',
+                  description:
+                    'Verified boarding institutions in India offering complete residential education, quality teaching, and hostel facilities under affordable annual fee structures.',
+                },
+                'low_fee'
+              )
+            }
+            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
           >
-            + Add Low Fees List
+            + Add Low Fees School List
           </button>
-          <button type="button" onClick={() => openNew()} className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">
+          <button
+            type="button"
+            onClick={() => openNew()}
+            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+          >
             + Create Custom List
           </button>
         </div>
       </div>
 
-      {editing && (
-        <form onSubmit={saveList} className="border-2 border-indigo-200 bg-indigo-50/40 rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-indigo-100 pb-2">
-            <h3 className="text-sm font-bold text-slate-900">{editing.id ? `Edit List: ${form.title}` : 'Create New Curated Top List'}</h3>
-            <button type="button" onClick={() => setEditing(null)} className="px-3 py-1 rounded border border-slate-300 bg-white text-xs cursor-pointer">Cancel</button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-            <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="List Title (e.g. Top 20 Boarding Schools in India 2027-28)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 md:col-span-2" />
-            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="bg-white border border-slate-300 rounded-lg px-3 py-2">
-              <option value="engineering">Engineering</option>
-              <option value="management">Management</option>
-              <option value="boarding_school">Boarding School</option>
-            </select>
-            <input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="City / Region (e.g. India, Dehradun)" className="bg-white border border-slate-300 rounded-lg px-3 py-2" />
-            <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Editorial summary for this curated ranking list..." className="bg-white border border-slate-300 rounded-lg px-3 py-2 md:col-span-4" />
-          </div>
-
-          <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
-            <div className="font-bold text-xs text-slate-800">Search &amp; Add Schools / Colleges ({form.institutions.length} Selected)</div>
-            <input
-              value={instSearch}
-              onChange={(e) => setInstSearch(e.target.value)}
-              placeholder="Type college or boarding school name to add..."
-              className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs"
-            />
-            {searchResults.length > 0 && (
-              <div className="max-h-40 overflow-y-auto border border-slate-200 rounded-lg divide-y">
-                {searchResults.map((r) => (
-                  <button
-                    key={`${r.kind}-${r.id}`}
-                    type="button"
-                    onClick={() => {
-                      if (!form.institutions.some((x) => x.slug === r.slug)) {
-                        setForm({ ...form, institutions: [...form.institutions, r] });
-                      }
-                      setInstSearch('');
-                      setSearchResults([]);
-                    }}
-                    className="w-full text-left px-3 py-1.5 hover:bg-blue-50 flex justify-between items-center text-xs cursor-pointer"
-                  >
-                    <span><b>{r.name}</b> ({r.city}, {r.state})</span>
-                    <span className="text-[10px] text-blue-600 font-semibold">+ Add</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {form.institutions.map((inst, i) => (
-                <span key={`${inst.slug}-${i}`} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[11px] font-medium">
-                  #{i + 1} {inst.name}
-                  <button type="button" onClick={() => setForm({ ...form, institutions: form.institutions.filter((_, k) => k !== i) })} className="text-rose-600 font-bold cursor-pointer">×</button>
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <button type="submit" className="px-4 py-2 rounded-lg bg-[#0f1e3d] text-white text-xs font-semibold cursor-pointer">
-            Save Curated List
-          </button>
-        </form>
-      )}
-
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {lists.map((item, idx) => (
-          <div key={item.id} className="border border-slate-200 rounded-xl p-4 space-y-2.5 flex flex-col justify-between bg-white hover:shadow-sm transition-shadow">
-            <div>
-              <div className="flex items-center justify-between text-[10px]">
-                <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold capitalize">
-                  {item.city || 'India'} · {(item.category || 'engineering').replace('_', ' ')}
-                </span>
-                <span className="text-slate-400 font-semibold">#{idx + 1}</span>
+        {lists.map((item, idx) => {
+          const count = Array.isArray(item.institutions)
+            ? item.institutions.length
+            : Array.isArray(item.items)
+              ? item.items.length
+              : 0;
+          return (
+            <div key={item.id} className="border border-slate-200 rounded-2xl p-5 space-y-3 flex flex-col justify-between bg-white hover:shadow-md transition-shadow">
+              <div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold">
+                    {item.eyebrow_badge || `${item.city || 'India'} Rankings`}
+                  </span>
+                  <span className="text-slate-400 font-bold">#{idx + 1}</span>
+                </div>
+                <h3 className="text-sm font-bold text-slate-900 mt-2.5 leading-snug">{item.title}</h3>
+                <p className="text-[11px] text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">{item.description}</p>
+                <div className="flex flex-wrap items-center gap-2 mt-3 text-[10px]">
+                  <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">
+                    Session: {item.session_tag || '2027-28'}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-semibold">
+                    {count} Schools Selected
+                  </span>
+                </div>
               </div>
-              <h3 className="text-sm font-bold text-slate-900 mt-2 leading-snug">{item.title}</h3>
-              <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">{item.description}</p>
-              <div className="flex items-center gap-2 mt-2.5 text-[10px]">
-                <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">Session: 2027-28</span>
-                <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">
-                  {Array.isArray(item.institutions) ? item.institutions.length : 0} Selected
-                </span>
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                <a href={`/top-schools/${item.slug}`} target="_blank" rel="noreferrer" className="text-blue-600 font-semibold hover:underline text-[11px]">
+                  View Live →
+                </a>
+                <div className="flex gap-1.5">
+                  <button type="button" onClick={() => openEdit(item)} className="px-3 py-1 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-[11px] font-semibold cursor-pointer">
+                    Edit List
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!window.confirm(`Delete "${item.title}"?`)) return;
+                      await api.delete(`/sections/top-lists/${item.id}/`);
+                      load();
+                    }}
+                    className="px-3 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 text-[11px] font-semibold cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             </div>
-            <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs">
-              <a href={`/top-schools/${item.slug}`} target="_blank" rel="noreferrer" className="text-blue-600 font-semibold hover:underline text-[11px]">
-                View Live →
-              </a>
-              <div className="flex gap-1.5">
-                <button type="button" onClick={() => openEdit(item)} className="px-2.5 py-1 rounded border border-slate-300 text-slate-700 text-[11px] font-semibold cursor-pointer">
-                  Edit List
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!window.confirm(`Delete "${item.title}"?`)) return;
-                    await api.delete(`/sections/top-lists/${item.id}/`);
-                    load();
-                  }}
-                  className="px-2.5 py-1 rounded bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-semibold cursor-pointer"
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
+
+      {editing && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={saveList} className="bg-white border border-slate-200 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-white">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900">
+                  {editing.id ? `Edit Curated Ranking List` : 'Create New Curated Ranking List'}
+                </h3>
+                <p className="text-xs text-slate-500">Configure list title, session tag, search and select institutions with instant filters.</p>
+              </div>
+              <button type="button" onClick={() => setEditing(null)} className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 text-lg font-bold cursor-pointer">
+                ×
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-slate-50/50">
+              {/* 1. LIST DETAILS & TITLES */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-extrabold text-slate-800 uppercase tracking-wide">1. LIST DETAILS &amp; TITLES</div>
+                  <span className="text-[11px] text-slate-400">Customize card identity and text</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">List Title * (e.g. Low Fees Schools in India, Top 10 Dehradun Schools)</label>
+                    <input
+                      required
+                      value={form.title}
+                      onChange={(e) => {
+                        const title = e.target.value;
+                        setForm((prev) => ({
+                          ...prev,
+                          title,
+                          slug: slugTouched ? prev.slug : toSlug(title),
+                        }));
+                      }}
+                      placeholder="Top Ranked Schools"
+                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Category Eyebrow Badge * (e.g. Curated Rankings, Affordable Residential)</label>
+                    <input
+                      required
+                      value={form.eyebrow_badge}
+                      onChange={(e) => setForm({ ...form, eyebrow_badge: e.target.value })}
+                      placeholder="Curated Rankings"
+                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Academic Session Tag *</label>
+                    <input
+                      required
+                      value={form.session_tag}
+                      onChange={(e) => setForm({ ...form, session_tag: e.target.value })}
+                      placeholder="2027-28"
+                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">URL Slug (Auto-generated)</label>
+                    <input
+                      value={form.slug}
+                      onChange={(e) => {
+                        setSlugTouched(true);
+                        setForm({ ...form, slug: e.target.value });
+                      }}
+                      placeholder="top-ranked-schools"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-700 font-mono text-[11px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Primary Category</label>
+                    <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900">
+                      <option value="all">All Categories</option>
+                      <option value="engineering">Engineering</option>
+                      <option value="management">Management</option>
+                      <option value="boarding_school">Boarding School</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">City / Region Scope</label>
+                    <input
+                      value={form.city}
+                      onChange={(e) => setForm({ ...form, city: e.target.value })}
+                      placeholder="India / Mumbai / Dehradun"
+                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block font-semibold text-slate-700 mb-1">Introductory Description *</label>
+                    <textarea
+                      required
+                      rows={2}
+                      value={form.description}
+                      onChange={(e) => setForm({ ...form, description: e.target.value })}
+                      placeholder="Top ranked institutions evaluated through verified academic pass rates, placement records, and campus infrastructure audits."
+                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. LIVE CARD & UI PREVIEW */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                <div className="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
+                  2. LIVE CARD &amp; UI PREVIEW (AS DISPLAYED ON /TOP-SCHOOLS)
+                </div>
+                <div className="border-2 border-dashed border-slate-200 rounded-xl p-6 bg-slate-50/70 flex justify-center">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-5 max-w-md w-full shadow-sm space-y-2.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold">
+                        {form.eyebrow_badge || 'Curated Rankings'}
+                      </span>
+                      <span className="text-slate-400 font-bold">#1</span>
+                    </div>
+                    <div className="text-base font-extrabold text-slate-900">{form.title || 'Top Ranked Schools'}</div>
+                    <p className="text-xs text-slate-500 line-clamp-2">
+                      {form.description || 'Introductory description preview appears here...'}
+                    </p>
+                    <div className="flex items-center justify-between pt-2 text-xs">
+                      <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
+                        Session {form.session_tag || '2027-28'}
+                      </span>
+                      <span className="text-blue-600 font-bold text-[11px]">
+                        View Rankings ({form.institutions.length} Schools) →
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* CURRENTLY SELECTED SCHOOLS IN THIS LIST */}
+              <div className="bg-white border border-blue-200 rounded-xl p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800 uppercase">
+                    <span className="px-2 py-0.5 rounded bg-blue-600 text-white">{form.institutions.length}</span>
+                    <span>CURRENTLY SELECTED SCHOOLS IN THIS LIST</span>
+                  </div>
+                  {form.institutions.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, institutions: [] })}
+                      className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+                    >
+                      Clear All ({form.institutions.length})
+                    </button>
+                  )}
+                </div>
+                {form.institutions.length === 0 ? (
+                  <p className="text-xs text-slate-400 py-2">No schools/colleges selected yet. Use the search &amp; quick-add buttons below.</p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {form.institutions.map((inst, i) => (
+                      <div key={`${inst.slug}-${i}`} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold text-[10px]">#{i + 1}</span>
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 truncate">{inst.name}</div>
+                            <div className="text-[10px] text-slate-500 truncate">
+                              {inst.city || 'India'} · {inst.fee_display || 'Verified'} · ★ {inst.rating || 4.5}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button type="button" onClick={() => moveInstitution(i, -1)} className="px-1.5 py-0.5 rounded hover:bg-slate-200 text-slate-600 cursor-pointer" title="Move Up">▲</button>
+                          <button type="button" onClick={() => moveInstitution(i, 1)} className="px-1.5 py-0.5 rounded hover:bg-slate-200 text-slate-600 cursor-pointer" title="Move Down">▼</button>
+                          <button type="button" onClick={() => setForm({ ...form, institutions: form.institutions.filter((_, k) => k !== i) })} className="px-1.5 py-0.5 rounded hover:bg-rose-100 text-rose-600 font-bold cursor-pointer" title="Remove">✕</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* 3. SEARCH & ADD SCHOOLS TO THIS LIST */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                <div>
+                  <div className="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
+                    🔍 3. SEARCH &amp; ADD SCHOOLS TO THIS LIST
+                  </div>
+                  <p className="text-[11px] text-slate-500">Search any school or college across India by name, city, board, or type. Check the box to add or remove.</p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-semibold text-slate-600">Sort By:</span>
+                  {[
+                    { id: 'low_fee', label: '💰 Lowest Fee (Low Fees)' },
+                    { id: 'high_rating', label: '⭐ Highest Rating' },
+                    { id: 'name_az', label: '🔤 Name (A-Z)' },
+                    { id: 'high_fee', label: '💎 Highest Fee' },
+                  ].map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setSortBy(s.id as any)}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                        sortBy === s.id
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={instSearch}
+                    onChange={(e) => setInstSearch(e.target.value)}
+                    placeholder="🔍 Search school/college name (e.g. Doon, Welham, IIT, IIM), city, or board..."
+                    className="flex-1 min-w-[220px] px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900"
+                  />
+                  <button type="button" onClick={() => quickAddTopN(5)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold cursor-pointer">+ Top 5</button>
+                  <button type="button" onClick={() => quickAddTopN(10)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold cursor-pointer">+ Top 10</button>
+                  <button type="button" onClick={selectAllFiltered} className="px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 text-xs font-bold cursor-pointer">
+                    ✓ Select All Filtered ({filteredCatalog.length})
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="font-semibold text-slate-500 mr-1">City Filter:</span>
+                  {CITY_CHIPS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setCityFilter(c)}
+                      className={`px-2.5 py-1 rounded-md border cursor-pointer font-medium ${
+                        cityFilter === c
+                          ? 'bg-slate-900 text-white border-slate-900'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>Showing {filteredCatalog.length} institutions matching search criteria:</span>
+                  <span>{form.institutions.length} currently selected</span>
+                </div>
+
+                <div className="max-h-64 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
+                  {catalogLoading ? (
+                    <div className="p-4 text-center text-xs text-slate-500">Loading institutions catalog...</div>
+                  ) : filteredCatalog.length === 0 ? (
+                    <div className="p-4 text-center text-xs text-slate-500">No matching institutions found.</div>
+                  ) : (
+                    filteredCatalog.slice(0, 80).map((r) => {
+                      const checked = form.institutions.some((x) => x.slug === r.slug);
+                      return (
+                        <label
+                          key={`${r.kind}-${r.id}`}
+                          className={`flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs cursor-pointer hover:bg-blue-50/50 ${
+                            checked ? 'bg-blue-50/40' : 'bg-white'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleInstitution(r)}
+                              className="w-4 h-4 rounded border-slate-300 text-blue-600"
+                            />
+                            <div className="min-w-0">
+                              <span className="font-bold text-slate-900">{r.name}</span>{' '}
+                              <span className="text-[11px] text-slate-500">
+                                {[r.city, r.state].filter(Boolean).join(', ')} · {r.type_label} · {r.boards}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-[11px] font-bold text-slate-700">{r.fee_display}</span>
+                            <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-bold text-[10px]">★ {r.rating}</span>
+                            {checked && <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">✓ Selected</span>}
+                          </div>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="px-6 py-3.5 border-t border-slate-200 bg-white flex items-center justify-end gap-2">
+              <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" disabled={saving} className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                {saving ? 'Saving...' : editing.id ? 'Save Ranking List' : 'Create Ranking List'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
@@ -1805,6 +2192,389 @@ export const PerInstitutionSeoTableAdmin: React.FC = () => {
             ))}
           </tbody>
         </table>
+      </div>
+    </div>
+  );
+};
+
+
+/* ------------------------------------------------------------------ */
+/* 12. LEGAL PAGES MANAGER (PRIVACY, TERMS, REFUND)                    */
+/* ------------------------------------------------------------------ */
+const DEFAULT_LEGAL_DOCS: Record<string, { title: string; path: string; clauses: { title: string; text: string }[] }> = {
+  'legal-privacy': {
+    title: 'Privacy Policy',
+    path: '/privacy',
+    clauses: [
+      {
+        title: 'Information We Collect',
+        text: 'When students, parents, or institution owners use AdmissionQuest, we collect names, verified mobile numbers, official email addresses, academic stream preferences, and city of residence. For institutions, we collect registration certificates and official accreditation IDs.',
+      },
+      {
+        title: 'Student & Child Data Protection',
+        text: 'In compliance with child data privacy standards and the Digital Personal Data Protection Act, student profiles are never sold, rented, or broadcast to unauthorized third parties. Lead contact details (phone numbers and emails) are strictly masked on free institution views and only unlocked for verified subscribed partners.',
+      },
+    ],
+  },
+  'legal-terms': {
+    title: 'Terms Of Service',
+    path: '/terms',
+    clauses: [
+      {
+        title: 'Platform Usage & Verified Listings',
+        text: 'AdmissionQuest provides verified institutional profiles, fee benchmarks, and counselling workflows. Institution owners are responsible for submitting accurate academic, fee, and placement records subject to Super Admin moderation.',
+      },
+      {
+        title: 'Subscription & Lead Access',
+        text: 'Paid institutional plans unlock direct enquiry contact details, analytics, and priority placement. Sharing or reselling student lead data outside institutional admissions is strictly prohibited.',
+      },
+    ],
+  },
+  'legal-refund': {
+    title: 'Refund Policy',
+    path: '/refund',
+    clauses: [
+      {
+        title: 'Subscription Cancellation & Refunds',
+        text: 'Institutional subscription plans may be cancelled prior to the next billing cycle. Refunds for duplicate charges or verified technical billing errors are processed within 7–10 business days to the original payment method.',
+      },
+    ],
+  },
+};
+
+export const LegalPagesManagerAdmin: React.FC = () => {
+  const [activeSlug, setActiveSlug] = useState<'legal-privacy' | 'legal-terms' | 'legal-refund'>('legal-privacy');
+  const [docs, setDocs] = useState(DEFAULT_LEGAL_DOCS);
+  const [recordIds, setRecordIds] = useState<Record<string, number>>({});
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    api
+      .get('/sections/editorial/?kind=legal')
+      .then((res) => {
+        const rows = Array.isArray(res.data) ? res.data : res.data?.results || [];
+        const nextDocs = { ...DEFAULT_LEGAL_DOCS };
+        const nextIds: Record<string, number> = {};
+        for (const r of rows) {
+          if (r.slug && nextDocs[r.slug]) {
+            nextIds[r.slug] = r.id;
+            try {
+              const parsed = JSON.parse(r.body || '{}');
+              if (Array.isArray(parsed.clauses)) {
+                nextDocs[r.slug] = {
+                  ...nextDocs[r.slug],
+                  title: r.title || nextDocs[r.slug].title,
+                  clauses: parsed.clauses,
+                };
+              }
+            } catch {}
+          }
+        }
+        setDocs(nextDocs);
+        setRecordIds(nextIds);
+      })
+      .catch(() => {});
+  }, []);
+
+  const current = docs[activeSlug];
+
+  const updateCurrent = (patch: Partial<typeof current>) => {
+    setDocs((prev) => ({ ...prev, [activeSlug]: { ...prev[activeSlug], ...patch } }));
+  };
+
+  const saveDoc = async () => {
+    setSaving(true);
+    setMsg('');
+    try {
+      const payload = {
+        kind: 'legal',
+        title: current.title,
+        slug: activeSlug,
+        summary: `Legal policy document for ${current.path}`,
+        body: JSON.stringify({ clauses: current.clauses }),
+        is_published: true,
+      };
+      if (recordIds[activeSlug]) {
+        await api.patch(`/sections/editorial/${recordIds[activeSlug]}/`, payload);
+      } else {
+        const res = await api.post('/sections/editorial/', payload);
+        if (res.data?.id) setRecordIds((p) => ({ ...p, [activeSlug]: res.data.id }));
+      }
+      setMsg(`Saved ${current.title}!`);
+    } catch {
+      setMsg('Could not save legal document.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-extrabold text-slate-900">Pages &amp; Legal Content Manager</h2>
+          <p className="text-xs text-slate-500">Directly control and update the Privacy Policy, Terms of Service, and Refund &amp; Cancellation rules.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {msg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{msg}</span>}
+          <a href={current.path} target="_blank" rel="noreferrer" className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">
+            Preview Live {current.path} ↗
+          </a>
+          <button type="button" onClick={saveDoc} disabled={saving} className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
+            {saving ? 'Saving...' : 'Save Document'}
+          </button>
+        </div>
+      </div>
+
+      <div className="flex border-b border-slate-200 gap-6 text-xs font-semibold">
+        {[
+          { slug: 'legal-privacy', label: 'Privacy Policy (/privacy)' },
+          { slug: 'legal-terms', label: 'Terms Of Service (/terms)' },
+          { slug: 'legal-refund', label: 'Refund Policy (/refund)' },
+        ].map((t) => (
+          <button
+            key={t.slug}
+            type="button"
+            onClick={() => setActiveSlug(t.slug as any)}
+            className={`pb-2.5 border-b-2 cursor-pointer transition ${
+              activeSlug === t.slug ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="border border-slate-200 rounded-2xl p-5 space-y-4 bg-slate-50/40">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="w-full max-w-sm">
+            <label className="block text-xs font-bold text-slate-700 mb-1">Document Title</label>
+            <input
+              value={current.title}
+              onChange={(e) => updateCurrent({ title: e.target.value })}
+              className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 font-semibold"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => updateCurrent({ clauses: [...current.clauses, { title: 'New Policy Clause', text: '' }] })}
+            className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer"
+          >
+            + Add Clause / Section
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          {current.clauses.map((cl, idx) => (
+            <div key={idx} className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase text-slate-400">CLAUSE {idx + 1}</span>
+                <button
+                  type="button"
+                  onClick={() => updateCurrent({ clauses: current.clauses.filter((_, k) => k !== idx) })}
+                  className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+                >
+                  Delete Section
+                </button>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Clause Title</label>
+                <input
+                  value={cl.title}
+                  onChange={(e) => {
+                    const next = [...current.clauses];
+                    next[idx] = { ...next[idx], title: e.target.value };
+                    updateCurrent({ clauses: next });
+                  }}
+                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Clause Text / Policy Terms</label>
+                <textarea
+                  rows={3}
+                  value={cl.text}
+                  onChange={(e) => {
+                    const next = [...current.clauses];
+                    next[idx] = { ...next[idx], text: e.target.value };
+                    updateCurrent({ clauses: next });
+                  }}
+                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-700"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* 13. FAQS, ABOUT & HOMEPAGE MEDIA MANAGER                            */
+/* ------------------------------------------------------------------ */
+const DEFAULT_FAQS = [
+  { id: '1', category: 'Admissions & Shortlisting', question: 'How does AdmissionQuest help students shortlist colleges and schools?', answer: 'Students and parents can compare Engineering Colleges, Management B-Schools, and Boarding Schools across verified fee structures, cutoffs, placement packages, and campus facilities, or request free counselling.' },
+  { id: '2', category: 'Fees & Costs', question: 'Are college and boarding school fees verified on AdmissionQuest?', answer: 'Yes. We track disclosed annual tuition, hostel, and residential fees and display transparent fee bands so families can evaluate total ROI before applying.' },
+  { id: '3', category: 'School Rankings', question: 'How are Top 20 rankings and ratings computed?', answer: 'Rankings are computed transparently from verified academic outcomes, placement records, student-teacher ratios, infrastructure completeness, and authentic parent/student reviews. No institution can pay to inflate rankings.' },
+  { id: '4', category: 'School Owners', question: 'What is the difference between Free and Paid institution profiles?', answer: 'Free profiles include verified directory listing and lead notifications with masked contact details. Paid subscription plans unlock full student phone numbers, email addresses, CRM pipeline tools, and export features.' },
+  { id: '5', category: 'Counselling & Support', question: 'How do I book a 1-on-1 admission counselling session?', answer: 'Click Request Counselling on any institution page or visit /counselling to connect with an AdmissionQuest advisor for personalized shortlisting.' },
+];
+
+export const FaqsManagerAdmin: React.FC = () => {
+  const [faqs, setFaqs] = useState<any[]>(DEFAULT_FAQS);
+  const [recordId, setRecordId] = useState<number | null>(null);
+  const [catFilter, setCatFilter] = useState('All');
+  const [editingFaq, setEditingFaq] = useState<any | null>(null);
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    api
+      .get('/sections/editorial/?kind=faq')
+      .then((res) => {
+        const rows = Array.isArray(res.data) ? res.data : res.data?.results || [];
+        const match = rows.find((r: any) => r.slug === 'platform-faqs-config') || rows[0];
+        if (match) {
+          setRecordId(match.id);
+          try {
+            const parsed = JSON.parse(match.body || '[]');
+            if (Array.isArray(parsed) && parsed.length) setFaqs(parsed);
+          } catch {}
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const persistFaqs = async (nextFaqs: any[], notice: string) => {
+    setFaqs(nextFaqs);
+    try {
+      const payload = {
+        kind: 'faq',
+        title: 'Platform FAQs',
+        slug: 'platform-faqs-config',
+        summary: 'Frequently Asked Questions across AdmissionQuest',
+        body: JSON.stringify(nextFaqs),
+        is_published: true,
+      };
+      if (recordId) {
+        await api.patch(`/sections/editorial/${recordId}/`, payload);
+      } else {
+        const res = await api.post('/sections/editorial/', payload);
+        if (res.data?.id) setRecordId(res.data.id);
+      }
+      setMsg(notice);
+    } catch {
+      setMsg('Failed to save FAQs.');
+    }
+  };
+
+  const CATEGORIES = ['All', 'Admissions & Shortlisting', 'Fees & Costs', 'School Rankings', 'School Owners', 'Counselling & Support', 'General'];
+  const visible = catFilter === 'All' ? faqs : faqs.filter((f) => f.category === catFilter);
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-extrabold text-slate-900">FAQs, About &amp; Homepage Media</h2>
+          <p className="text-xs text-slate-500">Manage website FAQs, categories, and platform help answers.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {msg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{msg}</span>}
+          <button
+            type="button"
+            onClick={() => setEditingFaq({ id: null, category: 'Admissions & Shortlisting', question: '', answer: '' })}
+            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+          >
+            + Add New Question
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5 text-xs">
+        {CATEGORIES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => setCatFilter(c)}
+            className={`px-3 py-1.5 rounded-full border cursor-pointer font-semibold ${
+              catFilter === c ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      {editingFaq && (
+        <div className="border border-blue-200 bg-blue-50/40 rounded-xl p-4 space-y-3 text-xs">
+          <div className="font-bold text-slate-900">{editingFaq.id ? 'Edit FAQ' : 'Add New FAQ'}</div>
+          <select
+            value={editingFaq.category}
+            onChange={(e) => setEditingFaq({ ...editingFaq, category: e.target.value })}
+            className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2"
+          >
+            {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+          <input
+            value={editingFaq.question}
+            onChange={(e) => setEditingFaq({ ...editingFaq, question: e.target.value })}
+            placeholder="Question..."
+            className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2"
+          />
+          <textarea
+            rows={3}
+            value={editingFaq.answer}
+            onChange={(e) => setEditingFaq({ ...editingFaq, answer: e.target.value })}
+            placeholder="Answer..."
+            className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2"
+          />
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (!editingFaq.question.trim()) return;
+                const next = editingFaq.id
+                  ? faqs.map((f) => (f.id === editingFaq.id ? editingFaq : f))
+                  : [...faqs, { ...editingFaq, id: String(Date.now()) }];
+                persistFaqs(next, editingFaq.id ? 'FAQ updated!' : 'FAQ added!');
+                setEditingFaq(null);
+              }}
+              className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer"
+            >
+              Save FAQ
+            </button>
+            <button type="button" onClick={() => setEditingFaq(null)} className="px-4 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 cursor-pointer">
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {visible.map((fq) => (
+          <div key={fq.id} className="border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-4 bg-white">
+            <div className="space-y-1">
+              <span className="inline-block px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold uppercase">{fq.category}</span>
+              <div className="text-sm font-bold text-slate-900">{fq.question}</div>
+              <p className="text-xs text-slate-600 leading-relaxed">{fq.answer}</p>
+            </div>
+            <div className="flex gap-1.5 shrink-0">
+              <button type="button" onClick={() => setEditingFaq(fq)} className="px-3 py-1 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer">
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => persistFaqs(faqs.filter((f) => f.id !== fq.id), 'FAQ deleted!')}
+                className="px-3 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

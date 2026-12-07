@@ -348,6 +348,9 @@ class TopRankingList(models.Model):
     title = models.CharField(max_length=255)
     slug = models.SlugField(max_length=180, unique=True)
     category = models.CharField(max_length=64, default='engineering')  # engineering | management | boarding_school
+    city = models.CharField(max_length=120, blank=True, default='India')
+    eyebrow_badge = models.CharField(max_length=120, blank=True, default='Curated Rankings')
+    session_tag = models.CharField(max_length=32, blank=True, default='2027-28')
     description = models.TextField(blank=True, default='')
     seo_title = models.CharField(max_length=255, blank=True, default='')
     seo_description = models.TextField(blank=True, default='')
@@ -369,6 +372,8 @@ class EditorialContent(models.Model):
         ('career', 'Career'),
         ('why_us', 'Why Us'),
         ('our_story', 'Our Story'),
+        ('legal', 'Legal Page'),
+        ('faq', 'FAQ'),
         ('page', 'Custom Page'),
     ]
     kind = models.CharField(max_length=32, choices=KIND_CHOICES, default='guide', db_index=True)

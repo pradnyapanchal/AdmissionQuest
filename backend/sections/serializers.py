@@ -127,6 +127,8 @@ class LandingPageVersionSerializer(serializers.ModelSerializer):
 
 
 class TopRankingListSerializer(serializers.ModelSerializer):
+    institutions = serializers.JSONField(source='items', required=False)
+
     class Meta:
         model = TopRankingList
         fields = '__all__'
