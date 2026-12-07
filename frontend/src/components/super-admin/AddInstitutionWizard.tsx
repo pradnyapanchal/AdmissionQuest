@@ -534,7 +534,11 @@ export const AddInstitutionWizard: React.FC<{
           ? 'Your session has expired or you are not logged in. Please log in again and retry.'
           : error.response?.data?.error ||
               error.response?.data?.detail ||
-              (error.code === 'ECONNABORTED' ? 'Import request timed out. Please retry.' : error.message) ||
+              (error.code === 'ECONNABORTED'
+                ? 'Import request timed out. Please retry.'
+                : error.message === 'Network Error'
+                ? 'Server is restarting or temporarily unreachable. Please wait 15–20 seconds and click Submit again.'
+                : error.message) ||
               'Save/import failed. Check required fields.'
       );
     } finally {

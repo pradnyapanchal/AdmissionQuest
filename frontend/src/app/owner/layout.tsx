@@ -282,7 +282,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold border border-blue-400/30 max-w-[220px]"
             >
               <span className="truncate">{myInstName || user?.organization_name || 'My School Profile'}</span>
-              <span>&nearr;</span>
+              <span>↗</span>
             </Link>
           ) : (
             <span className="text-slate-200 font-semibold hidden md:inline px-2 truncate max-w-[180px]">
