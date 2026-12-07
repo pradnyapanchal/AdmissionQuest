@@ -531,7 +531,31 @@ class UserNotificationViewSet(viewsets.ModelViewSet):
 class AuditLogViewSet(viewsets.ModelViewSet):
     queryset = AuditLog.objects.all().select_related('actor')
     serializer_class = AuditLogSerializer
-    permission_classes = [HasSectionPermission('security')]
+
+    def get_permissions(self):
+        if self.action in ('list', 'retrieve'):
+            return [IsOwnerOrAdmin()]
+        return [HasSectionPermission('security')]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        u = self.request.user
+        if u.is_superuser or u.is_staff:
+            return qs
+        owner = getattr(u, 'owner_account', None)
+        if not owner:
+            tm = TeamMember.objects.select_related('owner').filter(user=u, scope='owner', is_active=True).first()
+            owner = tm.owner if tm else None
+        if not owner:
+            return qs.filter(actor=u)
+        cr_ids = [str(i) for i in OwnerChangeRequest.objects.filter(owner=owner).values_list('id', flat=True)]
+        reg_ids = [str(i) for i in InstitutionRegistration.objects.filter(owner=owner).values_list('id', flat=True)]
+        return qs.filter(
+            Q(actor=u)
+            | Q(actor=owner.user)
+            | (Q(target_id__in=cr_ids) & Q(action__icontains='owner_change'))
+            | (Q(target_id__in=reg_ids) & Q(action__icontains='registration'))
+        )
 
     @action(detail=False, methods=['post'], url_path='clear-all')
     def clear_all(self, request):

@@ -74,6 +74,8 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   const [tickets, setTickets] = useState<any[]>([]);
   const [team, setTeam] = useState<any[]>([]);
   const [permRequests, setPermRequests] = useState<any[]>([]);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [ownerNotifs, setOwnerNotifs] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [checkingOutId, setCheckingOutId] = useState<number | null>(null);
@@ -195,6 +197,10 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       );
       if (section === 'approvals' || section === 'profile' || section === 'media' || section === 'results' || section === 'announcements' || section === 'overview' || section === 'analytics')
         tasks.push(api.get('/auth/owner-changes/').then((r) => setChangeRequests(pick(r.data))));
+      if (section === 'approvals') {
+        tasks.push(api.get('/auth/audit-logs/').then((r) => setAuditLogs(pick(r.data))).catch(() => null));
+        tasks.push(api.get('/auth/notifications/').then((r) => setOwnerNotifs(pick(r.data))).catch(() => null));
+      }
       if (section === 'leads' || section === 'enquiries' || section === 'overview' || section === 'analytics')
         tasks.push(
           api.get('/leads/').then((r) => {
@@ -948,20 +954,103 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       )}
 
       {section === 'approvals' && (
-        <div className={`${cardCls} p-4 space-y-3`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xs font-bold text-slate-900">All Super Admin Approvals &amp; Rejections ({changeRequests.length + registrations.length})</h2>
-            <DataActionsBar rows={[...changeRequests, ...registrations]} filename="owner_approvals" title="Owner Approvals" onRefresh={loadSectionData} />
-          </div>
-          {[...changeRequests, ...registrations].map((item, idx) => (
-            <div key={idx} className={`p-3 ${rowCls} flex items-center justify-between text-xs`}>
-              <div>
-                <div className="font-semibold text-slate-900">{item.title || item.institution_name}</div>
-                {item.rejection_reason && <div className="text-[11px] text-rose-600">Reason: {item.rejection_reason}</div>}
-              </div>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${item.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : item.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>{item.status}</span>
+        <div className="space-y-4">
+          <div className={`${cardCls} p-4 space-y-3`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xs font-bold text-slate-900">All Super Admin Approvals &amp; Rejections ({changeRequests.length + registrations.length})</h2>
+              <DataActionsBar rows={[...changeRequests, ...registrations]} filename="owner_approvals" title="Owner Approvals" onRefresh={loadSectionData} />
             </div>
-          ))}
+            {changeRequests.length === 0 && registrations.length === 0 ? (
+              <p className="text-xs text-slate-500 py-4 text-center">No approval requests or registrations yet.</p>
+            ) : (
+              [...changeRequests.map((c) => ({ ...c, _kind: 'change' })), ...registrations.map((r) => ({ ...r, _kind: 'reg' }))].map((item, idx) => {
+                const decisions = item.payload?.field_decisions || {};
+                const decEntries = Object.entries(decisions) as [string, { status: string; reason?: string }][];
+                return (
+                  <div key={idx} className={`p-3 ${rowCls} text-xs space-y-2`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="font-semibold text-slate-900">
+                          {item.title || item.institution_name}{' '}
+                          <span className="text-[10px] text-blue-600 font-semibold uppercase">
+                            [{item._kind === 'reg' ? 'Institution Registration' : item.target_type || 'profile'}]
+                          </span>
+                        </div>
+                        {item.created_at && (
+                          <div className="text-[10px] text-slate-400">{new Date(item.created_at).toLocaleString()}</div>
+                        )}
+                        {item.rejection_reason && (
+                          <div className="text-[11px] text-rose-600 font-medium mt-0.5">Reason: {item.rejection_reason}</div>
+                        )}
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${item.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : item.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>{item.status}</span>
+                    </div>
+                    {decEntries.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-200/70">
+                        {decEntries.map(([fk, fv]) => (
+                          <span
+                            key={fk}
+                            className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                              fv.status === 'rejected'
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            }`}
+                          >
+                            {fk.replace(/_/g, ' ')}: {fv.status.toUpperCase()}
+                            {fv.status === 'rejected' && fv.reason ? ` (${fv.reason})` : ''}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className={`${cardCls} p-4 space-y-2`}>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold text-slate-900">Notification History ({ownerNotifs.length})</h3>
+                <button type="button" onClick={loadSectionData} className="text-[11px] text-blue-600 font-semibold hover:underline cursor-pointer">Refresh</button>
+              </div>
+              {ownerNotifs.length === 0 ? (
+                <p className="text-xs text-slate-500 py-3">No notifications yet.</p>
+              ) : (
+                ownerNotifs.slice(0, 20).map((n) => (
+                  <div key={n.id} className={`p-2.5 ${rowCls} text-xs`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-900">{n.title}</span>
+                      <span className="text-[10px] text-slate-400">{new Date(n.created_at).toLocaleString()}</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 mt-0.5">{n.body}</p>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className={`${cardCls} p-4 space-y-2`}>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold text-slate-900">Approval &amp; Activity Logs ({auditLogs.length})</h3>
+                <DataActionsBar rows={auditLogs} filename="owner_activity_logs" title="Owner Activity Logs" onRefresh={loadSectionData} />
+              </div>
+              {auditLogs.length === 0 ? (
+                <p className="text-xs text-slate-500 py-3">No activity logs yet.</p>
+              ) : (
+                auditLogs.slice(0, 25).map((log) => (
+                  <div key={log.id} className={`p-2.5 ${rowCls} text-xs flex items-start justify-between gap-2`}>
+                    <div>
+                      <div className="font-semibold text-slate-900 uppercase text-[10px]">{String(log.action || '').replace(/_/g, ' ')}</div>
+                      <div className="text-[11px] text-slate-600">
+                        {log.details?.title || log.target_type} {log.details?.reason ? `— Reason: ${log.details.reason}` : ''}
+                      </div>
+                    </div>
+                    <span className="text-[10px] text-slate-400 shrink-0">{new Date(log.created_at).toLocaleString()}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       )}
 

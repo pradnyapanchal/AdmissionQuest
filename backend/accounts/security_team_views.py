@@ -737,6 +737,16 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
         for tm in TeamMember.objects.select_related('user').filter(owner=cr.owner, scope='owner', is_active=True):
             if tm.user:
                 recipients.add(tm.user)
+        # Also notify the approved institution's registered owner if different
+        payload = cr.payload if isinstance(cr.payload, dict) else {}
+        inst_id = payload.get('institution_id')
+        if inst_id:
+            kind = payload.get('institution_kind') or 'college'
+            reg_qs = InstitutionRegistration.objects.filter(status='approved').select_related('owner__user')
+            reg_qs = reg_qs.filter(boarding_school_id=inst_id) if kind == 'boarding_school' else reg_qs.filter(college_id=inst_id)
+            for reg in reg_qs:
+                if reg.owner and reg.owner.user:
+                    recipients.add(reg.owner.user)
         for u in recipients:
             UserNotification.objects.create(user=u, title=title, body=body, link='/owner/approvals')
         to_email = (cr.owner.user.email if cr.owner and cr.owner.user else '') or (
