@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { api, clearAuthSession, getStoredUser, PortalUser } from '@/lib/api';
+import { api, clearAuthSession, getAccessToken, getStoredUser, PortalUser } from '@/lib/api';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 import { NotificationBell } from '@/components/NotificationBell';
 
@@ -88,7 +88,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       return;
     }
     const u = getStoredUser();
-    const token = typeof window !== 'undefined' ? localStorage.getItem('aq_access_token') : null;
+    const token = getAccessToken();
     if (!u || !token || (u.role !== 'owner' && u.role !== 'admin')) {
       router.replace('/owner/login');
       return;

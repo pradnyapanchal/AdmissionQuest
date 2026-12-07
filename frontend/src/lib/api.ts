@@ -46,10 +46,44 @@ export function exitImpersonation() {
   sessionStorage.removeItem(IMP_USER_KEY);
 }
 
+function getPortalKeys(roleOverride?: string) {
+  const path = typeof window !== 'undefined' ? window.location.pathname : '';
+  const r = (roleOverride || '').toLowerCase();
+  if (r === 'admin' || (!r && path.startsWith('/super-admin'))) {
+    return { access: 'aq_admin_access_token', refresh: 'aq_admin_refresh_token', user: 'aq_admin_user', roleGroup: 'admin' as const };
+  }
+  if (r === 'owner' || r === 'institution_owner' || (!r && path.startsWith('/owner'))) {
+    return { access: 'aq_owner_access_token', refresh: 'aq_owner_refresh_token', user: 'aq_owner_user', roleGroup: 'owner' as const };
+  }
+  return { access: 'aq_access_token', refresh: 'aq_refresh_token', user: 'aq_user', roleGroup: 'student' as const };
+}
+
+export function getAccessToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  consumeImpersonationHandoff();
+  const path = window.location.pathname;
+  if (path.startsWith('/owner')) {
+    const imp = sessionStorage.getItem(IMP_ACCESS_KEY);
+    if (imp) return imp;
+  }
+  const keys = getPortalKeys();
+  const scoped = localStorage.getItem(keys.access);
+  if (scoped) return scoped;
+  // Backwards-compatible fallback only if the legacy aq_user role matches this portal
+  try {
+    const legacyUser = localStorage.getItem('aq_user');
+    const parsed = legacyUser ? (JSON.parse(legacyUser) as PortalUser) : null;
+    if (keys.roleGroup === 'admin' && parsed?.role === 'admin') return localStorage.getItem('aq_access_token');
+    if (keys.roleGroup === 'owner' && parsed?.role === 'owner') {
+      return localStorage.getItem('aq_access_token');
+    }
+  } catch {}
+  return null;
+}
+
 api.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
-    consumeImpersonationHandoff();
-    const token = sessionStorage.getItem(IMP_ACCESS_KEY) || localStorage.getItem('aq_access_token');
+    const token = getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -72,8 +106,9 @@ api.interceptors.response.use(
     const original = err.config;
     if (typeof window !== 'undefined' && err.response?.status === 401 && original && !original._retry) {
       original._retry = true;
-      const inImp = Boolean(sessionStorage.getItem(IMP_ACCESS_KEY));
-      const refresh = inImp ? sessionStorage.getItem(IMP_REFRESH_KEY) : localStorage.getItem('aq_refresh_token');
+      const inImp = window.location.pathname.startsWith('/owner') && Boolean(sessionStorage.getItem(IMP_ACCESS_KEY));
+      const keys = getPortalKeys();
+      const refresh = inImp ? sessionStorage.getItem(IMP_REFRESH_KEY) : localStorage.getItem(keys.refresh);
       const isAuthEndpoint = /\/auth\/(portal-login|login|register|refresh)\//.test(original.url || '');
       if (refresh && !isAuthEndpoint) {
         try {
@@ -82,8 +117,8 @@ api.interceptors.response.use(
             sessionStorage.setItem(IMP_ACCESS_KEY, r.data.access);
             if (r.data.refresh) sessionStorage.setItem(IMP_REFRESH_KEY, r.data.refresh);
           } else {
-            localStorage.setItem('aq_access_token', r.data.access);
-            if (r.data.refresh) localStorage.setItem('aq_refresh_token', r.data.refresh);
+            localStorage.setItem(keys.access, r.data.access);
+            if (r.data.refresh) localStorage.setItem(keys.refresh, r.data.refresh);
           }
           original.headers.Authorization = `Bearer ${r.data.access}`;
           return api(original);
@@ -91,18 +126,18 @@ api.interceptors.response.use(
           if (inImp) {
             exitImpersonation();
           } else {
-            localStorage.removeItem('aq_access_token');
-            localStorage.removeItem('aq_refresh_token');
-            localStorage.removeItem('aq_user');
+            localStorage.removeItem(keys.access);
+            localStorage.removeItem(keys.refresh);
+            localStorage.removeItem(keys.user);
           }
         }
       } else if (!isAuthEndpoint) {
         if (inImp) {
           exitImpersonation();
         } else {
-          localStorage.removeItem('aq_access_token');
-          localStorage.removeItem('aq_refresh_token');
-          localStorage.removeItem('aq_user');
+          localStorage.removeItem(keys.access);
+          localStorage.removeItem(keys.refresh);
+          localStorage.removeItem(keys.user);
         }
       }
       if (!isAuthEndpoint && window.location.pathname.startsWith('/owner') && !window.location.pathname.startsWith('/owner/login')) {
@@ -196,8 +231,19 @@ export function getStoredUser(): PortalUser | null {
   if (typeof window === 'undefined') return null;
   try {
     consumeImpersonationHandoff();
-    const raw = sessionStorage.getItem(IMP_USER_KEY) || localStorage.getItem('aq_user');
-    return raw ? (JSON.parse(raw) as PortalUser) : null;
+    if (window.location.pathname.startsWith('/owner')) {
+      const impRaw = sessionStorage.getItem(IMP_USER_KEY);
+      if (impRaw) return JSON.parse(impRaw) as PortalUser;
+    }
+    const keys = getPortalKeys();
+    const scopedRaw = localStorage.getItem(keys.user);
+    if (scopedRaw) return JSON.parse(scopedRaw) as PortalUser;
+    const legacyRaw = localStorage.getItem('aq_user');
+    if (!legacyRaw) return null;
+    const parsed = JSON.parse(legacyRaw) as PortalUser;
+    if (keys.roleGroup === 'admin' && parsed?.role !== 'admin') return null;
+    if (keys.roleGroup === 'owner' && parsed?.role !== 'owner') return null;
+    return parsed;
   } catch {
     return null;
   }
@@ -205,26 +251,41 @@ export function getStoredUser(): PortalUser | null {
 
 export function setAuthSession(payload: { access: string; refresh?: string; user?: PortalUser }) {
   if (typeof window === 'undefined') return;
-  if (sessionStorage.getItem(IMP_ACCESS_KEY)) {
+  if (window.location.pathname.startsWith('/owner') && sessionStorage.getItem(IMP_ACCESS_KEY)) {
     sessionStorage.setItem(IMP_ACCESS_KEY, payload.access);
     if (payload.refresh) sessionStorage.setItem(IMP_REFRESH_KEY, payload.refresh);
     if (payload.user) sessionStorage.setItem(IMP_USER_KEY, JSON.stringify(payload.user));
     return;
   }
-  localStorage.setItem('aq_access_token', payload.access);
-  if (payload.refresh) localStorage.setItem('aq_refresh_token', payload.refresh);
-  if (payload.user) localStorage.setItem('aq_user', JSON.stringify(payload.user));
+  const keys = getPortalKeys(payload.user?.role);
+  localStorage.setItem(keys.access, payload.access);
+  if (payload.refresh) localStorage.setItem(keys.refresh, payload.refresh);
+  if (payload.user) localStorage.setItem(keys.user, JSON.stringify(payload.user));
 }
 
 export function clearAuthSession() {
   if (typeof window === 'undefined') return;
-  if (sessionStorage.getItem(IMP_ACCESS_KEY)) {
+  if (window.location.pathname.startsWith('/owner') && sessionStorage.getItem(IMP_ACCESS_KEY)) {
     exitImpersonation();
     return;
   }
-  localStorage.removeItem('aq_access_token');
-  localStorage.removeItem('aq_refresh_token');
-  localStorage.removeItem('aq_user');
+  const keys = getPortalKeys();
+  localStorage.removeItem(keys.access);
+  localStorage.removeItem(keys.refresh);
+  localStorage.removeItem(keys.user);
+  // Also clear legacy keys if their role matches this portal
+  try {
+    const legacyRaw = localStorage.getItem('aq_user');
+    const parsed = legacyRaw ? (JSON.parse(legacyRaw) as PortalUser) : null;
+    if (
+      (keys.roleGroup === 'admin' && parsed?.role === 'admin') ||
+      (keys.roleGroup === 'owner' && parsed?.role === 'owner')
+    ) {
+      localStorage.removeItem('aq_access_token');
+      localStorage.removeItem('aq_refresh_token');
+      localStorage.removeItem('aq_user');
+    }
+  } catch {}
 }
 
 export async function resolveRedirectPath(path: string): Promise<{ found: boolean; new_path?: string; status_code?: number }> {
