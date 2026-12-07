@@ -287,7 +287,30 @@ export const PhotoQueueAdmin: React.FC = () => {
   const [stateFilter, setStateFilter] = useState('');
   const [cityFilter, setCityFilter] = useState('');
   const [kindFilter, setKindFilter] = useState('');
+  const [formatFilter, setFormatFilter] = useState('valid_images');
+  const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [msg, setMsg] = useState('');
+
+  const isValidImageUrl = (url: string, fmt: string) => {
+    const u = (url || '').toLowerCase().split('?')[0];
+    const isJpg = u.endsWith('.jpg') || u.endsWith('.jpeg');
+    const isPng = u.endsWith('.png');
+    const isDownloadedOrImg =
+      isJpg ||
+      isPng ||
+      u.endsWith('.webp') ||
+      u.includes('/media/') ||
+      u.includes('googleusercontent') ||
+      u.includes('unsplash') ||
+      u.includes('cloudinary') ||
+      u.includes('amazonaws') ||
+      (u.startsWith('http') && !u.endsWith('.svg') && !u.endsWith('.pdf'));
+    if (fmt === 'jpg') return isJpg;
+    if (fmt === 'png') return isPng;
+    if (fmt === 'valid_images') return isDownloadedOrImg;
+    return true;
+  };
 
   const load = useCallback(async () => {
     try {
@@ -342,25 +365,69 @@ export const PhotoQueueAdmin: React.FC = () => {
   }, [act, photos.length]);
 
   const cur = photos[idx];
+  const visiblePhotos = photos.filter((p) => isValidImageUrl(p.url, formatFilter));
+
+  const toggleSelect = (id: string | number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const selectAllVisible = () => {
+    setSelectedIds(new Set(visiblePhotos.map((p) => p.id)));
+  };
+
+  const runBulkAction = async (action: 'approve' | 'reject' | 'watermark') => {
+    const targets = visiblePhotos.filter((p) => selectedIds.has(p.id));
+    if (targets.length === 0) return;
+    setBulkBusy(true);
+    try {
+      for (const p of targets) {
+        await api.post('/sections/photo-queue/', {
+          id: p.id,
+          action: action === 'reject' ? 'reject' : 'approve',
+          watermark: action === 'watermark',
+        });
+      }
+      if (action === 'reject') {
+        const rm = new Set(targets.map((t) => t.id));
+        setPhotos((prev) => prev.filter((x) => !rm.has(x.id)));
+        setTotalCount((c) => Math.max(0, c - targets.length));
+      }
+      setMsg(
+        action === 'watermark'
+          ? `Applied AdmissionQuest watermark & approved ${targets.length} JPG/PNG/downloaded photos.`
+          : `${action === 'approve' ? 'Approved' : 'Rejected'} ${targets.length} selected photos.`
+      );
+      setSelectedIds(new Set());
+    } catch {
+      setMsg('Some photos could not be updated.');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-slate-900">Photo Queue &amp; Watermark Moderation ({totalCount})</h2>
-          <p className="text-xs text-slate-500">Keyboard shortcuts: <b>A</b> Approve · <b>R</b> Reject · <b>N</b>/→ Next · <b>P</b>/← Previous</p>
+          <p className="text-xs text-slate-500">Select college-wise or check JPG/PNG/downloaded photos to apply AdmissionQuest watermark. Shortcuts: <b>A</b> Approve · <b>R</b> Reject · <b>N</b>/→ Next · <b>P</b>/← Prev</p>
         </div>
         {msg && <span className="text-xs px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold">{msg}</span>}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
         <input
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          placeholder="Search institution..."
+          placeholder="Search college/school..."
           className="px-3 py-1.5 rounded border border-slate-300 text-xs bg-white"
         />
-        <select value={institutionFilter} onChange={(e) => { setInstitutionFilter(e.target.value); setPage(1); }} className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white">
-          <option value="">All Institutions ({institutions.length})</option>
+        <select value={institutionFilter} onChange={(e) => { setInstitutionFilter(e.target.value); setPage(1); setSelectedIds(new Set()); }} className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white">
+          <option value="">All Colleges / Schools ({institutions.length})</option>
           {institutions.map((inst) => (
             <option key={inst.key} value={inst.key}>{inst.name} ({inst.category})</option>
           ))}
@@ -385,32 +452,63 @@ export const PhotoQueueAdmin: React.FC = () => {
           <option value="cover">Cover</option>
           <option value="logo">Logo</option>
         </select>
+        <select value={formatFilter} onChange={(e) => setFormatFilter(e.target.value)} className="px-2.5 py-1.5 rounded border border-slate-300 text-xs bg-white font-semibold text-blue-700">
+          <option value="valid_images">Valid JPG/PNG/Downloaded</option>
+          <option value="jpg">JPG / JPEG Only</option>
+          <option value="png">PNG Only</option>
+          <option value="all">All URLs</option>
+        </select>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1">
-          <button type="button" onClick={() => setViewMode('grid')} className={`px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer ${viewMode === 'grid' ? 'bg-[#0f1e3d] text-white' : 'bg-white border border-slate-300 text-slate-700'}`}>
-            All Photos Grid
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-50/60 border border-blue-200 rounded-lg px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" onClick={selectAllVisible} className="px-2.5 py-1 rounded bg-white border border-slate-300 text-slate-800 font-semibold cursor-pointer hover:bg-slate-50">
+            ☑ Check All ({visiblePhotos.length})
           </button>
-          <button type="button" onClick={() => setViewMode('focus')} className={`px-2.5 py-1.5 rounded text-xs font-semibold cursor-pointer ${viewMode === 'focus' ? 'bg-[#0f1e3d] text-white' : 'bg-white border border-slate-300 text-slate-700'}`}>
-            Single Focus
-          </button>
+          {selectedIds.size > 0 && (
+            <>
+              <button type="button" onClick={() => setSelectedIds(new Set())} className="px-2.5 py-1 rounded bg-white border border-slate-300 text-slate-600 cursor-pointer">
+                Clear ({selectedIds.size})
+              </button>
+              <button type="button" disabled={bulkBusy} onClick={() => runBulkAction('watermark')} className="px-3 py-1 rounded bg-blue-600 text-white font-bold cursor-pointer hover:bg-blue-700 disabled:opacity-50">
+                💧 Watermark Selected ({selectedIds.size})
+              </button>
+              <button type="button" disabled={bulkBusy} onClick={() => runBulkAction('approve')} className="px-3 py-1 rounded bg-emerald-600 text-white font-bold cursor-pointer hover:bg-emerald-700 disabled:opacity-50">
+                ✓ Approve Selected ({selectedIds.size})
+              </button>
+              <button type="button" disabled={bulkBusy} onClick={() => runBulkAction('reject')} className="px-3 py-1 rounded bg-rose-600 text-white font-bold cursor-pointer hover:bg-rose-700 disabled:opacity-50">
+                ✕ Reject Selected ({selectedIds.size})
+              </button>
+            </>
+          )}
         </div>
         <div className="flex items-center gap-2 text-xs text-slate-600">
-          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="px-2.5 py-1 rounded border border-slate-300 disabled:opacity-40 cursor-pointer">← Prev Page</button>
+          <button type="button" onClick={() => setViewMode('grid')} className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${viewMode === 'grid' ? 'bg-[#0f1e3d] text-white' : 'bg-white border border-slate-300 text-slate-700'}`}>
+            All Photos Grid
+          </button>
+          <button type="button" onClick={() => setViewMode('focus')} className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${viewMode === 'focus' ? 'bg-[#0f1e3d] text-white' : 'bg-white border border-slate-300 text-slate-700'}`}>
+            Single Focus
+          </button>
+          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="px-2.5 py-1 rounded border border-slate-300 bg-white disabled:opacity-40 cursor-pointer">← Prev</button>
           <span>Page {page} of {totalPages}</span>
-          <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="px-2.5 py-1 rounded border border-slate-300 disabled:opacity-40 cursor-pointer">Next Page →</button>
+          <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className="px-2.5 py-1 rounded border border-slate-300 bg-white disabled:opacity-40 cursor-pointer">Next →</button>
         </div>
       </div>
-      {photos.length === 0 ? (
-        <div className="py-12 text-center text-xs text-slate-400">No photos in moderation queue matching this filter.</div>
+      {visiblePhotos.length === 0 ? (
+        <div className="py-12 text-center text-xs text-slate-400">No JPG/PNG/downloaded photos in moderation queue matching this filter.</div>
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {photos.map((p) => (
-            <div key={p.id} className="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col">
+          {visiblePhotos.map((p) => {
+            const isChecked = selectedIds.has(p.id);
+            return (
+            <div key={p.id} className={`border rounded-xl overflow-hidden bg-white flex flex-col ${isChecked ? 'border-blue-500 ring-2 ring-blue-500/30' : 'border-slate-200'}`}>
               <div className="relative h-44 bg-slate-950 flex items-center justify-center overflow-hidden">
                 <img src={p.url} alt={p.institution_name} className="w-full h-full object-cover" />
                 <span className="absolute text-xs font-extrabold text-white/60 -rotate-12 tracking-widest pointer-events-none">ADMISSIONQUEST</span>
                 <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] uppercase font-semibold">{p.kind}</span>
+                <label className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded bg-white/90 text-slate-900 text-[10px] font-bold cursor-pointer shadow">
+                  <input type="checkbox" checked={isChecked} onChange={() => toggleSelect(p.id)} className="w-3.5 h-3.5" />
+                  <span>Select</span>
+                </label>
               </div>
               <div className="p-3 flex-1 flex flex-col justify-between gap-2">
                 <div>
@@ -443,7 +541,8 @@ export const PhotoQueueAdmin: React.FC = () => {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       ) : !cur ? (
         <div className="py-12 text-center text-xs text-slate-400">No photos in moderation queue.</div>
