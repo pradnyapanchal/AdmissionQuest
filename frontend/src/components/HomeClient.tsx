@@ -255,6 +255,83 @@ export const HomeClient: React.FC<{
     return () => { active = false; };
   }, [recTab]);
 
+  // Dedicated rain-only canvas for #budget ("Refine by attributes")
+  useEffect(() => {
+    const cv = document.getElementById('budget-rain') as HTMLCanvasElement | null;
+    const host = document.getElementById('budget');
+    if (!cv || !host) return;
+    const cx = cv.getContext('2d');
+    if (!cx) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let W = 0;
+    let H = 0;
+    let raf = 0;
+    let visible = false;
+    const drops: { x: number; y: number; len: number; vy: number; a: number }[] = [];
+
+    const resize = () => {
+      const r = host.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = r.width || window.innerWidth;
+      H = r.height || 520;
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drops.length = 0;
+      const count = Math.min(120, Math.max(45, Math.round(W / 14)));
+      for (let i = 0; i < count; i++) {
+        drops.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          len: 14 + Math.random() * 24,
+          vy: 3.2 + Math.random() * 3.8,
+          a: 0.14 + Math.random() * 0.28,
+        });
+      }
+    };
+
+    const tick = () => {
+      if (!visible) return;
+      cx.clearRect(0, 0, W, H);
+      cx.lineCap = 'round';
+      for (const d of drops) {
+        cx.strokeStyle = `rgba(125, 180, 255, ${d.a.toFixed(2)})`;
+        cx.lineWidth = 1.1;
+        cx.beginPath();
+        cx.moveTo(d.x, d.y);
+        cx.lineTo(d.x - 1.5, d.y + d.len);
+        cx.stroke();
+        d.y += d.vy;
+        d.x -= 0.35;
+        if (d.y > H + 30) {
+          d.y = -d.len - 10;
+          d.x = Math.random() * (W + 40);
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+    const io = new IntersectionObserver((entries) => {
+      visible = entries[0]?.isIntersecting ?? false;
+      if (visible) {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(tick);
+      } else {
+        cancelAnimationFrame(raf);
+      }
+    });
+    io.observe(host);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      io.disconnect();
+    };
+  }, []);
+
   const recommendedItems = useMemo(() => {
     if (personalizedRecs.length > 0) return personalizedRecs.slice(0, 3);
     const raw = (homepage?.recommended || []) as any[];
@@ -1450,7 +1527,8 @@ export const HomeClient: React.FC<{
       </section>
 
       <section id="budget">
-        <div className="w">
+        <canvas id="budget-rain" className="aq-budget-rain" aria-hidden="true"></canvas>
+        <div className="w" style={{ position: 'relative', zIndex: 1 }}>
           <div className="rv">
             <span className="eb">Refine by attributes</span>
             <h2>Search by budget and type</h2>
@@ -1553,77 +1631,57 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="cf rv">
             <div className="l">
-              <span className="eb">{content.counselling_eyebrow || 'Free counselling'}</span>
-              <h2 style={{ margin: '4px 0 6px' }}>{content.counselling_title || 'Your next campus is one conversation away.'}</h2>
-              <p style={{ margin: '0 0 8px' }}>{content.counselling_desc || 'Share a few details and a counsellor will reach out to guide your shortlist.'}</p>
-              <ul className="cf-perks" style={{ margin: '0 0 6px' }}>
-                {counsellingBullets.map((b, i) => (
-                  <li key={i}>✓ {b}</li>
-                ))}
-              </ul>
-              <div className="cf-photo-wrap">
-                <img
-                  src={counsellingImg}
-                  alt={content.counselling_title || 'Free Admission Counselling'}
-                  className="cf-photo-img"
-                />
-              </div>
+              <img
+                src={counsellingImg}
+                alt={content.counselling_title || 'Free Admission Counselling'}
+                className="cf-arch-img"
+              />
             </div>
             <form className="r" id="cform" onSubmit={handleLeadSubmit} noValidate>
-              <div style={{ marginBottom: '4px' }}>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#ffffff' }}>Book Your Free Session</h3>
-                <p style={{ margin: '3px 0 0', fontSize: '0.78rem', color: '#bfdbfe' }}>Get personalized shortlisting &amp; fee guidance within 24 hours.</p>
+              <div>
+                <span className="eb">{content.counselling_eyebrow || 'Free counselling'}</span>
+                <h2 style={{ marginTop: '6px', marginBottom: '6px' }}>{content.counselling_title || 'Your next campus is one conversation away.'}</h2>
+                <p style={{ marginBottom: '10px' }}>{content.counselling_desc || 'Share a few details and a counsellor will reach out to guide your shortlist.'}</p>
+                <ul className="cf-perks" style={{ marginBottom: '14px' }}>
+                  {counsellingBullets.map((b, i) => (
+                    <li key={i}>✓ {b}</li>
+                  ))}
+                </ul>
               </div>
               <div className="cf-row2">
-                <div>
-                  <label className="cf-field-label" htmlFor="cform-name">Full Name *</label>
-                  <input
-                    id="cform-name"
-                    name="n"
-                    placeholder="Your full name"
-                    value={leadForm.name}
-                    onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
-                    autoComplete="name"
-                  />
-                </div>
-                <div>
-                  <label className="cf-field-label" htmlFor="cform-phone">Phone Number *</label>
-                  <input
-                    id="cform-phone"
-                    name="p"
-                    placeholder="10-digit mobile number"
-                    value={leadForm.phone}
-                    onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
-                    inputMode="tel"
-                    autoComplete="tel"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="cf-field-label" htmlFor="cform-email">Email Address</label>
                 <input
-                  id="cform-email"
-                  name="e"
-                  placeholder="you@example.com"
-                  type="email"
-                  value={leadForm.email}
-                  onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
-                  autoComplete="email"
+                  name="n"
+                  placeholder="Your full name"
+                  value={leadForm.name}
+                  onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
+                  autoComplete="name"
+                />
+                <input
+                  name="p"
+                  placeholder="Phone number"
+                  value={leadForm.phone}
+                  onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
+                  inputMode="tel"
+                  autoComplete="tel"
                 />
               </div>
-              <div>
-                <label className="cf-field-label" htmlFor="cform-stream">Preferred Category</label>
-                <select
-                  id="cform-stream"
-                  name="c"
-                  value={leadForm.stream_interest}
-                  onChange={(e) => setLeadForm({ ...leadForm, stream_interest: e.target.value })}
-                >
-                  <option value="Management Colleges">Management Colleges (MBA / PGDM)</option>
-                  <option value="Engineering Colleges">Engineering Colleges (B.Tech / M.Tech)</option>
-                  <option value="Boarding Schools">Residential Boarding Schools</option>
-                </select>
-              </div>
+              <input
+                name="e"
+                placeholder="Email address"
+                type="email"
+                value={leadForm.email}
+                onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
+                autoComplete="email"
+              />
+              <select
+                name="c"
+                value={leadForm.stream_interest}
+                onChange={(e) => setLeadForm({ ...leadForm, stream_interest: e.target.value })}
+              >
+                <option value="Management Colleges">Management Colleges (MBA / PGDM)</option>
+                <option value="Engineering Colleges">Engineering Colleges (B.Tech / M.Tech)</option>
+                <option value="Boarding Schools">Residential Boarding Schools</option>
+              </select>
               <button className="btn cf-submit" type="submit">
                 Get Free Counselling &rarr;
               </button>

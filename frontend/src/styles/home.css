@@ -1381,81 +1381,86 @@ body {
 .mqs {
   background: linear-gradient(90deg, rgba(16, 40, 82, 0.88), rgba(24, 58, 118, 0.88)) !important;
 }
-/* Distinct website blue shades per section */
-#paths { background: linear-gradient(180deg, rgba(15, 39, 82, 0.72), rgba(18, 46, 96, 0.72)) !important; }
-#browse { background: linear-gradient(180deg, rgba(11, 29, 64, 0.80), rgba(14, 36, 78, 0.80)) !important; }
-#journey { background: linear-gradient(180deg, rgba(19, 49, 102, 0.74), rgba(14, 38, 82, 0.74)) !important; }
-#elig { background: linear-gradient(180deg, rgba(12, 32, 68, 0.82), rgba(16, 42, 88, 0.82)) !important; }
-#featured { background: linear-gradient(180deg, rgba(18, 46, 94, 0.74), rgba(13, 34, 74, 0.74)) !important; }
-#rankings { background: linear-gradient(180deg, rgba(10, 26, 58, 0.78), rgba(15, 39, 82, 0.78)) !important; }
-#packages { background: linear-gradient(180deg, rgba(20, 52, 106, 0.74), rgba(14, 37, 80, 0.74)) !important; }
-#locations { background: linear-gradient(180deg, rgba(12, 31, 66, 0.80), rgba(17, 44, 92, 0.80)) !important; }
-#courses { background: linear-gradient(180deg, rgba(17, 45, 94, 0.74), rgba(13, 35, 76, 0.74)) !important; }
-#exams { background: linear-gradient(180deg, rgba(11, 28, 60, 0.74), rgba(14, 36, 76, 0.74)) !important; }
-#scholarships { background: linear-gradient(180deg, rgba(16, 41, 86, 0.76), rgba(12, 32, 70, 0.76)) !important; }
-/* Refine by attributes: keep clean so ONLY the rain animation + cards show */
-#budget { background: rgba(10, 24, 52, 0.16) !important; }
-#blogs { background: linear-gradient(180deg, rgba(15, 38, 82, 0.78), rgba(12, 30, 66, 0.78)) !important; }
-#help { background: linear-gradient(180deg, rgba(11, 29, 62, 0.84), rgba(15, 38, 80, 0.84)) !important; }
-#about { background: linear-gradient(180deg, rgba(14, 36, 76, 0.78), rgba(10, 26, 56, 0.82)) !important; }
-.alt {
-  background: rgba(20, 48, 98, 0.72) !important;
+/* Softer, calmer website blue shades per section */
+#paths { background: linear-gradient(180deg, rgba(12, 30, 62, 0.72), rgba(14, 34, 70, 0.72)) !important; }
+#browse { background: linear-gradient(180deg, rgba(10, 25, 52, 0.80), rgba(12, 29, 60, 0.80)) !important; }
+#journey { background: linear-gradient(180deg, rgba(14, 35, 72, 0.74), rgba(12, 30, 62, 0.74)) !important; }
+#elig { background: linear-gradient(180deg, rgba(11, 27, 56, 0.82), rgba(13, 32, 66, 0.82)) !important; }
+#featured { background: linear-gradient(180deg, rgba(14, 34, 70, 0.74), rgba(11, 28, 58, 0.74)) !important; }
+#rankings { background: linear-gradient(180deg, rgba(10, 24, 50, 0.78), rgba(13, 31, 64, 0.78)) !important; }
+#packages { background: linear-gradient(180deg, rgba(15, 36, 74, 0.74), rgba(12, 30, 62, 0.74)) !important; }
+#locations { background: linear-gradient(180deg, rgba(11, 27, 56, 0.80), rgba(14, 33, 68, 0.80)) !important; }
+#courses { background: linear-gradient(180deg, rgba(14, 34, 70, 0.74), rgba(11, 28, 58, 0.74)) !important; }
+#exams { background: linear-gradient(180deg, rgba(10, 25, 52, 0.74), rgba(12, 30, 62, 0.74)) !important; }
+#scholarships { background: linear-gradient(180deg, rgba(13, 32, 66, 0.76), rgba(11, 27, 56, 0.76)) !important; }
+/* Refine by attributes: opaque soft navy + dedicated rain canvas ONLY (no hexagons) */
+#budget {
+  position: relative !important;
+  overflow: hidden !important;
+  background: linear-gradient(180deg, #0b1b36 0%, #0e2244 100%) !important;
 }
-/* Redesigned Counselling Section (.cf) */
+.aq-budget-rain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+#blogs { background: linear-gradient(180deg, rgba(12, 30, 62, 0.78), rgba(10, 25, 52, 0.78)) !important; }
+#help { background: linear-gradient(180deg, #0c1d3a 0%, #0f2447 100%) !important; }
+/* About & FAQ: opaque soft navy so ONLY the #net stars design shows */
+#about {
+  background: linear-gradient(180deg, #0b1b36 0%, #0d1f3d 100%) !important;
+}
+.alt {
+  background: rgba(14, 34, 70, 0.72) !important;
+}
+/* Free Counselling (#help / .cf): NO outer box, NO inner square boxes — just curved arch image + form */
 .cf {
-  background: linear-gradient(135deg, rgba(18, 45, 92, 0.92) 0%, rgba(26, 62, 124, 0.92) 100%) !important;
-  border: 1px solid rgba(147, 197, 253, 0.24) !important;
-  border-radius: 24px !important;
-  padding: clamp(24px, 4vw, 44px) !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
   display: grid !important;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) !important;
-  gap: clamp(24px, 4vw, 44px) !important;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr) !important;
+  gap: clamp(28px, 5vw, 60px) !important;
   align-items: center !important;
-  box-shadow: 0 24px 50px -24px rgba(4, 12, 30, 0.65) !important;
 }
 .cf .l {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 14px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
 }
-.cf-photo-wrap {
+.cf-arch-img {
   width: 100%;
-  margin-top: 6px;
-  border-radius: 16px;
-  overflow: hidden;
-  border: 1px solid rgba(147, 197, 253, 0.28);
-  box-shadow: 0 16px 32px -18px rgba(4, 12, 30, 0.7);
-}
-.cf-photo-img {
-  width: 100%;
-  height: 210px;
+  max-width: 390px;
+  aspect-ratio: 4/4.4;
   object-fit: cover;
+  border-radius: 210px 210px 24px 24px;
+  border: 2px solid rgba(147, 197, 253, 0.28);
+  box-shadow: 0 24px 48px -20px rgba(4, 12, 30, 0.65);
   display: block;
 }
 .cf .r {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  background: rgba(8, 21, 48, 0.62);
-  border: 1px solid rgba(147, 197, 253, 0.22);
-  border-radius: 18px;
-  padding: clamp(20px, 3vw, 28px);
-}
-.cf-field-label {
-  display: block;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: #bfdbfe;
-  margin-bottom: 5px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
 }
 @media (max-width: 860px) {
   .cf {
     grid-template-columns: 1fr !important;
   }
-  .cf-photo-img {
-    height: 180px;
+  .cf-arch-img {
+    max-width: 280px;
   }
 }
