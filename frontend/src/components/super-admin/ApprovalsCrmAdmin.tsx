@@ -98,7 +98,14 @@ export const ApprovalsCrmAdmin: React.FC = () => {
         setMsg(`Registration #${id} reverted to pending.`);
       } else {
         const res = await api.post(`/auth/registrations/${id}/approve/`);
-        const emailNote = res.data?.email_notified ? ' Congratulations email sent!' : ' (Email could not be sent — check BREVO_API_KEY on server.)';
+        const er = res.data?.email_result;
+        const emailNote = res.data?.email_notified || er?.sent
+          ? ' Congratulations email sent via Brevo!'
+          : er?.mode === 'dev_fallback'
+            ? ' (BREVO_API_KEY is not set on Render server.)'
+            : er?.error
+              ? ` (Email error: ${er.error})`
+              : ' (Email not sent.)';
         setMsg(`Registration #${id} approved!${emailNote}`);
       }
       loadAll();

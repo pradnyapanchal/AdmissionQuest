@@ -392,7 +392,7 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
             )
         except Exception:
             pass
-        return Response({'status': 'approved', 'email_notified': bool(target_email and email_res.get('ok')), 'email_result': email_res})
+        return Response({'status': 'approved', 'email_notified': bool(target_email and (email_res.get('sent') or email_res.get('ok'))), 'email_result': email_res})
 
     @action(detail=True, methods=['post'], url_path='reject')
     def reject(self, request, pk=None):
