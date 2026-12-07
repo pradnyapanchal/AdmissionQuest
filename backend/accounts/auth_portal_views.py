@@ -55,8 +55,15 @@ class PortalLoginView(TokenObtainPairView):
             data['username'] = ident
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
+        user = serializer.user
+        # Block unapproved Institution Owners from logging in until Super Admin approves
+        owner = getattr(user, 'owner_account', None)
+        if owner and owner.status != 'approved' and not user.is_superuser and not user.is_staff:
+            return Response(
+                {'error': 'Your institution owner account is pending Super Admin approval. You will receive a congratulations email once approved.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         try:
-            user = serializer.user
             ua = (request.META.get('HTTP_USER_AGENT') or '')[:400]
             ip = (request.META.get('HTTP_X_FORWARDED_FOR') or request.META.get('REMOTE_ADDR') or '').split(',')[0].strip()
             sess = UserSession.objects.create(
@@ -135,22 +142,29 @@ class RegisterView(views.APIView):
             user=user, role=role, phone=phone, city=city, state=state, target_category=target_category
         )
         if role == 'owner':
+            from colleges.models import College, BoardingSchool
             org_name = (request.data.get('organization_name') or full_name or email.split('@')[0]).strip()
             owner = InstitutionOwner.objects.create(
                 user=user,
                 organization_name=org_name,
                 phone=phone,
                 designation=(request.data.get('designation') or 'Admissions Director').strip(),
-                status='approved',
+                status='pending',
+                is_verified=False,
             )
             inst_name = (request.data.get('institution_name') or '').strip()
-            if inst_name:
+            claimed_slug = (request.data.get('claimed_slug') or '').strip()
+            if inst_name or claimed_slug:
                 kind = 'boarding_school' if target_category == 'boarding_school' else 'college'
+                linked_col = College.objects.filter(slug=claimed_slug).first() if (claimed_slug and kind == 'college') else None
+                linked_sch = BoardingSchool.objects.filter(slug=claimed_slug).first() if (claimed_slug and kind == 'boarding_school') else None
                 InstitutionRegistration.objects.create(
                     owner=owner,
                     kind=kind,
                     section=target_category,
-                    institution_name=inst_name,
+                    institution_name=inst_name or (linked_col.name if linked_col else (linked_sch.name if linked_sch else org_name)),
+                    college=linked_col,
+                    boarding_school=linked_sch,
                     city=city,
                     state=state,
                     website=(request.data.get('website') or '').strip(),
@@ -159,11 +173,31 @@ class RegisterView(views.APIView):
                     notes=(request.data.get('notes') or '').strip(),
                     status='pending',
                 )
+            UserNotification.objects.create(
+                user=user,
+                title='Registration Pending Super Admin Approval',
+                body='Your institution registration has been received. You will receive an email once verified and approved.',
+                link='/owner/login',
+            )
+            send_brevo_email(
+                to_email=email,
+                subject='AdmissionQuest Partner Registration Received (Pending Approval)',
+                html_content=(
+                    f'<p>Hi {full_name or email},</p>'
+                    f'<p>Thank you for registering <strong>{inst_name or org_name}</strong> on AdmissionQuest.</p>'
+                    f'<p>Our Super Admin team is verifying your details. Once approved, you will receive a confirmation email and can log in to your Owner Portal.</p>'
+                ),
+                to_name=full_name,
+            )
+            return Response({
+                'pending_approval': True,
+                'message': 'Registration submitted! Your institution owner account is pending Super Admin approval. You will receive an email once approved.',
+            }, status=status.HTTP_201_CREATED)
         UserNotification.objects.create(
             user=user,
             title='Welcome to AdmissionQuest',
             body='Your account is active. Explore Engineering, Management Colleges & Boarding Schools.',
-            link='/owner/dashboard' if role == 'owner' else '/account',
+            link='/account',
         )
         send_brevo_email(
             to_email=email,

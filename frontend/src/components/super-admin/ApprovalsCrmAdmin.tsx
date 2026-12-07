@@ -75,9 +75,9 @@ export const ApprovalsCrmAdmin: React.FC = () => {
 
   async function handleApproveReg(id: number, action: 'approve' | 'reject' | 'revert') {
     if (action === 'reject') {
-      const reason = prompt('Enter rejection reason (required):', 'Incomplete institutional details');
-      if (!reason) return;
-      await api.post(`/auth/registrations/${id}/reject/`, { reason });
+      const reason = prompt('Enter rejection reason (optional — leave blank to reject without reason):', '');
+      if (reason === null) return;
+      await api.post(`/auth/registrations/${id}/reject/`, { reason: reason.trim() });
     } else if (action === 'revert') {
       await api.post(`/auth/registrations/${id}/revert/`, {});
     } else {
@@ -89,9 +89,9 @@ export const ApprovalsCrmAdmin: React.FC = () => {
 
   async function handleOwnerChange(id: number, action: 'approve' | 'reject' | 'revert') {
     if (action === 'reject') {
-      const reason = prompt('Enter rejection reason (sent to Owner):');
-      if (!reason) return;
-      await api.post(`/auth/owner-changes/${id}/reject/`, { reason });
+      const reason = prompt('Enter rejection reason (optional — leave blank to reject without reason):', '');
+      if (reason === null) return;
+      await api.post(`/auth/owner-changes/${id}/reject/`, { reason: reason.trim() });
     } else if (action === 'revert') {
       const note = prompt('Enter revert note (optional):', 'Reverted by Super Admin') || 'Reverted by Super Admin';
       await api.post(`/auth/owner-changes/${id}/revert/`, { note });

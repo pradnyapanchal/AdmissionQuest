@@ -49,6 +49,7 @@ function InstitutionRegisterInner() {
   const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [pendingApprovalMessage, setPendingApprovalMessage] = useState('');
 
   // Live Institution Autocomplete
   const [suggestions, setSuggestions] = useState<InstSuggestion[]>([]);
@@ -189,6 +190,13 @@ function InstitutionRegisterInner() {
         captcha_token: otpSent ? '' : captchaToken,
         captcha_code: otpSent ? '' : captchaCode,
       });
+      if (res.data?.pending_approval || !res.data?.access) {
+        setPendingApprovalMessage(
+          res.data?.message ||
+            'Your institution registration has been submitted for Super Admin review. You will receive a confirmation email once approved and can then log in to your Owner Panel.'
+        );
+        return;
+      }
       setAuthSession(res.data);
       router.push('/owner/dashboard');
     } catch (err: any) {
@@ -210,6 +218,34 @@ function InstitutionRegisterInner() {
           Already registered? Login &rarr;
         </Link>
       </div>
+
+      {pendingApprovalMessage ? (
+        <div className="rounded-2xl border border-emerald-400/35 bg-emerald-500/10 p-6 text-center space-y-4">
+          <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center mx-auto text-xl font-bold">
+            &#10003;
+          </div>
+          <h3 className="text-lg font-bold text-white">Registration Submitted — Pending Super Admin Approval</h3>
+          <p className="text-sm text-slate-200 leading-relaxed">{pendingApprovalMessage}</p>
+          <p className="text-xs text-slate-400">
+            Owner Panel access is locked until Super Admin verifies and approves your institution. Once approved, you will receive a confirmation email and can sign in at <span className="text-cyan-300">/owner/login</span>.
+          </p>
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/owner/login"
+              className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition"
+            >
+              Go to Owner Login
+            </Link>
+            <Link
+              href="/"
+              className="px-4 py-2 rounded-xl border border-white/20 text-slate-200 hover:bg-white/10 text-xs font-medium transition"
+            >
+              Back to Homepage
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <>
 
       {(isClaim || claimedSlug) && institutionName && (
         <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-400/30 text-cyan-200 text-xs">
@@ -395,6 +431,8 @@ function InstitutionRegisterInner() {
           {loading ? 'Submitting...' : isClaim || claimedSlug ? 'Verify OTP & Submit Claim' : 'Verify OTP & Register Institution'}
         </button>
       </form>
+        </>
+      )}
     </AuthShell>
   );
 }

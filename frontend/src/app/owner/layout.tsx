@@ -36,6 +36,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   const [user, setUser] = useState<PortalUser | null>(null);
   const [ready, setReady] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const isAuthPage = pathname === '/owner/login';
 
@@ -61,57 +62,77 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   const teamPerms: string[] = (user as any)?.team_permissions || [];
 
   return (
-    <div className="min-h-screen bg-[#040d1a] text-slate-100 flex flex-col">
-      <header className="sticky top-0 z-30 h-12 bg-[#071633]/95 backdrop-blur border-b border-blue-400/20 px-4 flex items-center justify-between">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 flex flex-col">
+      <header className="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur border-b border-slate-200 px-4 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="lg:hidden px-2 py-1 rounded bg-slate-800 text-xs text-slate-200"
+            className="lg:hidden px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 border border-slate-200"
           >
-            Menu
+            {mobileOpen ? 'Close Menu' : 'Menu'}
           </button>
-          <Link href="/owner/dashboard" className="text-xs font-bold text-white flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((v) => !v)}
+            title={sidebarOpen ? 'Close Sidebar' : 'Open Sidebar'}
+            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 border border-slate-200 transition cursor-pointer"
+          >
+            <span>{sidebarOpen ? '« Close Sidebar' : '» Open Sidebar'}</span>
+          </button>
+          <Link href="/owner/dashboard" className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <img src="/logo.png" alt="AdmissionQuest" className="h-6 w-auto" />
-            <span>Admission<b className="text-[#7db4ff]">Quest</b></span>
+            <span>Admission<b className="text-blue-600">Quest</b></span>
           </Link>
-          <span className="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+          <span className="hidden sm:inline-block text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
             Partner Portal
           </span>
         </div>
         <div className="flex items-center gap-2 text-[11px]">
-          <NotificationBell dark />
+          <NotificationBell />
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium border border-slate-200 cursor-pointer"
           >
             &larr; Back
           </button>
-          <Link href="/" className="hidden sm:inline-block px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">
+          <Link href="/" className="hidden sm:inline-block px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium border border-slate-200">
             Public Site
           </Link>
-          <span className="text-slate-300 font-medium hidden md:inline">{user?.organization_name || user?.name}</span>
+          <span className="text-slate-700 font-semibold hidden md:inline px-2">{user?.organization_name || user?.name}</span>
           <button
             onClick={() => {
               clearAuthSession();
               router.push('/owner/login');
             }}
-            className="px-2.5 py-1 rounded bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30"
+            className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold border border-rose-200 cursor-pointer"
           >
             Logout
           </button>
         </div>
       </header>
 
-      <div className="flex flex-1 max-w-[1440px] w-full mx-auto">
+      <div className="flex flex-1 max-w-[1480px] w-full mx-auto">
         <aside
           className={`${
-            mobileOpen ? 'fixed inset-y-12 left-0 z-40 block' : 'hidden'
-          } lg:block w-56 shrink-0 bg-[#061229] border-r border-blue-400/15 p-3 overflow-y-auto`}
+            mobileOpen ? 'fixed inset-y-14 left-0 z-40 block w-60 shadow-xl' : 'hidden'
+          } ${sidebarOpen ? 'lg:block lg:w-60' : 'lg:hidden'} shrink-0 bg-white border-r border-slate-200 p-3 overflow-y-auto`}
         >
-          <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold px-2.5 mb-2">
-            Institution Partner
+          <div className="flex items-center justify-between px-2.5 mb-2">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+              Institution Partner
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSidebarOpen(false);
+                setMobileOpen(false);
+              }}
+              className="text-[10px] font-semibold text-slate-500 hover:text-slate-800 px-1.5 py-0.5 rounded hover:bg-slate-100 cursor-pointer"
+            >
+              Close
+            </button>
           </div>
           <nav className="space-y-0.5">
             {OWNER_SIDEBAR.map((item) => {
@@ -122,20 +143,20 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between px-3 py-2 rounded-lg text-[11px] font-medium transition ${
+                  className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition ${
                     active
-                      ? 'bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white font-semibold shadow'
-                      : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                      ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-semibold shadow-sm'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   <span>{item.label}</span>
-                  {locked && <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Locked</span>}
+                  {locked && <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">Locked</span>}
                 </Link>
               );
             })}
           </nav>
         </aside>
-        <main className="flex-1 min-w-0 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 min-w-0 p-4 sm:p-6 bg-[#f8fafc]">{children}</main>
       </div>
     </div>
   );

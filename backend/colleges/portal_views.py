@@ -265,13 +265,13 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                     is_free_owner = True
 
         if is_free_owner:
-            queryset = queryset.order_by('-created_at')[:1]
+            queryset = queryset.order_by('-created_at')[:100]
             serializer = self.get_serializer(queryset, many=True)
             rows = []
             for item in serializer.data:
                 row = dict(item)
-                row['phone'] = 'Upgrade plan to view phone'
-                row['email'] = 'Upgrade plan to view email'
+                row['phone'] = 'Subscribe to unlock phone'
+                row['email'] = 'Subscribe to unlock email'
                 row['contact_locked'] = True
                 rows.append(row)
             return Response({

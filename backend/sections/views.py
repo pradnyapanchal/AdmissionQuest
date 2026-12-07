@@ -390,36 +390,42 @@ class LandingPageVersionViewSet(viewsets.ModelViewSet):
 
 
 def _ensure_default_top_lists():
-    if TopRankingList.objects.exists():
-        return
+    existing_slugs = set(TopRankingList.objects.values_list('slug', flat=True))
     eng_top = [
-        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 4.5), 'fee_display': f"₹{c.highest_package_lpa} LPA Max" if c.highest_package_lpa else (c.ownership or 'Private')}
+        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 0), 'fee_display': f"₹{c.highest_package_lpa} LPA Max" if c.highest_package_lpa else (c.ownership or 'Private')}
         for c in College.objects.filter(status='published', sections__contains=['engineering']).order_by('-rating', 'name')[:20]
     ]
     mgmt_top = [
-        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 4.5), 'fee_display': f"₹{c.highest_package_lpa} LPA Max" if c.highest_package_lpa else (c.ownership or 'Private')}
+        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 0), 'fee_display': f"₹{c.highest_package_lpa} LPA Max" if c.highest_package_lpa else (c.ownership or 'Private')}
         for c in College.objects.filter(status='published', sections__contains=['management']).order_by('-rating', 'name')[:20]
     ]
     bs_top = [
-        {'id': s.id, 'kind': 'boarding_school', 'name': s.name, 'slug': s.slug, 'city': s.city, 'state': s.state, 'rating': float(s.rating or 4.5), 'fee_display': f"₹{int(s.annual_fee_min_inr):,}/yr" if s.annual_fee_min_inr else 'Residential'}
+        {'id': s.id, 'kind': 'boarding_school', 'name': s.name, 'slug': s.slug, 'city': s.city, 'state': s.state, 'rating': float(s.rating or 0), 'fee_display': f"₹{int(s.annual_fee_min_inr):,}/yr" if s.annual_fee_min_inr else 'Residential'}
         for s in BoardingSchool.objects.filter(status='published').order_by('-rating', 'name')[:20]
     ]
-    delhi_eng = [
-        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 4.4), 'fee_display': c.ownership or 'Verified'}
-        for c in College.objects.filter(status='published', sections__contains=['engineering'], state__icontains='Delhi').order_by('-rating', 'name')[:10]
+    mumbai_top = [
+        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 0), 'fee_display': f"₹{c.highest_package_lpa} LPA Max" if c.highest_package_lpa else (c.ownership or 'Verified')}
+        for c in College.objects.filter(status='published', city__icontains='Mumbai').order_by('-rating', 'name')[:20]
     ]
-    mh_mgmt = [
-        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 4.4), 'fee_display': c.ownership or 'Verified'}
-        for c in College.objects.filter(status='published', sections__contains=['management'], state__icontains='Maharashtra').order_by('-rating', 'name')[:10]
+    pune_top = [
+        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 0), 'fee_display': f"₹{c.highest_package_lpa} LPA Max" if c.highest_package_lpa else (c.ownership or 'Verified')}
+        for c in College.objects.filter(status='published', city__icontains='Pune').order_by('-rating', 'name')[:20]
+    ]
+    delhi_eng = [
+        {'id': c.id, 'kind': 'college', 'name': c.name, 'slug': c.slug, 'city': c.city, 'state': c.state, 'rating': float(c.rating or 0), 'fee_display': c.ownership or 'Verified'}
+        for c in College.objects.filter(status='published', sections__contains=['engineering'], state__icontains='Delhi').order_by('-rating', 'name')[:20]
     ]
     presets = [
-        ('Top 20 Engineering Colleges in India 2027-28: Fees, Cutoffs & Placements', 'top-20-engineering-colleges-india', 'engineering', 'All India Engineering Rankings', 'India', 'India is home to premier engineering institutions recognized for academic rigor, NIRF rankings, research labs, and campus placements.', eng_top),
-        ('Top 20 Management B-Schools in India 2027-28: MBA, PGDM & ROI', 'top-20-management-bschools-india', 'management', 'All India Management Rankings', 'India', 'Curated B-Schools ranked transparently by CAT/XAT cutoffs, median CTC, alumni network, and total programme ROI.', mgmt_top),
-        ('Top 20 Boarding Schools in India 2027-28: Fees, Boards & Campus Life', 'top-20-boarding-schools-india', 'boarding_school', 'All India Residential Rankings', 'India', 'India’s leading residential boarding schools offering CBSE, ICSE, IB, and Cambridge curricula with 24x7 pastoral care.', bs_top),
-        ('Top 10 Engineering Colleges in Delhi NCR 2027-28: Cutoffs & Fees', 'top-10-engineering-delhi-ncr', 'engineering', 'Delhi NCR Academic Rankings', 'New Delhi', 'Leading B.Tech and M.Tech campuses in Delhi NCR known for strong coding culture, research, and tech placements.', delhi_eng),
-        ('Top 10 Management Colleges in Maharashtra 2027-28: Fees & Placements', 'top-10-management-maharashtra', 'management', 'Maharashtra B-School Hub', 'Maharashtra', 'Premier MBA and PGDM institutes across Mumbai and Pune offering high corporate exposure and recruiter diversity.', mh_mgmt),
+        ('Top 20 Mumbai Colleges 2027-28: Engineering, Management, Fees & Placements', 'top-20-mumbai-colleges', 'engineering', 'Mumbai', 'Premier Engineering and Management colleges in Mumbai curated from live AdmissionQuest records.', mumbai_top),
+        ('Top 20 Pune Colleges 2027-28: Fees, Cutoffs & Placements', 'top-20-pune-colleges', 'engineering', 'Pune', 'Leading Engineering and MBA/PGDM institutes in Pune ranked transparently by verified data.', pune_top),
+        ('Top 20 Engineering Colleges in India 2027-28: Fees, Cutoffs & Placements', 'top-20-engineering-colleges-india', 'engineering', 'India', 'India is home to premier engineering institutions recognized for academic rigor, NIRF rankings, research labs, and campus placements.', eng_top),
+        ('Top 20 Management B-Schools in India 2027-28: MBA, PGDM & ROI', 'top-20-management-bschools-india', 'management', 'India', 'Curated B-Schools ranked transparently by CAT/XAT cutoffs, median CTC, alumni network, and total programme ROI.', mgmt_top),
+        ('Top 20 Boarding Schools in India 2027-28: Fees, Boards & Campus Life', 'top-20-boarding-schools-india', 'boarding_school', 'India', 'India’s leading residential boarding schools offering CBSE, ICSE, IB, and Cambridge curricula with 24x7 pastoral care.', bs_top),
+        ('Top 20 Engineering Colleges in Delhi NCR 2027-28: Cutoffs & Fees', 'top-10-engineering-delhi-ncr', 'engineering', 'New Delhi', 'Leading B.Tech and M.Tech campuses in Delhi NCR known for strong coding culture, research, and tech placements.', delhi_eng),
     ]
-    for title, slug, cat, badge, city, desc, items in presets:
+    for title, slug, cat, city, desc, items in presets:
+        if slug in existing_slugs or not items:
+            continue
         TopRankingList.objects.create(
             title=title,
             slug=slug,

@@ -101,7 +101,20 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     facilities: '',
     description: '',
   });
-  const [changeForm, setChangeForm] = useState({ title: '', details: '' });
+  const [changeForm, setChangeForm] = useState({
+    title: '',
+    details: '',
+    logo_url: '',
+    cover_image_url: '',
+    gallery_urls: '',
+    website: '',
+    phone: '',
+    email: '',
+    address: '',
+    annual_fee_min_inr: '',
+    annual_fee_max_inr: '',
+    description: '',
+  });
   const [teamForm, setTeamForm] = useState({ name: '', email: '', role_title: 'Admissions Counsellor', password: '', permissions: ['view_leads'] as string[] });
   const [permReason, setPermReason] = useState('');
   const [ticketForm, setTicketForm] = useState({ subject: '', category: 'enquiry', message: '' });
@@ -111,8 +124,9 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
   async function loadSectionData() {
     try {
-      const tasks: Promise<any>[] = [];
-      if (section === 'overview' || section === 'analytics') tasks.push(api.get('/owner/overview/').then((r) => setOverview(r.data)));
+      const tasks: Promise<any>[] = [
+        api.get('/owner/overview/').then((r) => setOverview(r.data)).catch(() => null),
+      ];
       if (section === 'institutions' || section === 'overview' || section === 'approvals')
         tasks.push(api.get('/auth/registrations/').then((r) => setRegistrations(pick(r.data))));
       if (section === 'approvals' || section === 'profile' || section === 'media' || section === 'results' || section === 'announcements')
@@ -176,15 +190,61 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   async function handleSubmitChangeRequest(e: React.FormEvent, targetType: string) {
     e.preventDefault();
     setMsg('');
-    await api.post('/auth/owner-changes/', {
-      target_type: targetType,
-      action: 'update',
-      title: changeForm.title,
-      payload: { details: changeForm.details },
-    });
-    setChangeForm({ title: '', details: '' });
-    setMsg('Submitted for Super Admin approval! Changes go live only after Super Admin approves.');
-    loadSectionData();
+    setErr('');
+    const payload: Record<string, any> = {};
+    if (targetType === 'media') {
+      if (changeForm.logo_url.trim()) payload.logo_url = changeForm.logo_url.trim();
+      if (changeForm.cover_image_url.trim()) payload.cover_image_url = changeForm.cover_image_url.trim();
+      if (changeForm.gallery_urls.trim()) {
+        payload.gallery_urls = changeForm.gallery_urls
+          .split(/[\n,]+/)
+          .map((u) => u.trim())
+          .filter(Boolean);
+      }
+      if (changeForm.details.trim()) payload.details = changeForm.details.trim();
+    } else if (targetType === 'profile') {
+      if (changeForm.description.trim()) payload.description = changeForm.description.trim();
+      if (changeForm.website.trim()) payload.website = changeForm.website.trim();
+      if (changeForm.phone.trim()) payload.phone = changeForm.phone.trim();
+      if (changeForm.email.trim()) payload.email = changeForm.email.trim();
+      if (changeForm.address.trim()) payload.address = changeForm.address.trim();
+      if (changeForm.annual_fee_min_inr.trim()) payload.annual_fee_min_inr = Number(changeForm.annual_fee_min_inr);
+      if (changeForm.annual_fee_max_inr.trim()) payload.annual_fee_max_inr = Number(changeForm.annual_fee_max_inr);
+      if (changeForm.details.trim()) payload.details = changeForm.details.trim();
+    } else if (targetType === 'results') {
+      payload.results = changeForm.details.trim();
+      payload.details = changeForm.details.trim();
+    } else {
+      payload.announcement = changeForm.details.trim();
+      payload.details = changeForm.details.trim();
+    }
+
+    try {
+      await api.post('/auth/owner-changes/', {
+        target_type: targetType,
+        action: 'update',
+        title: changeForm.title || `${targetType} update request`,
+        payload,
+      });
+      setChangeForm({
+        title: '',
+        details: '',
+        logo_url: '',
+        cover_image_url: '',
+        gallery_urls: '',
+        website: '',
+        phone: '',
+        email: '',
+        address: '',
+        annual_fee_min_inr: '',
+        annual_fee_max_inr: '',
+        description: '',
+      });
+      setMsg('Submitted for Super Admin approval! Changes will NOT go live until Super Admin approves.');
+      loadSectionData();
+    } catch (error: any) {
+      setErr(error?.response?.data?.detail || error?.response?.data?.error || 'Could not submit change request.');
+    }
   }
 
   async function handleSubmitInstitution(e: React.FormEvent) {
@@ -252,25 +312,50 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     }
   }
 
+  const ownerStatus = overview?.owner?.status;
+  if (ownerStatus && ownerStatus !== 'approved') {
+    return (
+      <div className="max-w-xl bg-white border border-amber-300 rounded-2xl p-6 shadow-sm space-y-3">
+        <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase">
+          {ownerStatus === 'rejected' ? 'Account Rejected' : 'Pending Super Admin Approval'}
+        </span>
+        <h2 className="text-base font-bold text-slate-900">
+          {ownerStatus === 'rejected'
+            ? 'Your Institution Registration Was Not Approved'
+            : 'Your Owner Panel Is Locked Pending Super Admin Approval'}
+        </h2>
+        <p className="text-xs text-slate-600 leading-relaxed">
+          {ownerStatus === 'rejected'
+            ? 'Your institution account has been rejected by Super Admin. Please contact support or re-register with valid details.'
+            : 'Thank you for registering! Super Admin is reviewing your institution details. Once approved, you will receive a congratulations email and full access to your Owner Panel.'}
+        </p>
+      </div>
+    );
+  }
+
+  const inputCls = 'w-full px-3 py-2 text-xs rounded-lg bg-slate-50 border border-slate-300 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500';
+  const cardCls = 'bg-white border border-slate-200 rounded-xl shadow-xs';
+  const rowCls = 'bg-slate-50 border border-slate-200 rounded-lg';
+
   if (isRestricted) {
     return (
-      <div className="max-w-lg bg-[#071633] border border-amber-400/30 rounded-2xl p-6 space-y-3">
-        <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-semibold uppercase">
+      <div className="max-w-lg bg-white border border-amber-300 rounded-2xl p-6 shadow-sm space-y-3">
+        <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold uppercase">
           Permission Required
         </span>
-        <h2 className="text-sm font-bold text-white">Access Restricted ({requiredPerm})</h2>
-        <p className="text-xs text-slate-300">
+        <h2 className="text-sm font-bold text-slate-900">Access Restricted ({requiredPerm})</h2>
+        <p className="text-xs text-slate-600">
           Your team account does not currently have permission to access this section. Request permission from the Institution Owner below:
         </p>
-        {msg && <div className="px-3 py-2 rounded bg-emerald-500/15 text-emerald-300 text-xs">{msg}</div>}
+        {msg && <div className="px-3 py-2 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs">{msg}</div>}
         <textarea
           rows={2}
           value={permReason}
           onChange={(e) => setPermReason(e.target.value)}
           placeholder="Reason for requesting access..."
-          className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
+          className={inputCls}
         />
-        <button onClick={handleRequestPermission} className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">
+        <button onClick={handleRequestPermission} className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">
           Request Permission
         </button>
       </div>
@@ -280,39 +365,42 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   return (
     <div className="space-y-4">
       {msg && (
-        <div className="px-3 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center justify-between">
+        <div className="px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between">
           <span>{msg}</span>
-          <button onClick={() => setMsg('')} className="text-[11px] underline">Close</button>
+          <button onClick={() => setMsg('')} className="text-[11px] underline cursor-pointer">Close</button>
         </div>
       )}
       {err && (
-        <div className="px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">{err}</div>
+        <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">{err}</div>
       )}
 
       {(section === 'overview' || section === 'analytics') && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: 'Total Leads', val: overview?.total_leads ?? leads.length, color: 'text-cyan-400' },
-              { label: 'Applications', val: overview?.total_applications ?? 0, color: 'text-emerald-400' },
-              { label: 'Submissions', val: registrations.length, color: 'text-amber-400' },
-              { label: 'Active Plan', val: overview?.active_plan || 'None', color: 'text-violet-400' },
+              { label: 'Total Leads', val: overview?.total_leads ?? leads.length, color: 'text-blue-600' },
+              { label: 'Applications', val: overview?.total_applications ?? 0, color: 'text-emerald-600' },
+              { label: 'Submissions', val: registrations.length, color: 'text-amber-600' },
+              { label: 'Active Plan', val: overview?.active_plan || 'Free', color: 'text-violet-600' },
             ].map((k) => (
-              <div key={k.label} className="bg-[#071633] border border-blue-400/20 rounded-xl p-4">
-                <div className="text-[11px] text-slate-400">{k.label}</div>
+              <div key={k.label} className={`${cardCls} p-4`}>
+                <div className="text-[11px] font-medium text-slate-500">{k.label}</div>
                 <div className={`text-lg font-bold mt-1 ${k.color}`}>{k.val}</div>
               </div>
             ))}
           </div>
-          <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4">
+          <div className={`${cardCls} p-4`}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h2 className="text-xs font-bold text-white">Recent Leads ({leads.length})</h2>
-              <DataActionsBar rows={leads} filename="owner_overview_leads" title="Owner Leads" onRefresh={loadSectionData} dark />
+              <h2 className="text-xs font-bold text-slate-900">Recent Leads ({leads.length})</h2>
+              <DataActionsBar rows={leads} filename="owner_overview_leads" title="Owner Leads" onRefresh={loadSectionData} />
             </div>
             {leads.slice(0, 6).map((l) => (
-              <div key={l.id} className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs mb-1.5">
-                <span><strong className="text-white">{l.name}</strong> &bull; {l.phone}</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] bg-blue-500/20 text-blue-300 uppercase">{l.stage}</span>
+              <div key={l.id} className={`p-2.5 ${rowCls} flex items-center justify-between text-xs mb-1.5`}>
+                <span className="text-slate-700">
+                  <strong className="text-slate-900">{l.name}</strong> &bull;{' '}
+                  {l.contact_locked ? <span className="text-amber-700 font-medium">Subscribe to unlock contact</span> : l.phone}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700 uppercase">{l.stage}</span>
               </div>
             ))}
           </div>
@@ -321,80 +409,80 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {(section === 'institutions' || section === 'new_school') && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <form onSubmit={handleSubmitInstitution} className="lg:col-span-2 bg-[#071633] border border-blue-400/20 rounded-xl p-5 space-y-3">
+          <form onSubmit={handleSubmitInstitution} className={`lg:col-span-2 ${cardCls} p-5 space-y-3`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-white">Add / Claim School or College Branch (All Fields)</h2>
+              <h2 className="text-sm font-bold text-slate-900">Add / Claim School or College Branch (All Fields)</h2>
               <button
                 type="button"
                 onClick={() => setShowInstPreview(true)}
-                className="px-3 py-1.5 rounded-lg border border-cyan-400/40 bg-cyan-500/10 text-cyan-200 text-xs font-semibold hover:bg-cyan-500/20 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 cursor-pointer"
               >
                 👁 Preview Before Submitting
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <input type="text" required value={instForm.institution_name} onChange={(e) => setInstForm({ ...instForm, institution_name: e.target.value })} placeholder="Institution / School Name *" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <select value={instForm.section} onChange={(e) => setInstForm({ ...instForm, section: e.target.value })} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white">
+              <input type="text" required value={instForm.institution_name} onChange={(e) => setInstForm({ ...instForm, institution_name: e.target.value })} placeholder="Institution / School Name *" className={inputCls} />
+              <select value={instForm.section} onChange={(e) => setInstForm({ ...instForm, section: e.target.value })} className={inputCls}>
                 <option value="boarding_school">Boarding School</option>
                 <option value="engineering">Engineering College</option>
                 <option value="management">Management College</option>
               </select>
-              <input type="text" required value={instForm.city} onChange={(e) => setInstForm({ ...instForm, city: e.target.value })} placeholder="City *" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <input type="text" required value={instForm.state} onChange={(e) => setInstForm({ ...instForm, state: e.target.value })} placeholder="State *" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <input type="text" value={instForm.address} onChange={(e) => setInstForm({ ...instForm, address: e.target.value })} placeholder="Full Campus Address" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <input type="text" value={instForm.pincode} onChange={(e) => setInstForm({ ...instForm, pincode: e.target.value })} placeholder="Pincode" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <input type="email" value={instForm.official_email} onChange={(e) => setInstForm({ ...instForm, official_email: e.target.value })} placeholder="Official Email" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <input type="tel" value={instForm.official_phone} onChange={(e) => setInstForm({ ...instForm, official_phone: e.target.value })} placeholder="Official Phone" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <input type="url" value={instForm.website} onChange={(e) => setInstForm({ ...instForm, website: e.target.value })} placeholder="Official Website URL (https://...)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <input type="text" value={instForm.established_year} onChange={(e) => setInstForm({ ...instForm, established_year: e.target.value })} placeholder="Established Year (e.g. 1998)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <input type="text" value={instForm.boards} onChange={(e) => setInstForm({ ...instForm, boards: e.target.value })} placeholder={instForm.section === 'boarding_school' ? 'Boards (CBSE, ICSE, IB)' : 'Accreditation (AICTE, NAAC, NBA)'} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <select value={instForm.ownership} onChange={(e) => setInstForm({ ...instForm, ownership: e.target.value })} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white">
+              <input type="text" required value={instForm.city} onChange={(e) => setInstForm({ ...instForm, city: e.target.value })} placeholder="City *" className={inputCls} />
+              <input type="text" required value={instForm.state} onChange={(e) => setInstForm({ ...instForm, state: e.target.value })} placeholder="State *" className={inputCls} />
+              <input type="text" value={instForm.address} onChange={(e) => setInstForm({ ...instForm, address: e.target.value })} placeholder="Full Campus Address" className={inputCls} />
+              <input type="text" value={instForm.pincode} onChange={(e) => setInstForm({ ...instForm, pincode: e.target.value })} placeholder="Pincode" className={inputCls} />
+              <input type="email" value={instForm.official_email} onChange={(e) => setInstForm({ ...instForm, official_email: e.target.value })} placeholder="Official Email" className={inputCls} />
+              <input type="tel" value={instForm.official_phone} onChange={(e) => setInstForm({ ...instForm, official_phone: e.target.value })} placeholder="Official Phone" className={inputCls} />
+              <input type="url" value={instForm.website} onChange={(e) => setInstForm({ ...instForm, website: e.target.value })} placeholder="Official Website URL (https://...)" className={inputCls} />
+              <input type="text" value={instForm.established_year} onChange={(e) => setInstForm({ ...instForm, established_year: e.target.value })} placeholder="Established Year (e.g. 1998)" className={inputCls} />
+              <input type="text" value={instForm.boards} onChange={(e) => setInstForm({ ...instForm, boards: e.target.value })} placeholder={instForm.section === 'boarding_school' ? 'Boards (CBSE, ICSE, IB)' : 'Accreditation (AICTE, NAAC, NBA)'} className={inputCls} />
+              <select value={instForm.ownership} onChange={(e) => setInstForm({ ...instForm, ownership: e.target.value })} className={inputCls}>
                 <option value="Private">Private</option>
                 <option value="Government">Government</option>
                 <option value="Trust / Society">Trust / Society</option>
               </select>
               {instForm.section === 'boarding_school' && (
                 <>
-                  <select value={instForm.boarding_type} onChange={(e) => setInstForm({ ...instForm, boarding_type: e.target.value })} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white">
+                  <select value={instForm.boarding_type} onChange={(e) => setInstForm({ ...instForm, boarding_type: e.target.value })} className={inputCls}>
                     <option value="Full Boarding">Full Boarding</option>
                     <option value="Day Cum Boarding">Day Cum Boarding</option>
                     <option value="Weekly Boarding">Weekly Boarding</option>
                     <option value="Day Boarding">Day Boarding</option>
                   </select>
-                  <select value={instForm.gender_type} onChange={(e) => setInstForm({ ...instForm, gender_type: e.target.value })} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white">
+                  <select value={instForm.gender_type} onChange={(e) => setInstForm({ ...instForm, gender_type: e.target.value })} className={inputCls}>
                     <option value="Co-ed">Co-ed</option>
                     <option value="Boys">Boys</option>
                     <option value="Girls">Girls</option>
                   </select>
-                  <input type="text" value={instForm.grades_offered} onChange={(e) => setInstForm({ ...instForm, grades_offered: e.target.value })} placeholder="Grades Offered (e.g. Class IV to XII)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+                  <input type="text" value={instForm.grades_offered} onChange={(e) => setInstForm({ ...instForm, grades_offered: e.target.value })} placeholder="Grades Offered (e.g. Class IV to XII)" className={inputCls} />
                 </>
               )}
               <div className="grid grid-cols-2 gap-2">
-                <input type="number" value={instForm.annual_fee_min_inr} onChange={(e) => setInstForm({ ...instForm, annual_fee_min_inr: e.target.value })} placeholder="Min Annual Fee (₹)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-                <input type="number" value={instForm.annual_fee_max_inr} onChange={(e) => setInstForm({ ...instForm, annual_fee_max_inr: e.target.value })} placeholder="Max Annual Fee (₹)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+                <input type="number" value={instForm.annual_fee_min_inr} onChange={(e) => setInstForm({ ...instForm, annual_fee_min_inr: e.target.value })} placeholder="Min Annual Fee (₹)" className={inputCls} />
+                <input type="number" value={instForm.annual_fee_max_inr} onChange={(e) => setInstForm({ ...instForm, annual_fee_max_inr: e.target.value })} placeholder="Max Annual Fee (₹)" className={inputCls} />
               </div>
-              <input type="url" value={instForm.logo_url} onChange={(e) => setInstForm({ ...instForm, logo_url: e.target.value })} placeholder="Logo Image URL" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <input type="url" value={instForm.cover_image_url} onChange={(e) => setInstForm({ ...instForm, cover_image_url: e.target.value })} placeholder="Cover Banner URL" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="url" value={instForm.logo_url} onChange={(e) => setInstForm({ ...instForm, logo_url: e.target.value })} placeholder="Logo Image URL" className={inputCls} />
+              <input type="url" value={instForm.cover_image_url} onChange={(e) => setInstForm({ ...instForm, cover_image_url: e.target.value })} placeholder="Cover Banner URL" className={inputCls} />
             </div>
-            <input type="text" value={instForm.facilities} onChange={(e) => setInstForm({ ...instForm, facilities: e.target.value })} placeholder="Key Facilities (comma-separated, e.g. Smart Classrooms, Hostel, Swimming Pool, Labs)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <textarea rows={3} value={instForm.description} onChange={(e) => setInstForm({ ...instForm, description: e.target.value })} placeholder="About / Campus Overview & Highlights..." className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <button type="submit" className="w-full py-2.5 rounded-lg bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white text-xs font-semibold cursor-pointer">Submit for Super Admin Approval</button>
+            <input type="text" value={instForm.facilities} onChange={(e) => setInstForm({ ...instForm, facilities: e.target.value })} placeholder="Key Facilities (comma-separated, e.g. Smart Classrooms, Hostel, Swimming Pool, Labs)" className={inputCls} />
+            <textarea rows={3} value={instForm.description} onChange={(e) => setInstForm({ ...instForm, description: e.target.value })} placeholder="About / Campus Overview & Highlights..." className={inputCls} />
+            <button type="submit" className="w-full py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 hover:opacity-95 text-white text-xs font-semibold cursor-pointer">Submit for Super Admin Approval</button>
           </form>
-          <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4">
+          <div className={`${cardCls} p-4`}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h2 className="text-xs font-bold text-white">Submitted Institutions ({registrations.length})</h2>
-              <DataActionsBar rows={registrations} filename="owner_institutions" title="Submitted Institutions" onRefresh={loadSectionData} dark />
+              <h2 className="text-xs font-bold text-slate-900">Submitted Institutions ({registrations.length})</h2>
+              <DataActionsBar rows={registrations} filename="owner_institutions" title="Submitted Institutions" onRefresh={loadSectionData} />
             </div>
             {registrations.map((r) => (
-              <div key={r.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs mb-2">
+              <div key={r.id} className={`p-3 ${rowCls} flex items-center justify-between text-xs mb-2`}>
                 <div>
-                  <div className="font-semibold text-white">{r.institution_name}</div>
-                  <div className="text-[11px] text-slate-400">{r.section} &bull; {r.city}, {r.state}</div>
-                  {r.rejection_reason && <div className="text-[11px] text-rose-400 mt-0.5">Rejection Reason: {r.rejection_reason}</div>}
+                  <div className="font-semibold text-slate-900">{r.institution_name}</div>
+                  <div className="text-[11px] text-slate-500">{r.section} &bull; {r.city}, {r.state}</div>
+                  {r.rejection_reason && <div className="text-[11px] text-rose-600 mt-0.5">Rejection Reason: {r.rejection_reason}</div>}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] bg-amber-500/20 text-amber-300 uppercase">{r.status}</span>
-                  <button onClick={() => handleDeleteRow('/auth/registrations/', r.id, 'Submission')} className="px-2 py-1 rounded bg-rose-600/20 text-rose-300 text-[10px]">Delete</button>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 uppercase">{r.status}</span>
+                  <button onClick={() => handleDeleteRow('/auth/registrations/', r.id, 'Submission')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Delete</button>
                 </div>
               </div>
             ))}
@@ -404,31 +492,146 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {(section === 'profile' || section === 'media' || section === 'results' || section === 'announcements') && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <form onSubmit={(e) => handleSubmitChangeRequest(e, section)} className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-3">
-            <div className="px-2.5 py-1.5 rounded bg-amber-500/15 border border-amber-500/30 text-[11px] text-amber-200">
-              All changes here require <strong>Super Admin Approval</strong> before going live.
+          <form onSubmit={(e) => handleSubmitChangeRequest(e, section)} className={`${cardCls} p-5 space-y-3`}>
+            <div className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+              All changes here require <strong>Super Admin Approval</strong> and will <strong>NOT</strong> appear on the live site until approved.
             </div>
-            <h2 className="text-xs font-bold text-white capitalize">Submit {section} Change Request</h2>
-            <input type="text" required value={changeForm.title} onChange={(e) => setChangeForm({ ...changeForm, title: e.target.value })} placeholder={`Summary of ${section} update`} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <textarea rows={4} required value={changeForm.details} onChange={(e) => setChangeForm({ ...changeForm, details: e.target.value })} placeholder="Paste updated fees, gallery URLs, placement results, or announcement text..." className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <button type="submit" className="w-full py-2 rounded-lg bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white text-xs font-semibold">
-              Submit for Approval
+            <h2 className="text-sm font-bold text-slate-900 capitalize">
+              {section === 'media' ? 'Media & Gallery Update' : section === 'profile' ? 'Profile & Fees Update' : `Submit ${section} Update`}
+            </h2>
+            <input
+              type="text"
+              required
+              value={changeForm.title}
+              onChange={(e) => setChangeForm({ ...changeForm, title: e.target.value })}
+              placeholder={`Summary title for ${section} update *`}
+              className={inputCls}
+            />
+
+            {section === 'media' && (
+              <>
+                <input
+                  type="url"
+                  value={changeForm.logo_url}
+                  onChange={(e) => setChangeForm({ ...changeForm, logo_url: e.target.value })}
+                  placeholder="Logo Image URL (https://...)"
+                  className={inputCls}
+                />
+                <input
+                  type="url"
+                  value={changeForm.cover_image_url}
+                  onChange={(e) => setChangeForm({ ...changeForm, cover_image_url: e.target.value })}
+                  placeholder="Cover Banner Image URL (https://...)"
+                  className={inputCls}
+                />
+                <textarea
+                  rows={3}
+                  value={changeForm.gallery_urls}
+                  onChange={(e) => setChangeForm({ ...changeForm, gallery_urls: e.target.value })}
+                  placeholder="Gallery Image URLs (one per line or comma-separated)..."
+                  className={inputCls}
+                />
+                <textarea
+                  rows={2}
+                  value={changeForm.details}
+                  onChange={(e) => setChangeForm({ ...changeForm, details: e.target.value })}
+                  placeholder="Notes for Super Admin reviewer (optional)..."
+                  className={inputCls}
+                />
+              </>
+            )}
+
+            {section === 'profile' && (
+              <>
+                <input
+                  type="url"
+                  value={changeForm.website}
+                  onChange={(e) => setChangeForm({ ...changeForm, website: e.target.value })}
+                  placeholder="Official Website URL (https://...)"
+                  className={inputCls}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="tel"
+                    value={changeForm.phone}
+                    onChange={(e) => setChangeForm({ ...changeForm, phone: e.target.value })}
+                    placeholder="Official Phone"
+                    className={inputCls}
+                  />
+                  <input
+                    type="email"
+                    value={changeForm.email}
+                    onChange={(e) => setChangeForm({ ...changeForm, email: e.target.value })}
+                    placeholder="Official Email"
+                    className={inputCls}
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={changeForm.address}
+                  onChange={(e) => setChangeForm({ ...changeForm, address: e.target.value })}
+                  placeholder="Campus Address"
+                  className={inputCls}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="number"
+                    value={changeForm.annual_fee_min_inr}
+                    onChange={(e) => setChangeForm({ ...changeForm, annual_fee_min_inr: e.target.value })}
+                    placeholder="Min Annual Fee (₹)"
+                    className={inputCls}
+                  />
+                  <input
+                    type="number"
+                    value={changeForm.annual_fee_max_inr}
+                    onChange={(e) => setChangeForm({ ...changeForm, annual_fee_max_inr: e.target.value })}
+                    placeholder="Max Annual Fee (₹)"
+                    className={inputCls}
+                  />
+                </div>
+                <textarea
+                  rows={3}
+                  value={changeForm.description}
+                  onChange={(e) => setChangeForm({ ...changeForm, description: e.target.value })}
+                  placeholder="Updated About / Campus Description..."
+                  className={inputCls}
+                />
+              </>
+            )}
+
+            {(section === 'results' || section === 'announcements') && (
+              <textarea
+                rows={4}
+                required
+                value={changeForm.details}
+                onChange={(e) => setChangeForm({ ...changeForm, details: e.target.value })}
+                placeholder={
+                  section === 'results'
+                    ? 'Enter updated placement stats, top recruiters, highest/average package, or board results...'
+                    : 'Enter admission dates, scholarship notice, or campus announcement...'
+                }
+                className={inputCls}
+              />
+            )}
+
+            <button type="submit" className="w-full py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 hover:opacity-95 text-white text-xs font-semibold cursor-pointer">
+              Submit for Super Admin Approval
             </button>
           </form>
-          <div className="lg:col-span-2 bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2">
+          <div className={`lg:col-span-2 ${cardCls} p-4 space-y-2`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xs font-bold text-white">Change Requests &amp; Status ({changeRequests.length})</h2>
-              <DataActionsBar rows={changeRequests} filename="owner_change_requests" title="Owner Change Requests" onRefresh={loadSectionData} dark />
+              <h2 className="text-xs font-bold text-slate-900">Change Requests &amp; Status ({changeRequests.length})</h2>
+              <DataActionsBar rows={changeRequests} filename="owner_change_requests" title="Owner Change Requests" onRefresh={loadSectionData} />
             </div>
             {changeRequests.map((cr) => (
-              <div key={cr.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs flex items-center justify-between gap-2">
+              <div key={cr.id} className={`p-3 ${rowCls} text-xs flex items-center justify-between gap-2`}>
                 <div>
-                  <div className="font-semibold text-white">{cr.title} <span className="text-[10px] text-cyan-300">[{cr.target_type}]</span></div>
-                  {cr.rejection_reason && <div className="text-[11px] text-rose-400 mt-0.5">Rejected Reason: {cr.rejection_reason}</div>}
+                  <div className="font-semibold text-slate-900">{cr.title} <span className="text-[10px] text-blue-600 font-semibold">[{cr.target_type}]</span></div>
+                  {cr.rejection_reason && <div className="text-[11px] text-rose-600 mt-0.5">Rejected Reason: {cr.rejection_reason}</div>}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] uppercase ${cr.status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : cr.status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'}`}>{cr.status}</span>
-                  <button onClick={() => handleDeleteRow('/auth/owner-changes/', cr.id, 'Change Request')} className="px-2 py-1 rounded bg-rose-600/20 text-rose-300 text-[10px]">Delete</button>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${cr.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : cr.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>{cr.status}</span>
+                  <button onClick={() => handleDeleteRow('/auth/owner-changes/', cr.id, 'Change Request')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Delete</button>
                 </div>
               </div>
             ))}
@@ -437,18 +640,18 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       )}
 
       {section === 'approvals' && (
-        <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-3">
+        <div className={`${cardCls} p-4 space-y-3`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xs font-bold text-white">All Super Admin Approvals &amp; Rejections ({changeRequests.length + registrations.length})</h2>
-            <DataActionsBar rows={[...changeRequests, ...registrations]} filename="owner_approvals" title="Owner Approvals" onRefresh={loadSectionData} dark />
+            <h2 className="text-xs font-bold text-slate-900">All Super Admin Approvals &amp; Rejections ({changeRequests.length + registrations.length})</h2>
+            <DataActionsBar rows={[...changeRequests, ...registrations]} filename="owner_approvals" title="Owner Approvals" onRefresh={loadSectionData} />
           </div>
           {[...changeRequests, ...registrations].map((item, idx) => (
-            <div key={idx} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+            <div key={idx} className={`p-3 ${rowCls} flex items-center justify-between text-xs`}>
               <div>
-                <div className="font-semibold text-white">{item.title || item.institution_name}</div>
-                {item.rejection_reason && <div className="text-[11px] text-rose-400">Reason: {item.rejection_reason}</div>}
+                <div className="font-semibold text-slate-900">{item.title || item.institution_name}</div>
+                {item.rejection_reason && <div className="text-[11px] text-rose-600">Reason: {item.rejection_reason}</div>}
               </div>
-              <span className="px-2 py-0.5 rounded-full text-[10px] bg-slate-800 text-amber-300 uppercase">{item.status}</span>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${item.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : item.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>{item.status}</span>
             </div>
           ))}
         </div>
@@ -456,48 +659,48 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {(section === 'leads' || section === 'enquiries') && (
         <div className="space-y-4">
-          {leadsUpgradeRequired && (
-            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-400/40 flex flex-wrap items-center justify-between gap-3">
+          {(leadsUpgradeRequired || leads.some((l) => l.contact_locked)) && (
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-amber-200">Free Plan — Lead Contact Details Locked</div>
-                <p className="text-[11px] text-amber-100/80 mt-0.5">
-                  On the Free plan you can preview only 1 institution counselling lead and student phone/email are hidden. Upgrade your subscription plan to unlock all leads &amp; contact details.
+                <div className="text-xs font-bold text-amber-900">Subscription Required — Student Phone &amp; Email Locked</div>
+                <p className="text-[11px] text-amber-800 mt-0.5">
+                  You can see counselling lead names and preferences for your institution, but phone numbers and emails are hidden until you activate a subscription plan.
                 </p>
               </div>
-              <Link href="/owner/subscription" className="px-3.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-bold text-xs hover:bg-amber-300">
-                Upgrade Plan →
+              <Link href="/owner/subscription" className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs">
+                Subscribe to Unlock →
               </Link>
             </div>
           )}
-          <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4">
+          <div className={`${cardCls} p-4`}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h2 className="text-xs font-bold text-white">
+              <h2 className="text-xs font-bold text-slate-900">
                 {section === 'enquiries' ? `Counselling Enquiries (${leads.length})` : `Leads CRM (${leads.length})`}
               </h2>
-              <DataActionsBar rows={leads} filename="owner_leads" title="Leads CRM" onRefresh={loadSectionData} dark />
+              <DataActionsBar rows={leads} filename="owner_leads" title="Leads CRM" onRefresh={loadSectionData} />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="text-[11px] text-slate-400 border-b border-slate-800">
-                  <tr><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Phone</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Interest</th><th className="py-2 pr-3">Stage</th><th className="py-2 text-right">Action</th></tr>
+                <thead className="text-[11px] text-slate-500 border-b border-slate-200">
+                  <tr><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Phone</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Interest / City / Budget</th><th className="py-2 pr-3">Stage</th><th className="py-2 text-right">Action</th></tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-slate-200">
                   {leads.map((l) => (
                     <tr key={l.id}>
-                      <td className="py-2 pr-3 font-medium text-white">{l.name}</td>
-                      <td className="py-2 pr-3 text-slate-300">
-                        {l.contact_locked ? <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px]">Upgrade plan to view</span> : l.phone}
+                      <td className="py-2 pr-3 font-semibold text-slate-900">{l.name}</td>
+                      <td className="py-2 pr-3 text-slate-700">
+                        {l.contact_locked ? <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-medium">Subscribe to unlock phone</span> : l.phone}
                       </td>
-                      <td className="py-2 pr-3 text-slate-300">
-                        {l.contact_locked ? <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px]">Upgrade plan to view</span> : (l.email || '—')}
+                      <td className="py-2 pr-3 text-slate-700">
+                        {l.contact_locked ? <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-medium">Subscribe to unlock email</span> : (l.email || '—')}
                       </td>
-                      <td className="py-2 pr-3 text-slate-400">{l.stream_interest || l.message || '—'}</td>
+                      <td className="py-2 pr-3 text-slate-600">{[l.stream_interest, l.city_preference, l.budget_range, l.message].filter(Boolean).join(' · ') || '—'}</td>
                       <td className="py-2 pr-3">
-                        <select value={l.stage} onChange={async (e) => { await api.patch(`/leads/${l.id}/`, { stage: e.target.value }); loadSectionData(); }} className="px-2 py-1 text-[11px] rounded bg-slate-950 border border-slate-700 text-white">
+                        <select value={l.stage} onChange={async (e) => { await api.patch(`/leads/${l.id}/`, { stage: e.target.value }); loadSectionData(); }} className="px-2 py-1 text-[11px] rounded bg-slate-50 border border-slate-300 text-slate-900">
                           {['new', 'contacted', 'counselled', 'applied', 'enrolled'].map((st) => <option key={st} value={st}>{st}</option>)}
                         </select>
                       </td>
-                      <td className="py-2 text-right"><button onClick={() => handleDeleteRow('/leads/', l.id, 'Lead')} className="px-2 py-1 rounded bg-rose-600/20 text-rose-300 text-[10px]">Delete</button></td>
+                      <td className="py-2 text-right"><button onClick={() => handleDeleteRow('/leads/', l.id, 'Lead')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Delete</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -505,21 +708,21 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
             </div>
           </div>
           {section === 'enquiries' && (
-            <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-3">
+            <div className={`${cardCls} p-4 space-y-3`}>
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-white">Direct Support &amp; Partner Enquiries ({tickets.length})</h3>
-                <Link href="/owner/support" className="text-xs text-cyan-300 hover:underline">+ New Enquiry Ticket</Link>
+                <h3 className="text-xs font-bold text-slate-900">Direct Support &amp; Partner Enquiries ({tickets.length})</h3>
+                <Link href="/owner/support" className="text-xs font-semibold text-blue-600 hover:underline">+ New Enquiry Ticket</Link>
               </div>
               {tickets.length === 0 ? (
-                <p className="text-xs text-slate-400">No support enquiries yet. Click &ldquo;+ New Enquiry Ticket&rdquo; to submit one.</p>
+                <p className="text-xs text-slate-500">No support enquiries yet. Click &ldquo;+ New Enquiry Ticket&rdquo; to submit one.</p>
               ) : (
                 tickets.map((t) => (
-                  <div key={t.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs flex justify-between gap-2">
+                  <div key={t.id} className={`p-3 ${rowCls} text-xs flex justify-between gap-2`}>
                     <div>
-                      <div className="font-semibold text-white">{t.subject}</div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">{t.message}</div>
+                      <div className="font-semibold text-slate-900">{t.subject}</div>
+                      <div className="text-[11px] text-slate-600 mt-0.5">{t.message}</div>
                     </div>
-                    <span className="px-2 py-0.5 h-fit rounded bg-blue-500/20 text-blue-300 uppercase text-[10px]">{t.status}</span>
+                    <span className="px-2 py-0.5 h-fit rounded bg-blue-100 text-blue-700 font-semibold uppercase text-[10px]">{t.status}</span>
                   </div>
                 ))
               )}
@@ -529,19 +732,19 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       )}
 
       {(section === 'admissions' || section === 'selection') && (
-        <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2">
+        <div className={`${cardCls} p-4 space-y-2`}>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <h2 className="text-xs font-bold text-white">{section === 'selection' ? 'Selection Queue' : 'Student Applications'} ({apps.length})</h2>
-            <DataActionsBar rows={apps} filename={`owner_${section}`} title={section} onRefresh={loadSectionData} dark />
+            <h2 className="text-xs font-bold text-slate-900">{section === 'selection' ? 'Selection Queue' : 'Student Applications'} ({apps.length})</h2>
+            <DataActionsBar rows={apps} filename={`owner_${section}`} title={section} onRefresh={loadSectionData} />
           </div>
           {apps.map((a) => (
-            <div key={a.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
-              <div><strong className="text-white">{a.applicant_name}</strong> &rarr; {a.institution_name} ({a.course_or_grade})</div>
+            <div key={a.id} className={`p-3 ${rowCls} flex items-center justify-between text-xs`}>
+              <div className="text-slate-700"><strong className="text-slate-900">{a.applicant_name}</strong> &rarr; {a.institution_name} ({a.course_or_grade})</div>
               <div className="flex items-center gap-2">
-                <select value={a.status} onChange={async (e) => { await api.patch(`/applications/${a.id}/`, { status: e.target.value }); loadSectionData(); }} className="px-2 py-1 text-[11px] rounded bg-slate-900 border border-slate-700 text-white">
+                <select value={a.status} onChange={async (e) => { await api.patch(`/applications/${a.id}/`, { status: e.target.value }); loadSectionData(); }} className="px-2 py-1 text-[11px] rounded bg-white border border-slate-300 text-slate-900">
                   {['submitted', 'under_review', 'shortlisted', 'offer_issued', 'enrolled', 'rejected'].map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <button onClick={() => handleDeleteRow('/applications/', a.id, 'Application')} className="px-2 py-1 rounded bg-rose-600/20 text-rose-300 text-[10px]">Delete</button>
+                <button onClick={() => handleDeleteRow('/applications/', a.id, 'Application')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Delete</button>
               </div>
             </div>
           ))}
@@ -549,15 +752,15 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       )}
 
       {section === 'reviews' && (
-        <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2">
+        <div className={`${cardCls} p-4 space-y-2`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xs font-bold text-white">Institution Reviews ({reviews.length})</h2>
-            <DataActionsBar rows={reviews} filename="owner_reviews" title="Reviews" onRefresh={loadSectionData} dark />
+            <h2 className="text-xs font-bold text-slate-900">Institution Reviews ({reviews.length})</h2>
+            <DataActionsBar rows={reviews} filename="owner_reviews" title="Reviews" onRefresh={loadSectionData} />
           </div>
           {reviews.map((r) => (
-            <div key={r.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs">
-              <div className="flex justify-between"><strong className="text-white">{r.title}</strong><span className="text-amber-400">{r.rating}&#9733; &bull; {r.status}</span></div>
-              <p className="text-[11px] text-slate-400 mt-1">{r.comment}</p>
+            <div key={r.id} className={`p-3 ${rowCls} text-xs`}>
+              <div className="flex justify-between"><strong className="text-slate-900">{r.title}</strong><span className="text-amber-600 font-semibold">{r.rating}&#9733; &bull; {r.status}</span></div>
+              <p className="text-[11px] text-slate-600 mt-1">{r.comment}</p>
             </div>
           ))}
         </div>
@@ -565,52 +768,52 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {(section === 'subscription' || section === 'checkout') && (
         <div className="space-y-4">
-          <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200">
-            <strong>Testing Payment Mode Active:</strong> Activate any plan in sandbox mode to generate instant invoices.
+          <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-900">
+            <strong>Testing Payment Mode Active:</strong> Activate any plan in sandbox mode to generate instant invoices and unlock full student phone &amp; email leads.
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {plans.map((p) => (
-              <div key={p.id} className="bg-[#071633] border border-blue-400/20 rounded-xl p-5 flex flex-col justify-between">
+              <div key={p.id} className={`${cardCls} p-5 flex flex-col justify-between`}>
                 <div>
-                  <h3 className="text-sm font-bold text-white">{p.name}</h3>
-                  <div className="text-2xl font-extrabold text-white mt-2">&#8377;{Number(p.price_inr).toLocaleString('en-IN')}<span className="text-[11px] font-normal text-slate-400">/{p.billing_cycle}</span></div>
-                  <ul className="mt-3 space-y-1 text-[11px] text-slate-300">{(p.features || []).map((f: string, idx: number) => <li key={idx}>&#10003; {f}</li>)}</ul>
+                  <h3 className="text-sm font-bold text-slate-900">{p.name}</h3>
+                  <div className="text-2xl font-extrabold text-slate-900 mt-2">&#8377;{Number(p.price_inr).toLocaleString('en-IN')}<span className="text-[11px] font-normal text-slate-500">/{p.billing_cycle}</span></div>
+                  <ul className="mt-3 space-y-1 text-[11px] text-slate-600">{(p.features || []).map((f: string, idx: number) => <li key={idx}>&#10003; {f}</li>)}</ul>
                 </div>
-                <button onClick={() => handleTestCheckout(p.id)} disabled={checkingOutId === p.id} className="mt-4 w-full py-2 rounded-lg bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white text-xs font-semibold">
+                <button onClick={() => handleTestCheckout(p.id)} disabled={checkingOutId === p.id} className="mt-4 w-full py-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 text-white text-xs font-semibold cursor-pointer">
                   {checkingOutId === p.id ? 'Processing...' : 'Activate with Test Payment'}
                 </button>
               </div>
             ))}
           </div>
-          {subs.length > 0 && <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 text-xs text-emerald-300">Active Subscriptions: {subs.map((s) => s.plan_name).join(', ')}</div>}
+          {subs.length > 0 && <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-xs font-semibold text-emerald-800">Active Subscriptions: {subs.map((s) => s.plan_name).join(', ')}</div>}
         </div>
       )}
 
       {section === 'billing' && (
-        <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4">
+        <div className={`${cardCls} p-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 className="text-xs font-bold text-white">Invoices &amp; Receipts ({invoices.length})</h2>
-            <DataActionsBar rows={invoices} filename="owner_invoices" title="Invoices" onRefresh={loadSectionData} dark />
+            <h2 className="text-xs font-bold text-slate-900">Invoices &amp; Receipts ({invoices.length})</h2>
+            <DataActionsBar rows={invoices} filename="owner_invoices" title="Invoices" onRefresh={loadSectionData} />
           </div>
           <table className="w-full text-left text-xs">
-            <thead className="text-[11px] text-slate-400 border-b border-slate-800"><tr><th className="py-2 pr-3">Invoice #</th><th className="py-2 pr-3">Amount</th><th className="py-2">Status</th></tr></thead>
-            <tbody className="divide-y divide-slate-800">{invoices.map((i) => <tr key={i.id}><td className="py-2 pr-3 font-semibold text-white">{i.invoice_number}</td><td className="py-2 pr-3">&#8377;{i.total_inr}</td><td className="py-2 text-emerald-400 uppercase">{i.status}</td></tr>)}</tbody>
+            <thead className="text-[11px] text-slate-500 border-b border-slate-200"><tr><th className="py-2 pr-3">Invoice #</th><th className="py-2 pr-3">Amount</th><th className="py-2">Status</th></tr></thead>
+            <tbody className="divide-y divide-slate-200">{invoices.map((i) => <tr key={i.id}><td className="py-2 pr-3 font-semibold text-slate-900">{i.invoice_number}</td><td className="py-2 pr-3 text-slate-700">&#8377;{i.total_inr}</td><td className="py-2 text-emerald-600 font-semibold uppercase">{i.status}</td></tr>)}</tbody>
           </table>
         </div>
       )}
 
       {section === 'team' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <form onSubmit={handleCreateTeamMember} className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2.5">
-            <h2 className="text-xs font-bold text-white">Add Owner Team Member</h2>
-            <input type="text" required value={teamForm.name} onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })} placeholder="Member Name" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <input type="email" required value={teamForm.email} onChange={(e) => setTeamForm({ ...teamForm, email: e.target.value })} placeholder="Email" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <input type="text" value={teamForm.role_title} onChange={(e) => setTeamForm({ ...teamForm, role_title: e.target.value })} placeholder="Role Title" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <input type="password" value={teamForm.password} onChange={(e) => setTeamForm({ ...teamForm, password: e.target.value })} placeholder="Initial Password" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <div className="text-[11px] font-semibold text-slate-300 pt-1">Assign Permissions:</div>
+          <form onSubmit={handleCreateTeamMember} className={`${cardCls} p-4 space-y-2.5`}>
+            <h2 className="text-xs font-bold text-slate-900">Add Owner Team Member</h2>
+            <input type="text" required value={teamForm.name} onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })} placeholder="Member Name" className={inputCls} />
+            <input type="email" required value={teamForm.email} onChange={(e) => setTeamForm({ ...teamForm, email: e.target.value })} placeholder="Email" className={inputCls} />
+            <input type="text" value={teamForm.role_title} onChange={(e) => setTeamForm({ ...teamForm, role_title: e.target.value })} placeholder="Role Title" className={inputCls} />
+            <input type="password" value={teamForm.password} onChange={(e) => setTeamForm({ ...teamForm, password: e.target.value })} placeholder="Initial Password" className={inputCls} />
+            <div className="text-[11px] font-semibold text-slate-700 pt-1">Assign Permissions:</div>
             <div className="grid grid-cols-2 gap-1.5 text-[10px]">
               {OWNER_PERM_OPTIONS.map((p) => (
-                <label key={p} className="flex items-center gap-1.5 text-slate-300">
+                <label key={p} className="flex items-center gap-1.5 text-slate-700">
                   <input
                     type="checkbox"
                     checked={teamForm.permissions.includes(p)}
@@ -625,39 +828,39 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                 </label>
               ))}
             </div>
-            <button type="submit" className="w-full py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold">Create Team Member</button>
+            <button type="submit" className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Create Team Member</button>
           </form>
 
           <div className="lg:col-span-2 space-y-4">
-            <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2">
+            <div className={`${cardCls} p-4 space-y-2`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xs font-bold text-white">Team Members ({team.length})</h2>
-                <DataActionsBar rows={team} filename="owner_team" title="Owner Team" onRefresh={loadSectionData} dark />
+                <h2 className="text-xs font-bold text-slate-900">Team Members ({team.length})</h2>
+                <DataActionsBar rows={team} filename="owner_team" title="Owner Team" onRefresh={loadSectionData} />
               </div>
               {team.map((tm) => (
-                <div key={tm.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                <div key={tm.id} className={`p-3 ${rowCls} flex items-center justify-between text-xs`}>
                   <div>
-                    <div className="font-semibold text-white">{tm.name} ({tm.role_title})</div>
-                    <div className="text-[11px] text-slate-400">{tm.email} &bull; Perms: {(tm.permissions || []).join(', ') || 'None'}</div>
+                    <div className="font-semibold text-slate-900">{tm.name} ({tm.role_title})</div>
+                    <div className="text-[11px] text-slate-500">{tm.email} &bull; Perms: {(tm.permissions || []).join(', ') || 'None'}</div>
                   </div>
-                  <button onClick={() => handleDeleteRow('/auth/team-members/', tm.id, 'Team Member')} className="px-2 py-1 rounded bg-rose-600/20 text-rose-300 text-[10px]">Remove</button>
+                  <button onClick={() => handleDeleteRow('/auth/team-members/', tm.id, 'Team Member')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Remove</button>
                 </div>
               ))}
             </div>
 
             {permRequests.length > 0 && (
-              <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2">
-                <h2 className="text-xs font-bold text-white">Team Permission Requests ({permRequests.length})</h2>
+              <div className={`${cardCls} p-4 space-y-2`}>
+                <h2 className="text-xs font-bold text-slate-900">Team Permission Requests ({permRequests.length})</h2>
                 {permRequests.map((pr) => (
-                  <div key={pr.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                  <div key={pr.id} className={`p-3 ${rowCls} flex items-center justify-between text-xs`}>
                     <div>
-                      <div className="font-semibold text-white">{pr.member_name} requests <span className="text-cyan-300">{pr.requested_permission}</span></div>
-                      <div className="text-[11px] text-slate-400">{pr.reason} &bull; Status: {pr.status}</div>
+                      <div className="font-semibold text-slate-900">{pr.member_name} requests <span className="text-blue-600">{pr.requested_permission}</span></div>
+                      <div className="text-[11px] text-slate-500">{pr.reason} &bull; Status: {pr.status}</div>
                     </div>
                     {pr.status === 'pending' && (
                       <div className="space-x-1.5">
-                        <button onClick={async () => { await api.post(`/auth/permission-requests/${pr.id}/approve/`); loadSectionData(); }} className="px-2 py-1 rounded bg-emerald-600 text-white text-[10px]">Approve</button>
-                        <button onClick={async () => { await api.post(`/auth/permission-requests/${pr.id}/reject/`); loadSectionData(); }} className="px-2 py-1 rounded bg-rose-600 text-white text-[10px]">Reject</button>
+                        <button onClick={async () => { await api.post(`/auth/permission-requests/${pr.id}/approve/`); loadSectionData(); }} className="px-2 py-1 rounded bg-emerald-600 text-white text-[10px] cursor-pointer">Approve</button>
+                        <button onClick={async () => { await api.post(`/auth/permission-requests/${pr.id}/reject/`); loadSectionData(); }} className="px-2 py-1 rounded bg-rose-600 text-white text-[10px] cursor-pointer">Reject</button>
                       </div>
                     )}
                   </div>
@@ -670,24 +873,24 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {section === 'support' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <form onSubmit={async (e) => { e.preventDefault(); await api.post('/auth/tickets/', ticketForm); setTicketForm({ subject: '', category: 'enquiry', message: '' }); setMsg('Enquiry ticket sent straight to Super Admin!'); loadSectionData(); }} className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-3">
-            <h2 className="text-xs font-bold text-white">Enquiry Ticket (Direct to Super Admin)</h2>
-            <input type="text" required value={ticketForm.subject} onChange={(e) => setTicketForm({ ...ticketForm, subject: e.target.value })} placeholder="Subject" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <textarea rows={3} required value={ticketForm.message} onChange={(e) => setTicketForm({ ...ticketForm, message: e.target.value })} placeholder="Message straight to Super Admin..." className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <button type="submit" className="w-full py-2 rounded-lg bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white text-xs font-semibold">Send Ticket</button>
+          <form onSubmit={async (e) => { e.preventDefault(); await api.post('/auth/tickets/', ticketForm); setTicketForm({ subject: '', category: 'enquiry', message: '' }); setMsg('Enquiry ticket sent straight to Super Admin!'); loadSectionData(); }} className={`${cardCls} p-4 space-y-3`}>
+            <h2 className="text-xs font-bold text-slate-900">Enquiry Ticket (Direct to Super Admin)</h2>
+            <input type="text" required value={ticketForm.subject} onChange={(e) => setTicketForm({ ...ticketForm, subject: e.target.value })} placeholder="Subject" className={inputCls} />
+            <textarea rows={3} required value={ticketForm.message} onChange={(e) => setTicketForm({ ...ticketForm, message: e.target.value })} placeholder="Message straight to Super Admin..." className={inputCls} />
+            <button type="submit" className="w-full py-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 text-white text-xs font-semibold cursor-pointer">Send Ticket</button>
           </form>
-          <div className="md:col-span-2 bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2">
+          <div className={`md:col-span-2 ${cardCls} p-4 space-y-2`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xs font-bold text-white">Enquiry Tickets ({tickets.length})</h2>
-              <DataActionsBar rows={tickets} filename="owner_tickets" title="Owner Enquiry Tickets" onRefresh={loadSectionData} dark />
+              <h2 className="text-xs font-bold text-slate-900">Enquiry Tickets ({tickets.length})</h2>
+              <DataActionsBar rows={tickets} filename="owner_tickets" title="Owner Enquiry Tickets" onRefresh={loadSectionData} />
             </div>
             {tickets.map((t) => (
-              <div key={t.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs flex items-center justify-between">
+              <div key={t.id} className={`p-3 ${rowCls} text-xs flex items-center justify-between`}>
                 <div>
-                  <div className="font-semibold text-white">{t.subject} <span className="text-[10px] text-cyan-300 uppercase">[{t.status}]</span></div>
-                  <div className="text-[11px] text-slate-400">{t.message}</div>
+                  <div className="font-semibold text-slate-900">{t.subject} <span className="text-[10px] text-blue-600 uppercase">[{t.status}]</span></div>
+                  <div className="text-[11px] text-slate-600">{t.message}</div>
                 </div>
-                <button onClick={() => handleDeleteRow('/auth/tickets/', t.id, 'Ticket')} className="px-2 py-1 rounded bg-rose-600/20 text-rose-300 text-[10px]">Delete</button>
+                <button onClick={() => handleDeleteRow('/auth/tickets/', t.id, 'Ticket')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Delete</button>
               </div>
             ))}
           </div>
@@ -695,14 +898,14 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       )}
 
       {section === 'appearance' && (
-        <div className="max-w-md bg-[#071633] border border-blue-400/20 rounded-xl p-5 space-y-3">
-          <div className="px-2.5 py-1.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-[11px] text-emerald-200">
+        <div className={`max-w-md ${cardCls} p-5 space-y-3`}>
+          <div className="px-2.5 py-1.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800">
             Appearance settings apply <strong>immediately</strong> without Super Admin approval.
           </div>
-          <h2 className="text-xs font-bold text-white">Partner Portal Appearance</h2>
+          <h2 className="text-xs font-bold text-slate-900">Partner Portal Appearance</h2>
           <div className="flex gap-2">
             {['cyan-blue', 'royal-navy', 'emerald'].map((t) => (
-              <button key={t} type="button" onClick={() => { setThemeAccent(t); setMsg(`Appearance theme "${t}" applied live.`); }} className={`px-3 py-2 rounded-lg text-xs border ${themeAccent === t ? 'border-cyan-400 bg-cyan-500/20 text-white' : 'border-slate-700 text-slate-300'}`}>
+              <button key={t} type="button" onClick={() => { setThemeAccent(t); setMsg(`Appearance theme "${t}" applied live.`); }} className={`px-3 py-2 rounded-lg text-xs border cursor-pointer ${themeAccent === t ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}>
                 {t}
               </button>
             ))}
@@ -710,27 +913,27 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
         </div>
       )}
       {showInstPreview && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#071633] border border-blue-400/30 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4 text-xs text-slate-200">
-            <div className="flex items-center justify-between border-b border-blue-400/20 pb-3">
-              <h3 className="text-sm font-bold text-white">Institution Profile Preview</h3>
-              <button type="button" onClick={() => setShowInstPreview(false)} className="px-3 py-1 rounded-lg border border-blue-400/30 text-xs cursor-pointer">Close</button>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4 text-xs text-slate-700 shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-sm font-bold text-slate-900">Institution Profile Preview</h3>
+              <button type="button" onClick={() => setShowInstPreview(false)} className="px-3 py-1 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs cursor-pointer">Close</button>
             </div>
             {instForm.cover_image_url && <img src={instForm.cover_image_url} alt="Cover" className="w-full h-40 object-cover rounded-xl" />}
             <div className="flex items-center gap-3">
-              {instForm.logo_url && <img src={instForm.logo_url} alt="Logo" className="w-12 h-12 rounded-xl bg-white p-1 object-contain" />}
+              {instForm.logo_url && <img src={instForm.logo_url} alt="Logo" className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 p-1 object-contain" />}
               <div>
-                <div className="text-base font-extrabold text-white">{instForm.institution_name || 'Institution Name'}</div>
-                <div className="text-cyan-300">{[instForm.city, instForm.state, instForm.pincode].filter(Boolean).join(', ') || 'City, State'} · {instForm.ownership}</div>
+                <div className="text-base font-extrabold text-slate-900">{instForm.institution_name || 'Institution Name'}</div>
+                <div className="text-blue-600 font-medium">{[instForm.city, instForm.state, instForm.pincode].filter(Boolean).join(', ') || 'City, State'} · {instForm.ownership}</div>
               </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800"><div className="text-[10px] text-slate-400">Category</div><div className="font-bold text-white capitalize">{instForm.section.replace('_', ' ')}</div></div>
-              <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800"><div className="text-[10px] text-slate-400">Annual Fee</div><div className="font-bold text-white">{instForm.annual_fee_min_inr ? `₹${Number(instForm.annual_fee_min_inr).toLocaleString('en-IN')}` : '—'} – {instForm.annual_fee_max_inr ? `₹${Number(instForm.annual_fee_max_inr).toLocaleString('en-IN')}` : '—'}</div></div>
-              <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800"><div className="text-[10px] text-slate-400">Boards / Est.</div><div className="font-bold text-white">{instForm.boards} · {instForm.established_year || '—'}</div></div>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><div className="text-[10px] text-slate-500">Category</div><div className="font-bold text-slate-900 capitalize">{instForm.section.replace('_', ' ')}</div></div>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><div className="text-[10px] text-slate-500">Annual Fee</div><div className="font-bold text-slate-900">{instForm.annual_fee_min_inr ? `₹${Number(instForm.annual_fee_min_inr).toLocaleString('en-IN')}` : '—'} – {instForm.annual_fee_max_inr ? `₹${Number(instForm.annual_fee_max_inr).toLocaleString('en-IN')}` : '—'}</div></div>
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><div className="text-[10px] text-slate-500">Boards / Est.</div><div className="font-bold text-slate-900">{instForm.boards} · {instForm.established_year || '—'}</div></div>
             </div>
-            {instForm.facilities && <div><span className="font-bold text-white">Facilities:</span> {instForm.facilities}</div>}
-            {instForm.description && <p className="text-slate-300 whitespace-pre-line">{instForm.description}</p>}
+            {instForm.facilities && <div><span className="font-bold text-slate-900">Facilities:</span> {instForm.facilities}</div>}
+            {instForm.description && <p className="text-slate-600 whitespace-pre-line">{instForm.description}</p>}
           </div>
         </div>
       )}

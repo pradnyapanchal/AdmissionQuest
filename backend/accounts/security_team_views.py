@@ -384,11 +384,46 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'], url_path='approve')
     def approve(self, request, pk=None):
+        from django.core.cache import cache
+        from colleges.models import CollegeImage, BoardingSchoolImage
         cr = self.get_object()
         cr.status = 'approved'
         cr.reviewed_by = request.user
         cr.rejection_reason = ''
         cr.save(update_fields=['status', 'reviewed_by', 'rejection_reason', 'updated_at'])
+
+        # Apply approved changes immediately to the owner's approved institutions
+        payload = cr.payload if isinstance(cr.payload, dict) else {}
+        regs = cr.owner.registrations.filter(status='approved').select_related('college', 'boarding_school')
+        for reg in regs:
+            inst = reg.college or reg.boarding_school
+            if not inst:
+                continue
+            for field in ('logo_url', 'cover_image_url', 'description', 'website', 'phone', 'email', 'address'):
+                if payload.get(field):
+                    setattr(inst, field, payload[field])
+            if reg.boarding_school:
+                if payload.get('about'):
+                    inst.about = payload['about']
+                if payload.get('annual_fee_min_inr'):
+                    inst.annual_fee_min_inr = int(payload['annual_fee_min_inr'])
+                if payload.get('annual_fee_max_inr'):
+                    inst.annual_fee_max_inr = int(payload['annual_fee_max_inr'])
+                if isinstance(payload.get('results'), list) and payload['results']:
+                    inst.results = payload['results']
+            inst.save()
+            gallery_urls = payload.get('gallery_urls')
+            if isinstance(gallery_urls, list) and gallery_urls:
+                for url in gallery_urls:
+                    u_str = str(url).strip()
+                    if not u_str:
+                        continue
+                    if reg.college:
+                        CollegeImage.objects.get_or_create(college=reg.college, kind='gallery', url=u_str)
+                    elif reg.boarding_school:
+                        BoardingSchoolImage.objects.get_or_create(school=reg.boarding_school, kind='gallery', url=u_str)
+        cache.clear()
+
         AuditLog.objects.create(
             actor=request.user,
             action='owner_change_approved',
@@ -399,23 +434,21 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
         UserNotification.objects.create(
             user=cr.owner.user,
             title=f'Change Approved: {cr.title}',
-            body='Your submitted change has been approved by Super Admin.',
+            body='Your submitted change has been approved by Super Admin and is now live.',
         )
         send_brevo_email(
             to_email=cr.owner.user.email,
             subject=f'AdmissionQuest Change Approved: {cr.title}',
-            html_content=f'<p>Your change request <strong>{cr.title}</strong> has been approved.</p>',
+            html_content=f'<p>Your change request <strong>{cr.title}</strong> has been approved and is now live.</p>',
         )
         return Response({'status': 'approved'})
 
     @action(detail=True, methods=['post'], url_path='reject')
     def reject(self, request, pk=None):
         reason = (request.data.get('reason') or request.data.get('rejection_reason') or '').strip()
-        if not reason:
-            return Response({'error': 'Rejection reason is required.'}, status=status.HTTP_400_BAD_REQUEST)
         cr = self.get_object()
         cr.status = 'rejected'
-        cr.rejection_reason = reason
+        cr.rejection_reason = reason or 'Rejected by Super Admin'
         cr.reviewed_by = request.user
         cr.save(update_fields=['status', 'rejection_reason', 'reviewed_by', 'updated_at'])
         AuditLog.objects.create(
