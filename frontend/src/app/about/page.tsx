@@ -109,7 +109,7 @@ export default function AboutPage() {
   const fmt = (n?: number) => (typeof n === 'number' ? n.toLocaleString('en-IN') : '—');
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#040d1f] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#0c2042] text-slate-100">
       {/* Navbar */}
       <header className="sticky top-0 z-40 bg-[#051028]/95 backdrop-blur border-b border-blue-400/20 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
@@ -144,7 +144,7 @@ export default function AboutPage() {
 
       <main className="flex-1">
         {/* Distinct Split Architectural Hero + Real-Time Database Bento */}
-        <section className="relative overflow-hidden border-b border-blue-400/15 bg-gradient-to-b from-[#071636] via-[#051129] to-[#040d1f] py-14 sm:py-20">
+        <section className="relative overflow-hidden border-b border-blue-400/15 bg-gradient-to-b from-[#071636] via-[#051129] to-[#0c2042] py-14 sm:py-20">
           <div className="pointer-events-none absolute -top-28 right-0 h-96 w-96 rounded-full bg-cyan-500/15 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 left-0 h-80 w-80 rounded-full bg-blue-600/15 blur-3xl" />
 
@@ -212,7 +212,7 @@ export default function AboutPage() {
                   sub: `${fmt(stats?.boarding_schools)} Boarding Schools listed`,
                 },
               ].map((card) => (
-                <div key={card.label} className="rounded-2xl border border-blue-400/20 bg-[#08193d]/80 backdrop-blur p-5 shadow-lg">
+                <div key={card.label} className="rounded-2xl border border-blue-400/20 bg-[#112b57]/80 backdrop-blur p-5 shadow-lg">
                   <div className="mb-2">{card.icon}</div>
                   <div className="text-2xl sm:text-3xl font-black text-white">{card.val}</div>
                   <div className="text-xs font-bold text-slate-200 mt-1">{card.label}</div>
@@ -225,7 +225,7 @@ export default function AboutPage() {
 
         {/* Interactive Audience Switcher */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14 space-y-14">
-          <div className="rounded-2xl border border-blue-400/20 bg-[#08193d] p-6 sm:p-8 shadow-xl">
+          <div className="rounded-2xl border border-blue-400/20 bg-[#112b57] p-6 sm:p-8 shadow-xl">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-blue-400/15 pb-5">
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-cyan-300">WHO WE SERVE</div>
@@ -286,7 +286,7 @@ export default function AboutPage() {
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{cfg.story_p1}</p>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{cfg.story_p2}</p>
             </div>
-            <div className="lg:col-span-5 rounded-2xl border border-cyan-400/25 bg-[#08193d] p-6 sm:p-7 shadow-xl">
+            <div className="lg:col-span-5 rounded-2xl border border-cyan-400/25 bg-[#112b57] p-6 sm:p-7 shadow-xl">
               <h3 className="text-base font-bold text-white">{cfg.commitments_title}</h3>
               <ul className="mt-4 space-y-3.5 text-xs sm:text-sm text-slate-300">
                 {[
@@ -311,7 +311,7 @@ export default function AboutPage() {
               { icon: <Award className="w-6 h-6 text-[#7db4ff]" />, title: cfg.pillar_3_title, desc: cfg.pillar_3_desc, href: '/counselling', cta: 'Talk to Counsellor →' },
               { icon: <Building2 className="w-6 h-6 text-emerald-300" />, title: cfg.pillar_4_title, desc: cfg.pillar_4_desc, href: '/institution/register', cta: 'Claim Institution →' },
             ].map((p) => (
-              <div key={p.title} className="flex flex-col justify-between rounded-2xl border border-blue-400/20 bg-[#08193d] p-6 shadow-lg hover:border-cyan-400/50 transition-colors">
+              <div key={p.title} className="flex flex-col justify-between rounded-2xl border border-blue-400/20 bg-[#112b57] p-6 shadow-lg hover:border-cyan-400/50 transition-colors">
                 <div>
                   <div className="mb-3">{p.icon}</div>
                   <h3 className="text-base font-bold text-white">{p.title}</h3>
@@ -332,7 +332,7 @@ export default function AboutPage() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {cmsEntries.map((entry) => (
-                  <article key={entry.id} className="bg-[#08193d] rounded-2xl border border-blue-400/20 p-6 shadow-lg space-y-2">
+                  <article key={entry.id} className="bg-[#112b57] rounded-2xl border border-blue-400/20 p-6 shadow-lg space-y-2">
                     <h3 className="text-lg font-bold text-white">{entry.title}</h3>
                     {entry.summary && <p className="text-sm text-slate-300 leading-relaxed">{entry.summary}</p>}
                     {entry.body && (

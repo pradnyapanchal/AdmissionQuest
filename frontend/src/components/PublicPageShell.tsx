@@ -24,8 +24,8 @@ export function PublicPageShell({
 }: PublicPageShellProps) {
   const router = useRouter();
   return (
-    <div className="min-h-screen flex flex-col bg-[#040d1f] text-slate-100">
-      <header className="sticky top-0 z-40 bg-[#051028]/95 backdrop-blur border-b border-blue-400/20 text-white">
+    <div className="min-h-screen flex flex-col bg-[#0c2042] text-slate-100">
+      <header className="sticky top-0 z-40 bg-[#0e254c]/95 backdrop-blur border-b border-blue-400/20 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <img src="/logo.png" alt="AdmissionQuest" className="h-9 w-auto object-contain" />

@@ -203,10 +203,10 @@ export const ListingClient: React.FC<{
 
   return (
     <div
-      className="min-h-screen bg-[#061329] text-[#e8f0fb]"
+      className="min-h-screen bg-[#0c2042] text-[#e8f0fb]"
       style={{
         fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
-        backgroundColor: '#061329',
+        backgroundColor: '#0c2042',
         backgroundImage: [
           'radial-gradient(640px 460px at 8% 42%, rgba(56, 189, 248, 0.2), transparent 65%)',
           'radial-gradient(620px 440px at 88% 18%, rgba(37, 99, 235, 0.18), transparent 65%)',
@@ -214,7 +214,7 @@ export const ListingClient: React.FC<{
           'linear-gradient(to right, rgba(96, 165, 250, 0.13) 1px, transparent 1px)',
           'linear-gradient(to bottom, rgba(96, 165, 250, 0.13) 1px, transparent 1px)',
           `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%237dd3fc' fill-opacity='0.38'%3E%3Ccircle cx='18' cy='28' r='1.3'/%3E%3Ccircle cx='74' cy='52' r='1'/%3E%3Ccircle cx='138' cy='24' r='1.5'/%3E%3Ccircle cx='192' cy='68' r='1.1'/%3E%3Ccircle cx='44' cy='112' r='1.6'/%3E%3Ccircle cx='108' cy='96' r='1'/%3E%3Ccircle cx='164' cy='128' r='1.4'/%3E%3Ccircle cx='206' cy='154' r='1.2'/%3E%3Ccircle cx='28' cy='178' r='1.1'/%3E%3Ccircle cx='88' cy='196' r='1.5'/%3E%3Ccircle cx='148' cy='182' r='1'/%3E%3Ccircle cx='198' cy='208' r='1.3'/%3E%3C/g%3E%3C/svg%3E")`,
-          'linear-gradient(180deg, #071936 0%, #061329 52%, #040d1c 100%)',
+          'linear-gradient(180deg, #122d59 0%, #0c2042 52%, #0a1b38 100%)',
         ].join(', '),
         backgroundSize: 'auto, auto, auto, 44px 44px, 44px 44px, 220px 220px, auto',
         backgroundAttachment: 'fixed',
@@ -292,7 +292,7 @@ export const ListingClient: React.FC<{
           </div>
 
           {/* STICKY UPPER FILTER BAR — USER-FRIENDLY, MOBILE-RESPONSIVE PILL LAYOUT */}
-          <div className="sticky top-[58px] sm:top-[62px] z-30 bg-[#061329]/88 backdrop-blur-md border-y border-[#3d7bff]/30 py-2.5 sm:py-3 space-y-2">
+          <div className="sticky top-[58px] sm:top-[62px] z-30 bg-[#0c2042]/88 backdrop-blur-md border-y border-[#3d7bff]/30 py-2.5 sm:py-3 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               {/* Search pill */}
               <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[190px] sm:max-w-[260px]">
@@ -373,9 +373,9 @@ export const ListingClient: React.FC<{
                   aria-label="Filter by Gender"
                   className="w-full sm:w-auto sm:max-w-[155px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
                 >
-                  <option value="" className="bg-[#08162a] text-white">Gender: All</option>
+                  <option value="" className="bg-[#10284f] text-white">Gender: All</option>
                   {facets.gender_types.map((g) => (
-                    <option key={g} value={g} className="bg-[#08162a] text-white">
+                    <option key={g} value={g} className="bg-[#10284f] text-white">
                       {g}
                     </option>
                   ))}
@@ -415,7 +415,7 @@ export const ListingClient: React.FC<{
             <aside
               className={`${
                 mobileFiltersOpen ? 'block' : 'hidden'
-              } lg:block lg:col-span-3 bg-[#06152d]/88 backdrop-blur-md border border-[#3d7bff]/35 rounded-xl p-4 lg:rounded-xl lg:px-5 lg:py-4 space-y-4 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shadow-[0_8px_28px_rgba(4,13,26,0.45)]`}
+              } lg:block lg:col-span-3 bg-[#0f264c]/88 backdrop-blur-md border border-[#3d7bff]/35 rounded-xl p-4 lg:rounded-xl lg:px-5 lg:py-4 space-y-4 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shadow-[0_8px_28px_rgba(4,13,26,0.45)]`}
             >
               <div className="flex items-center justify-between pb-2 border-b border-[#3d7bff]/20">
                 <h2 className="text-[17px] font-semibold border-l-4 border-[#35d0c0] pl-3">Filters</h2>
@@ -442,9 +442,9 @@ export const ListingClient: React.FC<{
                     }}
                     className="w-full bg-transparent border-b border-[#8cafeb]/30 py-1.5 text-sm text-white outline-none focus:border-[#35d0c0] cursor-pointer"
                   >
-                    <option value="" className="bg-[#08162a]">All States ({facets.states.length})</option>
+                    <option value="" className="bg-[#10284f]">All States ({facets.states.length})</option>
                     {facets.states.map((st) => (
-                      <option key={st} value={st} className="bg-[#08162a]">
+                      <option key={st} value={st} className="bg-[#10284f]">
                         {st}
                       </option>
                     ))}
@@ -461,9 +461,9 @@ export const ListingClient: React.FC<{
                     onChange={(e) => updateParam('city', e.target.value)}
                     className="w-full bg-transparent border-b border-[#8cafeb]/30 py-1.5 text-sm text-white outline-none focus:border-[#35d0c0] cursor-pointer"
                   >
-                    <option value="" className="bg-[#08162a]">All Cities ({facets.cities.length})</option>
+                    <option value="" className="bg-[#10284f]">All Cities ({facets.cities.length})</option>
                     {facets.cities.map((ct) => (
-                      <option key={ct} value={ct} className="bg-[#08162a]">
+                      <option key={ct} value={ct} className="bg-[#10284f]">
                         {ct}
                       </option>
                     ))}
@@ -481,9 +481,9 @@ export const ListingClient: React.FC<{
                     aria-label="Filter by Ownership"
                     className="w-full bg-transparent border-b border-[#8cafeb]/30 py-1.5 text-sm text-white outline-none focus:border-[#35d0c0] cursor-pointer"
                   >
-                    <option value="" className="bg-[#08162a]">All Ownerships ({facets.ownerships.length})</option>
+                    <option value="" className="bg-[#10284f]">All Ownerships ({facets.ownerships.length})</option>
                     {facets.ownerships.map((own) => (
-                      <option key={own} value={own} className="bg-[#08162a]">
+                      <option key={own} value={own} className="bg-[#10284f]">
                         {own}
                       </option>
                     ))}
@@ -524,9 +524,9 @@ export const ListingClient: React.FC<{
                         onChange={(e) => updateParam('grades', e.target.value)}
                         className="w-full bg-transparent border-b border-[#8cafeb]/30 py-1.5 text-sm text-white outline-none focus:border-[#35d0c0] cursor-pointer"
                       >
-                        <option value="" className="bg-[#08162a]">All Classes</option>
+                        <option value="" className="bg-[#10284f]">All Classes</option>
                         {facets.classes.map((cl) => (
-                          <option key={cl} value={cl} className="bg-[#08162a]">
+                          <option key={cl} value={cl} className="bg-[#10284f]">
                             {cl}
                           </option>
                         ))}
@@ -623,7 +623,7 @@ export const ListingClient: React.FC<{
                   {Array.from({ length: 6 }).map((_, idx) => (
                     <div
                       key={idx}
-                      className="rounded-2xl bg-[#08162a] border border-[#8cafeb]/15 p-5 space-y-4"
+                      className="rounded-2xl bg-[#10284f] border border-[#8cafeb]/15 p-5 space-y-4"
                     >
                       <div className="flex items-start gap-3">
                         <div className="w-12 h-12 rounded-xl bg-[#102647] shrink-0" />
@@ -717,7 +717,7 @@ export const ListingClient: React.FC<{
                     type="button"
                     onClick={() => updateParam('page', String(p))}
                     className={`px-3.5 py-2 rounded-lg text-sm font-medium tabular-nums ${
-                      p === page ? 'bg-[#3d7bff] text-white' : 'bg-[#08162a] border border-[#8cafeb]/20 text-[#9db0ca]'
+                      p === page ? 'bg-[#3d7bff] text-white' : 'bg-[#10284f] border border-[#8cafeb]/20 text-[#9db0ca]'
                     }`}
                   >
                     {p}
@@ -740,7 +740,7 @@ export const ListingClient: React.FC<{
       {/* APPLY / ENQUIRY MODAL */}
       {enquiryTarget && (
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="bg-[#08162a] border border-[#8cafeb]/30 rounded-2xl p-6 max-w-md w-full space-y-4">
+          <div className="bg-[#10284f] border border-[#8cafeb]/30 rounded-2xl p-6 max-w-md w-full space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="text-lg font-semibold text-white">Request Callback / Apply</h3>

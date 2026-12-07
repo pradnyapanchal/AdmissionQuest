@@ -36,7 +36,7 @@ export default function TopSchoolsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#040d1f] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#0c2042] text-slate-100">
       {/* Sticky Top Navbar */}
       <header className="sticky top-0 z-40 bg-[#051028]/95 backdrop-blur border-b border-blue-400/20 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
@@ -128,7 +128,7 @@ export default function TopSchoolsPage() {
               Explore definitive Top 20 &amp; Top 10 rankings across Engineering, Management, and Boarding Schools.
             </p>
           </div>
-          <span className="rounded-full bg-[#08193d] px-3.5 py-1.5 text-xs font-semibold text-cyan-300 border border-blue-400/30">
+          <span className="rounded-full bg-[#112b57] px-3.5 py-1.5 text-xs font-semibold text-cyan-300 border border-blue-400/30">
             {lists.length} Published Lists
           </span>
         </div>
@@ -139,7 +139,7 @@ export default function TopSchoolsPage() {
             <PortalLoadingLogo inline light label="Loading curated rankings..." />
           </div>
         ) : lists.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-blue-400/20 bg-[#08193d] p-10 text-center text-sm text-slate-300">
+          <div className="mt-8 rounded-2xl border border-blue-400/20 bg-[#112b57] p-10 text-center text-sm text-slate-300">
             No curated ranking lists published yet. Add lists in Super Admin → Top Institutions &amp; Lists.
           </div>
         ) : (
@@ -147,7 +147,7 @@ export default function TopSchoolsPage() {
             {lists.map((item, idx) => (
               <article
                 key={item.id}
-                className="group flex flex-col justify-between rounded-2xl border border-blue-400/20 bg-[#08193d] p-6 shadow-lg transition-all duration-200 hover:-translate-y-1 hover:border-cyan-400/60 hover:shadow-cyan-950/30"
+                className="group flex flex-col justify-between rounded-2xl border border-blue-400/20 bg-[#112b57] p-6 shadow-lg transition-all duration-200 hover:-translate-y-1 hover:border-cyan-400/60 hover:shadow-cyan-950/30"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -189,7 +189,7 @@ export default function TopSchoolsPage() {
         )}
 
         {/* Band 3: Methodology & Consultation CTA Banner */}
-        <section className="mt-12 rounded-2xl bg-gradient-to-br from-[#08193d] via-[#0c2352] to-[#0a2d4f] p-6 sm:p-8 text-white shadow-xl border border-cyan-400/25">
+        <section className="mt-12 rounded-2xl bg-gradient-to-br from-[#112b57] via-[#0c2352] to-[#0a2d4f] p-6 sm:p-8 text-white shadow-xl border border-cyan-400/25">
           <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-center">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-500/15 border border-teal-400/35 px-3 py-1 text-[11px] font-bold text-teal-300 uppercase tracking-wider">
