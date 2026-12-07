@@ -315,7 +315,7 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ('list', 'create', 'retrieve', 'destroy'):
             return [IsOwnerOrAdmin()]
-        return [HasSectionPermission('approvals')]
+        return [HasSectionPermission('approvals')()]
 
     def get_queryset(self):
         qs = super().get_queryset()
