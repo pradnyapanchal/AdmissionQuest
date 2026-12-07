@@ -20,6 +20,9 @@ export const ApprovalsCrmAdmin: React.FC = () => {
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [inspectReg, setInspectReg] = useState<any | null>(null);
   const [inspectChange, setInspectChange] = useState<any | null>(null);
+  const [changeDiff, setChangeDiff] = useState<any | null>(null);
+  const [changeDiffLoading, setChangeDiffLoading] = useState(false);
+  const [diffFilterMode, setDiffFilterMode] = useState<'changed' | 'all'>('changed');
   const [rejectModal, setRejectModal] = useState<{ kind: 'reg' | 'change'; id: number; title: string } | null>(null);
   const [rejectReason, setRejectReason] = useState('');
 
@@ -59,7 +62,105 @@ export const ApprovalsCrmAdmin: React.FC = () => {
     loadAll();
     const id = setInterval(loadAll, 12000);
     window.addEventListener('focus', loadAll);
-    return () => {
+    async function openInspectChange(cr: any) {
+    setInspectChange(cr);
+    setChangeDiff(null);
+    setDiffFilterMode('changed');
+    setChangeDiffLoading(true);
+    try {
+      const res = await api.get(`/auth/owner-changes/${cr.id}/diff/`);
+      setChangeDiff(res.data);
+    } catch {
+      setChangeDiff(null);
+    } finally {
+      setChangeDiffLoading(false);
+    }
+  }
+
+  function formatScalarVal(v: any) {
+    if (v === null || v === undefined || v === '') return <span className="text-slate-400 italic">—</span>;
+    if (Array.isArray(v)) {
+      if (v.length === 0) return <span className="text-slate-400 italic">—</span>;
+      if (v.every((x) => typeof x !== 'object')) {
+        return (
+          <div className="flex flex-wrap gap-1">
+            {v.map((x, idx) => (
+              <span key={idx} className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium border border-slate-200">
+                {String(x)}
+              </span>
+            ))}
+          </div>
+        );
+      }
+    }
+    if (typeof v === 'object') {
+      return (
+        <div className="space-y-1">
+          {Object.entries(v).filter(([, val]) => val !== null && val !== undefined && val !== '').map(([k, val]) => (
+            <div key={k} className="text-[11px]">
+              <span className="font-semibold text-slate-600">{k.replace(/_/g, ' ')}: </span>
+              <span className="text-slate-800">{typeof val === 'object' ? JSON.stringify(val) : String(val)}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    const s = String(v);
+    if (/^https?:\/\/.+\.(png|jpg|jpeg|webp|gif|svg)(\?.*)?$/i.test(s) || /^https?:\/\/res\.cloudinary\.com\//i.test(s)) {
+      return (
+        <div className="space-y-1">
+          <img src={s} alt="Preview" className="h-12 w-20 object-cover rounded border border-slate-200 bg-white" />
+          <a href={s} target="_blank" rel="noreferrer" className="text-[10px] text-blue-600 hover:underline break-all block">{s}</a>
+        </div>
+      );
+    }
+    return <span className="text-slate-800 whitespace-pre-wrap break-words">{s}</span>;
+  }
+
+  function renderSectionItems(items: any, tone: 'old' | 'new') {
+    if (!items || (Array.isArray(items) && items.length === 0) || (typeof items === 'object' && !Array.isArray(items) && Object.keys(items).length === 0)) {
+      return <div className="text-slate-400 italic text-[11px] py-2">No items</div>;
+    }
+    if (!Array.isArray(items)) {
+      return formatScalarVal(items);
+    }
+    const HIDDEN_KEYS = new Set(['id', 'college', 'school', 'boarding_school', 'created_at', 'updated_at']);
+    return (
+      <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+        {items.map((item, idx) => {
+          if (typeof item !== 'object' || item === null) {
+            return (
+              <div key={idx} className={`p-2 rounded-lg border text-[11px] ${tone === 'new' ? 'bg-emerald-50/50 border-emerald-200' : 'bg-white border-slate-200'}`}>
+                {formatScalarVal(item)}
+              </div>
+            );
+          }
+          const entries = Object.entries(item).filter(([k, v]) => !HIDDEN_KEYS.has(k) && v !== null && v !== undefined && v !== '');
+          const titleVal = item.name || item.title || item.label || item.question || item.exam_name || item.agency || item.recruiter || item.url || `Item #${idx + 1}`;
+          return (
+            <div key={idx} className={`p-2.5 rounded-lg border text-[11px] space-y-1.5 ${tone === 'new' ? 'bg-emerald-50/40 border-emerald-200' : 'bg-white border-slate-200'}`}>
+              <div className="font-bold text-slate-900 flex items-center gap-2">
+                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">#{idx + 1}</span>
+                <span className="truncate">{String(titleVal)}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
+                {entries.map(([k, v]) => (
+                  <div key={k} className="text-[11px] leading-snug">
+                    <span className="font-semibold text-slate-500 capitalize">{k.replace(/_/g, ' ')}: </span>
+                    <span className="text-slate-800 break-words">
+                      {Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return () => {
       clearInterval(id);
       window.removeEventListener('focus', loadAll);
     };
@@ -161,6 +262,104 @@ export const ApprovalsCrmAdmin: React.FC = () => {
     setBBody('');
     setMsg('Broadcast sent to users.');
     loadAll();
+  }
+
+  async function openInspectChange(cr: any) {
+    setInspectChange(cr);
+    setChangeDiff(null);
+    setDiffFilterMode('changed');
+    setChangeDiffLoading(true);
+    try {
+      const res = await api.get(`/auth/owner-changes/${cr.id}/diff/`);
+      setChangeDiff(res.data);
+    } catch {
+      setChangeDiff(null);
+    } finally {
+      setChangeDiffLoading(false);
+    }
+  }
+
+  function formatScalarVal(v: any) {
+    if (v === null || v === undefined || v === '') return <span className="text-slate-400 italic">—</span>;
+    if (Array.isArray(v)) {
+      if (v.length === 0) return <span className="text-slate-400 italic">—</span>;
+      if (v.every((x) => typeof x !== 'object')) {
+        return (
+          <div className="flex flex-wrap gap-1">
+            {v.map((x, idx) => (
+              <span key={idx} className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium border border-slate-200">
+                {String(x)}
+              </span>
+            ))}
+          </div>
+        );
+      }
+    }
+    if (typeof v === 'object') {
+      return (
+        <div className="space-y-1">
+          {Object.entries(v).filter(([, val]) => val !== null && val !== undefined && val !== '').map(([k, val]) => (
+            <div key={k} className="text-[11px]">
+              <span className="font-semibold text-slate-600">{k.replace(/_/g, ' ')}: </span>
+              <span className="text-slate-800">{typeof val === 'object' ? JSON.stringify(val) : String(val)}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    const s = String(v);
+    if (/^https?:\/\/.+\.(png|jpg|jpeg|webp|gif|svg)(\?.*)?$/i.test(s) || /^https?:\/\/res\.cloudinary\.com\//i.test(s)) {
+      return (
+        <div className="space-y-1">
+          <img src={s} alt="Preview" className="h-12 w-20 object-cover rounded border border-slate-200 bg-white" />
+          <a href={s} target="_blank" rel="noreferrer" className="text-[10px] text-blue-600 hover:underline break-all block">{s}</a>
+        </div>
+      );
+    }
+    return <span className="text-slate-800 whitespace-pre-wrap break-words">{s}</span>;
+  }
+
+  function renderSectionItems(items: any, tone: 'old' | 'new') {
+    if (!items || (Array.isArray(items) && items.length === 0) || (typeof items === 'object' && !Array.isArray(items) && Object.keys(items).length === 0)) {
+      return <div className="text-slate-400 italic text-[11px] py-2">No items</div>;
+    }
+    if (!Array.isArray(items)) {
+      return formatScalarVal(items);
+    }
+    const HIDDEN_KEYS = new Set(['id', 'college', 'school', 'boarding_school', 'created_at', 'updated_at']);
+    return (
+      <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+        {items.map((item, idx) => {
+          if (typeof item !== 'object' || item === null) {
+            return (
+              <div key={idx} className={`p-2 rounded-lg border text-[11px] ${tone === 'new' ? 'bg-emerald-50/50 border-emerald-200' : 'bg-white border-slate-200'}`}>
+                {formatScalarVal(item)}
+              </div>
+            );
+          }
+          const entries = Object.entries(item).filter(([k, v]) => !HIDDEN_KEYS.has(k) && v !== null && v !== undefined && v !== '');
+          const titleVal = item.name || item.title || item.label || item.question || item.exam_name || item.agency || item.recruiter || item.url || `Item #${idx + 1}`;
+          return (
+            <div key={idx} className={`p-2.5 rounded-lg border text-[11px] space-y-1.5 ${tone === 'new' ? 'bg-emerald-50/40 border-emerald-200' : 'bg-white border-slate-200'}`}>
+              <div className="font-bold text-slate-900 flex items-center gap-2">
+                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">#{idx + 1}</span>
+                <span className="truncate">{String(titleVal)}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
+                {entries.map(([k, v]) => (
+                  <div key={k} className="text-[11px] leading-snug">
+                    <span className="font-semibold text-slate-500 capitalize">{k.replace(/_/g, ' ')}: </span>
+                    <span className="text-slate-800 break-words">
+                      {Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
   }
 
   return (
@@ -392,7 +591,7 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                   <td className="px-3 py-2">{cr.title}{cr.rejection_reason ? <div className="text-[10px] text-rose-600">Reason: {cr.rejection_reason}</div> : null}</td>
                   <td className="px-3 py-2 uppercase">{cr.status}</td>
                   <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
-                    <button type="button" onClick={() => setInspectChange(cr)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">View Payload</button>
+                    <button type="button" onClick={() => openInspectChange(cr)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">Review Changes</button>
                     <button type="button" disabled={actionBusyId === `chg-${cr.id}`} onClick={() => handleOwnerChange(cr.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px] cursor-pointer disabled:opacity-50">Approve</button>
                     <button type="button" disabled={actionBusyId === `chg-${cr.id}`} onClick={() => { setRejectReason(''); setRejectModal({ kind: 'change', id: cr.id, title: cr.title }); }} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px] cursor-pointer disabled:opacity-50">Reject</button>
                     {cr.status !== 'pending' && (
@@ -409,25 +608,178 @@ export const ApprovalsCrmAdmin: React.FC = () => {
 
       {inspectChange && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4 text-xs shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-xs">
+            {/* Modal Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-slate-200 bg-slate-50">
               <div>
-                <h3 className="text-base font-extrabold text-slate-900">{inspectChange.title}</h3>
-                <p className="text-[11px] text-slate-500">Owner: {inspectChange.owner_name} · Type: {inspectChange.target_type}</p>
-              </div>
-              <button type="button" onClick={() => setInspectChange(null)} className="px-3 py-1 rounded-lg border border-slate-300 text-slate-700 font-semibold cursor-pointer">Close</button>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-              {Object.entries(inspectChange.payload || {}).map(([k, v]) => (
-                <div key={k} className="border-b border-slate-200/70 pb-1.5 last:border-b-0">
-                  <span className="font-bold text-slate-700 uppercase text-[10px]">{k}: </span>
-                  <span className="text-slate-800 break-all">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-base font-extrabold text-slate-900">{changeDiff?.institution_name || inspectChange.title}</h3>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                    inspectChange.status === 'approved' ? 'bg-emerald-100 text-emerald-700' :
+                    inspectChange.status === 'rejected' ? 'bg-rose-100 text-rose-700' :
+                    'bg-amber-100 text-amber-800'
+                  }`}>
+                    {inspectChange.status}
+                  </span>
                 </div>
-              ))}
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {inspectChange.title} · Owner: <strong className="text-slate-700">{inspectChange.owner_name}</strong> · Type: <span className="uppercase">{inspectChange.target_type}</span>
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {changeDiff && (
+                  <div className="flex rounded-lg border border-slate-200 bg-white p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setDiffFilterMode('changed')}
+                      className={`px-3 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${diffFilterMode === 'changed' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                    >
+                      Changed Only ({(changeDiff.field_diffs?.filter((f: any) => f.changed).length || 0) + (changeDiff.section_diffs?.filter((s: any) => s.changed).length || 0)})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDiffFilterMode('all')}
+                      className={`px-3 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${diffFilterMode === 'all' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                    >
+                      All Submitted Fields
+                    </button>
+                  </div>
+                )}
+                <button type="button" onClick={() => setInspectChange(null)} className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold cursor-pointer hover:bg-slate-100">Close</button>
+              </div>
             </div>
-            <div className="flex justify-end gap-2">
-              <button onClick={() => { handleOwnerChange(inspectChange.id, 'approve'); setInspectChange(null); }} className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Approve &amp; Publish</button>
-              <button onClick={() => { handleOwnerChange(inspectChange.id, 'reject'); setInspectChange(null); }} className="px-4 py-2 rounded-lg bg-amber-500 text-white font-bold cursor-pointer">Reject</button>
+
+            {/* Modal Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              {changeDiffLoading ? (
+                <div className="py-12 text-center text-slate-500 font-medium">Comparing submitted changes against live profile...</div>
+              ) : changeDiff ? (
+                <>
+                  {(() => {
+                    const fields = (changeDiff.field_diffs || []).filter((f: any) => diffFilterMode === 'all' || f.changed);
+                    const sections = (changeDiff.section_diffs || []).filter((s: any) => diffFilterMode === 'all' || s.changed);
+                    if (fields.length === 0 && sections.length === 0) {
+                      return (
+                        <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2">
+                          <p className="font-bold text-slate-700">No differences detected against the current live profile.</p>
+                          <p className="text-slate-500 text-[11px]">Switch to &ldquo;All Submitted Fields&rdquo; above to inspect the full submitted data.</p>
+                        </div>
+                      );
+                    }
+                    return (
+                      <>
+                        {fields.length > 0 && (
+                          <div className="space-y-2">
+                            <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                              Profile Fields ({fields.length})
+                            </h4>
+                            <div className="border border-slate-200 rounded-xl overflow-hidden">
+                              <table className="w-full text-left border-collapse">
+                                <thead className="bg-slate-100 text-[10px] uppercase text-slate-600">
+                                  <tr>
+                                    <th className="px-3 py-2 w-44">Field</th>
+                                    <th className="px-3 py-2 w-1/2">Current (Live)</th>
+                                    <th className="px-3 py-2 w-1/2">Proposed (New)</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-200">
+                                  {fields.map((f: any) => (
+                                    <tr key={f.key} className={f.changed ? 'bg-amber-50/40' : 'bg-white'}>
+                                      <td className="px-3 py-2.5 align-top font-bold text-slate-800">
+                                        {f.label}
+                                        {f.changed && (
+                                          <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold uppercase">Changed</span>
+                                        )}
+                                      </td>
+                                      <td className="px-3 py-2.5 align-top text-slate-600 bg-slate-50/50">{formatScalarVal(f.old_value)}</td>
+                                      <td className={`px-3 py-2.5 align-top ${f.changed ? 'bg-emerald-50/50 font-medium' : ''}`}>{formatScalarVal(f.new_value)}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        )}
+
+                        {sections.length > 0 && (
+                          <div className="space-y-3">
+                            <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                              Structured Sections ({sections.length})
+                            </h4>
+                            {sections.map((s: any) => (
+                              <div key={s.key} className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                                <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-extrabold text-slate-800">{s.label}</span>
+                                    {s.changed ? (
+                                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase">Updated</span>
+                                    ) : (
+                                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">Unchanged</span>
+                                    )}
+                                  </div>
+                                  <span className="text-[11px] text-slate-500">
+                                    Live: <strong>{s.old_count}</strong> &rarr; Proposed: <strong>{s.new_count}</strong>
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+                                  <div className="p-3 bg-slate-50/40">
+                                    <div className="text-[10px] font-bold uppercase text-slate-500 mb-2">Current (Live)</div>
+                                    {renderSectionItems(s.old_items, 'old')}
+                                  </div>
+                                  <div className="p-3 bg-emerald-50/20">
+                                    <div className="text-[10px] font-bold uppercase text-emerald-700 mb-2">Proposed (New)</div>
+                                    {renderSectionItems(s.new_items, 'new')}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+                </>
+              ) : (
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                  {Object.entries(inspectChange.payload || {}).map(([k, v]) => (
+                    <div key={k} className="border-b border-slate-200/70 pb-2 last:border-b-0">
+                      <div className="font-bold text-slate-700 uppercase text-[10px] mb-1">{k.replace(/_/g, ' ')}</div>
+                      {Array.isArray(v) ? renderSectionItems(v, 'new') : formatScalarVal(v)}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-3.5 border-t border-slate-200 bg-slate-50">
+              <span className="text-[11px] text-slate-500">
+                Approving will publish these changes to the live institution profile immediately.
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = inspectChange;
+                    setInspectChange(null);
+                    setRejectReason('');
+                    setRejectModal({ kind: 'change', id: target.id, title: target.title });
+                  }}
+                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold cursor-pointer"
+                >
+                  Reject with Reason
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleOwnerChange(inspectChange.id, 'approve');
+                    setInspectChange(null);
+                  }}
+                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
+                >
+                  Approve &amp; Publish
+                </button>
+              </div>
             </div>
           </div>
         </div>

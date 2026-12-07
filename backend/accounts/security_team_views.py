@@ -390,10 +390,185 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
                 link='/super-admin?tab=approvals',
             )
 
+    @action(detail=True, methods=['get'], url_path='diff')
+    def diff(self, request, pk=None):
+        """Return a human-readable field & section diff comparing current live data vs proposed payload."""
+        from colleges.serializers import CollegeDetailSerializer, BoardingSchoolDetailSerializer
+
+        cr = self.get_object()
+        payload = cr.payload if isinstance(cr.payload, dict) else {}
+        if isinstance(payload.get('colleges'), list) and payload['colleges']:
+            proposed = dict(payload['colleges'][0])
+            kind = 'college'
+        elif isinstance(payload.get('boarding_schools'), list) and payload['boarding_schools']:
+            proposed = dict(payload['boarding_schools'][0])
+            kind = 'boarding_school'
+        else:
+            proposed = dict(payload)
+            kind = payload.get('institution_kind') or 'college'
+
+        live_inst = None
+        inst_id = payload.get('institution_id')
+        regs = cr.owner.registrations.filter(status='approved').select_related('college', 'boarding_school')
+        for reg in regs:
+            candidate = reg.boarding_school if kind == 'boarding_school' else (reg.college or reg.boarding_school)
+            if candidate and (not inst_id or candidate.id == inst_id):
+                live_inst = candidate
+                break
+        if not live_inst and regs.exists():
+            first_reg = regs.first()
+            live_inst = first_reg.college or first_reg.boarding_school
+
+        live = {}
+        if live_inst:
+            if hasattr(live_inst, 'boards'):
+                live = BoardingSchoolDetailSerializer(live_inst).data
+                kind = 'boarding_school'
+            else:
+                live = CollegeDetailSerializer(live_inst).data
+                kind = 'college'
+
+        def _norm(val):
+            if val is None or val == '' or val == [] or val == {}:
+                return ''
+            if isinstance(val, list):
+                return [_norm(x) if isinstance(x, (dict, list)) else str(x).strip() for x in val]
+            if isinstance(val, dict):
+                return {str(k): _norm(v) for k, v in sorted(val.items()) if v not in (None, '', [], {})}
+            if isinstance(val, float) and val.is_integer():
+                return str(int(val))
+            return str(val).strip()
+
+        SCALAR_FIELDS = [
+            ('name', 'Official Name'),
+            ('popular_name', 'Popular / Short Name'),
+            ('slug', 'URL Slug'),
+            ('institution_type', 'Institution Type'),
+            ('ownership', 'Ownership'),
+            ('affiliation', 'Affiliation'),
+            ('established_year', 'Established Year'),
+            ('boarding_type', 'Boarding Type'),
+            ('gender_type', 'Gender Type'),
+            ('grades_offered', 'Grades Offered'),
+            ('streams', 'Streams'),
+            ('specialties', 'Specialties'),
+            ('accreditation', 'Accreditation'),
+            ('boards', 'Boards'),
+            ('sections', 'Sections'),
+            ('city', 'City'),
+            ('state', 'State'),
+            ('locality', 'Locality'),
+            ('address', 'Full Address'),
+            ('pincode', 'Pincode'),
+            ('phone', 'Phone'),
+            ('email', 'Email'),
+            ('website', 'Website'),
+            ('highest_package_lpa', 'Highest Package (LPA)'),
+            ('average_package_lpa', 'Average Package (LPA)'),
+            ('median_package_lpa', 'Median Package (LPA)'),
+            ('placement_percent', 'Placement %'),
+            ('annual_fee_min_inr', 'Min Annual Fee (INR)'),
+            ('annual_fee_max_inr', 'Max Annual Fee (INR)'),
+            ('student_teacher_ratio', 'Student-Teacher Ratio'),
+            ('campus_area_acres', 'Campus Area (Acres)'),
+            ('logo_url', 'Logo URL'),
+            ('cover_image_url', 'Cover Image URL'),
+            ('description', 'About / Description'),
+            ('about', 'About School'),
+            ('campus_description', 'Campus & Infrastructure'),
+        ]
+
+        field_diffs = []
+        seen_keys = set()
+        for key, label in SCALAR_FIELDS:
+            if key not in proposed and key not in live:
+                continue
+            seen_keys.add(key)
+            old_v = live.get(key)
+            new_v = proposed.get(key)
+            # Only include if proposed actually provided this key (or it's a non-empty live field when proposed omits it)
+            if key not in proposed:
+                continue
+            changed = _norm(old_v) != _norm(new_v)
+            field_diffs.append({
+                'key': key,
+                'label': label,
+                'old_value': old_v,
+                'new_value': new_v,
+                'changed': changed,
+            })
+
+        SECTION_FIELDS = [
+            ('courses', 'Courses & Programs'),
+            ('fees', 'Fee Structure'),
+            ('admissions', 'Admissions & Eligibility'),
+            ('cutoffs', 'Cutoffs'),
+            ('placements', 'Placements & Recruiters'),
+            ('rankings', 'Rankings & Accreditations'),
+            ('scholarships', 'Scholarships'),
+            ('facilities', 'Campus Facilities'),
+            ('faqs', 'FAQs'),
+            ('contacts', 'Contacts'),
+            ('images', 'Photos & Gallery'),
+            ('gallery_urls', 'Gallery URLs'),
+            ('documents', 'Documents & Brochures'),
+            ('results', 'Board Results'),
+            ('social_links', 'Social Links'),
+        ]
+        section_diffs = []
+        for key, label in SECTION_FIELDS:
+            if key not in proposed:
+                continue
+            seen_keys.add(key)
+            old_items = live.get(key)
+            new_items = proposed.get(key)
+            changed = _norm(old_items) != _norm(new_items)
+            old_count = len(old_items) if isinstance(old_items, (list, dict)) else (1 if old_items else 0)
+            new_count = len(new_items) if isinstance(new_items, (list, dict)) else (1 if new_items else 0)
+            section_diffs.append({
+                'key': key,
+                'label': label,
+                'old_items': old_items,
+                'new_items': new_items,
+                'old_count': old_count,
+                'new_count': new_count,
+                'changed': changed,
+            })
+
+        # Any extra top-level scalar/object keys not in the standard lists
+        IGNORED_KEYS = {'institution_id', 'institution_kind', 'canonical_key', 'colleges', 'boarding_schools'}
+        for key, new_v in proposed.items():
+            if key in seen_keys or key in IGNORED_KEYS:
+                continue
+            old_v = live.get(key)
+            field_diffs.append({
+                'key': key,
+                'label': key.replace('_', ' ').title(),
+                'old_value': old_v,
+                'new_value': new_v,
+                'changed': _norm(old_v) != _norm(new_v),
+            })
+
+        return Response({
+            'id': cr.id,
+            'title': cr.title,
+            'owner_name': cr.owner.organization_name,
+            'owner_email': cr.owner.user.email,
+            'target_type': cr.target_type,
+            'status': cr.status,
+            'created_at': cr.created_at,
+            'institution_name': live.get('name') or proposed.get('name') or cr.owner.organization_name,
+            'institution_kind': kind,
+            'has_live': bool(live),
+            'field_diffs': field_diffs,
+            'section_diffs': section_diffs,
+        })
+
     @action(detail=True, methods=['post'], url_path='approve')
     def approve(self, request, pk=None):
         from django.core.cache import cache
         from colleges.models import CollegeImage, BoardingSchoolImage
+        from .views import _upsert_institution_row
         cr = self.get_object()
         cr.status = 'approved'
         cr.reviewed_by = request.user
@@ -403,6 +578,28 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
         # Apply approved changes immediately to the owner's approved institutions
         payload = cr.payload if isinstance(cr.payload, dict) else {}
         regs = cr.owner.registrations.filter(status='approved').select_related('college', 'boarding_school')
+
+        if isinstance(payload.get('colleges'), list) and payload['colleges']:
+            secs = payload.get('sections') or ['engineering']
+            target_sec = secs[0] if isinstance(secs, list) and secs else 'engineering'
+            for row in payload['colleges']:
+                if isinstance(row, dict):
+                    row_copy = dict(row)
+                    for reg in regs:
+                        if reg.college and (not payload.get('institution_id') or reg.college.id == payload.get('institution_id')):
+                            row_copy['canonical_key'] = reg.college.canonical_key
+                            break
+                    _upsert_institution_row(row_copy, target_section=target_sec)
+        elif isinstance(payload.get('boarding_schools'), list) and payload['boarding_schools']:
+            for row in payload['boarding_schools']:
+                if isinstance(row, dict):
+                    row_copy = dict(row)
+                    for reg in regs:
+                        if reg.boarding_school and (not payload.get('institution_id') or reg.boarding_school.id == payload.get('institution_id')):
+                            row_copy['canonical_key'] = reg.boarding_school.canonical_key
+                            break
+                    _upsert_institution_row(row_copy, target_section='boarding_school')
+
         for reg in regs:
             inst = reg.college or reg.boarding_school
             if not inst:
