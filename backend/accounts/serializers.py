@@ -124,7 +124,11 @@ class InstitutionOwnerSerializer(serializers.ModelSerializer):
 
 class InstitutionRegistrationSerializer(serializers.ModelSerializer):
     owner_name = serializers.CharField(source='owner.organization_name', read_only=True)
+    owner_full_name = serializers.CharField(source='owner.user.first_name', read_only=True)
     owner_email = serializers.EmailField(source='owner.user.email', read_only=True)
+    owner_phone = serializers.CharField(source='owner.phone', read_only=True)
+    owner_designation = serializers.CharField(source='owner.designation', read_only=True)
+    owner_status = serializers.CharField(source='owner.status', read_only=True)
 
     class Meta:
         model = InstitutionRegistration

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { clearAuthSession, getStoredUser, PortalUser } from '@/lib/api';
+import { api, clearAuthSession, getStoredUser, PortalUser } from '@/lib/api';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 import { NotificationBell } from '@/components/NotificationBell';
 
@@ -35,6 +35,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const [user, setUser] = useState<PortalUser | null>(null);
   const [ready, setReady] = useState(false);
+  const [ownerApprovalStatus, setOwnerApprovalStatus] = useState<string>('approved');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
@@ -52,11 +53,67 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       return;
     }
     setUser(u);
-    setReady(true);
+    if (u.role === 'owner') {
+      api
+        .get('/owner/overview/')
+        .then((res) => {
+          const st = res.data?.owner?.status;
+          if (st) setOwnerApprovalStatus(st);
+        })
+        .catch((err) => {
+          if (err?.response?.status === 401 || err?.response?.status === 403) {
+            clearAuthSession();
+            router.replace('/owner/login');
+          }
+        })
+        .finally(() => setReady(true));
+    } else {
+      setReady(true);
+    }
   }, [isAuthPage, router]);
 
   if (isAuthPage) return <>{children}</>;
-  if (!ready) return <PortalLoadingLogo label="Loading Partner Portal..." />;
+  if (!ready) return <PortalLoadingLogo label="Verifying Partner Approval..." />;
+
+  if (ownerApprovalStatus && ownerApprovalStatus !== 'approved') {
+    return (
+      <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4">
+        <div className="max-w-lg w-full bg-white border border-amber-300 rounded-2xl p-8 shadow-lg text-center space-y-4">
+          <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase">
+            {ownerApprovalStatus === 'rejected' ? 'Account Rejected' : 'Pending Super Admin Approval'}
+          </span>
+          <h1 className="text-xl font-extrabold text-slate-900">
+            {ownerApprovalStatus === 'rejected'
+              ? 'Your Institution Account Was Not Approved'
+              : 'Owner Panel Locked Until Super Admin Approves'}
+          </h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            {ownerApprovalStatus === 'rejected'
+              ? 'Your registration was rejected by Super Admin. Please contact AdmissionQuest support or submit a new registration.'
+              : 'Your institution registration is under review by Super Admin. You will receive an approval email once verified, and only then will your Owner Panel unlock.'}
+          </p>
+          <div className="pt-2 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                clearAuthSession();
+                router.push('/owner/login');
+              }}
+              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+            >
+              Logout
+            </button>
+            <Link
+              href="/"
+              className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold"
+            >
+              Back to Homepage
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const isTeamMember = Boolean((user as any)?.team_member_id);
   const teamPerms: string[] = (user as any)?.team_permissions || [];

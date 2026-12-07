@@ -255,6 +255,35 @@ class InstitutionOwnerViewSet(viewsets.ModelViewSet):
     serializer_class = InstitutionOwnerSerializer
     permission_classes = [HasSectionPermission('owners')]
 
+    @action(detail=True, methods=['post'], url_path='approve')
+    def approve(self, request, pk=None):
+        owner = self.get_object()
+        owner.status = 'approved'
+        owner.is_verified = True
+        owner.save(update_fields=['status', 'is_verified', 'updated_at'])
+        if owner.user and not owner.user.is_active:
+            owner.user.is_active = True
+            owner.user.save(update_fields=['is_active'])
+        if owner.user:
+            UserNotification.objects.create(
+                user=owner.user,
+                title=f'Partner Account Approved: {owner.organization_name}',
+                body='Your institution owner account is approved! You can now sign in to your Owner Panel.',
+                link='/owner/dashboard',
+            )
+        target_email = (owner.user.email if owner.user else '').strip()
+        if target_email:
+            send_brevo_email(
+                to_email=target_email,
+                subject=f'Congratulations! AdmissionQuest Partner Approved: {owner.organization_name}',
+                html_content=(
+                    f'<h2>Congratulations!</h2>'
+                    f'<p>Your partner account for <strong>{owner.organization_name}</strong> has been approved by Super Admin.</p>'
+                    f'<p>You can now sign in to your Owner Panel to manage your profile, media, and student leads.</p>'
+                ),
+            )
+        return Response({'status': 'approved', 'email_notified': bool(target_email)})
+
 
 class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
     queryset = InstitutionRegistration.objects.all().select_related('owner', 'owner__user', 'college', 'boarding_school')

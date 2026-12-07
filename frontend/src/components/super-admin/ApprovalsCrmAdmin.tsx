@@ -16,6 +16,8 @@ export const ApprovalsCrmAdmin: React.FC = () => {
   const [broadcasts, setBroadcasts] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
+  const [inspectReg, setInspectReg] = useState<any | null>(null);
+  const [inspectChange, setInspectChange] = useState<any | null>(null);
 
   const [staffForm, setStaffForm] = useState({ name: '', email: '', role_title: 'Content & SEO Editor', password: '', permissions: ['manage_seo', 'manage_blogs'] as string[] });
   const [bTitle, setBTitle] = useState('');
@@ -161,9 +163,9 @@ export const ApprovalsCrmAdmin: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
               <tr>
-                <th className="px-3 py-2">Institution</th>
-                <th className="px-3 py-2">Category</th>
-                <th className="px-3 py-2">Location</th>
+                <th className="px-3 py-2">Institution &amp; Owner</th>
+                <th className="px-3 py-2">Category &amp; Contact</th>
+                <th className="px-3 py-2">Location &amp; Fees</th>
                 <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2 text-right">Actions</th>
               </tr>
@@ -171,23 +173,42 @@ export const ApprovalsCrmAdmin: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {registrations.map((r) => (
                 <tr key={r.id}>
-                  <td className="px-3 py-2 font-semibold">{r.institution_name}</td>
-                  <td className="px-3 py-2">{r.section}</td>
-                  <td className="px-3 py-2">{r.city}, {r.state}</td>
-                  <td className="px-3 py-2 uppercase">{r.status}</td>
+                  <td className="px-3 py-2">
+                    <div className="font-semibold text-slate-900">{r.institution_name}</div>
+                    <div className="text-[11px] text-slate-500">
+                      Owner: {r.owner_full_name || r.owner_name || 'Partner'} {r.owner_designation ? `(${r.owner_designation})` : ''}
+                    </div>
+                    <div className="text-[10px] text-slate-400">{r.owner_email || r.official_email}</div>
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="font-medium capitalize">{r.section} ({r.kind})</div>
+                    <div className="text-[11px] text-slate-500">{r.owner_phone || r.official_phone || '—'}</div>
+                  </td>
+                  <td className="px-3 py-2">
+                    <div>{r.city}, {r.state} {r.pincode ? `(${r.pincode})` : ''}</div>
+                    {(r.annual_fee_min_inr || r.annual_fee_max_inr) && (
+                      <div className="text-[10px] text-slate-500">
+                        Fees: ₹{r.annual_fee_min_inr || '—'} – ₹{r.annual_fee_max_inr || '—'}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-3 py-2 uppercase font-semibold">{r.status}</td>
                   <td className="px-3 py-2 text-right space-x-1.5 whitespace-nowrap">
-                    <button onClick={() => handleApproveReg(r.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px]">
+                    <button onClick={() => setInspectReg(r)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">
+                      View Details
+                    </button>
+                    <button onClick={() => handleApproveReg(r.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px] cursor-pointer">
                       Approve
                     </button>
-                    <button onClick={() => handleApproveReg(r.id, 'reject')} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px]">
+                    <button onClick={() => handleApproveReg(r.id, 'reject')} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px] cursor-pointer">
                       Reject
                     </button>
                     {r.status !== 'pending' && (
-                      <button onClick={() => handleApproveReg(r.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px]">
+                      <button onClick={() => handleApproveReg(r.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] cursor-pointer">
                         Revert
                       </button>
                     )}
-                    <button onClick={() => handleDelete('/auth/registrations/', r.id, 'Registration')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">
+                    <button onClick={() => handleDelete('/auth/registrations/', r.id, 'Registration')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] cursor-pointer">
                       Delete
                     </button>
                   </td>
@@ -195,6 +216,70 @@ export const ApprovalsCrmAdmin: React.FC = () => {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {inspectReg && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4 text-xs shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900">{inspectReg.institution_name}</h3>
+                <p className="text-[11px] text-slate-500">Full Submitted Registration &amp; Owner Information</p>
+              </div>
+              <button type="button" onClick={() => setInspectReg(null)} className="px-3 py-1 rounded-lg border border-slate-300 text-slate-700 font-semibold cursor-pointer">Close</button>
+            </div>
+            {inspectReg.cover_image_url && <img src={inspectReg.cover_image_url} alt="Cover" className="w-full h-36 object-cover rounded-xl" />}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Owner Contact</div>
+                <div><strong>Name:</strong> {inspectReg.owner_full_name || inspectReg.owner_name || '—'}</div>
+                <div><strong>Designation:</strong> {inspectReg.owner_designation || '—'}</div>
+                <div><strong>Email:</strong> {inspectReg.owner_email || '—'}</div>
+                <div><strong>Phone:</strong> {inspectReg.owner_phone || '—'}</div>
+                <div><strong>Owner Status:</strong> <span className="uppercase font-semibold">{inspectReg.owner_status || '—'}</span></div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Institution Details</div>
+                <div><strong>Category / Kind:</strong> {inspectReg.section} ({inspectReg.kind})</div>
+                <div><strong>Location:</strong> {[inspectReg.address, inspectReg.city, inspectReg.state, inspectReg.pincode].filter(Boolean).join(', ') || '—'}</div>
+                <div><strong>Official Email:</strong> {inspectReg.official_email || '—'}</div>
+                <div><strong>Official Phone:</strong> {inspectReg.official_phone || '—'}</div>
+                <div><strong>Website:</strong> {inspectReg.website || '—'}</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Academics &amp; Profile</div>
+                <div><strong>Established:</strong> {inspectReg.established_year || '—'}</div>
+                <div><strong>Ownership:</strong> {inspectReg.ownership || '—'}</div>
+                <div><strong>Boards / Accreditation:</strong> {inspectReg.boards || '—'}</div>
+                <div><strong>Boarding / Gender:</strong> {[inspectReg.boarding_type, inspectReg.gender_type].filter(Boolean).join(' · ') || '—'}</div>
+                <div><strong>Grades:</strong> {inspectReg.grades_offered || '—'}</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Fees &amp; Media</div>
+                <div><strong>Annual Fee Range:</strong> ₹{inspectReg.annual_fee_min_inr || '—'} – ₹{inspectReg.annual_fee_max_inr || '—'}</div>
+                <div><strong>Logo URL:</strong> {inspectReg.logo_url || '—'}</div>
+                <div><strong>Cover URL:</strong> {inspectReg.cover_image_url || '—'}</div>
+                <div><strong>Submission Status:</strong> <span className="uppercase font-semibold">{inspectReg.status}</span></div>
+              </div>
+            </div>
+            {inspectReg.facilities && (
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Facilities</div>
+                <p className="text-slate-700">{inspectReg.facilities}</p>
+              </div>
+            )}
+            {inspectReg.description && (
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Description / Overview</div>
+                <p className="text-slate-700 whitespace-pre-line">{inspectReg.description}</p>
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+              <button onClick={() => { handleApproveReg(inspectReg.id, 'approve'); setInspectReg(null); }} className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Approve &amp; Send Email</button>
+              <button onClick={() => { handleApproveReg(inspectReg.id, 'reject'); setInspectReg(null); }} className="px-4 py-2 rounded-lg bg-amber-500 text-white font-bold cursor-pointer">Reject</button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -216,17 +301,44 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                   <td className="px-3 py-2">{cr.title}{cr.rejection_reason ? <div className="text-[10px] text-rose-600">Reason: {cr.rejection_reason}</div> : null}</td>
                   <td className="px-3 py-2 uppercase">{cr.status}</td>
                   <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
-                    <button onClick={() => handleOwnerChange(cr.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px]">Approve</button>
-                    <button onClick={() => handleOwnerChange(cr.id, 'reject')} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px]">Reject w/ Reason</button>
+                    <button onClick={() => setInspectChange(cr)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">View Payload</button>
+                    <button onClick={() => handleOwnerChange(cr.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px] cursor-pointer">Approve</button>
+                    <button onClick={() => handleOwnerChange(cr.id, 'reject')} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px] cursor-pointer">Reject</button>
                     {cr.status !== 'pending' && (
-                      <button onClick={() => handleOwnerChange(cr.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px]">Revert</button>
+                      <button onClick={() => handleOwnerChange(cr.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] cursor-pointer">Revert</button>
                     )}
-                    <button onClick={() => handleDelete('/auth/owner-changes/', cr.id, 'Change Request')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">Delete</button>
+                    <button onClick={() => handleDelete('/auth/owner-changes/', cr.id, 'Change Request')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] cursor-pointer">Delete</button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {inspectChange && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4 text-xs shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900">{inspectChange.title}</h3>
+                <p className="text-[11px] text-slate-500">Owner: {inspectChange.owner_name} · Type: {inspectChange.target_type}</p>
+              </div>
+              <button type="button" onClick={() => setInspectChange(null)} className="px-3 py-1 rounded-lg border border-slate-300 text-slate-700 font-semibold cursor-pointer">Close</button>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              {Object.entries(inspectChange.payload || {}).map(([k, v]) => (
+                <div key={k} className="border-b border-slate-200/70 pb-1.5 last:border-b-0">
+                  <span className="font-bold text-slate-700 uppercase text-[10px]">{k}: </span>
+                  <span className="text-slate-800 break-all">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => { handleOwnerChange(inspectChange.id, 'approve'); setInspectChange(null); }} className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Approve &amp; Publish</button>
+              <button onClick={() => { handleOwnerChange(inspectChange.id, 'reject'); setInspectChange(null); }} className="px-4 py-2 rounded-lg bg-amber-500 text-white font-bold cursor-pointer">Reject</button>
+            </div>
+          </div>
         </div>
       )}
 
