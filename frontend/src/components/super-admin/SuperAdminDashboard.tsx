@@ -39,6 +39,7 @@ import { LandingPagesSeoAdmin } from './LandingPagesSeoAdmin';
 import { InstitutionRankerAdmin } from './InstitutionRankerAdmin';
 import { BlogCmsAdmin } from './BlogCmsAdmin';
 import { StaffManagementAdmin, BdmCounsellorCrmAdmin } from './StaffRbacAdmin';
+import { SchoolSeoTitlesAdmin } from './SchoolSeoTitlesAdmin';
 import { CommandCenterOverview } from './CommandCenterOverview';
 import {
   WatermarkStudioAdmin,
@@ -118,7 +119,8 @@ type TabId =
   | 'editorial-crud'
   | 'bdm-leads'
   | 'counsellor-leads'
-  | 'staff-management';
+  | 'staff-management'
+  | 'school-seo';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
 export const SuperAdminDashboard: React.FC = () => {
@@ -716,6 +718,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   { id: 'watermark', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Watermark Studio' },
                   { id: 'top-lists', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Top Institutions & Lists' },
                   { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
+                  { id: 'school-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'School & College SEO Titles' },
                   { id: 'landing-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Listing & Editorial SEO' },
                   { id: 'rank-institutions', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Rank Institutions' },
                   { id: 'blogs-cms', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Blogs & Scheduler CMS' },
@@ -1826,6 +1829,12 @@ export const SuperAdminDashboard: React.FC = () => {
         {tab === 'counsellor-leads' && canViewSection('counsellor-leads') && (
           <div className="space-y-4">
             <BdmCounsellorCrmAdmin mode="counsellor" />
+          </div>
+        )}
+
+        {tab === 'school-seo' && canViewSection('school-seo') && (
+          <div className="space-y-4">
+            <SchoolSeoTitlesAdmin />
           </div>
         )}
 

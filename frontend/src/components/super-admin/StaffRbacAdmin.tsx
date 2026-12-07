@@ -22,6 +22,7 @@ export const SUPER_ADMIN_SECTIONS: { id: string; label: string; group: string }[
   { id: 'watermark', label: 'Watermark Studio', group: 'Media & SEO' },
   { id: 'top-lists', label: 'Top Institutions & Lists', group: 'Media & SEO' },
   { id: 'seo', label: 'SEO & URLs Manager', group: 'Media & SEO' },
+  { id: 'school-seo', label: 'School & College SEO Titles', group: 'Media & SEO' },
   { id: 'landing-seo', label: 'Listing & Editorial SEO', group: 'Media & SEO' },
   { id: 'rank-institutions', label: 'Rank Institutions', group: 'Media & SEO' },
   { id: 'blogs-cms', label: 'Blogs & Scheduler CMS', group: 'Media & SEO' },
