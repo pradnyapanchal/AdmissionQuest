@@ -347,35 +347,51 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
         reg.status = 'approved'
         reg.reviewed_by = request.user
         reg.save(update_fields=['status', 'reviewed_by', 'updated_at'])
-        reg.owner.is_verified = True
-        reg.owner.status = 'approved'
-        reg.owner.save(update_fields=['is_verified', 'status', 'updated_at'])
-        if reg.owner.user and not reg.owner.user.is_active:
-            reg.owner.user.is_active = True
-            reg.owner.user.save(update_fields=['is_active'])
-        UserNotification.objects.create(
-            user=reg.owner.user,
-            title=f'Institution Approved: {reg.institution_name}',
-            body='Your institution ownership is verified. You can now sign in, add branches/schools, and subscribe to unlock student leads.',
-            link='/owner/dashboard',
-        )
-        target_email = (getattr(reg.owner.user, 'email', '') or getattr(reg, 'contact_email', '') or '').strip()
+        target_email = (getattr(reg, 'contact_email', '') or '').strip()
+        if reg.owner:
+            reg.owner.is_verified = True
+            reg.owner.status = 'approved'
+            reg.owner.save(update_fields=['is_verified', 'status', 'updated_at'])
+            owner_user = getattr(reg.owner, 'user', None)
+            if owner_user:
+                if not owner_user.is_active:
+                    owner_user.is_active = True
+                    owner_user.save(update_fields=['is_active'])
+                if not target_email:
+                    target_email = (owner_user.email or '').strip()
+                else:
+                    target_email = (owner_user.email or target_email).strip()
+                try:
+                    UserNotification.objects.create(
+                        user=owner_user,
+                        title=f'Institution Approved: {reg.institution_name}',
+                        body='Your institution ownership is verified. You can now sign in, add branches/schools, and subscribe to unlock student leads.',
+                        link='/owner/dashboard',
+                    )
+                except Exception:
+                    pass
         email_res = {}
         if target_email:
-            email_res = send_brevo_email(
-                to_email=target_email,
-                subject=f'AdmissionQuest Partner Approved: {reg.institution_name}',
-                html_content=(
-                    f'<h2>Congratulations!</h2>'
-                    f'<p>Your institution registration for <strong>{reg.institution_name}</strong> has been verified and approved by the AdmissionQuest team.</p>'
-                    f'<p>You can now sign in to your Owner Portal to manage your profile, add new branches/schools, and activate a subscription plan to unlock student leads.</p>'
-                ),
+            try:
+                email_res = send_brevo_email(
+                    to_email=target_email,
+                    subject=f'AdmissionQuest Partner Approved: {reg.institution_name}',
+                    html_content=(
+                        f'<h2>Congratulations!</h2>'
+                        f'<p>Your institution registration for <strong>{reg.institution_name}</strong> has been verified and approved by the AdmissionQuest team.</p>'
+                        f'<p>You can now sign in to your Owner Portal to manage your profile, add new branches/schools, and activate a subscription plan to unlock student leads.</p>'
+                    ),
+                )
+            except Exception as exc:
+                email_res = {'ok': False, 'error': str(exc)}
+        try:
+            AuditLog.objects.create(
+                actor=request.user, action='approve_institution_registration',
+                target_type='InstitutionRegistration', target_id=str(reg.id),
+                details={'institution': reg.institution_name, 'email': target_email, 'email_res': str(email_res)[:300]},
             )
-        AuditLog.objects.create(
-            actor=request.user, action='approve_institution_registration',
-            target_type='InstitutionRegistration', target_id=str(reg.id),
-            details={'institution': reg.institution_name, 'email': target_email, 'email_res': email_res},
-        )
+        except Exception:
+            pass
         return Response({'status': 'approved', 'email_notified': bool(target_email and email_res.get('ok')), 'email_result': email_res})
 
     @action(detail=True, methods=['post'], url_path='reject')

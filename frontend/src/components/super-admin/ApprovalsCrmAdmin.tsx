@@ -103,7 +103,8 @@ export const ApprovalsCrmAdmin: React.FC = () => {
       }
       loadAll();
     } catch (e: any) {
-      setErr(e?.response?.data?.error || e?.response?.data?.detail || `Action "${action}" failed for Registration #${id}.`);
+      const detail = e?.response?.data?.error || e?.response?.data?.detail || (e?.response?.data ? JSON.stringify(e.response.data) : e?.message);
+      setErr(`Action "${action}" failed for Registration #${id}${e?.response?.status ? ` (HTTP ${e.response.status})` : ''}: ${detail || 'Unknown error'}`);
     } finally {
       setActionBusyId(null);
     }
