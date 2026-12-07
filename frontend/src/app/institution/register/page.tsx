@@ -261,6 +261,7 @@ function InstitutionRegisterInner() {
               required
               value={institutionName}
               onFocus={() => setShowSuggestions(true)}
+              onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
               onChange={(e) => {
                 setInstitutionName(e.target.value);
                 setClaimedSlug('');
@@ -270,19 +271,23 @@ function InstitutionRegisterInner() {
               className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
             />
             {showSuggestions && institutionName.trim().length >= 2 && (
-              <div className="absolute z-50 left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-xl bg-[#07142e] border border-blue-400/35 shadow-2xl divide-y divide-blue-400/15">
+              <div className="absolute z-50 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-xl bg-[#07142e] border border-blue-400/35 shadow-2xl divide-y divide-blue-400/15">
                 {searchingInst ? (
                   <div className="px-3 py-2.5 text-[11px] text-slate-400">Searching institutions...</div>
                 ) : suggestions.length === 0 ? (
-                  <div className="px-3 py-2.5 text-[11px] text-slate-400">
-                    No exact match found — enter City &amp; State below to register as a new institution.
+                  <div className="px-3 py-2.5 text-[11px] text-slate-400 flex items-center justify-between gap-2">
+                    <span>No exact match — enter City &amp; State below.</span>
+                    <button type="button" onMouseDown={() => setShowSuggestions(false)} className="text-cyan-300 font-semibold cursor-pointer">Close</button>
                   </div>
                 ) : (
                   suggestions.map((item) => (
                     <button
                       key={`${item.category}-${item.id}`}
                       type="button"
-                      onClick={() => selectSuggestion(item)}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        selectSuggestion(item);
+                      }}
                       className="w-full text-left px-3 py-2 hover:bg-blue-500/20 transition-colors cursor-pointer"
                     >
                       <div className="text-xs font-semibold text-white">{item.name}</div>
@@ -315,8 +320,8 @@ function InstitutionRegisterInner() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-slate-300 mb-1">Official Email *</label>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Official Email" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+            <label htmlFor="owner-reg-email" className="block text-[11px] font-semibold text-slate-300 mb-1">Official Email *</label>
+            <input id="owner-reg-email" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Official Email" className="relative z-10 w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
           </div>
           <div>
             <label className="block text-[11px] font-semibold text-slate-300 mb-1">Contact Phone *</label>
