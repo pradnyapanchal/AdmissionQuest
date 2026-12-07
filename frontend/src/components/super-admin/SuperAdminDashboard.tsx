@@ -55,6 +55,7 @@ import {
   LegalPagesManagerAdmin,
   FaqsManagerAdmin,
   NotificationHistoryAdmin,
+  AllInstitutionsFullDataAdmin,
 } from './AdminCrmModules';
 import { NotificationBell } from '../NotificationBell';
 import { PortalLoadingLogo } from '../PortalLoadingLogo';
@@ -123,6 +124,7 @@ type TabId =
   | 'legal-pages'
   | 'faqs-manager'
   | 'notifications-history'
+  | 'all-institutions-full'
   | 'bdm-leads'
   | 'counsellor-leads'
   | 'staff-management'
@@ -799,6 +801,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   },
                   { id: 'add-new', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add College / Import' },
                   { id: 'add-boarding', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add Boarding School' },
+                  { id: 'all-institutions-full', icon: <Building2 className="w-3.5 h-3.5" />, label: 'All Data (Incl. Hidden)' },
                   { id: 'rank-institutions', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Rank Institutions' },
                 ],
               },
@@ -1946,6 +1949,10 @@ export const SuperAdminDashboard: React.FC = () => {
 
         <div className={tab === 'notifications-history' ? 'space-y-4' : 'hidden'}>
           <NotificationHistoryAdmin />
+        </div>
+
+        <div className={tab === 'all-institutions-full' ? 'space-y-4' : 'hidden'}>
+          <AllInstitutionsFullDataAdmin />
         </div>
 
         <div className={tab === 'plans-billing' ? 'space-y-4' : 'hidden'}>

@@ -34,6 +34,7 @@ const PARAM_KEYS = [
   { key: 'academics', label: 'Academics' },
   { key: 'faculty', label: 'Faculty' },
   { key: 'infrastructure', label: 'Infrastructure' },
+  { key: 'facilities', label: 'Facilities' },
   { key: 'outcomes', label: 'Placements / Hostel' },
   { key: 'value', label: 'Value for Money' },
 ];
@@ -48,12 +49,13 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
   const [pros, setPros] = useState('');
-  const [cons, setCons] = useState('');
+  const [facilitiesNote, setFacilitiesNote] = useState('');
   const [role, setRole] = useState('Current Student');
   const [params, setParams] = useState<Record<string, number>>({
     academics: 5,
     faculty: 5,
     infrastructure: 5,
+    facilities: 5,
     outcomes: 4,
     value: 4,
   });
@@ -61,10 +63,18 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  // Inline Login Popup Modal when guest interacts with review box
+  // Inline Register / Login Popup Modal when guest or non-student interacts with review box
   const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<'register' | 'login'>('register');
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [regName, setRegName] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [regOtp, setRegOtp] = useState('');
+  const [regOtpSent, setRegOtpSent] = useState(false);
+  const [regInfo, setRegInfo] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaCode, setCaptchaCode] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
@@ -89,12 +99,61 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
     if (institutionId) loadReviews();
   }, [kind, institutionId]);
 
+  const isStudentUser = Boolean(user && (!user.role || user.role === 'student'));
+
   const requireLogin = () => {
-    if (!user) {
+    if (!isStudentUser) {
       setLoginModalOpen(true);
       return false;
     }
     return true;
+  };
+
+  const handleSendRegOtp = async () => {
+    setLoginErr('');
+    setRegInfo('');
+    if (!regEmail.trim()) {
+      setLoginErr('Please enter your email first.');
+      return;
+    }
+    try {
+      const res = await api.post('/auth/send-otp/', {
+        email: regEmail.trim(),
+        purpose: 'register',
+        captcha_token: captchaToken,
+        captcha_code: captchaCode,
+      });
+      setRegOtpSent(true);
+      setRegInfo(res.data?.message || 'OTP sent to your email via Brevo.');
+    } catch (error: any) {
+      setLoginErr(error?.response?.data?.error || 'Could not send OTP. Check email & image code.');
+    }
+  };
+
+  const handleInlineRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginErr('');
+    setLoginBusy(true);
+    try {
+      const res = await api.post('/auth/register/', {
+        role: 'student',
+        name: regName.trim(),
+        email: regEmail.trim(),
+        phone: regPhone.trim(),
+        password: regPassword,
+        otp_code: regOtp.trim(),
+        captcha_token: regOtpSent ? '' : captchaToken,
+        captcha_code: regOtpSent ? '' : captchaCode,
+      });
+      setAuthSession(res.data);
+      setUser(res.data?.user || getStoredUser());
+      setLoginModalOpen(false);
+      loadReviews();
+    } catch (error: any) {
+      setLoginErr(error?.response?.data?.error || error?.response?.data?.detail || 'Could not register.');
+    } finally {
+      setLoginBusy(false);
+    }
   };
 
   const handleInlineLogin = async (e: React.FormEvent) => {
@@ -130,7 +189,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
   }, [reviews, sortBy]);
 
   const avgRating = useMemo(() => {
-    if (!reviews.length) return 4.5;
+    if (!reviews.length) return 0;
     const sum = reviews.reduce((acc, r) => acc + Number(r.rating || 0), 0);
     return Number((sum / reviews.length).toFixed(1));
   }, [reviews]);
@@ -156,6 +215,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
       const computedRating = Number(
         (Object.values(params).reduce((a, b) => a + b, 0) / Object.values(params).length).toFixed(1)
       );
+      const combinedPros = [pros.trim(), facilitiesNote.trim() ? `Facilities: ${facilitiesNote.trim()}` : ''].filter(Boolean).join(' · ');
       await api.post('/reviews/', {
         [kind === 'boarding_school' ? 'boarding_school' : 'college']: institutionId,
         reviewer_name: user.name || user.username || user.email || 'Verified User',
@@ -164,14 +224,13 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
         rating_parameters: params,
         title: title.trim(),
         comment: comment.trim(),
-        pros: pros.trim(),
-        cons: cons.trim(),
+        pros: combinedPros,
       });
       setMsg('Review submitted! It is now queued for Super Admin moderation.');
       setTitle('');
       setComment('');
       setPros('');
-      setCons('');
+      setFacilitiesNote('');
       loadReviews();
     } catch (e: any) {
       setErr(e?.response?.data?.detail || e?.response?.data?.error || 'Could not submit review.');
@@ -223,7 +282,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-center">
           {PARAM_KEYS.map(({ key, label }) => {
-            const val = paramAverages[key] || 4.5;
+            const val = paramAverages[key] ?? 0;
             return (
               <div key={key} className="space-y-1">
                 <div className="flex justify-between text-xs font-semibold text-[#0f1f3d]">
@@ -249,18 +308,18 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
       <form
         onSubmit={handleSubmit}
         onClick={() => {
-          if (!user) setLoginModalOpen(true);
+          if (!isStudentUser) setLoginModalOpen(true);
         }}
         className="p-5 rounded-2xl border border-[#bfdbfe] bg-white space-y-4 shadow-sm"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[#0f1f3d]">Write Your Review for {institutionName}</h3>
           <span className="text-[11px] text-slate-500">
-            {user ? `Signed in as ${user.name || user.email}` : 'Click any field to sign in & post your review'}
+            {isStudentUser ? `Signed in as ${user.name || user.email}` : 'Register or sign in as a Student/Parent to post a review'}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
           {PARAM_KEYS.map(({ key, label }) => (
             <div key={key} className="p-2.5 rounded-xl border border-[#dbeafe]" style={{ backgroundColor: '#f8fbff' }}>
               <div className="text-[11px] font-bold text-[#0f1f3d] mb-1">{label}</div>
@@ -313,31 +372,31 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
-            readOnly={!user}
+            readOnly={!isStudentUser}
             onFocus={() => requireLogin()}
             value={pros}
             onChange={(e) => setPros(e.target.value)}
-            placeholder="Likes / Pros (e.g., Labs, campus, hostel, placements)"
+            placeholder="Likes / Highlights (e.g., Academics, Faculty, Placements)"
             className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 text-xs text-slate-900 bg-emerald-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
           />
           <input
-            readOnly={!user}
+            readOnly={!isStudentUser}
             onFocus={() => requireLogin()}
-            value={cons}
-            onChange={(e) => setCons(e.target.value)}
-            placeholder="Dislikes / Areas to improve"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-rose-200 text-xs text-slate-900 bg-rose-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+            value={facilitiesNote}
+            onChange={(e) => setFacilitiesNote(e.target.value)}
+            placeholder="Facilities Review (e.g., Hostel, Library, Wi-Fi, Sports, Labs)"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-blue-200 text-xs text-slate-900 bg-blue-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
         <textarea
           required
-          readOnly={!user}
+          readOnly={!isStudentUser}
           onFocus={() => requireLogin()}
           rows={3}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="Write your detailed comment about Academics, Infrastructure, Faculty, Hostel / Placements, and Value for Money..."
+          placeholder="Write your detailed review about Academics, Infrastructure, Facilities, Faculty, Placements / Hostel, and Value for Money..."
           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
         />
 
@@ -476,43 +535,86 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
               </p>
             </div>
 
+            <div className="flex border-b border-white/15 gap-4 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => { setModalMode('register'); setLoginErr(''); }}
+                className={`pb-2 border-b-2 cursor-pointer ${modalMode === 'register' ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400'}`}
+              >
+                Register Student Account
+              </button>
+              <button
+                type="button"
+                onClick={() => { setModalMode('login'); setLoginErr(''); }}
+                className={`pb-2 border-b-2 cursor-pointer ${modalMode === 'login' ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400'}`}
+              >
+                Sign In
+              </button>
+            </div>
+
             {loginErr && (
               <div className="p-2.5 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-200 text-xs">
                 {loginErr}
               </div>
             )}
+            {regInfo && (
+              <div className="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs">
+                {regInfo}
+              </div>
+            )}
 
-            <form onSubmit={handleInlineLogin} className="space-y-3">
-              <input
-                required
-                type="text"
-                value={loginIdentifier}
-                onChange={(e) => setLoginIdentifier(e.target.value)}
-                placeholder="Email or username"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
-              />
-              <input
-                required
-                type="password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="Password"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
-              />
-              <ImageCaptchaField
-                token={captchaToken}
-                code={captchaCode}
-                onTokenChange={setCaptchaToken}
-                onCodeChange={setCaptchaCode}
-              />
-              <button
-                type="submit"
-                disabled={loginBusy}
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-60"
-              >
-                {loginBusy ? 'Signing in...' : 'Sign In & Continue'}
-              </button>
-            </form>
+            {modalMode === 'register' ? (
+              <form onSubmit={handleInlineRegister} className="space-y-2.5">
+                <input required type="text" value={regName} onChange={(e) => setRegName(e.target.value)} placeholder="Full Name *" className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+                <div className="flex gap-2">
+                  <input required type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="Email *" className="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+                  <button type="button" onClick={handleSendRegOtp} className="px-3 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[11px] font-bold shrink-0 cursor-pointer">
+                    Send OTP
+                  </button>
+                </div>
+                {regOtpSent && (
+                  <input required type="text" value={regOtp} onChange={(e) => setRegOtp(e.target.value)} placeholder="Enter Brevo Email OTP *" className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-cyan-500/50 text-xs text-white" />
+                )}
+                <input required type="tel" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} placeholder="Mobile Number *" className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+                <input required type="password" minLength={6} value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="Password (min 6 chars) *" className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+                <ImageCaptchaField token={captchaToken} code={captchaCode} onTokenChange={setCaptchaToken} onCodeChange={setCaptchaCode} />
+                <button type="submit" disabled={loginBusy} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-60">
+                  {loginBusy ? 'Creating Account...' : 'Register & Post Review'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleInlineLogin} className="space-y-3">
+                <input
+                  required
+                  type="text"
+                  value={loginIdentifier}
+                  onChange={(e) => setLoginIdentifier(e.target.value)}
+                  placeholder="Email or username"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                />
+                <input
+                  required
+                  type="password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Password"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                />
+                <ImageCaptchaField
+                  token={captchaToken}
+                  code={captchaCode}
+                  onTokenChange={setCaptchaToken}
+                  onCodeChange={setCaptchaCode}
+                />
+                <button
+                  type="submit"
+                  disabled={loginBusy}
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-60"
+                >
+                  {loginBusy ? 'Signing in...' : 'Sign In & Continue'}
+                </button>
+              </form>
+            )}
 
             <div className="text-center text-xs text-slate-300 pt-2 border-t border-white/10">
               New here?{' '}

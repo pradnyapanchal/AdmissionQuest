@@ -2800,3 +2800,169 @@ export const NotificationHistoryAdmin: React.FC = () => {
     </div>
   );
 };
+
+
+/* ------------------------------------------------------------------ */
+/* 15. ALL INSTITUTIONS FULL DATA (INCLUDING HIDDEN / DRAFT / ARCHIVED)*/
+/* ------------------------------------------------------------------ */
+export const AllInstitutionsFullDataAdmin: React.FC = () => {
+  const [rows, setRows] = useState<any[]>([]);
+  const [kindFilter, setKindFilter] = useState<'all' | 'college' | 'boarding_school'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [cRes, bRes] = await Promise.all([
+        api.get('/colleges/?page_size=250&include_hidden=1').catch(() => ({ data: { results: [] } })),
+        api.get('/boarding-schools/?page_size=250&include_hidden=1').catch(() => ({ data: { results: [] } })),
+      ]);
+      const cList = (Array.isArray(cRes.data) ? cRes.data : cRes.data?.results || []).map((c: any) => ({
+        ...c,
+        _kind: 'college',
+      }));
+      const bList = (Array.isArray(bRes.data) ? bRes.data : bRes.data?.results || []).map((b: any) => ({
+        ...b,
+        _kind: 'boarding_school',
+      }));
+      setRows([...cList, ...bList]);
+    } catch {
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const filtered = rows.filter((r) => {
+    if (kindFilter !== 'all' && r._kind !== kindFilter) return false;
+    const st = (r.status || 'published').toLowerCase();
+    if (statusFilter !== 'all' && st !== statusFilter) return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      return `${r.name} ${r.slug} ${r.city || ''} ${r.state || ''} ${r.phone || ''} ${r.email || ''}`.toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-extrabold text-slate-900">All Institutions Full Data — Including Hidden ({filtered.length})</h2>
+          <p className="text-xs text-slate-500">Shows every College and Boarding School (published, draft, hidden, or archived) with full contact, fee, and address records.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {msg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{msg}</span>}
+          <DataActionsBar rows={filtered} filename="all_institutions_full_data" title="All Institutions Full Data" onRefresh={load} />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search name, slug, city, phone, email..."
+          className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs flex-1 min-w-[220px]"
+        />
+        <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value as any)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+          <option value="all">All Types</option>
+          <option value="college">Colleges</option>
+          <option value="boarding_school">Boarding Schools</option>
+        </select>
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+          <option value="all">All Statuses (Incl. Hidden)</option>
+          <option value="published">Published</option>
+          <option value="draft">Draft / Hidden</option>
+          <option value="archived">Archived</option>
+        </select>
+      </div>
+
+      <div className="overflow-x-auto border border-slate-200 rounded-xl">
+        <table className="w-full text-left text-xs">
+          <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+            <tr>
+              <th className="px-3 py-2">Institution</th>
+              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2">Contact (Phone / Email / Web)</th>
+              <th className="px-3 py-2">Location &amp; Address</th>
+              <th className="px-3 py-2">Fees &amp; Rating</th>
+              <th className="px-3 py-2 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {loading ? (
+              <tr><td colSpan={6} className="p-6 text-center text-slate-400">Loading all institutions...</td></tr>
+            ) : filtered.length === 0 ? (
+              <tr><td colSpan={6} className="p-6 text-center text-slate-400">No institutions found.</td></tr>
+            ) : (
+              filtered.slice(0, 120).map((r) => {
+                const st = r.status || 'published';
+                const ep = r._kind === 'college' ? `/colleges/${r.id}/` : `/boarding-schools/${r.id}/`;
+                return (
+                  <tr key={`${r._kind}-${r.id}`} className="hover:bg-slate-50 align-top">
+                    <td className="px-3 py-2.5 min-w-[200px]">
+                      <div className="font-bold text-slate-900">{r.name}</div>
+                      <div className="text-[10px] font-mono text-slate-400">{r.slug}</div>
+                      <div className="text-[10px] text-blue-600 capitalize">{r._kind.replace('_', ' ')}</div>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${st === 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`}>
+                        {st}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-[11px] text-slate-600 min-w-[190px]">
+                      <div><b>Phone:</b> {r.phone || '—'}</div>
+                      <div><b>Email:</b> {r.email || '—'}</div>
+                      <div className="truncate max-w-[200px]"><b>Web:</b> {r.website || '—'}</div>
+                    </td>
+                    <td className="px-3 py-2.5 text-[11px] text-slate-600 min-w-[180px]">
+                      <div>{[r.city, r.state].filter(Boolean).join(', ') || '—'}</div>
+                      <div className="text-[10px] text-slate-400">{r.address || '—'}</div>
+                    </td>
+                    <td className="px-3 py-2.5 text-[11px] text-slate-600">
+                      <div><b>Rating:</b> ★ {r.rating ?? 0}</div>
+                      <div><b>Min Fee:</b> {r.annual_fee_min_inr ? `₹${r.annual_fee_min_inr}` : '—'}</div>
+                    </td>
+                    <td className="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const nextStatus = st === 'published' ? 'draft' : 'published';
+                          await api.patch(ep, { status: nextStatus });
+                          setRows((prev) => prev.map((x) => (x.id === r.id && x._kind === r._kind ? { ...x, status: nextStatus } : x)));
+                          setMsg(`${r.name} is now ${nextStatus}.`);
+                        }}
+                        className="px-2 py-1 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-semibold cursor-pointer"
+                      >
+                        {st === 'published' ? 'Hide (Draft)' : 'Publish'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!window.confirm(`Delete "${r.name}"?`)) return;
+                          await api.delete(ep);
+                          setRows((prev) => prev.filter((x) => !(x.id === r.id && x._kind === r._kind)));
+                          setMsg(`Deleted ${r.name}.`);
+                        }}
+                        className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
