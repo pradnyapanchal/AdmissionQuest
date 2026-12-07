@@ -3,9 +3,14 @@ import { HomeClient } from '@/components/HomeClient';
 import { buildHreflang, fetchListingSEO, parseMetaRobots, SITE_URL } from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const seo = await fetchListingSEO('home');
-  const title = seo?.seo_title || 'AdmissionQuest – Find the right school or college';
+  const [seo, hp] = await Promise.all([
+    fetchListingSEO('home'),
+    fetchInitialHomeData(),
+  ]);
+  const sc = hp?.homepage?.content?.site_config || {};
+  const title = sc.seo_title || seo?.seo_title || 'AdmissionQuest – Find the right school or college';
   const description =
+    sc.seo_description ||
     seo?.seo_description ||
     'Compare verified fees, admission dates and rankings across management, engineering colleges and boarding schools in India.';
   const canonical = seo?.canonical_url || `${SITE_URL}/`;

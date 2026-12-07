@@ -22,9 +22,26 @@ from .models import (
 
 
 class HomepageContentSerializer(serializers.ModelSerializer):
+    site_config = serializers.SerializerMethodField()
+
     class Meta:
         model = HomepageContent
         fields = '__all__'
+
+    def get_site_config(self, obj):
+        ci = obj.course_images if isinstance(obj.course_images, dict) else {}
+        cfg = ci.get('_site_config')
+        return cfg if isinstance(cfg, dict) else {}
+
+    def update(self, instance, validated_data):
+        raw_sc = self.initial_data.get('site_config') if isinstance(self.initial_data, dict) else None
+        inst = super().update(instance, validated_data)
+        if isinstance(raw_sc, dict):
+            ci = dict(inst.course_images) if isinstance(inst.course_images, dict) else {}
+            ci['_site_config'] = raw_sc
+            inst.course_images = ci
+            inst.save(update_fields=['course_images', 'updated_at'])
+        return inst
 
 
 class FeaturedInstitutionSerializer(serializers.ModelSerializer):

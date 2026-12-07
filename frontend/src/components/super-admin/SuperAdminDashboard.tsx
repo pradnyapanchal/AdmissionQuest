@@ -28,7 +28,7 @@ import {
   Image as ImageIcon,
   ListOrdered,
 } from 'lucide-react';
-import { api, clearAuthSession } from '@/lib/api';
+import { api, clearAuthSession, getAccessToken } from '@/lib/api';
 import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
 import { AddInstitutionWizard } from './AddInstitutionWizard';
 import { BoardingSchoolWizard } from './BoardingSchoolWizard';
@@ -60,6 +60,7 @@ import {
 import { NotificationBell } from '../NotificationBell';
 import { PortalLoadingLogo } from '../PortalLoadingLogo';
 import { DataActionsBar } from '../DataActionsBar';
+import { ImageUploadField } from '../ImageUploadField';
 
 const LiveClock: React.FC = React.memo(() => {
   const [now, setNow] = useState<Date | null>(null);
@@ -478,7 +479,7 @@ export const SuperAdminDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!localStorage.getItem('aq_access_token')) return;
+    if (!getAccessToken()) return;
     const t = setTimeout(async () => {
       const p = new URLSearchParams({ page_size: '50' });
       if (instSearch.trim()) p.set('search', instSearch.trim());
@@ -514,7 +515,7 @@ export const SuperAdminDashboard: React.FC = () => {
   }, [authorized]);
 
   useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('aq_access_token') : null;
+    const token = getAccessToken();
     if (!token) {
       setAuthChecked(true);
       setAuthorized(false);
@@ -696,17 +697,50 @@ export const SuperAdminDashboard: React.FC = () => {
   };
 
   const logout = () => {
-    localStorage.removeItem('aq_access_token');
-    localStorage.removeItem('aq_refresh_token');
+    clearAuthSession();
     router.push('/super-admin/login');
+  };
+
+  const [adminTheme, setAdminTheme] = useState({
+    bg: 'sky',
+    gradient: true,
+    fontSize: 'normal',
+    fontFamily: 'Inter',
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('aq_admin_theme_cfg');
+      if (raw) setAdminTheme((prev) => ({ ...prev, ...JSON.parse(raw) }));
+    } catch {}
+  }, []);
+
+  const updateAdminTheme = (patch: Partial<typeof adminTheme>) => {
+    setAdminTheme((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        localStorage.setItem('aq_admin_theme_cfg', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
   };
 
   if (!authChecked || !authorized) {
     return <PortalLoadingLogo label="Verifying Super Admin Session..." />;
   }
 
+  const adminBgClass =
+    adminTheme.bg === 'mint'
+      ? adminTheme.gradient ? 'bg-gradient-to-br from-emerald-50/70 via-teal-50/40 to-white' : 'bg-[#f0fdf4]'
+      : adminTheme.bg === 'lavender'
+      ? adminTheme.gradient ? 'bg-gradient-to-br from-indigo-50/70 via-violet-50/40 to-white' : 'bg-[#f5f3ff]'
+      : adminTheme.bg === 'ivory'
+      ? adminTheme.gradient ? 'bg-gradient-to-br from-amber-50/60 via-orange-50/30 to-white' : 'bg-[#fffbeb]'
+      : adminTheme.gradient ? 'bg-gradient-to-br from-sky-50/80 via-blue-50/40 to-[#f1f5f9]' : 'bg-[#f1f5f9]';
+  const adminFontSize = adminTheme.fontSize === 'small' ? '13px' : adminTheme.fontSize === 'large' ? '16px' : '14px';
+
   return (
-    <div className="min-h-screen bg-[#f1f5f9] text-slate-900">
+    <div className={`min-h-screen ${adminBgClass} text-slate-900`} style={{ fontSize: adminFontSize, fontFamily: adminTheme.fontFamily }}>
       <header
         className="sticky top-0 z-40 h-[57px] flex items-center justify-between border-b border-slate-800/80 text-white px-5 py-2.5"
         style={{
@@ -1230,11 +1264,160 @@ export const SuperAdminDashboard: React.FC = () => {
 
         {cms && (
           <form onSubmit={handleSaveCms} className={tab === 'cms' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-6' : 'hidden'}>
-            <h2 className="text-sm font-bold text-slate-900">Edit Homepage Content</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input value={cms.hero_tag || ''} onChange={(e) => setCms({ ...cms, hero_tag: e.target.value })} placeholder="Hero Tag" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <input value={cms.hero_title || ''} onChange={(e) => setCms({ ...cms, hero_title: e.target.value })} placeholder="Hero Title" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-              <textarea value={cms.hero_subtitle || ''} onChange={(e) => setCms({ ...cms, hero_subtitle: e.target.value })} placeholder="Hero Subtitle" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Homepage, Brand, SEO &amp; Light Theme CMS</h2>
+                <p className="text-xs text-slate-500">All changes are cached efficiently for high traffic and update live immediately on save.</p>
+              </div>
+              <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-semibold px-4 py-2 text-xs transition cursor-pointer shadow-xs">
+                Save All Homepage Settings
+              </button>
+            </div>
+
+            {/* 1. Brand, Logo & Homepage SEO */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Brand Logo, Name &amp; Homepage SEO</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <ImageUploadField
+                  label="Site Logo Image"
+                  value={cms.site_config?.logo_url || ''}
+                  onChange={(url) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), logo_url: url } })}
+                  placeholder="/logo.png or upload custom logo"
+                />
+                <div className="space-y-2.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Brand / Logo Name</label>
+                    <input
+                      value={cms.site_config?.logo_name || ''}
+                      onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), logo_name: e.target.value } })}
+                      placeholder="AdmissionQuest"
+                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Homepage SEO Title</label>
+                    <input
+                      value={cms.site_config?.seo_title || ''}
+                      onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), seo_title: e.target.value } })}
+                      placeholder="AdmissionQuest – Find the right school or college"
+                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Homepage SEO Meta Description</label>
+                  <textarea
+                    rows={2}
+                    value={cms.site_config?.seo_description || ''}
+                    onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), seo_description: e.target.value } })}
+                    placeholder="Compare verified fees, admission dates and rankings across management, engineering colleges and boarding schools in India."
+                    className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Hero & Choose Your Path */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Hero &amp; Choose Your Path</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <input value={cms.hero_tag || ''} onChange={(e) => setCms({ ...cms, hero_tag: e.target.value })} placeholder="Hero Tag (Admissions open 2027–28)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.hero_title || ''} onChange={(e) => setCms({ ...cms, hero_title: e.target.value })} placeholder="Hero Title" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.hero_title_em || ''} onChange={(e) => setCms({ ...cms, hero_title_em: e.target.value })} placeholder="Hero Highlight Word (future.)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <textarea rows={2} value={cms.hero_subtitle || ''} onChange={(e) => setCms({ ...cms, hero_subtitle: e.target.value })} placeholder="Hero Subtitle" className="md:col-span-3 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.paths_eyebrow || ''} onChange={(e) => setCms({ ...cms, paths_eyebrow: e.target.value })} placeholder="Paths Eyebrow (Choose your path)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.paths_heading || ''} onChange={(e) => setCms({ ...cms, paths_heading: e.target.value })} placeholder="Paths Heading" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+                <div className="space-y-2 bg-white p-3 rounded-lg border border-slate-200">
+                  <div className="text-[11px] font-bold text-blue-700">Management Path</div>
+                  <input value={cms.mgmt_eyebrow || ''} onChange={(e) => setCms({ ...cms, mgmt_eyebrow: e.target.value })} placeholder="Eyebrow" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <input value={cms.mgmt_title || ''} onChange={(e) => setCms({ ...cms, mgmt_title: e.target.value })} placeholder="Title" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <textarea rows={2} value={cms.mgmt_desc || ''} onChange={(e) => setCms({ ...cms, mgmt_desc: e.target.value })} placeholder="Description" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                </div>
+                <div className="space-y-2 bg-white p-3 rounded-lg border border-slate-200">
+                  <div className="text-[11px] font-bold text-blue-700">Engineering Path</div>
+                  <input value={cms.eng_eyebrow || ''} onChange={(e) => setCms({ ...cms, eng_eyebrow: e.target.value })} placeholder="Eyebrow" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <input value={cms.eng_title || ''} onChange={(e) => setCms({ ...cms, eng_title: e.target.value })} placeholder="Title" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <textarea rows={2} value={cms.eng_desc || ''} onChange={(e) => setCms({ ...cms, eng_desc: e.target.value })} placeholder="Description" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                </div>
+                <div className="space-y-2 bg-white p-3 rounded-lg border border-slate-200">
+                  <div className="text-[11px] font-bold text-blue-700">Boarding Schools Path</div>
+                  <input value={cms.bs_eyebrow || ''} onChange={(e) => setCms({ ...cms, bs_eyebrow: e.target.value })} placeholder="Eyebrow" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <input value={cms.bs_title || ''} onChange={(e) => setCms({ ...cms, bs_title: e.target.value })} placeholder="Title" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <textarea rows={2} value={cms.bs_desc || ''} onChange={(e) => setCms({ ...cms, bs_desc: e.target.value })} placeholder="Description" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Free Counselling Section + Image */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">3. Free Counselling Section &amp; Image</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <ImageUploadField
+                  label="Counselling Section Photo (Arched Image)"
+                  value={cms.site_config?.counselling_image_url || ''}
+                  onChange={(url) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), counselling_image_url: url } })}
+                  placeholder="Upload counselling photo or paste URL"
+                />
+                <div className="space-y-2">
+                  <input value={cms.counselling_eyebrow || ''} onChange={(e) => setCms({ ...cms, counselling_eyebrow: e.target.value })} placeholder="Eyebrow (Free counselling)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+                  <input value={cms.counselling_title || ''} onChange={(e) => setCms({ ...cms, counselling_title: e.target.value })} placeholder="Heading" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+                  <textarea rows={2} value={cms.counselling_desc || ''} onChange={(e) => setCms({ ...cms, counselling_desc: e.target.value })} placeholder="Description" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+                </div>
+              </div>
+            </div>
+
+            {/* 4. About, FAQs & Footer */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">4. About, FAQs &amp; Footer</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <input value={cms.about_eyebrow || ''} onChange={(e) => setCms({ ...cms, about_eyebrow: e.target.value })} placeholder="About Eyebrow" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.about_title || ''} onChange={(e) => setCms({ ...cms, about_title: e.target.value })} placeholder="About Title" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <textarea rows={2} value={cms.about_desc || ''} onChange={(e) => setCms({ ...cms, about_desc: e.target.value })} placeholder="About Description" className="md:col-span-3 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.faq_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_eyebrow: e.target.value } })} placeholder="FAQ Eyebrow (FAQ)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.faq_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_heading: e.target.value } })} placeholder="FAQ Heading (Frequently asked questions)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.footer_tagline || ''} onChange={(e) => setCms({ ...cms, footer_tagline: e.target.value })} placeholder="Footer Tagline" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              </div>
+            </div>
+
+            {/* 5. Super Admin Light Appearance & Theme */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">5. Super Admin Panel Light Appearance &amp; Theme</h3>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { key: 'sky', label: 'Soft Sky Light' },
+                  { key: 'mint', label: 'Soft Mint Light' },
+                  { key: 'lavender', label: 'Soft Lavender Light' },
+                  { key: 'ivory', label: 'Warm Ivory Light' },
+                ].map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => updateAdminTheme({ bg: opt.key })}
+                    className={`px-3 py-1.5 rounded-lg text-xs border cursor-pointer ${adminTheme.bg === opt.key ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold' : 'border-slate-300 bg-white text-slate-700'}`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+                <select value={adminTheme.fontSize} onChange={(e) => updateAdminTheme({ fontSize: e.target.value })} className="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs">
+                  <option value="small">Font Size: Small</option>
+                  <option value="normal">Font Size: Normal</option>
+                  <option value="large">Font Size: Large</option>
+                </select>
+                <select value={adminTheme.fontFamily} onChange={(e) => updateAdminTheme({ fontFamily: e.target.value })} className="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs">
+                  <option value="Inter">Font: Inter</option>
+                  <option value="Plus Jakarta Sans">Font: Plus Jakarta Sans</option>
+                  <option value="Poppins">Font: Poppins</option>
+                  <option value="system-ui">Font: System Default</option>
+                </select>
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                  <input type="checkbox" checked={adminTheme.gradient} onChange={(e) => updateAdminTheme({ gradient: e.target.checked })} />
+                  <span>Soft Light Gradient Background</span>
+                </label>
+              </div>
             </div>
 
             {/* Popular Cities Custom Image URLs */}
@@ -1272,7 +1455,7 @@ export const SuperAdminDashboard: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {Array.from(new Set([
                   'B.Tech', 'BBA', 'M.Tech', 'PGDM', 'MBA', 'B.E.', 'BCA', 'MCA', 'B.Com',
-                  ...Object.keys(cms.course_images || {}),
+                  ...Object.keys(cms.course_images || {}).filter((k) => k !== '_site_config'),
                 ])).map((course) => (
                   <div key={course} className="flex items-center gap-2">
                     <span className="w-32 text-xs font-medium text-slate-700 shrink-0">{course}</span>

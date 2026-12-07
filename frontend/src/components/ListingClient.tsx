@@ -203,42 +203,30 @@ export const ListingClient: React.FC<{
 
   return (
     <div
-      className="min-h-screen bg-[#0c2042] text-[#e8f0fb]"
+      className="min-h-screen bg-gradient-to-b from-[#eff6ff] via-[#f8fafc] to-white text-slate-900"
       style={{
         fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
-        backgroundColor: '#0c2042',
-        backgroundImage: [
-          'radial-gradient(640px 460px at 8% 42%, rgba(56, 189, 248, 0.2), transparent 65%)',
-          'radial-gradient(620px 440px at 88% 18%, rgba(37, 99, 235, 0.18), transparent 65%)',
-          'radial-gradient(540px 420px at 55% 88%, rgba(20, 184, 166, 0.12), transparent 65%)',
-          'linear-gradient(to right, rgba(96, 165, 250, 0.13) 1px, transparent 1px)',
-          'linear-gradient(to bottom, rgba(96, 165, 250, 0.13) 1px, transparent 1px)',
-          `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='%237dd3fc' fill-opacity='0.38'%3E%3Ccircle cx='18' cy='28' r='1.3'/%3E%3Ccircle cx='74' cy='52' r='1'/%3E%3Ccircle cx='138' cy='24' r='1.5'/%3E%3Ccircle cx='192' cy='68' r='1.1'/%3E%3Ccircle cx='44' cy='112' r='1.6'/%3E%3Ccircle cx='108' cy='96' r='1'/%3E%3Ccircle cx='164' cy='128' r='1.4'/%3E%3Ccircle cx='206' cy='154' r='1.2'/%3E%3Ccircle cx='28' cy='178' r='1.1'/%3E%3Ccircle cx='88' cy='196' r='1.5'/%3E%3Ccircle cx='148' cy='182' r='1'/%3E%3Ccircle cx='198' cy='208' r='1.3'/%3E%3C/g%3E%3C/svg%3E")`,
-          'linear-gradient(180deg, #122d59 0%, #0c2042 52%, #0a1b38 100%)',
-        ].join(', '),
-        backgroundSize: 'auto, auto, auto, 44px 44px, 44px 44px, 220px 220px, auto',
-        backgroundAttachment: 'fixed',
       }}
     >
-      <header className="nv" style={{ position: 'sticky', top: 0, zIndex: 40 }}>
-        <Link className="logo shrink-0" href="/">
-          <img className="lg-mark" src="/logo.png" alt="AdmissionQuest" width={83} height={42} />
+      <header className="sticky top-0 z-40 h-14 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between shadow-xs">
+        <Link className="logo shrink-0 flex items-center gap-2 font-bold text-slate-900" href="/">
+          <img className="lg-mark" src="/logo.png" alt="AdmissionQuest" width={72} height={36} />
           <span>
-            Admission<b style={{ color: '#7db4ff' }}>Quest</b>
+            Admission<b className="text-blue-600">Quest</b>
           </span>
         </Link>
         <div className="hidden sm:flex items-center gap-4">
-          <Link href="/colleges?section=management" className="text-sm text-[#9db0ca] hover:text-[#35d0c0] whitespace-nowrap">
+          <Link href="/colleges?section=management" className="text-sm text-slate-600 hover:text-blue-600 font-medium whitespace-nowrap">
             Management
           </Link>
-          <Link href="/colleges?section=engineering" className="text-sm text-[#9db0ca] hover:text-[#35d0c0] whitespace-nowrap">
+          <Link href="/colleges?section=engineering" className="text-sm text-slate-600 hover:text-blue-600 font-medium whitespace-nowrap">
             Engineering
           </Link>
-          <Link href="/boarding-schools" className="text-sm text-[#9db0ca] hover:text-[#35d0c0] whitespace-nowrap">
+          <Link href="/boarding-schools" className="text-sm text-slate-600 hover:text-blue-600 font-medium whitespace-nowrap">
             Boarding Schools
           </Link>
         </div>
-        <Link href="/boarding-schools" className="sm:hidden text-xs font-medium text-[#35d0c0] whitespace-nowrap">
+        <Link href="/boarding-schools" className="sm:hidden text-xs font-medium text-blue-600 whitespace-nowrap">
           Schools &rarr;
         </Link>
       </header>

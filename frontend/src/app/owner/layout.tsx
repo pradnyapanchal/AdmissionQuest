@@ -54,9 +54,10 @@ const OWNER_NAV_GROUPS: OwnerNavGroup[] = [
     key: 'team',
     label: 'TEAM & SUPPORT',
     items: [
-      { href: '/owner/team', label: 'Team & Access', perm: 'manage_team' },
+      { href: '/owner/my-profile', label: 'My Owner Profile (DP)', perm: null },
+      { href: '/owner/team', label: 'Staff & Team Management', perm: 'manage_team' },
       { href: '/owner/support', label: 'Enquiry Tickets', perm: null },
-      { href: '/owner/appearance', label: 'Appearance', perm: null },
+      { href: '/owner/appearance', label: 'Appearance & Theme', perm: null },
     ],
   },
 ];
@@ -70,6 +71,12 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   const [mySiteUrl, setMySiteUrl] = useState<string>('');
   const [myInstName, setMyInstName] = useState<string>('');
   const [themeAccent, setThemeAccent] = useState<string>('cyan-blue');
+  const [themeCfg, setThemeCfg] = useState<{ bg: string; gradient: boolean; fontSize: string; fontFamily: string }>({
+    bg: 'sky',
+    gradient: true,
+    fontSize: 'normal',
+    fontFamily: 'Inter',
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
@@ -97,6 +104,10 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
     const syncTheme = () => {
       const saved = localStorage.getItem('aq_owner_theme');
       if (saved) setThemeAccent(saved);
+      try {
+        const rawCfg = localStorage.getItem('aq_owner_theme_cfg');
+        if (rawCfg) setThemeCfg((prev) => ({ ...prev, ...JSON.parse(rawCfg) }));
+      } catch {}
     };
     syncTheme();
     window.addEventListener('aq-owner-theme-change', syncTheme);
@@ -237,9 +248,21 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   const navBg = themeAccent === 'emerald' ? 'bg-[#06241f]' : themeAccent === 'royal-navy' ? 'bg-[#0a1128]' : 'bg-[#06142e]';
   const sideBg = themeAccent === 'emerald' ? 'bg-[#082d26]' : themeAccent === 'royal-navy' ? 'bg-[#0d1836]' : 'bg-[#081938]';
   const activeItemGrad = themeAccent === 'emerald' ? 'from-emerald-600 to-teal-500' : themeAccent === 'royal-navy' ? 'from-indigo-600 to-blue-500' : 'from-blue-600 to-cyan-500';
+  const pageBgClass =
+    themeCfg.bg === 'mint'
+      ? themeCfg.gradient ? 'bg-gradient-to-br from-emerald-50/70 via-teal-50/40 to-white' : 'bg-[#f0fdf4]'
+      : themeCfg.bg === 'lavender'
+      ? themeCfg.gradient ? 'bg-gradient-to-br from-indigo-50/70 via-violet-50/40 to-white' : 'bg-[#f5f3ff]'
+      : themeCfg.bg === 'ivory'
+      ? themeCfg.gradient ? 'bg-gradient-to-br from-amber-50/60 via-orange-50/30 to-white' : 'bg-[#fffbeb]'
+      : themeCfg.gradient ? 'bg-gradient-to-br from-sky-50/80 via-blue-50/40 to-white' : 'bg-[#f1f5f9]';
+  const fontSizeStyle = themeCfg.fontSize === 'small' ? '13px' : themeCfg.fontSize === 'large' ? '16px' : '14px';
 
   return (
-    <div className="min-h-screen bg-[#f1f5f9] text-slate-900 flex flex-col">
+    <div
+      className={`min-h-screen ${pageBgClass} text-slate-900 flex flex-col`}
+      style={{ fontSize: fontSizeStyle, fontFamily: themeCfg.fontFamily }}
+    >
       <header className={`sticky top-0 z-30 h-14 ${navBg} border-b border-white/10 px-4 flex items-center justify-between text-white shadow-md`}>
         <div className="flex items-center gap-3">
           <button

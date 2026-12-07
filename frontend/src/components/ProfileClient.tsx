@@ -635,12 +635,23 @@ export const ProfileClient: React.FC<{
         name: leadForm.name.trim(),
         phone: leadForm.phone.trim(),
         email: leadForm.email.trim(),
+        college: kind === 'college' ? data?.id : undefined,
+        boarding_school: kind === 'boarding_school' ? data?.id : undefined,
+        source: 'institution_profile',
         stream_interest: `${kind === 'boarding_school' ? 'Boarding School' : 'College'} — ${data?.name || ''}${leadForm.interest ? ` (${leadForm.interest})` : ''}`,
       });
       setLeadStatus('Thank you! A counsellor will call you back shortly.');
       setLeadForm({ name: '', phone: '', email: '', interest: '' });
-    } catch {
-      setLeadStatus('Could not submit right now. Please try again.');
+    } catch (err: any) {
+      const d = err?.response?.data;
+      const detail =
+        d?.email?.[0] ||
+        d?.phone?.[0] ||
+        d?.name?.[0] ||
+        d?.error ||
+        d?.detail ||
+        'Could not submit right now. Please check your details and try again.';
+      setLeadStatus(detail);
     } finally {
       setLeadLoading(false);
     }

@@ -164,6 +164,20 @@ export const HomeClient: React.FC<{
   }, []);
 
   const content = homepage?.content || {};
+  const siteConfig = content.site_config || {};
+  const brandLogoUrl = siteConfig.logo_url || '/logo.png';
+  const brandName = siteConfig.logo_name || 'AdmissionQuest';
+  const counsellingImg =
+    siteConfig.counselling_image_url ||
+    'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=900&q=80';
+  const counsellingBullets: string[] =
+    Array.isArray(siteConfig.counselling_bullets) && siteConfig.counselling_bullets.length
+      ? siteConfig.counselling_bullets
+      : [
+          '1-on-1 Shortlisting for Engineering, MBA & Boarding Schools',
+          'Verified Fee Structures, Cutoffs & Scholarship Guidance',
+          '100% Free — Zero Spam Calls Guarantee',
+        ];
   const stats = homepage?.stats || {
     total_listed: colleges.length + schools.length,
     cities_count: 0,
@@ -384,10 +398,14 @@ export const HomeClient: React.FC<{
       <div id="sp"></div>
 
       <header className="nv" id="nv">
-        <Link className="logo" href="/" aria-label="AdmissionQuest home">
-          <img className="lg-mark" src="/logo.png" alt="AdmissionQuest" width={83} height={42} />
+        <Link className="logo" href="/" aria-label={`${brandName} home`}>
+          <img className="lg-mark" src={brandLogoUrl} alt={brandName} width={83} height={42} />
           <span>
-            Admission<b>Quest</b>
+            {brandName === 'AdmissionQuest' ? (
+              <>Admission<b>Quest</b></>
+            ) : (
+              <b>{brandName}</b>
+            )}
           </span>
         </Link>
         <nav className="nl" id="nl">
@@ -1517,13 +1535,18 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="cf rv">
             <div className="l">
+              <img
+                src={counsellingImg}
+                alt={content.counselling_title || 'Free Admission Counselling'}
+                className="cf-arch-img"
+              />
               <span className="eb">{content.counselling_eyebrow || 'Free counselling'}</span>
               <h2>{content.counselling_title || 'Your next campus is one conversation away.'}</h2>
               <p>{content.counselling_desc || 'Share a few details and a counsellor will reach out to guide your shortlist.'}</p>
               <ul className="cf-perks">
-                <li>✓ 1-on-1 Shortlisting for Engineering, MBA &amp; Boarding Schools</li>
-                <li>✓ Verified Fee Structures, Cutoffs &amp; Scholarship Guidance</li>
-                <li>✓ 100% Free — Zero Spam Calls Guarantee</li>
+                {counsellingBullets.map((b, i) => (
+                  <li key={i}>✓ {b}</li>
+                ))}
               </ul>
             </div>
             <form className="r" id="cform" onSubmit={handleLeadSubmit} noValidate>
@@ -1589,9 +1612,9 @@ export const HomeClient: React.FC<{
             </div>
           </div>
           <div id="faq" style={{ scrollMarginTop: '110px' }}>
-            <span className="eb">FAQ</span>
+            <span className="eb">{siteConfig.faq_eyebrow || 'FAQ'}</span>
             <h2 className="rv" style={{ marginTop: '6px' }}>
-              Frequently asked questions
+              {siteConfig.faq_heading || 'Frequently asked questions'}
             </h2>
             {(homepage?.faqs?.length
               ? homepage.faqs

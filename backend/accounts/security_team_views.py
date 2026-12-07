@@ -768,6 +768,23 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
 
         # Apply approved changes immediately to the owner's approved institutions
         payload = cr.payload if isinstance(cr.payload, dict) else {}
+        if cr.target_type == 'owner_profile':
+            owner_u = cr.owner.user
+            if payload.get('name'):
+                owner_u.first_name = str(payload['name']).strip()[:150]
+                owner_u.save(update_fields=['first_name'])
+            prof = getattr(owner_u, 'profile', None)
+            if prof:
+                if payload.get('phone') is not None:
+                    prof.phone = str(payload['phone']).strip()[:32]
+                if payload.get('avatar_url') is not None:
+                    prof.avatar_url = str(payload['avatar_url']).strip()
+                prof.save()
+            if payload.get('organization_name'):
+                cr.owner.organization_name = str(payload['organization_name']).strip()
+            if payload.get('designation') is not None:
+                cr.owner.designation = str(payload['designation']).strip()
+            cr.owner.save()
         regs = cr.owner.registrations.filter(status='approved').select_related('college', 'boarding_school')
 
         if isinstance(payload.get('colleges'), list) and payload['colleges']:

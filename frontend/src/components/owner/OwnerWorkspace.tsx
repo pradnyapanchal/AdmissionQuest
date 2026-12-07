@@ -27,6 +27,7 @@ export type OwnerSection =
   | 'checkout'
   | 'billing'
   | 'team'
+  | 'my_profile'
   | 'support'
   | 'appearance';
 
@@ -131,6 +132,23 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   const [myInstDetail, setMyInstDetail] = useState<any>(null);
   const [myInstKind, setMyInstKind] = useState<'college' | 'boarding_school'>('college');
   const [instViewMode, setInstViewMode] = useState<'edit_mine' | 'add_branch'>('edit_mine');
+  const [instLoading, setInstLoading] = useState(true);
+  const [appStatusFilter, setAppStatusFilter] = useState('all');
+  const [appSortBy, setAppSortBy] = useState<'newest' | 'name' | 'status'>('newest');
+  const [ownerProfileForm, setOwnerProfileForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    organization_name: '',
+    designation: '',
+    avatar_url: '',
+  });
+  const [themeCfg, setThemeCfg] = useState({
+    bg: 'sky',
+    gradient: true,
+    fontSize: 'normal',
+    fontFamily: 'Inter',
+  });
 
   const pick = (d: any) => (Array.isArray(d) ? d : d?.results || []);
 
@@ -193,8 +211,24 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
               }
             } catch {}
           }
-        })
+          setInstLoading(false);
+        }).catch(() => setInstLoading(false))
       );
+      if (section === 'my_profile') {
+        tasks.push(
+          api.get('/auth/me/').then((r) => {
+            const u = r.data || {};
+            setOwnerProfileForm((prev) => ({
+              name: prev.name || u.first_name || u.name || '',
+              email: prev.email || u.email || '',
+              phone: prev.phone || u.phone || '',
+              organization_name: prev.organization_name || u.organization_name || '',
+              designation: prev.designation || u.designation || '',
+              avatar_url: prev.avatar_url || u.avatar_url || '',
+            }));
+          }).catch(() => null)
+        );
+      }
       if (section === 'approvals' || section === 'profile' || section === 'media' || section === 'results' || section === 'announcements' || section === 'overview' || section === 'analytics')
         tasks.push(api.get('/auth/owner-changes/').then((r) => setChangeRequests(pick(r.data))));
       if (section === 'approvals') {
@@ -549,6 +583,12 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {(section === 'institutions' || section === 'new_school') && (
         <div className="space-y-4">
+          {section === 'institutions' && instLoading && !myInstDetail ? (
+            <div className={`${cardCls} p-8 text-center text-xs text-slate-500 font-medium`}>
+              Loading your live institution profile...
+            </div>
+          ) : (
+            <>
           {section === 'institutions' && myInstDetail && (
             <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl p-3">
               <div className="flex gap-2">
@@ -681,55 +721,68 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
           </div>
         </div>
           )}
+            </>
+          )}
         </div>
       )}
 
-      {section === 'profile' && myInstDetail && (
-        <div className="space-y-4">
-          <div className={`${cardCls} p-5`}>
-            {myInstKind === 'boarding_school' ? (
-              <BoardingSchoolWizard
-                initialData={myInstDetail}
-                ownerApprovalMode
-                onSaved={async (m) => {
-                  setMsg(m);
-                  loadSectionData();
-                }}
-              />
-            ) : (
-              <AddInstitutionWizard
-                initialData={myInstDetail}
-                ownerApprovalMode
-                onSaved={async (m) => {
-                  setMsg(m);
-                  loadSectionData();
-                }}
-              />
-            )}
+      {section === 'profile' && (
+        instLoading && !myInstDetail ? (
+          <div className={`${cardCls} p-8 text-center text-xs text-slate-500 font-medium`}>
+            Loading your live institution profile...
           </div>
-          <div className={`${cardCls} p-4 space-y-2`}>
-            <h2 className="text-xs font-bold text-slate-900">Submitted Profile Change Requests ({changeRequests.length})</h2>
-            {changeRequests.map((cr) => (
-              <div key={cr.id} className={`p-3 ${rowCls} text-xs flex items-center justify-between gap-2`}>
-                <div>
-                  <div className="font-semibold text-slate-900">{cr.title} <span className="text-[10px] text-blue-600 font-semibold">[{cr.target_type}]</span></div>
-                  {cr.rejection_reason && <div className="text-[11px] text-rose-600 mt-0.5">Rejected Reason: {cr.rejection_reason}</div>}
+        ) : myInstDetail ? (
+          <div className="space-y-4">
+            <div className={`${cardCls} p-5`}>
+              {myInstKind === 'boarding_school' ? (
+                <BoardingSchoolWizard
+                  initialData={myInstDetail}
+                  ownerApprovalMode
+                  onSaved={async (m) => {
+                    setMsg(m);
+                    loadSectionData();
+                  }}
+                />
+              ) : (
+                <AddInstitutionWizard
+                  initialData={myInstDetail}
+                  ownerApprovalMode
+                  onSaved={async (m) => {
+                    setMsg(m);
+                    loadSectionData();
+                  }}
+                />
+              )}
+            </div>
+            <div className={`${cardCls} p-4 space-y-2`}>
+              <h2 className="text-xs font-bold text-slate-900">Submitted Profile Change Requests ({changeRequests.length})</h2>
+              {changeRequests.map((cr) => (
+                <div key={cr.id} className={`p-3 ${rowCls} text-xs flex items-center justify-between gap-2`}>
+                  <div>
+                    <div className="font-semibold text-slate-900">{cr.title} <span className="text-[10px] text-blue-600 font-semibold">[{cr.target_type}]</span></div>
+                    {cr.rejection_reason && <div className="text-[11px] text-rose-600 mt-0.5">Rejected Reason: {cr.rejection_reason}</div>}
+                  </div>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${cr.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : cr.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>{cr.status}</span>
                 </div>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${cr.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : cr.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>{cr.status}</span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className={`${cardCls} p-6 text-center space-y-2 text-xs`}>
+            <p className="font-semibold text-slate-800">No approved institution linked yet.</p>
+            <Link href="/owner/institutions" className="inline-block px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold">Go to My Institution &rarr;</Link>
+          </div>
+        )
       )}
 
-      {((section === 'profile' && !myInstDetail) || section === 'media' || section === 'results' || section === 'announcements') && (
+      {(section === 'media' || section === 'results' || section === 'announcements') && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <form onSubmit={(e) => handleSubmitChangeRequest(e, section)} className={`${cardCls} p-5 space-y-3`}>
             <div className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
               All changes here require <strong>Super Admin Approval</strong> and will <strong>NOT</strong> appear on the live site until approved.
             </div>
             <h2 className="text-sm font-bold text-slate-900 capitalize">
-              {section === 'media' ? 'Media & Gallery Update' : section === 'profile' ? 'Profile & Fees Update' : `Submit ${section} Update`}
+              {section === 'media' ? 'Media & Gallery Update' : `Submit ${section} Update`}
             </h2>
             <input
               type="text"
@@ -805,64 +858,6 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                   value={changeForm.details}
                   onChange={(e) => setChangeForm({ ...changeForm, details: e.target.value })}
                   placeholder="Notes for Super Admin reviewer (optional)..."
-                  className={inputCls}
-                />
-              </>
-            )}
-
-            {section === 'profile' && (
-              <>
-                <input
-                  type="url"
-                  value={changeForm.website}
-                  onChange={(e) => setChangeForm({ ...changeForm, website: e.target.value })}
-                  placeholder="Official Website URL (https://...)"
-                  className={inputCls}
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="tel"
-                    value={changeForm.phone}
-                    onChange={(e) => setChangeForm({ ...changeForm, phone: e.target.value })}
-                    placeholder="Official Phone"
-                    className={inputCls}
-                  />
-                  <input
-                    type="email"
-                    value={changeForm.email}
-                    onChange={(e) => setChangeForm({ ...changeForm, email: e.target.value })}
-                    placeholder="Official Email"
-                    className={inputCls}
-                  />
-                </div>
-                <input
-                  type="text"
-                  value={changeForm.address}
-                  onChange={(e) => setChangeForm({ ...changeForm, address: e.target.value })}
-                  placeholder="Campus Address"
-                  className={inputCls}
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    value={changeForm.annual_fee_min_inr}
-                    onChange={(e) => setChangeForm({ ...changeForm, annual_fee_min_inr: e.target.value })}
-                    placeholder="Min Annual Fee (₹)"
-                    className={inputCls}
-                  />
-                  <input
-                    type="number"
-                    value={changeForm.annual_fee_max_inr}
-                    onChange={(e) => setChangeForm({ ...changeForm, annual_fee_max_inr: e.target.value })}
-                    placeholder="Max Annual Fee (₹)"
-                    className={inputCls}
-                  />
-                </div>
-                <textarea
-                  rows={3}
-                  value={changeForm.description}
-                  onChange={(e) => setChangeForm({ ...changeForm, description: e.target.value })}
-                  placeholder="Updated About / Campus Description..."
                   className={inputCls}
                 />
               </>
@@ -1129,22 +1124,48 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       )}
 
       {(section === 'admissions' || section === 'selection') && (
-        <div className={`${cardCls} p-4 space-y-2`}>
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div className={`${cardCls} p-4 space-y-3`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-bold text-slate-900">{section === 'selection' ? 'Selection Queue' : 'Student Applications'} ({apps.length})</h2>
-            <DataActionsBar rows={apps} filename={`owner_${section}`} title={section} onRefresh={loadSectionData} />
-          </div>
-          {apps.map((a) => (
-            <div key={a.id} className={`p-3 ${rowCls} flex items-center justify-between text-xs`}>
-              <div className="text-slate-700"><strong className="text-slate-900">{a.applicant_name}</strong> &rarr; {a.institution_name} ({a.course_or_grade})</div>
-              <div className="flex items-center gap-2">
-                <select value={a.status} onChange={async (e) => { await api.patch(`/applications/${a.id}/`, { status: e.target.value }); loadSectionData(); }} className="px-2 py-1 text-[11px] rounded bg-white border border-slate-300 text-slate-900">
-                  {['submitted', 'under_review', 'shortlisted', 'offer_issued', 'enrolled', 'rejected'].map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-                <button onClick={() => handleDeleteRow('/applications/', a.id, 'Application')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Delete</button>
-              </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select value={appStatusFilter} onChange={(e) => setAppStatusFilter(e.target.value)} className="px-2.5 py-1 text-[11px] rounded-lg bg-slate-50 border border-slate-300 text-slate-800">
+                <option value="all">All Statuses</option>
+                {['submitted', 'pending', 'called', 'not_called', 'callback_scheduled', 'under_review', 'shortlisted', 'interview_scheduled', 'offer_issued', 'enrolled', 'rejected'].map((s) => (
+                  <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
+                ))}
+              </select>
+              <select value={appSortBy} onChange={(e) => setAppSortBy(e.target.value as any)} className="px-2.5 py-1 text-[11px] rounded-lg bg-slate-50 border border-slate-300 text-slate-800">
+                <option value="newest">Sort: Newest</option>
+                <option value="name">Sort: Name A–Z</option>
+                <option value="status">Sort: Status</option>
+              </select>
+              <DataActionsBar rows={apps} filename={`owner_${section}`} title={section} onRefresh={loadSectionData} />
             </div>
-          ))}
+          </div>
+          {apps
+            .filter((a) => appStatusFilter === 'all' || a.status === appStatusFilter)
+            .slice()
+            .sort((a, b) => {
+              if (appSortBy === 'name') return String(a.applicant_name || '').localeCompare(String(b.applicant_name || ''));
+              if (appSortBy === 'status') return String(a.status || '').localeCompare(String(b.status || ''));
+              return Number(b.id || 0) - Number(a.id || 0);
+            })
+            .map((a) => (
+              <div key={a.id} className={`p-3 ${rowCls} flex flex-wrap items-center justify-between gap-2 text-xs`}>
+                <div className="text-slate-700">
+                  <strong className="text-slate-900">{a.applicant_name}</strong> &rarr; {a.institution_name} ({a.course_or_grade})
+                  {a.phone && <span className="ml-2 text-[11px] text-slate-500">· {a.phone}</span>}
+                </div>
+                <div className="flex items-center gap-2">
+                  <select value={a.status} onChange={async (e) => { await api.patch(`/applications/${a.id}/`, { status: e.target.value }); loadSectionData(); }} className="px-2 py-1 text-[11px] rounded bg-white border border-slate-300 text-slate-900">
+                    {['submitted', 'pending', 'called', 'not_called', 'callback_scheduled', 'under_review', 'shortlisted', 'interview_scheduled', 'offer_issued', 'enrolled', 'rejected'].map((s) => (
+                      <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
+                    ))}
+                  </select>
+                  <button onClick={() => handleDeleteRow('/applications/', a.id, 'Application')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Delete</button>
+                </div>
+              </div>
+            ))}
         </div>
       )}
 
@@ -1278,6 +1299,52 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
         </div>
       )}
 
+      {section === 'my_profile' && (
+        <div className="max-w-2xl space-y-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setMsg('');
+              setErr('');
+              try {
+                await api.post('/auth/owner-changes/', {
+                  target_type: 'owner_profile',
+                  action: 'update',
+                  title: `Owner Profile Update: ${ownerProfileForm.name || ownerProfileForm.organization_name}`,
+                  payload: ownerProfileForm,
+                });
+                setMsg('Owner profile & DP update submitted for Super Admin approval!');
+                loadSectionData();
+              } catch (e: any) {
+                setErr(e?.response?.data?.error || 'Could not submit owner profile update.');
+              }
+            }}
+            className={`${cardCls} p-5 space-y-3`}
+          >
+            <div className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+              Changes to your Owner Name, DP (Photo), Phone, or Organization require <strong>Super Admin Approval</strong> before updating live.
+            </div>
+            <h2 className="text-sm font-bold text-slate-900">My Owner Account Profile &amp; DP</h2>
+            <ImageUploadField
+              label="Owner Profile Photo (DP)"
+              value={ownerProfileForm.avatar_url}
+              onChange={(val) => setOwnerProfileForm({ ...ownerProfileForm, avatar_url: val })}
+              placeholder="Upload DP or paste photo URL"
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input type="text" required value={ownerProfileForm.name} onChange={(e) => setOwnerProfileForm({ ...ownerProfileForm, name: e.target.value })} placeholder="Full Name *" className={inputCls} />
+              <input type="email" value={ownerProfileForm.email} disabled className={`${inputCls} opacity-70`} />
+              <input type="tel" value={ownerProfileForm.phone} onChange={(e) => setOwnerProfileForm({ ...ownerProfileForm, phone: e.target.value })} placeholder="Phone Number" className={inputCls} />
+              <input type="text" value={ownerProfileForm.designation} onChange={(e) => setOwnerProfileForm({ ...ownerProfileForm, designation: e.target.value })} placeholder="Designation (e.g. Director, Principal)" className={inputCls} />
+            </div>
+            <input type="text" value={ownerProfileForm.organization_name} onChange={(e) => setOwnerProfileForm({ ...ownerProfileForm, organization_name: e.target.value })} placeholder="Organization / Institution Name" className={inputCls} />
+            <button type="submit" className="w-full py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 text-white text-xs font-semibold cursor-pointer">
+              Submit Profile &amp; DP Update for Super Admin Approval
+            </button>
+          </form>
+        </div>
+      )}
+
       {section === 'support' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <form onSubmit={async (e) => { e.preventDefault(); await api.post('/auth/tickets/', ticketForm); setTicketForm({ subject: '', category: 'enquiry', message: '' }); setMsg('Enquiry ticket sent straight to Super Admin!'); loadSectionData(); }} className={`${cardCls} p-4 space-y-3`}>
@@ -1292,12 +1359,26 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
               <DataActionsBar rows={tickets} filename="owner_tickets" title="Owner Enquiry Tickets" onRefresh={loadSectionData} />
             </div>
             {tickets.map((t) => (
-              <div key={t.id} className={`p-3 ${rowCls} text-xs flex items-center justify-between`}>
+              <div key={t.id} className={`p-3 ${rowCls} text-xs flex flex-wrap items-center justify-between gap-2`}>
                 <div>
                   <div className="font-semibold text-slate-900">{t.subject} <span className="text-[10px] text-blue-600 uppercase">[{t.status}]</span></div>
                   <div className="text-[11px] text-slate-600">{t.message}</div>
+                  {t.admin_reply && <div className="text-[11px] text-emerald-700 font-medium mt-1">Super Admin Reply: {t.admin_reply}</div>}
                 </div>
-                <button onClick={() => handleDeleteRow('/auth/tickets/', t.id, 'Ticket')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Delete</button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.post(`/auth/tickets/${t.id}/undo/`);
+                      setMsg(`Ticket #${t.id} reopened (Undo).`);
+                      loadSectionData();
+                    }}
+                    className="px-2 py-1 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-semibold cursor-pointer"
+                  >
+                    Undo / Reopen
+                  </button>
+                  <button onClick={() => handleDeleteRow('/auth/tickets/', t.id, 'Ticket')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Delete</button>
+                </div>
               </div>
             ))}
           </div>
@@ -1305,30 +1386,95 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       )}
 
       {section === 'appearance' && (
-        <div className={`max-w-md ${cardCls} p-5 space-y-3`}>
+        <div className={`max-w-xl ${cardCls} p-5 space-y-4`}>
           <div className="px-2.5 py-1.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800">
-            Theme settings apply <strong>immediately</strong> to your Partner Portal.
+            Light theme settings apply <strong>immediately</strong> to your Partner Portal.
           </div>
-          <h2 className="text-xs font-bold text-slate-900">Partner Portal Appearance</h2>
-          <div className="flex gap-2">
-            {['cyan-blue', 'royal-navy', 'emerald'].map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => {
-                  setThemeAccent(t);
+          <h2 className="text-sm font-bold text-slate-900">Partner Portal Appearance (Light Themes)</h2>
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-semibold text-slate-700">Light Background Palette</div>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { key: 'sky', label: 'Soft Sky Light' },
+                { key: 'mint', label: 'Soft Mint Light' },
+                { key: 'lavender', label: 'Soft Lavender Light' },
+                { key: 'ivory', label: 'Warm Ivory Light' },
+              ].map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => {
+                    const next = { ...themeCfg, bg: opt.key };
+                    setThemeCfg(next);
+                    if (typeof window !== 'undefined') {
+                      localStorage.setItem('aq_owner_theme_cfg', JSON.stringify(next));
+                      window.dispatchEvent(new Event('aq-owner-theme-change'));
+                    }
+                    setMsg(`Theme "${opt.label}" applied.`);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs border cursor-pointer ${themeCfg.bg === opt.key ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Font Size</label>
+              <select
+                value={themeCfg.fontSize}
+                onChange={(e) => {
+                  const next = { ...themeCfg, fontSize: e.target.value };
+                  setThemeCfg(next);
                   if (typeof window !== 'undefined') {
-                    localStorage.setItem('aq_owner_theme', t);
+                    localStorage.setItem('aq_owner_theme_cfg', JSON.stringify(next));
                     window.dispatchEvent(new Event('aq-owner-theme-change'));
                   }
-                  setMsg(`Appearance theme "${t}" applied live.`);
                 }}
-                className={`px-3 py-2 rounded-lg text-xs border cursor-pointer ${themeAccent === t ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
+                className={inputCls}
               >
-                {t}
-              </button>
-            ))}
+                <option value="small">Compact (Small)</option>
+                <option value="normal">Standard (Normal)</option>
+                <option value="large">Comfortable (Large)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Font Family</label>
+              <select
+                value={themeCfg.fontFamily}
+                onChange={(e) => {
+                  const next = { ...themeCfg, fontFamily: e.target.value };
+                  setThemeCfg(next);
+                  if (typeof window !== 'undefined') {
+                    localStorage.setItem('aq_owner_theme_cfg', JSON.stringify(next));
+                    window.dispatchEvent(new Event('aq-owner-theme-change'));
+                  }
+                }}
+                className={inputCls}
+              >
+                <option value="Inter">Inter</option>
+                <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                <option value="Poppins">Poppins</option>
+                <option value="system-ui">System Default</option>
+              </select>
+            </div>
           </div>
+          <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={themeCfg.gradient}
+              onChange={(e) => {
+                const next = { ...themeCfg, gradient: e.target.checked };
+                setThemeCfg(next);
+                if (typeof window !== 'undefined') {
+                  localStorage.setItem('aq_owner_theme_cfg', JSON.stringify(next));
+                  window.dispatchEvent(new Event('aq-owner-theme-change'));
+                }
+              }}
+            />
+            <span>Use Soft Light Gradient Background</span>
+          </label>
         </div>
       )}
       {showInstPreview && (

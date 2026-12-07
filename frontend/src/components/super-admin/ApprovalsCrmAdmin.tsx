@@ -1173,11 +1173,48 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                 <div className="font-semibold">{t.subject} <span className="text-[10px] uppercase text-slate-400">[{t.status}]</span></div>
                 <div className="text-[11px] text-slate-500">{t.message}</div>
               </div>
-              <div className="space-x-1.5 shrink-0">
-                <button onClick={() => handleTicketReply(t.id)} className="px-2.5 py-1 rounded bg-blue-600 text-white text-[11px]">
+              <div className="flex flex-wrap gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const reply = prompt('Approval note / response:', 'Approved by Super Admin');
+                    if (reply === null) return;
+                    await api.post(`/auth/tickets/${t.id}/approve/`, { admin_reply: reply });
+                    setMsg(`Ticket #${t.id} approved & owner notified.`);
+                    loadAll();
+                  }}
+                  className="px-2.5 py-1 rounded bg-emerald-600 text-white text-[11px] font-semibold cursor-pointer"
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const reason = prompt('Rejection reason:', 'Please provide more details.');
+                    if (reason === null) return;
+                    await api.post(`/auth/tickets/${t.id}/reject/`, { reason });
+                    setMsg(`Ticket #${t.id} rejected & owner notified.`);
+                    loadAll();
+                  }}
+                  className="px-2.5 py-1 rounded bg-amber-500 text-white text-[11px] font-semibold cursor-pointer"
+                >
+                  Reject
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await api.post(`/auth/tickets/${t.id}/undo/`);
+                    setMsg(`Ticket #${t.id} reverted to Open (Undo).`);
+                    loadAll();
+                  }}
+                  className="px-2.5 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] font-semibold cursor-pointer"
+                >
+                  Undo
+                </button>
+                <button onClick={() => handleTicketReply(t.id)} className="px-2.5 py-1 rounded bg-blue-600 text-white text-[11px] cursor-pointer">
                   Reply
                 </button>
-                <button onClick={() => handleDelete('/auth/tickets/', t.id, 'Ticket')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">
+                <button onClick={() => handleDelete('/auth/tickets/', t.id, 'Ticket')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] cursor-pointer">
                   Delete
                 </button>
               </div>

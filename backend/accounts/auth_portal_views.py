@@ -458,7 +458,82 @@ class SupportTicketViewSet(viewsets.ModelViewSet):
         u = self.request.user
         prof = getattr(u, 'profile', None)
         role = 'owner' if (prof and prof.role == 'owner') or hasattr(u, 'owner_account') else 'student'
-        serializer.save(user=u, role=role)
+        ticket = serializer.save(user=u, role=role)
+        for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
+            UserNotification.objects.create(
+                user=admin_u,
+                title=f'New Enquiry Ticket: {ticket.subject}',
+                body=f'{u.get_full_name() or u.username} ({role}) submitted: {ticket.message[:140]}',
+                link='/super-admin?tab=approvals',
+            )
+
+    @action(detail=True, methods=['post'], url_path='approve', permission_classes=[IsSuperUserOnly])
+    def approve(self, request, pk=None):
+        t = self.get_object()
+        reply = (request.data.get('admin_reply') or request.data.get('reply') or 'Approved & resolved by Super Admin.').strip()
+        t.status = 'resolved'
+        t.admin_reply = reply
+        t.save(update_fields=['status', 'admin_reply', 'updated_at'])
+        UserNotification.objects.create(
+            user=t.user,
+            title=f'Enquiry Ticket Approved: {t.subject}',
+            body=reply,
+            link='/owner/support' if t.role == 'owner' else '/account/support',
+        )
+        if t.user.email:
+            send_brevo_email(
+                t.user.email,
+                f'AdmissionQuest Enquiry Approved: {t.subject}',
+                f'<p>Your enquiry ticket <strong>{t.subject}</strong> has been approved/resolved:</p><p>{reply}</p>',
+            )
+        return Response({'status': t.status, 'admin_reply': t.admin_reply})
+
+    @action(detail=True, methods=['post'], url_path='reject', permission_classes=[IsSuperUserOnly])
+    def reject(self, request, pk=None):
+        t = self.get_object()
+        reason = (request.data.get('reason') or request.data.get('admin_reply') or 'Rejected by Super Admin.').strip()
+        t.status = 'resolved'
+        t.admin_reply = f'Rejected: {reason}'
+        t.save(update_fields=['status', 'admin_reply', 'updated_at'])
+        UserNotification.objects.create(
+            user=t.user,
+            title=f'Enquiry Ticket Rejected: {t.subject}',
+            body=f'Reason: {reason}',
+            link='/owner/support' if t.role == 'owner' else '/account/support',
+        )
+        if t.user.email:
+            send_brevo_email(
+                t.user.email,
+                f'AdmissionQuest Enquiry Rejected: {t.subject}',
+                f'<p>Your enquiry ticket <strong>{t.subject}</strong> was rejected.</p><p><strong>Reason:</strong> {reason}</p>',
+            )
+        return Response({'status': t.status, 'admin_reply': t.admin_reply})
+
+    @action(detail=True, methods=['post'], url_path='undo')
+    def undo(self, request, pk=None):
+        t = self.get_object()
+        u = request.user
+        if not (u.is_superuser or u.is_staff or t.user_id == u.id):
+            return Response({'error': 'Permission denied.'}, status=status.HTTP_403_FORBIDDEN)
+        t.status = 'open'
+        t.admin_reply = ''
+        t.save(update_fields=['status', 'admin_reply', 'updated_at'])
+        if u.is_superuser or u.is_staff:
+            UserNotification.objects.create(
+                user=t.user,
+                title=f'Enquiry Ticket Reopened (Undo): {t.subject}',
+                body='Super Admin reopened this ticket to Open.',
+                link='/owner/support' if t.role == 'owner' else '/account/support',
+            )
+        else:
+            for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
+                UserNotification.objects.create(
+                    user=admin_u,
+                    title=f'Enquiry Ticket Reopened (Undo): {t.subject}',
+                    body=f'{u.username} undid/reopened the enquiry ticket.',
+                    link='/super-admin?tab=approvals',
+                )
+        return Response({'status': 'open'})
 
 
 class BroadcastMessageViewSet(viewsets.ModelViewSet):
