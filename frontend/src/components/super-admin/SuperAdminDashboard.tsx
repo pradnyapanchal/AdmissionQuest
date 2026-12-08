@@ -261,7 +261,7 @@ export const SuperAdminDashboard: React.FC = () => {
     };
   }, [authorized, router]);
   const [railCollapsed, setRailCollapsed] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ site_settings: true });
   const toggleGroup = (id: string) => setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
   const [stats, setStats] = useState<any>(null);
