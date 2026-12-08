@@ -142,7 +142,10 @@ export const SuperAdminDashboard: React.FC = () => {
   const [authorized, setAuthorized] = useState(false);
   const [sessionWarningSecs, setSessionWarningSecs] = useState<number | null>(null);
   const [allowedSections, setAllowedSections] = useState<string[]>(['*']);
-  const canViewSection = (secId: string) => allowedSections.includes('*') || allowedSections.includes(secId);
+  const canViewSection = (secId: string) =>
+    allowedSections.includes('*') ||
+    allowedSections.includes(secId) ||
+    (secId.startsWith('cms-') && allowedSections.includes('cms'));
   const [tab, setTab] = useState<TabId>('overview');
   const [tabHistory, setTabHistory] = useState<TabId[]>([]);
   const [editorInitialTab, setEditorInitialTab] = useState<string>('basic');
@@ -862,18 +865,29 @@ export const SuperAdminDashboard: React.FC = () => {
                 ],
               },
               {
+                id: 'site_settings',
+                title: 'Site Settings',
+                items: [
+                  { id: 'cms-brand', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Brand, Logo & Favicon' },
+                  { id: 'cms-social', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'Socials, Contact & Footer' },
+                  { id: 'cms-hero', icon: <Home className="w-3.5 h-3.5" />, label: 'Hero, Banners & Copy' },
+                  { id: 'cms-sections', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Sections, Cities & Courses' },
+                  { id: 'appearance', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Appearance & Theme' },
+                  { id: 'email-templates', icon: <Mail className="w-3.5 h-3.5" />, label: 'Email Templates & Campaigns' },
+                  { id: 'legal-pages', icon: <Shield className="w-3.5 h-3.5" />, label: 'Legal Pages (Privacy / Terms)' },
+                  { id: 'faqs-manager', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'FAQs & Help Center' },
+                ],
+              },
+              {
                 id: 'seo_group',
                 title: 'Content & SEO',
                 items: [
-                  { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Homepage Content & Brand' },
                   { id: 'top-lists', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Top Schools & Curated Lists' },
                   { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
                   { id: 'school-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'School & College SEO Titles' },
                   { id: 'landing-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Listing & Editorial SEO' },
                   { id: 'blogs-cms', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Blogs & Scheduler CMS' },
                   { id: 'editorial-crud', icon: <Home className="w-3.5 h-3.5" />, label: 'About Us & Guides' },
-                  { id: 'legal-pages', icon: <Shield className="w-3.5 h-3.5" />, label: 'Legal Pages (Privacy / Terms)' },
-                  { id: 'faqs-manager', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'FAQs & Help Center' },
                   { id: 'seo-suite', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO Health & CWV Suite' },
                 ],
               },
@@ -889,8 +903,6 @@ export const SuperAdminDashboard: React.FC = () => {
                 id: 'platform',
                 title: 'Platform & Security',
                 items: [
-                  { id: 'appearance', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Appearance & Theme' },
-                  { id: 'email-templates', icon: <Mail className="w-3.5 h-3.5" />, label: 'Email Templates & Logs' },
                   { id: 'staff-management', icon: <Users className="w-3.5 h-3.5" />, label: 'Staff & Roles (RBAC)' },
                   { id: 'notifications-history', icon: <Bell className="w-3.5 h-3.5" />, label: 'Notification History' },
                   { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Broadcast Messages' },
@@ -932,6 +944,8 @@ export const SuperAdminDashboard: React.FC = () => {
                             ? tab === 'add-new' && targetSection === 'boarding_school'
                             : t.id === 'add-new'
                             ? tab === 'add-new' && targetSection !== 'boarding_school'
+                            : t.id.startsWith('cms-')
+                            ? tab === 'cms' && cmsSection === t.id.replace('cms-', '')
                             : tab === t.id;
                         return (
                           <button
@@ -945,6 +959,9 @@ export const SuperAdminDashboard: React.FC = () => {
                               } else if (t.id === 'add-new') {
                                 setTargetSection('management');
                                 navigateTab('add-new');
+                              } else if (t.id.startsWith('cms-')) {
+                                setCmsSection(t.id.replace('cms-', '') as 'brand' | 'social' | 'hero' | 'sections');
+                                navigateTab('cms');
                               } else {
                                 navigateTab(t.id as TabId);
                               }

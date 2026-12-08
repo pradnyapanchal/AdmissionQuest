@@ -176,6 +176,179 @@ class EmailTemplateViewSet(viewsets.ModelViewSet):
         )
         return Response({'ok': True, 'result': res, 'to_email': to_email})
 
+    @action(detail=False, methods=['post'], url_path='bulk-action')
+    def bulk_action(self, request):
+        ids = request.data.get('ids') or []
+        act = (request.data.get('action') or '').strip()
+        if not isinstance(ids, list) or not ids:
+            return Response({'error': 'Select at least one template.'}, status=status.HTTP_400_BAD_REQUEST)
+        qs = EmailTemplate.objects.filter(id__in=ids)
+        count = 0
+        if act in ('activate', 'restore'):
+            count = qs.update(status='active')
+        elif act == 'draft':
+            count = qs.update(status='draft')
+        elif act == 'archive':
+            count = qs.update(status='archived')
+        elif act == 'set_category':
+            cat = (request.data.get('category') or '').strip()[:48]
+            if not cat:
+                return Response({'error': 'Category is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            count = qs.update(category=cat)
+        elif act == 'delete':
+            count, _ = qs.filter(locked=False).delete()
+        else:
+            return Response({'error': f'Unsupported bulk action: {act}'}, status=status.HTTP_400_BAD_REQUEST)
+        AuditLog.objects.create(
+            actor=request.user,
+            action=f'bulk_email_template_{act}',
+            target_type='EmailTemplate',
+            target_id=','.join(str(i) for i in ids[:20]),
+            details={'action': act, 'affected': count},
+        )
+        return Response({'ok': True, 'affected': count, 'action': act})
+
+    @staticmethod
+    def _resolve_recipients(audience: str, state: str, city: str, locality: str, category: str):
+        from colleges.models import BoardingSchool, College, StudentLead
+        from .models import InstitutionOwner, StudentProfile
+
+        seen = {}
+        aud = (audience or 'all').lower()
+        st = (state or '').strip()
+        ct = (city or '').strip()
+        loc = (locality or '').strip()
+        cat = (category or '').strip().lower()
+
+        def add_rec(email, name, role, rec_state='', rec_city='', rec_loc='', rec_cat=''):
+            em = (email or '').strip().lower()
+            if not em or '@' not in em or em in seen:
+                return
+            seen[em] = {
+                'email': em,
+                'name': (name or em.split('@')[0]).strip(),
+                'role': role,
+                'state': rec_state or '',
+                'city': rec_city or '',
+                'locality': rec_loc or '',
+                'category': rec_cat or '',
+            }
+
+        if aud in ('all', 'students'):
+            sp_qs = StudentProfile.objects.select_related('user').filter(user__is_active=True)
+            if st:
+                sp_qs = sp_qs.filter(state__icontains=st)
+            if ct:
+                sp_qs = sp_qs.filter(city__icontains=ct)
+            if cat and cat != 'all':
+                sp_qs = sp_qs.filter(target_category__icontains=cat)
+            for sp in sp_qs[:300]:
+                add_rec(sp.user.email, sp.user.first_name or sp.user.username, 'Student', sp.state, sp.city, '', sp.target_category)
+
+        if aud in ('all', 'leads'):
+            lead_qs = StudentLead.objects.all()
+            if ct:
+                lead_qs = lead_qs.filter(city_preference__icontains=ct)
+            if cat and cat != 'all':
+                lead_qs = lead_qs.filter(stream_interest__icontains=cat)
+            for ld in lead_qs[:300]:
+                add_rec(ld.email, ld.name, 'Lead', '', ld.city_preference, '', ld.stream_interest)
+
+        if aud in ('all', 'owners'):
+            ow_qs = InstitutionOwner.objects.select_related('user').filter(user__is_active=True)
+            for ow in ow_qs[:300]:
+                reg = ow.registrations.first()
+                r_st = getattr(reg, 'state', '') if reg else ''
+                r_ct = getattr(reg, 'city', '') if reg else ''
+                r_cat = getattr(reg, 'category', '') if reg else ''
+                if st and st.lower() not in r_st.lower():
+                    continue
+                if ct and ct.lower() not in r_ct.lower():
+                    continue
+                if cat and cat != 'all' and cat not in r_cat.lower():
+                    continue
+                add_rec(ow.user.email, ow.organization_name or ow.user.first_name, 'Owner', r_st, r_ct, '', r_cat)
+
+        if aud in ('all', 'institutions'):
+            if not cat or cat in ('all', 'engineering', 'management', 'college'):
+                c_qs = College.objects.exclude(email__isnull=True).exclude(email='')
+                if st:
+                    c_qs = c_qs.filter(state__icontains=st)
+                if ct:
+                    c_qs = c_qs.filter(city__icontains=ct)
+                if loc:
+                    c_qs = c_qs.filter(locality__icontains=loc)
+                if cat in ('engineering', 'management'):
+                    c_qs = c_qs.filter(section=cat)
+                for c in c_qs[:300]:
+                    add_rec(c.email, c.name, 'College', c.state, c.city, c.locality or '', c.section)
+            if not cat or cat in ('all', 'boarding', 'boarding_school', 'school'):
+                b_qs = BoardingSchool.objects.exclude(email__isnull=True).exclude(email='')
+                if st:
+                    b_qs = b_qs.filter(state__icontains=st)
+                if ct:
+                    b_qs = b_qs.filter(city__icontains=ct)
+                if loc:
+                    b_qs = b_qs.filter(locality__icontains=loc)
+                for b in b_qs[:300]:
+                    add_rec(b.email, b.name, 'Boarding School', b.state, b.city, b.locality or '', 'boarding_school')
+
+        return list(seen.values())
+
+    @action(detail=False, methods=['post'], url_path='audience-preview')
+    def audience_preview(self, request):
+        recs = self._resolve_recipients(
+            audience=request.data.get('audience') or 'all',
+            state=request.data.get('state') or '',
+            city=request.data.get('city') or '',
+            locality=request.data.get('locality') or '',
+            category=request.data.get('category') or 'all',
+        )
+        return Response({'total': len(recs), 'sample': recs[:50]})
+
+    @action(detail=True, methods=['post'], url_path='bulk-send')
+    def bulk_send(self, request, pk=None):
+        inst = self.get_object()
+        recs = self._resolve_recipients(
+            audience=request.data.get('audience') or 'all',
+            state=request.data.get('state') or '',
+            city=request.data.get('city') or '',
+            locality=request.data.get('locality') or '',
+            category=request.data.get('category') or 'all',
+        )
+        if not recs:
+            return Response({'error': 'No recipients matched the selected State/City/Locality/Category filters.'}, status=status.HTTP_400_BAD_REQUEST)
+        sent_count = 0
+        failed_count = 0
+        for rec in recs[:250]:
+            res = send_templated_email(
+                key=inst.key,
+                to_email=rec['email'],
+                to_name=rec['name'],
+                context={
+                    'student_name': rec['name'],
+                    'owner_name': rec['name'],
+                    'college_name': rec['name'] if rec['role'] in ('College', 'Boarding School') else 'AdmissionQuest Partner',
+                    'profile_url': 'https://admissionquest.vercel.app',
+                },
+                sent_by=request.user,
+                override_subject=request.data.get('subject'),
+                override_body_html=request.data.get('body_html'),
+                override_width=request.data.get('width'),
+            )
+            if res.get('sent') or res.get('mode') == 'dev_fallback':
+                sent_count += 1
+            else:
+                failed_count += 1
+        AuditLog.objects.create(
+            actor=request.user,
+            action='bulk_send_email_campaign',
+            target_type='EmailTemplate',
+            target_id=str(inst.id),
+            details={'key': inst.key, 'matched': len(recs), 'sent': sent_count, 'failed': failed_count},
+        )
+        return Response({'ok': True, 'matched': len(recs), 'sent': sent_count, 'failed': failed_count})
+
 
 class EmailSendLogViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = EmailSendLogSerializer

@@ -109,6 +109,18 @@ const SAMPLE_VALUES: Record<string, string> = {
   reason: 'Please upload a valid AICTE approval letter and updated fee structure PDF.',
 };
 
+const TEMPLATE_CATEGORIES = [
+  'Verification',
+  'Counseling',
+  'Promotional',
+  'Admissions',
+  'Newsletter',
+  'Event',
+  'Reminder',
+  'Security',
+  'Custom',
+];
+
 function htmlToPlain(html: string): string {
   if (typeof window === 'undefined') return html.replace(/<[^>]+>/g, '');
   const div = document.createElement('div');
@@ -142,9 +154,22 @@ export const EmailTemplatesAdmin: React.FC = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
-  const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'logs'>('edit');
+  const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'campaign' | 'logs'>('edit');
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [focusedTarget, setFocusedTarget] = useState<'subject' | 'body'>('body');
+
+  // Bulk template selection state
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [bulkCat, setBulkCat] = useState('Promotional');
+
+  // Bulk Campaign Audience Filter state
+  const [campAudience, setCampAudience] = useState<'all' | 'students' | 'owners' | 'leads' | 'institutions'>('all');
+  const [campCategory, setCampCategory] = useState('all');
+  const [campState, setCampState] = useState('');
+  const [campCity, setCampCity] = useState('');
+  const [campLocality, setCampLocality] = useState('');
+  const [campPreview, setCampPreview] = useState<{ total: number; sample: any[] } | null>(null);
+  const [campSending, setCampSending] = useState(false);
 
   // Editable form state
   const [name, setName] = useState('');
@@ -420,6 +445,70 @@ export const EmailTemplatesAdmin: React.FC = () => {
     }
   };
 
+  const handleBulkTemplateAction = async (action: string) => {
+    if (!selectedIds.length) return;
+    if (action === 'delete' && !window.confirm(`Delete ${selectedIds.length} selected custom template(s)? Built-in templates will be preserved.`)) {
+      return;
+    }
+    try {
+      const res = await api.post('/accounts/email-templates/bulk-action/', {
+        ids: selectedIds,
+        action,
+        category: action === 'set_category' ? bulkCat : undefined,
+      });
+      setNotice({ ok: true, msg: `Bulk action "${action}" applied to ${res.data.affected} template(s).` });
+      setSelectedIds([]);
+      await loadData(selectedId || undefined);
+    } catch {
+      setNotice({ ok: false, msg: 'Bulk action failed.' });
+    }
+  };
+
+  const handlePreviewAudience = async () => {
+    setNotice(null);
+    try {
+      const res = await api.post('/accounts/email-templates/audience-preview/', {
+        audience: campAudience,
+        category: campCategory,
+        state: campState,
+        city: campCity,
+        locality: campLocality,
+      });
+      setCampPreview(res.data);
+    } catch {
+      setNotice({ ok: false, msg: 'Failed to preview matching recipients.' });
+    }
+  };
+
+  const handleBulkCampaignSend = async () => {
+    if (!selected) return;
+    if (!window.confirm(`Send "${selected.name}" to matching recipients (${campPreview?.total ?? 'all matched'})?`)) return;
+    setCampSending(true);
+    setNotice(null);
+    try {
+      const currentHtml = editorRef.current ? editorRef.current.innerHTML : bodyHtml;
+      const res = await api.post(`/accounts/email-templates/${selected.id}/bulk-send/`, {
+        audience: campAudience,
+        category: campCategory,
+        state: campState,
+        city: campCity,
+        locality: campLocality,
+        subject,
+        body_html: currentHtml,
+        width,
+      });
+      setNotice({
+        ok: true,
+        msg: `Bulk campaign complete: ${res.data.sent} dispatched (${res.data.failed} failed) out of ${res.data.matched} matched recipients.`,
+      });
+      await loadData(selected.id);
+    } catch {
+      setNotice({ ok: false, msg: 'No recipients matched or bulk campaign failed.' });
+    } finally {
+      setCampSending(false);
+    }
+  };
+
   const copyContent = (type: 'html' | 'text', text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedType(type);
@@ -579,43 +668,81 @@ export const EmailTemplatesAdmin: React.FC = () => {
                 </button>
               ))}
             </div>
-            <div className="space-y-1.5 max-h-[540px] overflow-y-auto pr-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-50 p-2 rounded-lg border border-slate-200">
+              <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={filteredTemplates.length > 0 && filteredTemplates.every((t) => selectedIds.includes(t.id))}
+                  onChange={(e) =>
+                    setSelectedIds(e.target.checked ? filteredTemplates.map((t) => t.id) : [])
+                  }
+                />
+                Select All ({selectedIds.length})
+              </label>
+              {selectedIds.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  <button type="button" onClick={() => handleBulkTemplateAction('activate')} className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-semibold cursor-pointer">Activate</button>
+                  <button type="button" onClick={() => handleBulkTemplateAction('draft')} className="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-semibold cursor-pointer">Draft</button>
+                  <button type="button" onClick={() => handleBulkTemplateAction('archive')} className="px-2 py-0.5 rounded bg-slate-600 text-white text-[10px] font-semibold cursor-pointer">Archive</button>
+                  <button type="button" onClick={() => handleBulkTemplateAction('delete')} className="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-semibold cursor-pointer">Delete</button>
+                  <div className="flex items-center gap-1">
+                    <select value={bulkCat} onChange={(e) => setBulkCat(e.target.value)} className="border rounded px-1 py-0.5 text-[10px] bg-white">
+                      {TEMPLATE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                    <button type="button" onClick={() => handleBulkTemplateAction('set_category')} className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-semibold cursor-pointer">Move</button>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="space-y-1.5 max-h-[500px] overflow-y-auto pr-1">
               {loading && <div className="text-xs text-slate-400 p-3">Loading templates...</div>}
               {filteredTemplates.map((t) => (
-                <button
+                <div
                   key={t.id}
-                  type="button"
                   onClick={() => selectTemplate(t)}
-                  className={`w-full text-left p-2.5 rounded-lg border transition cursor-pointer ${
+                  className={`w-full text-left p-2.5 rounded-lg border transition cursor-pointer flex items-start gap-2 ${
                     t.id === selectedId
                       ? 'bg-blue-50 border-blue-400'
                       : 'bg-white border-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-900 truncate flex items-center gap-1">
-                      {t.locked && <Lock className="w-3 h-3 text-slate-400 shrink-0" />}
-                      {t.name}
-                    </span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
-                        t.status === 'active'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : t.status === 'draft'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-slate-200 text-slate-600'
-                      }`}
-                    >
-                      {t.status}
-                    </span>
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(t.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) =>
+                      setSelectedIds((prev) =>
+                        e.target.checked ? [...prev, t.id] : prev.filter((id) => id !== t.id)
+                      )
+                    }
+                    className="mt-1 shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-900 truncate flex items-center gap-1">
+                        {t.locked && <Lock className="w-3 h-3 text-slate-400 shrink-0" />}
+                        {t.name}
+                      </span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          t.status === 'active'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : t.status === 'draft'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {t.status}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between mt-1 text-[10px] text-slate-500">
+                      <span className="font-mono truncate">{t.category} · {t.key}</span>
+                      <span>
+                        {t.send_to} · v{t.version}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between mt-1 text-[10px] text-slate-500">
-                    <span className="font-mono">{t.key}</span>
-                    <span>
-                      {t.send_to} · v{t.version}
-                    </span>
-                  </div>
-                </button>
+                </div>
               ))}
             </div>
           </div>
@@ -637,12 +764,17 @@ export const EmailTemplatesAdmin: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Key</label>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Category</label>
                     <input
-                      value={key}
-                      disabled
-                      className="w-full bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-600"
+                      list="aq-tpl-categories"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      placeholder="Counseling, Promotional..."
+                      className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
                     />
+                    <datalist id="aq-tpl-categories">
+                      {TEMPLATE_CATEGORIES.map((c) => <option key={c} value={c} />)}
+                    </datalist>
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Send To</label>
@@ -716,8 +848,8 @@ export const EmailTemplatesAdmin: React.FC = () => {
 
                 {/* Tabs + Action buttons */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                  <div className="flex items-center gap-1">
-                    {(['edit', 'html', 'text', 'preview'] as const).map((tb) => (
+                  <div className="flex flex-wrap items-center gap-1">
+                    {(['edit', 'html', 'text', 'preview', 'campaign'] as const).map((tb) => (
                       <button
                         key={tb}
                         type="button"
@@ -728,7 +860,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
                             : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                         }`}
                       >
-                        {tb === 'text' ? 'Plain text' : tb}
+                        {tb === 'text' ? 'Plain text' : tb === 'campaign' ? 'Bulk Campaign' : tb}
                       </button>
                     ))}
                   </div>
@@ -956,6 +1088,57 @@ export const EmailTemplatesAdmin: React.FC = () => {
                   </div>
                 )}
 
+                {activeTab === 'campaign' && (
+                  <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-bold text-slate-900">Bulk Email Campaign — Filter by State, City, Locality &amp; Category</h4>
+                        <p className="text-[11px] text-slate-500">Target specific students, parents, leads, owners, or institutions using live database filters.</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
+                      <select value={campAudience} onChange={(e) => setCampAudience(e.target.value as any)} className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                        <option value="all">All Audiences</option>
+                        <option value="students">Students / Parents</option>
+                        <option value="leads">Counselling Leads</option>
+                        <option value="owners">Institution Owners</option>
+                        <option value="institutions">Colleges &amp; Schools</option>
+                      </select>
+                      <select value={campCategory} onChange={(e) => setCampCategory(e.target.value)} className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+                        <option value="all">All Categories</option>
+                        <option value="engineering">Engineering</option>
+                        <option value="management">Management</option>
+                        <option value="boarding_school">Boarding School</option>
+                      </select>
+                      <input value={campState} onChange={(e) => setCampState(e.target.value)} placeholder="State (e.g. Karnataka)" className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                      <input value={campCity} onChange={(e) => setCampCity(e.target.value)} placeholder="City (e.g. Bengaluru)" className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                      <input value={campLocality} onChange={(e) => setCampLocality(e.target.value)} placeholder="Locality / Area" className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={handlePreviewAudience} className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100 cursor-pointer">
+                        Preview Matching Recipients
+                      </button>
+                      <button type="button" disabled={campSending} onClick={handleBulkCampaignSend} className="px-4 py-1.5 rounded-lg bg-[#0f1e3d] text-white text-xs font-semibold cursor-pointer disabled:opacity-50">
+                        {campSending ? 'Dispatching...' : `Send Bulk Email (${campPreview ? campPreview.total : 'Matched'})`}
+                      </button>
+                    </div>
+                    {campPreview && (
+                      <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-2">
+                        <div className="text-xs font-bold text-slate-800">Matched Recipients: {campPreview.total}</div>
+                        <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 text-[11px]">
+                          {campPreview.sample.map((r, idx) => (
+                            <div key={idx} className="py-1.5 flex items-center justify-between gap-2">
+                              <span className="font-semibold text-slate-800">{r.name} ({r.email})</span>
+                              <span className="text-slate-500">{[r.role, r.category, r.city, r.state, r.locality].filter(Boolean).join(' · ')}</span>
+                            </div>
+                          ))}
+                          {campPreview.sample.length === 0 && <div className="text-slate-400 py-3 text-center">No matching emails found for these filters.</div>}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Live Test Send Bar */}
                 <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2">
                   <input
@@ -999,11 +1182,15 @@ export const EmailTemplatesAdmin: React.FC = () => {
             />
             <div className="grid grid-cols-2 gap-2">
               <input
+                list="aq-new-tpl-cats"
                 value={newForm.category}
                 onChange={(e) => setNewForm({ ...newForm, category: e.target.value })}
-                placeholder="Category"
+                placeholder="Category (Promotional, Counseling...)"
                 className="border border-slate-300 rounded-lg px-3 py-2 text-xs"
               />
+              <datalist id="aq-new-tpl-cats">
+                {TEMPLATE_CATEGORIES.map((c) => <option key={c} value={c} />)}
+              </datalist>
               <select
                 value={newForm.send_to}
                 onChange={(e) => setNewForm({ ...newForm, send_to: e.target.value })}
