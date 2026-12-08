@@ -20,7 +20,7 @@ export function AuthShell({
   subtitle,
   children,
   maxWidthClass = 'max-w-lg',
-  backHref,
+  backHref = '/',
 }: AuthShellProps) {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

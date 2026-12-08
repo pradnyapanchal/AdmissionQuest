@@ -52,6 +52,7 @@ export default function OwnerLoginPage() {
       title="Institution Owner Login"
       subtitle="Manage your Engineering College, Management College, or Boarding School leads, admissions & team."
       maxWidthClass="max-w-md"
+      backHref="/"
     >
       <div className="flex justify-end mb-4">
         <Link href="/login" className="text-[11px] font-semibold text-cyan-300 hover:underline">
