@@ -832,6 +832,14 @@ html{scroll-padding-top:calc(var(--nvh,60px) + var(--jh,46px))}
 .hx-net,.hx-fallw{display:none!important}
 #scholarships{background:#061224!important;position:relative;z-index:2}
 .rv,.rl,.rr,.rz,.fi,.gr .tw,.ln>span,#exams:not(.aq-in) .xc,#exams.aq-in .xc,#journey:not(.aq-in) .jr>div:first-child>*,#journey:not(.aq-in) .jr-r,#journey.aq-in .jr>div:first-child>*,#journey.aq-in .jr-r,#journey.aq-in .dots li{
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+.st,.st.p,.res,.res.sw{transform:none!important}
+.btn:hover,.btn.o:hover,.tb button:hover,.bc:hover,.tw:hover,.hx-card:hover,.hx-cat:hover,.hx-ch a:hover,.sb-go:hover,#eligibility .res .btn:hover,#eligibility .res a:hover,#eligibility .res .pl span:hover{transform:none!important}
+html{scroll-behavior:auto!important;scroll-snap-type:none!important}
   opacity:1!important;transform:none!important;translate:none!important;scale:1!important;animation:none!important;
 }
 .xc{transition:border-color .3s,box-shadow .3s!important;transform-style:preserve-3d}

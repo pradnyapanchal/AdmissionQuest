@@ -4,6 +4,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Disable all upward page/card jump animations site-wide */
+html { scroll-behavior: auto !important; scroll-snap-type: none !important; }
+[class*="hover:-translate-y"]:hover,
+[class*="hover:translate-y"]:hover,
+[class*="group-hover:-translate-y"]:hover,
+[class*="active:-translate-y"]:active {
+  transform: none !important;
+}
+
 body {
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }

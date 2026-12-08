@@ -322,12 +322,7 @@ try {
 /* anchors: no scroll-snap interference while jumping; Journey lands exactly where its stage locks (step 1) */
 var root=document.documentElement,st=document.createElement('style');st.textContent='html.no-snap,html.no-snap.snap-on{scroll-snap-type:none!important}';document.head.appendChild(st);
 function target(){var s=document.getElementById('journey');return s?Math.round(s.getBoundingClientRect().top+scrollY)+1:0}
-function watch(fix){root.classList.add('no-snap');var last=-1,still=0,t0=performance.now();
- (function f(){var y=scrollY;if(Math.abs(y-last)<1)still++;else{still=0;last=y}
-  if(still>12||performance.now()-t0>4000){
-   if(fix){var ty=target();if(Math.abs(scrollY-ty)>2){root.style.scrollBehavior='auto';scrollTo(0,ty);root.style.scrollBehavior=''}}
-   setTimeout(function(){root.classList.remove('no-snap')},200);return}
-  requestAnimationFrame(f)})()}
+function watch(fix){root.classList.add('no-snap');setTimeout(function(){root.classList.remove('no-snap')},200)}
 document.addEventListener('click',function(e){var a=e.target.closest('a[href^="#"]');if(!a||a.getAttribute('href')==='#')return;
  var nl=document.getElementById('nl');
  if(a.getAttribute('href')==='#journey'){e.preventDefault();if(nl)nl.classList.remove('open');root.classList.add('no-snap');
@@ -348,15 +343,7 @@ function tgt(id){return id==='faq'?(document.getElementById('about')||document.g
 function jump(y){root.style.scrollBehavior='auto';scrollTo(0,y);root.style.scrollBehavior=''}
 function stop(){watching=false;cur=null;root.classList.remove('aq-go')}
 function check(){
-  if(!watching||!cur)return;
-  var c=scrollY;if(Math.abs(c-lastY)<1)still++;else{still=0;lastY=c}
-  var elapsed=performance.now()-t0;
-  if(still>=6||elapsed>4500){
-    var ty=yFor(cur);
-    if(Math.abs(scrollY-ty)>1&&fixes<6){fixes++;jump(ty);still=0;lastY=-1;setTimeout(check,120);return}
-    if(elapsed>900&&fixes>=0&&Math.abs(scrollY-ty)<=1){setTimeout(function(){if(cur){var t2=yFor(cur);if(Math.abs(scrollY-t2)>1)jump(t2);stop()}},450);return}
-  }
-  requestAnimationFrame(check);
+  stop();
 }
 function go(el,instant){
   cur=el;fixes=0;still=0;lastY=-1;t0=performance.now();watching=true;root.classList.add('aq-go');
