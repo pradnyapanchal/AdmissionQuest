@@ -1,0 +1,259 @@
+'use client';
+
+import React, { useState } from 'react';
+import {
+  AQ_DEFAULT_THEME,
+  AQ_SECTION_META,
+  AQ_THEME_PRESETS,
+  getContrastRatio,
+  type AQThemeConfig,
+} from '@/lib/site-studio-defaults';
+
+interface StudioProps {
+  cms: any;
+  setCms: (next: any) => void;
+  mode: 'theme' | 'sections';
+}
+
+export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mode }) => {
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+
+  const siteConfig = cms?.site_config || {};
+  const theme: AQThemeConfig = { ...AQ_DEFAULT_THEME, ...(siteConfig.theme || {}) };
+  const sectionOrder: string[] =
+    Array.isArray(siteConfig.section_order) && siteConfig.section_order.length
+      ? siteConfig.section_order
+      : AQ_SECTION_META.map((s) => s.id);
+  const sectionFlags: Record<string, { enabled?: boolean; title?: string; subtitle?: string }> =
+    siteConfig.section_flags || {};
+
+  const updateTheme = (patch: Partial<AQThemeConfig>) => {
+    setCms({
+      ...cms,
+      site_config: {
+        ...siteConfig,
+        theme: { ...theme, ...patch },
+      },
+    });
+  };
+
+  const updateSection = (id: string, patch: { enabled?: boolean; title?: string; subtitle?: string }) => {
+    setCms({
+      ...cms,
+      site_config: {
+        ...siteConfig,
+        section_flags: {
+          ...sectionFlags,
+          [id]: { enabled: true, ...(sectionFlags[id] || {}), ...patch },
+        },
+      },
+    });
+  };
+
+  const moveSection = (from: number, to: number) => {
+    if (to < 0 || to >= sectionOrder.length) return;
+    const next = [...sectionOrder];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setCms({
+      ...cms,
+      site_config: {
+        ...siteConfig,
+        section_order: next,
+      },
+    });
+  };
+
+  const contrastChecks = [
+    { label: 'Top Bar Text / Background', fg: theme.topbarText, bg: theme.topbarBg },
+    { label: 'Header Menu Text / Background', fg: theme.headerText, bg: theme.headerBg },
+    { label: 'Primary Button (#fff) / Primary Color', fg: '#ffffff', bg: theme.primary },
+    { label: 'Accent Button (#0f172a) / Accent Color', fg: '#0f172a', bg: theme.accent },
+    { label: 'Heading Text / Card Background', fg: theme.headingText, bg: theme.cardBg },
+    { label: 'Footer Text / Footer Background', fg: theme.footerText, bg: theme.footerBg },
+  ];
+
+  if (mode === 'theme') {
+    return (
+      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+              Theme Colors, Presets, Fonts, Roundness &amp; Contrast Checker
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Button colors &amp; roundness follow your theme even though core button labels and links remain locked.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => updateTheme(AQ_DEFAULT_THEME)}
+            className="text-xs text-rose-600 hover:underline cursor-pointer"
+          >
+            Reset Theme to Default
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(AQ_THEME_PRESETS).map(([k, p]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => updateTheme(p.theme)}
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                theme.preset === k ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-300 bg-white'
+              }`}
+            >
+              <span className="w-3.5 h-3.5 rounded-full border border-white shadow-xs" style={{ backgroundColor: p.theme.primary }} />
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+          {[
+            ['primary', 'Primary Color'],
+            ['accent', 'Accent Color'],
+            ['heroBg', 'Hero Background'],
+            ['topbarBg', 'Top Bar Background'],
+            ['topbarText', 'Top Bar Text'],
+            ['headerBg', 'Header Background'],
+            ['headerText', 'Header Menu Text'],
+            ['pageBg', 'Page Background'],
+            ['cardBg', 'Card Background'],
+            ['headingText', 'Heading Text'],
+            ['bodyText', 'Body Text'],
+            ['footerBg', 'Footer Background'],
+            ['footerText', 'Footer Text'],
+          ].map(([key, label]) => (
+            <label key={key} className="flex items-center justify-between gap-2 p-2 rounded-lg border border-slate-200 bg-white text-[11px]">
+              <span className="font-medium text-slate-700">{label}</span>
+              <input
+                type="color"
+                value={(theme as unknown as Record<string, string>)[key] || '#000000'}
+                onChange={(e) => updateTheme({ [key]: e.target.value } as Partial<AQThemeConfig>)}
+                className="w-7 h-5 border-0 bg-transparent cursor-pointer"
+              />
+            </label>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Heading Font</label>
+            <select value={theme.headingFont} onChange={(e) => updateTheme({ headingFont: e.target.value })} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs">
+              <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+              <option value="Inter">Inter</option>
+              <option value="Source Serif 4">Source Serif 4</option>
+              <option value="Poppins">Poppins</option>
+              <option value="Merriweather">Merriweather</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Body Font</label>
+            <select value={theme.bodyFont} onChange={(e) => updateTheme({ bodyFont: e.target.value })} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs">
+              <option value="Inter">Inter</option>
+              <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+              <option value="Poppins">Poppins</option>
+              <option value="System UI">System UI</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Button Roundness</label>
+            <select value={theme.btnRadius} onChange={(e) => updateTheme({ btnRadius: e.target.value })} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs">
+              <option value="4px">Sharp (4px)</option>
+              <option value="10px">Rounded (10px)</option>
+              <option value="9999px">Pill (Full)</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+          <div className="text-[11px] font-bold text-slate-800">WCAG Contrast Checker (Target ≥ 4.5:1)</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {contrastChecks.map((c) => {
+              const ratio = getContrastRatio(c.fg, c.bg);
+              const ok = ratio >= 4.5;
+              return (
+                <div key={c.label} className="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded border border-slate-200 text-[11px]">
+                  <span className="text-slate-700">{c.label}</span>
+                  <span className={`font-bold px-2 py-0.5 rounded-full text-[10px] ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                    {ratio}:1 {ok ? 'PASS' : 'LOW CONTRAST'}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+            Homepage Sections — Toggle Visibility &amp; Drag to Reorder
+          </h3>
+          <p className="text-[11px] text-slate-500">
+            Jump-to bar, Search box, Button labels/links, and Institution Card data remain locked for consistency.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            setCms({
+              ...cms,
+              site_config: {
+                ...siteConfig,
+                section_order: AQ_SECTION_META.map((s) => s.id),
+                section_flags: {},
+              },
+            })
+          }
+          className="text-xs text-rose-600 hover:underline cursor-pointer"
+        >
+          Reset Section Order &amp; Visibility
+        </button>
+      </div>
+      <div className="space-y-2">
+        {sectionOrder.map((secId, idx) => {
+          const meta = AQ_SECTION_META.find((m) => m.id === secId);
+          if (!meta) return null;
+          const flag = sectionFlags[secId] || { enabled: true };
+          return (
+            <div
+              key={secId}
+              draggable
+              onDragStart={() => setDragIdx(idx)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => {
+                if (dragIdx !== null && dragIdx !== idx) moveSection(dragIdx, idx);
+                setDragIdx(null);
+              }}
+              className="p-3 rounded-lg bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2"
+            >
+              <div className="flex items-center gap-2">
+                <span className="cursor-grab text-slate-400 font-bold">⠿</span>
+                <span className="text-xs font-bold text-slate-800">{idx + 1}. {meta.label}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => moveSection(idx, idx - 1)} className="px-2 py-0.5 rounded border text-xs cursor-pointer">↑</button>
+                <button type="button" onClick={() => moveSection(idx, idx + 1)} className="px-2 py-0.5 rounded border text-xs cursor-pointer">↓</button>
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={flag.enabled !== false}
+                    onChange={(e) => updateSection(secId, { enabled: e.target.checked })}
+                  />
+                  {flag.enabled !== false ? 'Visible' : 'Hidden'}
+                </label>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

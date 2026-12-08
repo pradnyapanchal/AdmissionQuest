@@ -1,0 +1,123 @@
+export interface AQThemeConfig {
+  preset: string;
+  primary: string;
+  accent: string;
+  heroBg: string;
+  topbarBg: string;
+  topbarText: string;
+  headerBg: string;
+  headerText: string;
+  pageBg: string;
+  cardBg: string;
+  headingText: string;
+  bodyText: string;
+  footerBg: string;
+  footerText: string;
+  headingFont: string;
+  bodyFont: string;
+  btnRadius: string;
+}
+
+export const AQ_DEFAULT_THEME: AQThemeConfig = {
+  preset: 'royal-blue',
+  primary: '#2563eb',
+  accent: '#f5c542',
+  heroBg: '#061026',
+  topbarBg: '#040d1a',
+  topbarText: '#e2e8f0',
+  headerBg: '#081734',
+  headerText: '#e8f0fb',
+  pageBg: '#040d1a',
+  cardBg: '#ffffff',
+  headingText: '#0f172a',
+  bodyText: '#475569',
+  footerBg: '#081734',
+  footerText: '#e8f0fb',
+  headingFont: 'Plus Jakarta Sans',
+  bodyFont: 'Inter',
+  btnRadius: '10px',
+};
+
+export const AQ_THEME_PRESETS: Record<string, { label: string; theme: AQThemeConfig }> = {
+  'royal-blue': { label: 'Royal Blue (Default)', theme: { ...AQ_DEFAULT_THEME } },
+  'forest-green': {
+    label: 'Forest Green',
+    theme: {
+      ...AQ_DEFAULT_THEME,
+      preset: 'forest-green',
+      primary: '#15803d',
+      accent: '#eab308',
+      heroBg: '#022c22',
+      topbarBg: '#022c22',
+      footerBg: '#064e3b',
+    },
+  },
+  'royal-maroon': {
+    label: 'Royal Maroon',
+    theme: {
+      ...AQ_DEFAULT_THEME,
+      preset: 'royal-maroon',
+      primary: '#9f1239',
+      accent: '#fbbf24',
+      heroBg: '#3b0712',
+      topbarBg: '#2a050d',
+      footerBg: '#4c0519',
+    },
+  },
+  'slate-indigo': {
+    label: 'Slate Indigo',
+    theme: {
+      ...AQ_DEFAULT_THEME,
+      preset: 'slate-indigo',
+      primary: '#4338ca',
+      accent: '#38bdf8',
+      heroBg: '#1e1b4b',
+      topbarBg: '#0f172a',
+      footerBg: '#1e1b4b',
+    },
+  },
+};
+
+function hexToRgb(hex: string): [number, number, number] | null {
+  const clean = (hex || '').replace('#', '').trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function luminance(rgb: [number, number, number]): number {
+  const [r, g, b] = rgb.map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function getContrastRatio(fgHex: string, bgHex: string): number {
+  const fg = hexToRgb(fgHex);
+  const bg = hexToRgb(bgHex);
+  if (!fg || !bg) return 21;
+  const l1 = luminance(fg);
+  const l2 = luminance(bg);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return Number(((lighter + 0.05) / (darker + 0.05)).toFixed(2));
+}
+
+export const AQ_SECTION_META = [
+  { id: 'paths', label: 'Choose Your Path (Categories)' },
+  { id: 'browse', label: 'Browse Verified Institutions' },
+  { id: 'journey', label: 'Admission Journey' },
+  { id: 'featured', label: 'Featured Institutions' },
+  { id: 'rankings', label: 'Top Rankings' },
+  { id: 'why', label: 'Why AdmissionQuest' },
+  { id: 'budget', label: 'Budget Search' },
+  { id: 'exams', label: 'Entrance Exams' },
+  { id: 'scholarships', label: 'Scholarships' },
+  { id: 'blogs', label: 'Blogs & Guides' },
+  { id: 'counselling', label: 'Free Counselling' },
+  { id: 'faq', label: 'About & FAQ' },
+];

@@ -42,6 +42,7 @@ import { BlogCmsAdmin } from './BlogCmsAdmin';
 import { StaffManagementAdmin, BdmCounsellorCrmAdmin } from './StaffRbacAdmin';
 import { SchoolSeoTitlesAdmin } from './SchoolSeoTitlesAdmin';
 import { EmailTemplatesAdmin } from './EmailTemplatesAdmin';
+import { SiteThemeSectionsStudio } from './SiteThemeSectionsStudio';
 import { CommandCenterOverview } from './CommandCenterOverview';
 import {
   WatermarkStudioAdmin,
@@ -290,7 +291,7 @@ export const SuperAdminDashboard: React.FC = () => {
   const [selectedSchoolIds, setSelectedSchoolIds] = useState<number[]>([]);
   const [lastCreatedLink, setLastCreatedLink] = useState<string>('');
   const [editTab, setEditTab] = useState<'basic' | 'packages' | 'seo' | 'warnings'>('basic');
-  const [cmsSection, setCmsSection] = useState<'brand' | 'social' | 'hero' | 'sections'>('brand');
+  const [cmsSection, setCmsSection] = useState<'brand' | 'theme' | 'order' | 'social' | 'hero' | 'sections'>('brand');
 
   // Add New School / College state
   const [importMode, setImportMode] = useState<ImportMode>('form');
@@ -869,6 +870,8 @@ export const SuperAdminDashboard: React.FC = () => {
                 title: 'Site Settings',
                 items: [
                   { id: 'cms-brand', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Brand, Logo & Favicon' },
+                  { id: 'cms-theme', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Theme, Presets & Contrast' },
+                  { id: 'cms-order', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Section Toggles & Reorder' },
                   { id: 'cms-social', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'Socials, Contact & Footer' },
                   { id: 'cms-hero', icon: <Home className="w-3.5 h-3.5" />, label: 'Hero, Banners & Copy' },
                   { id: 'cms-sections', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Sections, Cities & Courses' },
@@ -960,7 +963,7 @@ export const SuperAdminDashboard: React.FC = () => {
                                 setTargetSection('management');
                                 navigateTab('add-new');
                               } else if (t.id.startsWith('cms-')) {
-                                setCmsSection(t.id.replace('cms-', '') as 'brand' | 'social' | 'hero' | 'sections');
+                                setCmsSection(t.id.replace('cms-', '') as 'brand' | 'theme' | 'order' | 'social' | 'hero' | 'sections');
                                 navigateTab('cms');
                               } else {
                                 navigateTab(t.id as TabId);
@@ -1302,14 +1305,16 @@ export const SuperAdminDashboard: React.FC = () => {
             <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-xl">
               {[
                 ['brand', '1. Brand, Logo & Favicon'],
-                ['social', '2. Social Links, Contact & Footer'],
-                ['hero', '3. Hero, Banners & Counselling'],
-                ['sections', '4. Sections, Cities & Courses'],
+                ['theme', '2. Theme, Presets & Contrast'],
+                ['order', '3. Section Toggles & Reorder'],
+                ['social', '4. Social Links, Contact & Footer'],
+                ['hero', '5. Hero, Banners & Counselling'],
+                ['sections', '6. Sections, Cities & Courses'],
               ].map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
-                  onClick={() => setCmsSection(id as 'brand' | 'social' | 'hero' | 'sections')}
+                  onClick={() => setCmsSection(id as 'brand' | 'theme' | 'order' | 'social' | 'hero' | 'sections')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                     cmsSection === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -1318,6 +1323,9 @@ export const SuperAdminDashboard: React.FC = () => {
                 </button>
               ))}
             </div>
+
+            {cmsSection === 'theme' && <SiteThemeSectionsStudio cms={cms} setCms={setCms} mode="theme" />}
+            {cmsSection === 'order' && <SiteThemeSectionsStudio cms={cms} setCms={setCms} mode="sections" />}
 
             {/* 1. Brand, Logo, Favicon & Homepage SEO */}
             <div className={cmsSection === 'brand' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>

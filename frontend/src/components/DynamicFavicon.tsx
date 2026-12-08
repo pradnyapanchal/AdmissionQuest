@@ -29,8 +29,22 @@ export default function DynamicFavicon({ faviconUrl }: { faviconUrl?: string }) 
     }
     api('/colleges/homepage/')
       .then((res) => {
-        const fav = res.data?.site_config?.favicon_url || res.data?.content?.course_images?._site_config?.favicon_url;
-        if (fav) applyFavicon(fav);
+        const sc = res.data?.site_config || res.data?.content?.course_images?._site_config || {};
+        if (sc.favicon_url) applyFavicon(sc.favicon_url);
+        if (sc.theme && typeof document !== 'undefined') {
+          const root = document.documentElement;
+          const t = sc.theme;
+          if (t.primary) root.style.setProperty('--aq-primary', t.primary);
+          if (t.accent) root.style.setProperty('--aq-accent', t.accent);
+          if (t.heroBg) root.style.setProperty('--aq-hero-bg', t.heroBg);
+          if (t.headerBg) root.style.setProperty('--aq-header-bg', t.headerBg);
+          if (t.headerText) root.style.setProperty('--aq-header-text', t.headerText);
+          if (t.footerBg) root.style.setProperty('--aq-footer-bg', t.footerBg);
+          if (t.footerText) root.style.setProperty('--aq-footer-text', t.footerText);
+          if (t.btnRadius) root.style.setProperty('--aq-btn-radius', t.btnRadius);
+          if (t.headingFont) root.style.setProperty('--aq-font-heading', t.headingFont);
+          if (t.bodyFont) root.style.setProperty('--aq-font-body', t.bodyFont);
+        }
       })
       .catch(() => {});
   }, [faviconUrl]);
