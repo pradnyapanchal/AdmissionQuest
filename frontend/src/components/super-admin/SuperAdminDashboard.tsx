@@ -287,6 +287,7 @@ export const SuperAdminDashboard: React.FC = () => {
   const [selectedSchoolIds, setSelectedSchoolIds] = useState<number[]>([]);
   const [lastCreatedLink, setLastCreatedLink] = useState<string>('');
   const [editTab, setEditTab] = useState<'basic' | 'packages' | 'seo' | 'warnings'>('basic');
+  const [cmsSection, setCmsSection] = useState<'brand' | 'social' | 'hero' | 'sections'>('brand');
 
   // Add New School / College state
   const [importMode, setImportMode] = useState<ImportMode>('form');
@@ -1273,23 +1274,49 @@ export const SuperAdminDashboard: React.FC = () => {
           <form onSubmit={handleSaveCms} className={tab === 'cms' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-6' : 'hidden'}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Homepage, Brand, SEO &amp; Light Theme CMS</h2>
-                <p className="text-xs text-slate-500">All changes are cached efficiently for high traffic and update live immediately on save.</p>
+                <h2 className="text-base font-bold text-slate-900">Site Settings, Brand, Socials &amp; Homepage CMS</h2>
+                <p className="text-xs text-slate-500">Segregated controls for Logo, Favicon, Social Links, Hero Banners &amp; Homepage Sections.</p>
               </div>
               <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-semibold px-4 py-2 text-xs transition cursor-pointer shadow-xs">
                 Save All Homepage Settings
               </button>
             </div>
 
-            {/* 1. Brand, Logo & Homepage SEO */}
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Brand Logo, Name, Banner &amp; Homepage SEO</h3>
+            <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-xl">
+              {[
+                ['brand', '1. Brand, Logo & Favicon'],
+                ['social', '2. Social Links, Contact & Footer'],
+                ['hero', '3. Hero, Banners & Counselling'],
+                ['sections', '4. Sections, Cities & Courses'],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setCmsSection(id as 'brand' | 'social' | 'hero' | 'sections')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    cmsSection === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {/* 1. Brand, Logo, Favicon & Homepage SEO */}
+            <div className={cmsSection === 'brand' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Brand Logo, Favicon, Banner &amp; Homepage SEO</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <ImageUploadField
                   label="Site Logo Image"
                   value={cms.site_config?.logo_url || ''}
                   onChange={(url) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), logo_url: url } })}
                   placeholder="/logo.png or upload custom logo"
+                />
+                <ImageUploadField
+                  label="Browser Favicon (.png / .ico / .svg)"
+                  value={cms.site_config?.favicon_url || ''}
+                  onChange={(url) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), favicon_url: url } })}
+                  placeholder="/logo.png or upload custom favicon"
                 />
                 <ImageUploadField
                   label="Hero Background Banner Image (Optional — keeps 3D animations visible)"
@@ -1342,8 +1369,26 @@ export const SuperAdminDashboard: React.FC = () => {
               </div>
             </div>
 
+            {/* 2. Social Links, Contact & Footer */}
+            <div className={cmsSection === 'social' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Social Media Links, Contact &amp; Footer</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <input value={cms.site_config?.social_facebook || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_facebook: e.target.value } })} placeholder="Facebook URL (https://facebook.com/...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.social_instagram || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_instagram: e.target.value } })} placeholder="Instagram URL (https://instagram.com/...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.social_linkedin || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_linkedin: e.target.value } })} placeholder="LinkedIn URL (https://linkedin.com/...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.social_youtube || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_youtube: e.target.value } })} placeholder="YouTube URL (https://youtube.com/...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.social_twitter || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_twitter: e.target.value } })} placeholder="X / Twitter URL (https://x.com/...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.social_whatsapp || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_whatsapp: e.target.value } })} placeholder="WhatsApp Link (https://wa.me/...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.support_email || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), support_email: e.target.value } })} placeholder="Support Email (support@admissionquest.in)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.support_phone || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), support_phone: e.target.value } })} placeholder="Support Phone (+91 ...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.footer_tagline || ''} onChange={(e) => setCms({ ...cms, footer_tagline: e.target.value })} placeholder="Footer Tagline" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <input value={cms.site_config?.footer_copyright || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_copyright: e.target.value } })} placeholder="Footer Copyright (© 2026 AdmissionQuest. All rights reserved.)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <textarea rows={2} value={cms.site_config?.footer_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_desc: e.target.value } })} placeholder="Footer Brand Description" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              </div>
+            </div>
+
             {/* 2. Hero & Choose Your Path (Strict Character Limits to protect Banners & 3D Animations) */}
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className={cmsSection === 'hero' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Hero &amp; Choose Your Path</h3>
                 <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">
@@ -1399,7 +1444,7 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
 
             {/* 3. Free Counselling Section + Image */}
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className={cmsSection === 'hero' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">3. Free Counselling Section &amp; Image</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <ImageUploadField
@@ -1418,7 +1463,7 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
 
             {/* 4. Browse, Journey, Exams & Scholarships */}
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className={cmsSection === 'sections' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">4. Browse, Journey, Exams &amp; Scholarships</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <input value={cms.site_config?.browse_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), browse_eyebrow: e.target.value } })} placeholder="Browse Eyebrow (Browse)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
@@ -1436,7 +1481,7 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
 
             {/* 5. About, FAQs & Footer */}
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className={cmsSection === 'sections' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">5. About, FAQs &amp; Footer</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <input value={cms.about_eyebrow || ''} onChange={(e) => setCms({ ...cms, about_eyebrow: e.target.value })} placeholder="About Eyebrow" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
@@ -1451,7 +1496,7 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
 
             {/* Popular Cities Custom Image URLs */}
-            <div className="border-t border-slate-200 pt-5 space-y-3">
+            <div className={cmsSection === 'sections' ? 'border-t border-slate-200 pt-5 space-y-3' : 'hidden'}>
               <h3 className="text-base font-semibold text-slate-900">Popular Cities — Card Images</h3>
               <p className="text-xs text-slate-500">Set custom image URLs (or /cities/name.jpg) for any city card on the homepage.</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -1479,7 +1524,7 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
 
             {/* Popular Courses Custom Image URLs */}
-            <div className="border-t border-slate-200 pt-5 space-y-3">
+            <div className={cmsSection === 'sections' ? 'border-t border-slate-200 pt-5 space-y-3' : 'hidden'}>
               <h3 className="text-base font-semibold text-slate-900">Popular Courses — Card Images</h3>
               <p className="text-xs text-slate-500">Add optional thumbnail/banner image URLs for Popular Course cards on the homepage.</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

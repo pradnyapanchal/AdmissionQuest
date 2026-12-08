@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import './globals.css';
 import WebVitalsReporter from '@/components/WebVitalsReporter';
+import DynamicFavicon from '@/components/DynamicFavicon';
 
 export const metadata: Metadata = {
   title: 'AdmissionQuest – Find the right school or college',
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" type="image/png" href="/logo.png" />
       </head>
       <body>
+        <DynamicFavicon />
         {children}
         <WebVitalsReporter />
         <Script src="/three.min.js" strategy="beforeInteractive" />

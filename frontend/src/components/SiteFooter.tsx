@@ -9,6 +9,14 @@ interface SiteFooterProps {
     logo_name?: string;
     footer_desc?: string;
     footer_copyright?: string;
+    social_facebook?: string;
+    social_instagram?: string;
+    social_linkedin?: string;
+    social_youtube?: string;
+    social_twitter?: string;
+    social_whatsapp?: string;
+    support_email?: string;
+    support_phone?: string;
   };
 }
 
@@ -39,6 +47,34 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig }) => {
             <p className="text-[11px] leading-relaxed text-[#9db0ca]">
               {footerDesc}
             </p>
+            {(siteConfig?.support_email || siteConfig?.support_phone) && (
+              <div className="text-[11px] text-[#b8cae4] space-y-0.5 pt-1">
+                {siteConfig.support_email && <div>Email: <a href={`mailto:${siteConfig.support_email}`} className="hover:text-[#35d0c0]">{siteConfig.support_email}</a></div>}
+                {siteConfig.support_phone && <div>Phone: <a href={`tel:${siteConfig.support_phone}`} className="hover:text-[#35d0c0]">{siteConfig.support_phone}</a></div>}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
+              {[
+                ['Facebook', siteConfig?.social_facebook],
+                ['Instagram', siteConfig?.social_instagram],
+                ['LinkedIn', siteConfig?.social_linkedin],
+                ['YouTube', siteConfig?.social_youtube],
+                ['X', siteConfig?.social_twitter],
+                ['WhatsApp', siteConfig?.social_whatsapp],
+              ]
+                .filter(([, url]) => Boolean(url && String(url).trim()))
+                .map(([label, url]) => (
+                  <a
+                    key={label}
+                    href={String(url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2 py-0.5 rounded-md bg-white/10 hover:bg-[#35d0c0]/20 text-[10px] text-[#e8f0fb] hover:text-[#35d0c0] transition"
+                  >
+                    {label}
+                  </a>
+                ))}
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5 text-[11px]">
