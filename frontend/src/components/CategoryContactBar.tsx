@@ -24,7 +24,7 @@ export default function CategoryContactBar({
   const [data, setData] = useState<PublicContactResp | null>(null);
 
   useEffect(() => {
-    api.get(`/accounts/contact/?category=${encodeURIComponent(category)}&state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}&placement=${placement}`)
+    api.get(`/auth/contact/?category=${encodeURIComponent(category)}&state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}&placement=${placement}`)
       .then((res) => {
         if (res.data?.visible && res.data?.phone) setData(res.data);
         else setData(null);

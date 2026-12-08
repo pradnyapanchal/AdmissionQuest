@@ -411,7 +411,7 @@ export const SuperAdminDashboard: React.FC = () => {
         api.get('/sections/seo-pages/'),
       ]);
       setStats(sRes.data);
-      setCms(hpRes.data?.content || null);
+      setCms(hpRes.data?.content || { site_config: {} });
       setFeatured(hpRes.data?.featured || []);
       setRecommended(hpRes.data?.recommended || []);
       setRankings(hpRes.data?.rankings || []);
@@ -750,8 +750,18 @@ export const SuperAdminDashboard: React.FC = () => {
       : adminTheme.gradient ? 'bg-gradient-to-br from-[#dbeafe] via-[#eff6ff] to-[#f8fafc]' : 'bg-[#eff6ff]';
   const adminFontSize = adminTheme.fontSize === 'small' ? '13px' : adminTheme.fontSize === 'large' ? '16px' : '14px';
 
+  const adminFontScale = adminTheme.fontSize === 'small' ? '0.92' : adminTheme.fontSize === 'large' ? '1.12' : '1';
+
   return (
-    <div className={`min-h-screen ${adminBgClass} text-slate-900`} style={{ fontSize: adminFontSize, fontFamily: adminTheme.fontFamily }}>
+    <div className={`min-h-screen ${adminBgClass} text-slate-900 aq-sa-root`} style={{ fontSize: adminFontSize, fontFamily: adminTheme.fontFamily }}>
+      <style>{`
+        .aq-sa-root, .aq-sa-root main, .aq-sa-root input, .aq-sa-root select, .aq-sa-root textarea, .aq-sa-root button {
+          font-family: ${adminTheme.fontFamily}, system-ui, sans-serif !important;
+        }
+        .aq-sa-root main {
+          zoom: ${adminFontScale};
+        }
+      `}</style>
       <header
         className="sticky top-0 z-40 h-[57px] flex items-center justify-between border-b border-slate-800/80 text-white px-5 py-2.5"
         style={{
@@ -800,7 +810,7 @@ export const SuperAdminDashboard: React.FC = () => {
         {/* LEFT STATIC ROLE-BASED SIDEBAR */}
         <aside
           className={`sticky top-[57px] h-[calc(100vh-57px)] shrink-0 bg-[#0f1e3d] text-slate-100 flex flex-col justify-between transition-all duration-200 border-r border-slate-800/80 shadow-[4px_0_16px_rgba(8,17,34,0.14)] ${
-            railCollapsed ? 'w-[60px]' : 'w-[228px]'
+            railCollapsed ? 'w-[60px]' : 'w-[248px]'
           }`}
         >
           <div className="flex-1 p-2.5 space-y-2 overflow-y-auto">
@@ -931,8 +941,8 @@ export const SuperAdminDashboard: React.FC = () => {
                       onClick={() => toggleGroup(group.id)}
                       className="w-full flex items-center justify-between px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-200 cursor-pointer"
                     >
-                      <span className="flex items-center gap-1.5">
-                        <span>{group.title}</span>
+                      <span className="flex items-center gap-1.5 min-w-0 whitespace-nowrap">
+                        <span className="truncate">{group.title}</span>
                         {group.id === 'approvals' && pendingApprovalsCount > 0 && (
                           <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-bold">
                             {pendingApprovalsCount}
@@ -1155,7 +1165,7 @@ export const SuperAdminDashboard: React.FC = () => {
           />
         </div>
 
-        <div className={tab === 'cms' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-6' : 'hidden'}>
+        <div className={tab === 'cms' && cmsSection === 'sections' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-6 mt-4' : 'hidden'}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h2 className="text-sm font-bold text-slate-900">Homepage Showcase Manager (Featured · Top Ranked · Recommended)</h2>
               <div className="flex gap-2">

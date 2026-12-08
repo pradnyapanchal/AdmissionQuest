@@ -64,7 +64,7 @@ export const CategoryContactsAdmin: React.FC = () => {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await api.get('/accounts/admin/category-contacts/');
+      const res = await api.get('/auth/admin/category-contacts/');
       setItems(res.data?.items || []);
       setContactsEnabled(res.data?.contacts_enabled !== false);
     } catch {
@@ -81,7 +81,7 @@ export const CategoryContactsAdmin: React.FC = () => {
   const toggleGlobal = async () => {
     const next = !contactsEnabled;
     try {
-      await api.patch('/accounts/admin/settings/contacts/', { contacts_enabled: next });
+      await api.patch('/auth/admin/settings/contacts/', { contacts_enabled: next });
       setContactsEnabled(next);
       setMsg(next ? 'Global contact numbers enabled.' : 'Global contact numbers hidden across all categories.');
     } catch {
@@ -97,7 +97,7 @@ export const CategoryContactsAdmin: React.FC = () => {
       }
     }
     try {
-      const res = await api.patch(`/accounts/admin/category-contacts/${row.id}/visibility/`, {
+      const res = await api.patch(`/auth/admin/category-contacts/${row.id}/visibility/`, {
         is_visible: !row.is_visible,
       });
       setMsg(
@@ -142,10 +142,10 @@ export const CategoryContactsAdmin: React.FC = () => {
     };
     try {
       if (editing) {
-        await api.patch(`/accounts/admin/category-contacts/${editing.id}/`, payload);
+        await api.patch(`/auth/admin/category-contacts/${editing.id}/`, payload);
         setMsg('Contact updated & cache cleared.');
       } else {
-        await api.post('/accounts/admin/category-contacts/', payload);
+        await api.post('/auth/admin/category-contacts/', payload);
         setMsg('Contact created & cache cleared.');
       }
       setEditing(null);

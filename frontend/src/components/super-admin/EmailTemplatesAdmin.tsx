@@ -201,8 +201,8 @@ export const EmailTemplatesAdmin: React.FC = () => {
     setLoading(true);
     try {
       const [tplRes, logRes] = await Promise.all([
-        api.get('/accounts/email-templates/'),
-        api.get('/accounts/email-logs/'),
+        api.get('/auth/email-templates/'),
+        api.get('/auth/email-logs/'),
       ]);
       const list: EmailTemplateItem[] = Array.isArray(tplRes.data) ? tplRes.data : tplRes.data?.results || [];
       const logList: EmailSendLogItem[] = Array.isArray(logRes.data) ? logRes.data : logRes.data?.results || [];
@@ -325,7 +325,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
     setNotice(null);
     try {
       const currentHtml = editorRef.current ? editorRef.current.innerHTML : bodyHtml;
-      const res = await api.patch(`/accounts/email-templates/${selected.id}/`, {
+      const res = await api.patch(`/auth/email-templates/${selected.id}/`, {
         name,
         category,
         send_to: sendTo,
@@ -353,7 +353,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
       .replace(/^_|_$/g, '');
     if (!newForm.name.trim() || !slug) return;
     try {
-      const res = await api.post('/accounts/email-templates/', {
+      const res = await api.post('/auth/email-templates/', {
         name: newForm.name.trim(),
         key: slug,
         category: newForm.category || 'Custom',
@@ -375,7 +375,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
   const handleDuplicate = async () => {
     if (!selected) return;
     try {
-      const res = await api.post(`/accounts/email-templates/${selected.id}/duplicate/`);
+      const res = await api.post(`/auth/email-templates/${selected.id}/duplicate/`);
       setNotice({ ok: true, msg: `Duplicated as "${res.data.name}".` });
       await loadData(res.data.id);
     } catch {
@@ -387,7 +387,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
     if (!selected) return;
     const action = selected.status === 'archived' ? 'restore' : 'archive';
     try {
-      await api.post(`/accounts/email-templates/${selected.id}/${action}/`);
+      await api.post(`/auth/email-templates/${selected.id}/${action}/`);
       setNotice({ ok: true, msg: action === 'archive' ? 'Template archived.' : 'Template restored to active.' });
       await loadData(selected.id);
     } catch {
@@ -403,7 +403,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
     }
     if (!window.confirm(`Permanently delete "${selected.name}"?`)) return;
     try {
-      await api.delete(`/accounts/email-templates/${selected.id}/`);
+      await api.delete(`/auth/email-templates/${selected.id}/`);
       setNotice({ ok: true, msg: 'Template deleted.' });
       setSelectedId(null);
       await loadData();
@@ -423,7 +423,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
     setNotice(null);
     try {
       const currentHtml = editorRef.current ? editorRef.current.innerHTML : bodyHtml;
-      const res = await api.post(`/accounts/email-templates/${selected.id}/test-send/`, {
+      const res = await api.post(`/auth/email-templates/${selected.id}/test-send/`, {
         to_email: target,
         subject,
         body_html: currentHtml,
@@ -451,7 +451,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
       return;
     }
     try {
-      const res = await api.post('/accounts/email-templates/bulk-action/', {
+      const res = await api.post('/auth/email-templates/bulk-action/', {
         ids: selectedIds,
         action,
         category: action === 'set_category' ? bulkCat : undefined,
@@ -467,7 +467,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
   const handlePreviewAudience = async () => {
     setNotice(null);
     try {
-      const res = await api.post('/accounts/email-templates/audience-preview/', {
+      const res = await api.post('/auth/email-templates/audience-preview/', {
         audience: campAudience,
         category: campCategory,
         state: campState,
@@ -487,7 +487,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
     setNotice(null);
     try {
       const currentHtml = editorRef.current ? editorRef.current.innerHTML : bodyHtml;
-      const res = await api.post(`/accounts/email-templates/${selected.id}/bulk-send/`, {
+      const res = await api.post(`/auth/email-templates/${selected.id}/bulk-send/`, {
         audience: campAudience,
         category: campCategory,
         state: campState,
