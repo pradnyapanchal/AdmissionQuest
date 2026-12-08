@@ -136,7 +136,8 @@ type TabId =
   | 'staff-management'
   | 'school-seo'
   | 'email-templates'
-  | 'category-contacts';
+  | 'category-contacts'
+  | 'showcase';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
 export const SuperAdminDashboard: React.FC = () => {
@@ -900,6 +901,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 id: 'seo_group',
                 title: 'Content & SEO',
                 items: [
+                  { id: 'showcase', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Homepage Showcase (Featured)' },
                   { id: 'top-lists', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Top Schools & Curated Lists' },
                   { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
                   { id: 'school-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'School & College SEO Titles' },
@@ -1167,7 +1169,7 @@ export const SuperAdminDashboard: React.FC = () => {
           />
         </div>
 
-        <div className={tab === 'cms' && cmsSection === 'sections' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-6 mt-4' : 'hidden'}>
+        <div className={tab === 'showcase' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-6' : 'hidden'}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h2 className="text-sm font-bold text-slate-900">Homepage Showcase Manager (Featured · Top Ranked · Recommended)</h2>
               <div className="flex gap-2">
