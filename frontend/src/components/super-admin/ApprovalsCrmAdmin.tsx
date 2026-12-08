@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
 
 export const ApprovalsCrmAdmin: React.FC = () => {
-  const [subTab, setSubTab] = useState<'registrations' | 'owner-changes' | 'team' | 'reviews' | 'users' | 'tickets' | 'broadcasts' | 'audit'>('registrations');
+  const [subTab, setSubTab] = useState<'registrations' | 'owner-changes' | 'history' | 'team' | 'reviews' | 'users' | 'tickets' | 'broadcasts' | 'audit'>('registrations');
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [ownerChanges, setOwnerChanges] = useState<any[]>([]);
   const [adminTeam, setAdminTeam] = useState<any[]>([]);
@@ -454,12 +454,18 @@ export const ApprovalsCrmAdmin: React.FC = () => {
     );
   }
 
+  const pendingRegistrations = registrations.filter((r) => (r.status || 'pending').toLowerCase() === 'pending');
+  const historyRegistrations = registrations.filter((r) => (r.status || 'pending').toLowerCase() !== 'pending');
+  const pendingOwnerChanges = ownerChanges.filter((cr) => (cr.status || 'pending').toLowerCase() === 'pending');
+  const historyOwnerChanges = ownerChanges.filter((cr) => (cr.status || 'pending').toLowerCase() !== 'pending');
+
   return (
     <div className="space-y-4 text-xs text-slate-800">
       <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2.5">
         {[
-          { id: 'registrations', label: `Institutions (${registrations.length})` },
-          { id: 'owner-changes', label: `Owner Changes (${ownerChanges.length})` },
+          { id: 'registrations', label: `Institutions (${pendingRegistrations.length})` },
+          { id: 'owner-changes', label: `Owner Changes (${pendingOwnerChanges.length})` },
+          { id: 'history', label: `History (${historyRegistrations.length + historyOwnerChanges.length})` },
           { id: 'team', label: `Admin Team (${adminTeam.length})` },
           { id: 'reviews', label: `Reviews (${reviews.length})` },
           { id: 'users', label: `Users & Owners (${users.length})` },
@@ -491,8 +497,8 @@ export const ApprovalsCrmAdmin: React.FC = () => {
       {subTab === 'registrations' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
           <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
-            <span className="font-bold">Institution Approvals ({registrations.length})</span>
-            <DataActionsBar rows={registrations} filename="institution_registrations" title="Institution Registrations" onRefresh={loadAll} />
+            <span className="font-bold">Pending Institution Approvals ({pendingRegistrations.length})</span>
+            <DataActionsBar rows={pendingRegistrations} filename="pending_institution_registrations" title="Pending Institution Registrations" onRefresh={loadAll} />
           </div>
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
@@ -505,7 +511,9 @@ export const ApprovalsCrmAdmin: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {registrations.map((r) => (
+              {pendingRegistrations.length === 0 ? (
+                <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-400">No pending institution approvals. Approved &amp; rejected items are in the History tab.</td></tr>
+              ) : pendingRegistrations.map((r) => (
                 <tr key={r.id}>
                   <td className="px-3 py-2">
                     <div className="font-semibold text-slate-900">{r.institution_name}</div>
@@ -668,15 +676,17 @@ export const ApprovalsCrmAdmin: React.FC = () => {
       {subTab === 'owner-changes' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
           <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
-            <span className="font-bold">Owner Edit &amp; Change Approvals ({ownerChanges.length})</span>
-            <DataActionsBar rows={ownerChanges} filename="owner_change_requests" title="Owner Change Approvals" onRefresh={loadAll} />
+            <span className="font-bold">Pending Owner Edit &amp; Change Approvals ({pendingOwnerChanges.length})</span>
+            <DataActionsBar rows={pendingOwnerChanges} filename="pending_owner_change_requests" title="Pending Owner Change Approvals" onRefresh={loadAll} />
           </div>
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b text-[10px] uppercase text-slate-500">
               <tr><th className="px-3 py-2">Owner</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Change Summary</th><th className="px-3 py-2">Status</th><th className="px-3 py-2 text-right">Actions</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {ownerChanges.map((cr) => (
+              {pendingOwnerChanges.length === 0 ? (
+                <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-400">No pending owner changes. Approved &amp; rejected items are in the History tab.</td></tr>
+              ) : pendingOwnerChanges.map((cr) => (
                 <tr key={cr.id}>
                   <td className="px-3 py-2 font-semibold">{cr.owner_name}</td>
                   <td className="px-3 py-2">{cr.target_type}</td>
@@ -1272,6 +1282,85 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                 </button>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {subTab === 'history' && (
+        <div className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+            <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+              <span className="font-bold">Approved &amp; Rejected Institution Registrations ({historyRegistrations.length})</span>
+              <DataActionsBar rows={historyRegistrations} filename="institution_approvals_history" title="Institution Approvals History" onRefresh={loadAll} />
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+                <tr>
+                  <th className="px-3 py-2">Institution &amp; Owner</th>
+                  <th className="px-3 py-2">Category</th>
+                  <th className="px-3 py-2">Location</th>
+                  <th className="px-3 py-2">Decision</th>
+                  <th className="px-3 py-2 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {historyRegistrations.length === 0 ? (
+                  <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-400">No processed institution registrations in history yet.</td></tr>
+                ) : historyRegistrations.map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-3 py-2">
+                      <div className="font-semibold text-slate-900">{r.institution_name}</div>
+                      <div className="text-[11px] text-slate-500">{r.owner_full_name || r.owner_name || 'Partner'} · {r.owner_email || r.official_email}</div>
+                    </td>
+                    <td className="px-3 py-2 capitalize">{r.section} ({r.kind})</td>
+                    <td className="px-3 py-2">{r.city}, {r.state}</td>
+                    <td className="px-3 py-2">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${r.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                        {r.status}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-right space-x-1.5 whitespace-nowrap">
+                      <button type="button" onClick={() => setInspectReg(r)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">View Details</button>
+                      <button type="button" onClick={() => handleApproveReg(r.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] cursor-pointer">Revert to Pending</button>
+                      <button type="button" onClick={() => handleDelete('/auth/registrations/', r.id, 'Registration')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] cursor-pointer">Delete</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+            <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+              <span className="font-bold">Approved &amp; Rejected Owner Changes ({historyOwnerChanges.length})</span>
+              <DataActionsBar rows={historyOwnerChanges} filename="owner_changes_history" title="Owner Changes History" onRefresh={loadAll} />
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b text-[10px] uppercase text-slate-500">
+                <tr><th className="px-3 py-2">Owner</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Change Summary</th><th className="px-3 py-2">Decision</th><th className="px-3 py-2 text-right">Actions</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {historyOwnerChanges.length === 0 ? (
+                  <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-400">No processed owner changes in history yet.</td></tr>
+                ) : historyOwnerChanges.map((cr) => (
+                  <tr key={cr.id}>
+                    <td className="px-3 py-2 font-semibold">{cr.owner_name}</td>
+                    <td className="px-3 py-2">{cr.target_type}</td>
+                    <td className="px-3 py-2">{cr.title}{cr.rejection_reason ? <div className="text-[10px] text-rose-600">Reason: {cr.rejection_reason}</div> : null}</td>
+                    <td className="px-3 py-2">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${cr.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                        {cr.status}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
+                      <button type="button" onClick={() => openInspectChange(cr)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">Review Changes</button>
+                      <button type="button" onClick={() => handleOwnerChange(cr.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] cursor-pointer">Revert</button>
+                      <button type="button" onClick={() => handleDelete('/auth/owner-changes/', cr.id, 'Change Request')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] cursor-pointer">Delete</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
