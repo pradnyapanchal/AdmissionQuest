@@ -287,10 +287,14 @@ export const ListingClient: React.FC<{
               })()}
               <CategoryContactBar
                 category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
+                state={state}
+                city={city}
                 placement="listing"
               />
               <CategoryContactBar
                 category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
+                state={state}
+                city={city}
                 placement="mobile_sticky"
               />
             </div>

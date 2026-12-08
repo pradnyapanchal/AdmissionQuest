@@ -12,21 +12,25 @@ interface PublicContactResp {
 
 export default function CategoryContactBar({
   category,
+  state = '',
+  city = '',
   placement = 'listing',
 }: {
   category: string;
+  state?: string;
+  city?: string;
   placement?: 'listing' | 'mobile_sticky' | 'detail';
 }) {
   const [data, setData] = useState<PublicContactResp | null>(null);
 
   useEffect(() => {
-    api.get(`/accounts/contact/?category=${encodeURIComponent(category)}&placement=${placement}`)
+    api.get(`/accounts/contact/?category=${encodeURIComponent(category)}&state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}&placement=${placement}`)
       .then((res) => {
         if (res.data?.visible && res.data?.phone) setData(res.data);
         else setData(null);
       })
       .catch(() => setData(null));
-  }, [category, placement]);
+  }, [category, state, city, placement]);
 
   if (!data || !data.visible || !data.phone) return null;
 

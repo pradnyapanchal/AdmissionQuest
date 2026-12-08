@@ -53,10 +53,8 @@ def _set_contacts_enabled(val: bool):
 
 
 def _invalidate_cache(category: str = ''):
-    cats = [category] if category else ['boarding', 'engineering', 'management']
-    for c in cats:
-        for pl in ('listing', 'mobile_sticky', 'detail'):
-            cache.delete(f'aq_cat_contact:{c}:{pl}')
+    ver = cache.get('aq_cat_contact_ver', 1)
+    cache.set('aq_cat_contact_ver', int(ver) + 1, 86400)
 
 
 def _parse_dt(val):
@@ -72,6 +70,8 @@ def _to_json(c: CategoryContact) -> dict:
     return {
         'id': c.id,
         'category': c.category,
+        'state': c.state or '',
+        'city': c.city or '',
         'label': c.label,
         'phone': c.phone,
         'is_active': c.is_active,
@@ -97,6 +97,8 @@ def public_category_contact(request):
         cat = 'engineering'
     elif 'manag' in cat or 'mba' in cat:
         cat = 'management'
+    st = (request.GET.get('state') or '').strip()
+    ct = (request.GET.get('city') or '').strip()
     placement = (request.GET.get('placement') or 'listing').strip().lower()
     if placement not in ('listing', 'mobile_sticky', 'detail'):
         placement = 'listing'
@@ -104,12 +106,22 @@ def public_category_contact(request):
     if not _contacts_enabled():
         return Response({'visible': False})
 
-    ck = f'aq_cat_contact:{cat}:{placement}'
+    ver = cache.get('aq_cat_contact_ver', 1)
+    ck = f'aq_cat_contact:{ver}:{cat}:{st.lower()}:{ct.lower()}:{placement}'
     cached = cache.get(ck)
     if cached is not None:
         return Response(cached)
 
-    c = CategoryContact.objects.filter(category=cat, is_active=True).first()
+    c = None
+    if st and ct:
+        c = CategoryContact.objects.filter(category=cat, state__iexact=st, city__iexact=ct, is_active=True).first()
+    if not c and st:
+        c = CategoryContact.objects.filter(category=cat, state__iexact=st, city='', is_active=True).first()
+    if not c and ct:
+        c = CategoryContact.objects.filter(category=cat, state='', city__iexact=ct, is_active=True).first()
+    if not c:
+        c = CategoryContact.objects.filter(category=cat, state='', city='', is_active=True).first()
+
     if not c or not c.is_visible:
         cache.set(ck, {'visible': False}, 60)
         return Response({'visible': False})
@@ -129,7 +141,7 @@ def public_category_contact(request):
         cache.set(ck, {'visible': False}, 60)
         return Response({'visible': False})
 
-    payload = {'visible': True, 'category': c.category, 'label': c.label, 'phone': c.phone}
+    payload = {'visible': True, 'category': c.category, 'state': c.state or '', 'city': c.city or '', 'label': c.label, 'phone': c.phone}
     cache.set(ck, payload, 60)
     return Response(payload)
 
@@ -146,11 +158,15 @@ def admin_category_contacts(request):
         })
     b = request.data
     cat = str(b.get('category') or 'boarding').strip().lower()
+    st = str(b.get('state') or '').strip()[:120]
+    ct = str(b.get('city') or '').strip()[:120]
     is_active = bool(b.get('is_active', True))
     if is_active:
-        CategoryContact.objects.filter(category=cat, is_active=True).update(is_active=False)
+        CategoryContact.objects.filter(category=cat, state__iexact=st, city__iexact=ct, is_active=True).update(is_active=False)
     c = CategoryContact.objects.create(
         category=cat,
+        state=st,
+        city=ct,
         label=str(b.get('label') or 'Admissions Helpline')[:80],
         phone=str(b.get('phone') or '').strip()[:40],
         is_active=is_active,
@@ -181,9 +197,12 @@ def admin_category_contact_detail(request, pk):
         AuditLog.objects.create(actor=request.user, action='delete_category_contact', target_type='CategoryContact', target_id=str(pk), details={'category': cat})
         return Response({'deleted': True})
     b = request.data
+    new_cat = str(b.get('category', c.category) or c.category).strip().lower()
+    new_st = str(b.get('state', c.state) or '').strip()[:120]
+    new_ct = str(b.get('city', c.city) or '').strip()[:120]
     if b.get('is_active') and not c.is_active:
-        CategoryContact.objects.filter(category=c.category, is_active=True).update(is_active=False)
-    for fld in ('category', 'label', 'phone'):
+        CategoryContact.objects.filter(category=new_cat, state__iexact=new_st, city__iexact=new_ct, is_active=True).exclude(pk=c.id).update(is_active=False)
+    for fld in ('category', 'state', 'city', 'label', 'phone'):
         if fld in b:
             setattr(c, fld, str(b[fld] or '').strip())
     for bf in ('is_active', 'is_visible', 'show_phone', 'show_on_listing', 'show_on_mobile_sticky', 'show_on_detail'):
