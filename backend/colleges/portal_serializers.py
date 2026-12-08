@@ -33,6 +33,21 @@ class EnhancedLeadSerializer(serializers.ModelSerializer):
     boarding_school_name = serializers.CharField(source='boarding_school.name', read_only=True, default='')
     assigned_staff_name = serializers.CharField(source='assigned_staff.name', read_only=True, default='')
 
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            data = dict(data)
+            if isinstance(data.get('stream_interest'), str):
+                data['stream_interest'] = data['stream_interest'][:100]
+            if isinstance(data.get('phone'), str):
+                data['phone'] = data['phone'][:50]
+            if isinstance(data.get('source'), str):
+                data['source'] = data['source'][:64]
+            if isinstance(data.get('city_preference'), str):
+                data['city_preference'] = data['city_preference'][:100]
+            if isinstance(data.get('budget_range'), str):
+                data['budget_range'] = data['budget_range'][:100]
+        return super().to_internal_value(data)
+
     class Meta:
         model = CounsellingLead
         fields = '__all__'

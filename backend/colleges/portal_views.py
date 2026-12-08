@@ -208,6 +208,16 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
     serializer_class = EnhancedLeadSerializer
     pagination_class = StandardPagination
 
+    def perform_authentication(self, request):
+        if self.action == 'create':
+            try:
+                super().perform_authentication(request)
+            except Exception:
+                # Never reject a public counselling lead if a stale/expired JWT is in localStorage
+                return
+            return
+        super().perform_authentication(request)
+
     def get_permissions(self):
         if self.action == 'create':
             return [AllowAny()]
@@ -217,7 +227,11 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         u = self.request.user
         qs = CounsellingLead.objects.select_related('college', 'boarding_school', 'assigned_staff').prefetch_related('events')
         if u.is_superuser or u.is_staff:
-            if not (user_has_section(u, 'enquiries') or user_has_section(u, 'counsellor-leads')):
+            if not u.is_superuser and not (
+                user_has_section(u, 'enquiries')
+                or user_has_section(u, 'leads')
+                or user_has_section(u, 'counsellor-leads')
+            ):
                 return qs.none()
             params = self.request.query_params
             bucket = (params.get('followup_bucket') or '').strip().lower()
@@ -311,36 +325,39 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         u = self.request.user if self.request.user.is_authenticated else None
         lead = serializer.save(user=u)
-        LeadEvent.objects.create(lead=lead, actor=u, event_type='created', message=f'Lead created via {lead.source}')
-        inst_name = (
-            lead.college.name if lead.college else
-            (lead.boarding_school.name if lead.boarding_school else 'AdmissionQuest')
-        )
-        for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
-            UserNotification.objects.create(
-                user=admin_u,
-                title=f'New Counselling Lead: {lead.name}',
-                body=f'{lead.name} enquired for {inst_name} ({lead.stream_interest or lead.city_preference or "General"}).',
-                link='/super-admin?tab=leads',
+        try:
+            LeadEvent.objects.create(lead=lead, actor=u, event_type='created', message=f'Lead created via {lead.source}')
+            inst_name = (
+                lead.college.name if lead.college else
+                (lead.boarding_school.name if lead.boarding_school else 'AdmissionQuest')
             )
-        owner_users = set()
-        if lead.assigned_owner and lead.assigned_owner.user:
-            owner_users.add(lead.assigned_owner.user)
-        if lead.college_id:
-            for reg in InstitutionRegistration.objects.filter(college_id=lead.college_id, status='approved').select_related('owner__user'):
-                if reg.owner and reg.owner.user:
-                    owner_users.add(reg.owner.user)
-        if lead.boarding_school_id:
-            for reg in InstitutionRegistration.objects.filter(boarding_school_id=lead.boarding_school_id, status='approved').select_related('owner__user'):
-                if reg.owner and reg.owner.user:
-                    owner_users.add(reg.owner.user)
-        for ou in owner_users:
-            UserNotification.objects.create(
-                user=ou,
-                title=f'New Student Lead: {lead.name}',
-                body=f'New counselling enquiry for {inst_name}. View in Leads CRM.',
-                link='/owner/leads',
-            )
+            for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
+                UserNotification.objects.create(
+                    user=admin_u,
+                    title=f'New Counselling Lead: {lead.name}',
+                    body=f'{lead.name} enquired for {inst_name} ({lead.stream_interest or lead.city_preference or "General"}).',
+                    link='/super-admin?tab=leads',
+                )
+            owner_users = set()
+            if lead.assigned_owner and lead.assigned_owner.user:
+                owner_users.add(lead.assigned_owner.user)
+            if lead.college_id:
+                for reg in InstitutionRegistration.objects.filter(college_id=lead.college_id, status='approved').select_related('owner__user'):
+                    if reg.owner and reg.owner.user:
+                        owner_users.add(reg.owner.user)
+            if lead.boarding_school_id:
+                for reg in InstitutionRegistration.objects.filter(boarding_school_id=lead.boarding_school_id, status='approved').select_related('owner__user'):
+                    if reg.owner and reg.owner.user:
+                        owner_users.add(reg.owner.user)
+            for ou in owner_users:
+                UserNotification.objects.create(
+                    user=ou,
+                    title=f'New Student Lead: {lead.name}',
+                    body=f'New counselling enquiry for {inst_name}. View in Leads CRM.',
+                    link='/owner/leads',
+                )
+        except Exception:
+            pass
 
     @action(detail=True, methods=['post'], url_path='add-event')
     def add_event(self, request, pk=None):
