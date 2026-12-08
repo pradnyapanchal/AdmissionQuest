@@ -27,6 +27,7 @@ import {
   Sparkles,
   Image as ImageIcon,
   ListOrdered,
+  Mail,
 } from 'lucide-react';
 import { api, clearAuthSession, getAccessToken } from '@/lib/api';
 import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
@@ -40,6 +41,7 @@ import { InstitutionRankerAdmin } from './InstitutionRankerAdmin';
 import { BlogCmsAdmin } from './BlogCmsAdmin';
 import { StaffManagementAdmin, BdmCounsellorCrmAdmin } from './StaffRbacAdmin';
 import { SchoolSeoTitlesAdmin } from './SchoolSeoTitlesAdmin';
+import { EmailTemplatesAdmin } from './EmailTemplatesAdmin';
 import { CommandCenterOverview } from './CommandCenterOverview';
 import {
   WatermarkStudioAdmin,
@@ -130,7 +132,8 @@ type TabId =
   | 'bdm-leads'
   | 'counsellor-leads'
   | 'staff-management'
-  | 'school-seo';
+  | 'school-seo'
+  | 'email-templates';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
 export const SuperAdminDashboard: React.FC = () => {
@@ -886,6 +889,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 title: 'Platform & Security',
                 items: [
                   { id: 'appearance', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Appearance & Theme' },
+                  { id: 'email-templates', icon: <Mail className="w-3.5 h-3.5" />, label: 'Email Templates & Logs' },
                   { id: 'staff-management', icon: <Users className="w-3.5 h-3.5" />, label: 'Staff & Roles (RBAC)' },
                   { id: 'notifications-history', icon: <Bell className="w-3.5 h-3.5" />, label: 'Notification History' },
                   { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Broadcast Messages' },
@@ -1279,7 +1283,7 @@ export const SuperAdminDashboard: React.FC = () => {
 
             {/* 1. Brand, Logo & Homepage SEO */}
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Brand Logo, Name &amp; Homepage SEO</h3>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Brand Logo, Name, Banner &amp; Homepage SEO</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <ImageUploadField
                   label="Site Logo Image"
@@ -1287,10 +1291,20 @@ export const SuperAdminDashboard: React.FC = () => {
                   onChange={(url) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), logo_url: url } })}
                   placeholder="/logo.png or upload custom logo"
                 />
+                <ImageUploadField
+                  label="Hero Background Banner Image (Optional — keeps 3D animations visible)"
+                  value={cms.site_config?.hero_banner_url || ''}
+                  onChange={(url) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), hero_banner_url: url } })}
+                  placeholder="Optional subtle hero banner image URL"
+                />
                 <div className="space-y-2.5">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Brand / Logo Name</label>
+                    <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                      <label>Brand / Logo Name</label>
+                      <span className="text-[10px] text-slate-400">{(cms.site_config?.logo_name || '').length}/26</span>
+                    </div>
                     <input
+                      maxLength={26}
                       value={cms.site_config?.logo_name || ''}
                       onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), logo_name: e.target.value } })}
                       placeholder="AdmissionQuest"
@@ -1298,8 +1312,12 @@ export const SuperAdminDashboard: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Homepage SEO Title</label>
+                    <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                      <label>Homepage SEO Title</label>
+                      <span className="text-[10px] text-slate-400">{(cms.site_config?.seo_title || '').length}/70</span>
+                    </div>
                     <input
+                      maxLength={70}
                       value={cms.site_config?.seo_title || ''}
                       onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), seo_title: e.target.value } })}
                       placeholder="AdmissionQuest – Find the right school or college"
@@ -1307,10 +1325,14 @@ export const SuperAdminDashboard: React.FC = () => {
                     />
                   </div>
                 </div>
-                <div className="md:col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Homepage SEO Meta Description</label>
+                <div>
+                  <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                    <label>Homepage SEO Meta Description</label>
+                    <span className="text-[10px] text-slate-400">{(cms.site_config?.seo_description || '').length}/165</span>
+                  </div>
                   <textarea
-                    rows={2}
+                    rows={3}
+                    maxLength={165}
                     value={cms.site_config?.seo_description || ''}
                     onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), seo_description: e.target.value } })}
                     placeholder="Compare verified fees, admission dates and rankings across management, engineering colleges and boarding schools in India."
@@ -1320,35 +1342,58 @@ export const SuperAdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* 2. Hero & Choose Your Path */}
+            {/* 2. Hero & Choose Your Path (Strict Character Limits to protect Banners & 3D Animations) */}
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Hero &amp; Choose Your Path</h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Hero &amp; Choose Your Path</h3>
+                <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">
+                  Character limits enforced so banners &amp; animations stay visible
+                </span>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input value={cms.hero_tag || ''} onChange={(e) => setCms({ ...cms, hero_tag: e.target.value })} placeholder="Hero Tag (Admissions open 2027–28)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.hero_title || ''} onChange={(e) => setCms({ ...cms, hero_title: e.target.value })} placeholder="Hero Title" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.hero_title_em || ''} onChange={(e) => setCms({ ...cms, hero_title_em: e.target.value })} placeholder="Hero Highlight Word (future.)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <textarea rows={2} value={cms.hero_subtitle || ''} onChange={(e) => setCms({ ...cms, hero_subtitle: e.target.value })} placeholder="Hero Subtitle" className="md:col-span-3 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.paths_eyebrow || ''} onChange={(e) => setCms({ ...cms, paths_eyebrow: e.target.value })} placeholder="Paths Eyebrow (Choose your path)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.paths_heading || ''} onChange={(e) => setCms({ ...cms, paths_heading: e.target.value })} placeholder="Paths Heading" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-500 mb-0.5"><span>Hero Tag</span><span>{(cms.hero_tag || '').length}/45</span></div>
+                  <input maxLength={45} value={cms.hero_tag || ''} onChange={(e) => setCms({ ...cms, hero_tag: e.target.value })} placeholder="Admissions open 2027–28" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-500 mb-0.5"><span>Hero Title</span><span>{(cms.hero_title || '').length}/55</span></div>
+                  <input maxLength={55} value={cms.hero_title || ''} onChange={(e) => setCms({ ...cms, hero_title: e.target.value })} placeholder="Choose the campus that shapes your" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-500 mb-0.5"><span>Highlight Word</span><span>{(cms.hero_title_em || '').length}/22</span></div>
+                  <input maxLength={22} value={cms.hero_title_em || ''} onChange={(e) => setCms({ ...cms, hero_title_em: e.target.value })} placeholder="future." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div className="md:col-span-3">
+                  <div className="flex justify-between text-[10px] text-slate-500 mb-0.5"><span>Hero Subtitle (max 180 chars)</span><span>{(cms.hero_subtitle || '').length}/180</span></div>
+                  <textarea rows={2} maxLength={180} value={cms.hero_subtitle || ''} onChange={(e) => setCms({ ...cms, hero_subtitle: e.target.value })} placeholder="Hero Subtitle" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-500 mb-0.5"><span>Paths Eyebrow</span><span>{(cms.paths_eyebrow || '').length}/35</span></div>
+                  <input maxLength={35} value={cms.paths_eyebrow || ''} onChange={(e) => setCms({ ...cms, paths_eyebrow: e.target.value })} placeholder="Choose your path" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div className="md:col-span-2">
+                  <div className="flex justify-between text-[10px] text-slate-500 mb-0.5"><span>Paths Heading</span><span>{(cms.paths_heading || '').length}/70</span></div>
+                  <input maxLength={70} value={cms.paths_heading || ''} onChange={(e) => setCms({ ...cms, paths_heading: e.target.value })} placeholder="Paths Heading" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
                 <div className="space-y-2 bg-white p-3 rounded-lg border border-slate-200">
                   <div className="text-[11px] font-bold text-blue-700">Management Path</div>
-                  <input value={cms.mgmt_eyebrow || ''} onChange={(e) => setCms({ ...cms, mgmt_eyebrow: e.target.value })} placeholder="Eyebrow" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
-                  <input value={cms.mgmt_title || ''} onChange={(e) => setCms({ ...cms, mgmt_title: e.target.value })} placeholder="Title" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
-                  <textarea rows={2} value={cms.mgmt_desc || ''} onChange={(e) => setCms({ ...cms, mgmt_desc: e.target.value })} placeholder="Description" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <input maxLength={28} value={cms.mgmt_eyebrow || ''} onChange={(e) => setCms({ ...cms, mgmt_eyebrow: e.target.value })} placeholder="Eyebrow (max 28)" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <input maxLength={38} value={cms.mgmt_title || ''} onChange={(e) => setCms({ ...cms, mgmt_title: e.target.value })} placeholder="Title (max 38)" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <textarea rows={2} maxLength={120} value={cms.mgmt_desc || ''} onChange={(e) => setCms({ ...cms, mgmt_desc: e.target.value })} placeholder="Description (max 120)" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
                 </div>
                 <div className="space-y-2 bg-white p-3 rounded-lg border border-slate-200">
                   <div className="text-[11px] font-bold text-blue-700">Engineering Path</div>
-                  <input value={cms.eng_eyebrow || ''} onChange={(e) => setCms({ ...cms, eng_eyebrow: e.target.value })} placeholder="Eyebrow" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
-                  <input value={cms.eng_title || ''} onChange={(e) => setCms({ ...cms, eng_title: e.target.value })} placeholder="Title" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
-                  <textarea rows={2} value={cms.eng_desc || ''} onChange={(e) => setCms({ ...cms, eng_desc: e.target.value })} placeholder="Description" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <input maxLength={28} value={cms.eng_eyebrow || ''} onChange={(e) => setCms({ ...cms, eng_eyebrow: e.target.value })} placeholder="Eyebrow (max 28)" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <input maxLength={38} value={cms.eng_title || ''} onChange={(e) => setCms({ ...cms, eng_title: e.target.value })} placeholder="Title (max 38)" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <textarea rows={2} maxLength={120} value={cms.eng_desc || ''} onChange={(e) => setCms({ ...cms, eng_desc: e.target.value })} placeholder="Description (max 120)" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
                 </div>
                 <div className="space-y-2 bg-white p-3 rounded-lg border border-slate-200">
                   <div className="text-[11px] font-bold text-blue-700">Boarding Schools Path</div>
-                  <input value={cms.bs_eyebrow || ''} onChange={(e) => setCms({ ...cms, bs_eyebrow: e.target.value })} placeholder="Eyebrow" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
-                  <input value={cms.bs_title || ''} onChange={(e) => setCms({ ...cms, bs_title: e.target.value })} placeholder="Title" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
-                  <textarea rows={2} value={cms.bs_desc || ''} onChange={(e) => setCms({ ...cms, bs_desc: e.target.value })} placeholder="Description" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <input maxLength={28} value={cms.bs_eyebrow || ''} onChange={(e) => setCms({ ...cms, bs_eyebrow: e.target.value })} placeholder="Eyebrow (max 28)" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <input maxLength={38} value={cms.bs_title || ''} onChange={(e) => setCms({ ...cms, bs_title: e.target.value })} placeholder="Title (max 38)" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
+                  <textarea rows={2} maxLength={120} value={cms.bs_desc || ''} onChange={(e) => setCms({ ...cms, bs_desc: e.target.value })} placeholder="Description (max 120)" className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs" />
                 </div>
               </div>
             </div>
@@ -1364,10 +1409,10 @@ export const SuperAdminDashboard: React.FC = () => {
                   placeholder="Upload counselling photo or paste URL"
                 />
                 <div className="space-y-2">
-                  <input value={cms.counselling_eyebrow || ''} onChange={(e) => setCms({ ...cms, counselling_eyebrow: e.target.value })} placeholder="Eyebrow (Free counselling)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
-                  <input value={cms.counselling_title || ''} onChange={(e) => setCms({ ...cms, counselling_title: e.target.value })} placeholder="Heading" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
-                  <textarea rows={2} value={cms.counselling_desc || ''} onChange={(e) => setCms({ ...cms, counselling_desc: e.target.value })} placeholder="Description" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
-                  <textarea rows={2} value={(cms.site_config?.counselling_bullets || []).join('\n')} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), counselling_bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) } })} placeholder="Counselling Bullets (one per line)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+                  <input maxLength={35} value={cms.counselling_eyebrow || ''} onChange={(e) => setCms({ ...cms, counselling_eyebrow: e.target.value })} placeholder="Eyebrow (max 35)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+                  <input maxLength={65} value={cms.counselling_title || ''} onChange={(e) => setCms({ ...cms, counselling_title: e.target.value })} placeholder="Heading (max 65)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+                  <textarea rows={2} maxLength={200} value={cms.counselling_desc || ''} onChange={(e) => setCms({ ...cms, counselling_desc: e.target.value })} placeholder="Description (max 200)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+                  <textarea rows={2} maxLength={260} value={(cms.site_config?.counselling_bullets || []).join('\n')} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), counselling_bullets: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) } })} placeholder="Counselling Bullets (one per line, max 260 chars)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
                 </div>
               </div>
             </div>
@@ -2230,6 +2275,10 @@ export const SuperAdminDashboard: React.FC = () => {
 
         <div className={tab === 'blogs-cms' ? 'space-y-4' : 'hidden'}>
           <BlogCmsAdmin />
+        </div>
+
+        <div className={tab === 'email-templates' ? 'space-y-4' : 'hidden'}>
+          <EmailTemplatesAdmin />
         </div>
         </>
         )}

@@ -39,6 +39,7 @@ from .security_team_views import (
     PermissionRequestViewSet,
     OwnerChangeRequestViewSet,
 )
+from .email_template_views import EmailTemplateViewSet, EmailSendLogViewSet
 
 router = DefaultRouter()
 router.register(r'users', UserManagementViewSet, basename='admin-user')
@@ -52,6 +53,8 @@ router.register(r'staff-roles', StaffRoleViewSet, basename='staff-role')
 router.register(r'team-members', TeamMemberViewSet, basename='team-member')
 router.register(r'permission-requests', PermissionRequestViewSet, basename='permission-request')
 router.register(r'owner-changes', OwnerChangeRequestViewSet, basename='owner-change')
+router.register(r'email-templates', EmailTemplateViewSet, basename='email-template')
+router.register(r'email-logs', EmailSendLogViewSet, basename='email-log')
 
 urlpatterns = [
     path('captcha/', ImageCaptchaView.as_view(), name='auth_captcha'),

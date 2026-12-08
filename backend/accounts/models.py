@@ -275,3 +275,50 @@ class UserSession(models.Model):
     class Meta:
         db_table = 'accounts_user_session'
         ordering = ['-last_active']
+
+
+class EmailTemplate(models.Model):
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('draft', 'Draft'),
+        ('archived', 'Archived'),
+    ]
+    key = models.SlugField(max_length=80, unique=True)
+    name = models.CharField(max_length=120)
+    category = models.CharField(max_length=48, default='Custom')
+    send_to = models.CharField(max_length=48, default='Anyone')
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='active', db_index=True)
+    subject = models.CharField(max_length=255)
+    body_html = models.TextField(blank=True, default='')
+    body_text = models.TextField(blank=True, default='')
+    width = models.CharField(max_length=16, default='600px')
+    version = models.PositiveIntegerField(default=1)
+    versions = models.JSONField(default=list, blank=True)
+    locked = models.BooleanField(default=False)
+    allowed_roles = models.JSONField(default=list, blank=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_email_template'
+        ordering = ['id']
+
+
+class EmailSendLog(models.Model):
+    template_key = models.CharField(max_length=80, blank=True, default='', db_index=True)
+    template_name = models.CharField(max_length=120, blank=True, default='')
+    to_email = models.CharField(max_length=255, db_index=True)
+    subject = models.CharField(max_length=255)
+    status = models.CharField(max_length=24, default='sent', db_index=True)
+    provider_mode = models.CharField(max_length=32, default='brevo')
+    error = models.TextField(blank=True, default='')
+    is_test = models.BooleanField(default=False)
+    context_preview = models.JSONField(default=dict, blank=True)
+    sent_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'accounts_email_send_log'
+        ordering = ['-created_at']
+

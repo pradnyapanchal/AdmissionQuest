@@ -151,16 +151,11 @@ class SendOTPView(views.APIView):
             purpose=purpose,
             expires_at=timezone.now() + timedelta(minutes=10),
         )
-        res = send_brevo_email(
+        from .email_templates_service import send_templated_email
+        res = send_templated_email(
+            key='otp',
             to_email=email,
-            subject=f'AdmissionQuest Verification Code: {code}',
-            html_content=(
-                f'<div style="font-family:Arial,sans-serif;padding:20px;">'
-                f'<h2>AdmissionQuest Verification</h2>'
-                f'<p>Your 6-digit verification code is:</p>'
-                f'<div style="font-size:26px;font-weight:bold;letter-spacing:6px;color:#1d4ed8;">{code}</div>'
-                f'<p>This code expires in 10 minutes.</p></div>'
-            ),
+            context={'otp': code},
         )
         payload = {'sent': True, 'mode': res.get('mode', 'dev_fallback')}
         if settings.DEBUG and res.get('mode') != 'brevo':

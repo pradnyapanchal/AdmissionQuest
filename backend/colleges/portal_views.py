@@ -356,6 +356,23 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                     body=f'New counselling enquiry for {inst_name}. View in Leads CRM.',
                     link='/owner/leads',
                 )
+            if getattr(lead, 'email', ''):
+                from django.utils import timezone as dj_tz
+                from accounts.email_templates_service import send_templated_email
+                send_templated_email(
+                    key='counseling_booked',
+                    to_email=lead.email,
+                    to_name=lead.name,
+                    context={
+                        'student_name': lead.name,
+                        'college_name': inst_name,
+                        'counselor_name': 'AdmissionQuest Counseling Team',
+                        'session_date': dj_tz.localdate().strftime('%d %b %Y'),
+                        'session_time': 'Within 24 hours',
+                        'meeting_link': 'https://admissionquest.vercel.app',
+                        'profile_url': 'https://admissionquest.vercel.app',
+                    },
+                )
         except Exception:
             pass
 

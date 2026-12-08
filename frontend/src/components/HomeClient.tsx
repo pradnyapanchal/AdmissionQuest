@@ -400,11 +400,11 @@ export const HomeClient: React.FC<{
       <header className="nv" id="nv">
         <Link className="logo" href="/" aria-label={`${brandName} home`}>
           <img className="lg-mark" src={brandLogoUrl} alt={brandName} width={83} height={42} />
-          <span>
+          <span style={{ maxWidth: '210px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {brandName === 'AdmissionQuest' ? (
               <>Admission<b>Quest</b></>
             ) : (
-              <b>{brandName}</b>
+              <b>{brandName.slice(0, 26)}</b>
             )}
           </span>
         </Link>
@@ -503,17 +503,33 @@ export const HomeClient: React.FC<{
         </div>
       </div>
 
-      <div className="hero14" id="top">
+      <div
+        className="hero14"
+        id="top"
+        style={
+          siteConfig.hero_banner_url
+            ? {
+                backgroundImage: `linear-gradient(180deg, rgba(6,16,38,0.68) 0%, rgba(6,16,38,0.82) 100%), url(${siteConfig.hero_banner_url})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }
+            : undefined
+        }
+      >
         <div className="w hw14">
           <div className="hc14">
-            <span className="tag14">{content.hero_tag || 'Admissions open 2027–28'}</span>
+            <span className="tag14" style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {(content.hero_tag || 'Admissions open 2027–28').slice(0, 45)}
+            </span>
             <h1>
-              {content.hero_title || 'Choose the campus that shapes your'}{' '}
-              <em>{content.hero_title_em || 'future.'}</em>
+              {(content.hero_title || 'Choose the campus that shapes your').slice(0, 55)}{' '}
+              <em>{(content.hero_title_em || 'future.').slice(0, 22)}</em>
             </h1>
-            <p>
-              {content.hero_subtitle ||
-                'Compare verified fees, admission dates and rankings across 6,000+ management and engineering colleges in 620 cities — then talk to a free counsellor.'}
+            <p style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+              {(
+                content.hero_subtitle ||
+                'Compare verified fees, admission dates and rankings across 6,000+ management and engineering colleges in 620 cities — then talk to a free counsellor.'
+              ).slice(0, 180)}
             </p>
             <form className="hs14" id="hs" role="search" onSubmit={handleHeroSearch}>
               <svg className="sb-ic" viewBox="0 0 24 24" aria-hidden="true">

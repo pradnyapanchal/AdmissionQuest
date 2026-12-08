@@ -373,14 +373,23 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
         email_res = {}
         if target_email:
             try:
-                email_res = send_brevo_email(
+                from django.utils import timezone as dj_tz
+                from .email_templates_service import send_templated_email
+                owner_name = (
+                    (getattr(reg.owner, 'organization_name', '') if reg.owner else '')
+                    or getattr(getattr(reg.owner, 'user', None), 'first_name', '')
+                    or 'Partner'
+                )
+                email_res = send_templated_email(
+                    key='college_verified',
                     to_email=target_email,
-                    subject=f'AdmissionQuest Partner Approved: {reg.institution_name}',
-                    html_content=(
-                        f'<h2>Congratulations!</h2>'
-                        f'<p>Your institution registration for <strong>{reg.institution_name}</strong> has been verified and approved by the AdmissionQuest team.</p>'
-                        f'<p>You can now sign in to your Owner Portal to manage your profile, add new branches/schools, and activate a subscription plan to unlock student leads.</p>'
-                    ),
+                    context={
+                        'owner_name': owner_name,
+                        'college_name': reg.institution_name,
+                        'verified_on': dj_tz.localdate().strftime('%d %b %Y'),
+                        'profile_url': 'https://admissionquest.vercel.app/owner/dashboard',
+                    },
+                    sent_by=request.user,
                 )
             except Exception as exc:
                 email_res = {'ok': False, 'error': str(exc)}
@@ -412,11 +421,26 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
         target_email = (getattr(reg.owner.user, 'email', '') or getattr(reg, 'contact_email', '') or '').strip()
         email_res = {}
         if target_email:
-            email_res = send_brevo_email(
-                to_email=target_email,
-                subject=f'AdmissionQuest Submission Rejected: {reg.institution_name}',
-                html_content=f'<p>Your submission for <strong>{reg.institution_name}</strong> was rejected.</p><p><strong>Reason:</strong> {reg.rejection_reason}</p>',
-            )
+            try:
+                from .email_templates_service import send_templated_email
+                owner_name = (
+                    (getattr(reg.owner, 'organization_name', '') if reg.owner else '')
+                    or getattr(getattr(reg.owner, 'user', None), 'first_name', '')
+                    or 'Partner'
+                )
+                email_res = send_templated_email(
+                    key='college_needs_changes',
+                    to_email=target_email,
+                    context={
+                        'owner_name': owner_name,
+                        'college_name': reg.institution_name,
+                        'reason': reg.rejection_reason,
+                        'profile_url': 'https://admissionquest.vercel.app/owner/approvals',
+                    },
+                    sent_by=request.user,
+                )
+            except Exception as exc:
+                email_res = {'ok': False, 'error': str(exc)}
         return Response({'status': 'rejected', 'rejection_reason': reg.rejection_reason, 'email_result': email_res})
 
     @action(detail=True, methods=['post'], url_path='revert')
