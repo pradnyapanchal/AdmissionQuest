@@ -740,20 +740,27 @@ export const SuperAdminDashboard: React.FC = () => {
     return <PortalLoadingLogo label="Verifying Super Admin Session..." />;
   }
 
-  const adminBgClass =
-    adminTheme.bg === 'mint'
-      ? adminTheme.gradient ? 'bg-gradient-to-br from-[#d1fae5] via-[#ecfdf5] to-[#f0fdfa]' : 'bg-[#ecfdf5]'
-      : adminTheme.bg === 'lavender'
-      ? adminTheme.gradient ? 'bg-gradient-to-br from-[#e0e7ff] via-[#ede9fe] to-[#faf5ff]' : 'bg-[#f5f3ff]'
-      : adminTheme.bg === 'ivory'
-      ? adminTheme.gradient ? 'bg-gradient-to-br from-[#fef3c7] via-[#fffbeb] to-[#fff7ed]' : 'bg-[#fffbeb]'
-      : adminTheme.gradient ? 'bg-gradient-to-br from-[#dbeafe] via-[#eff6ff] to-[#f8fafc]' : 'bg-[#eff6ff]';
+  const ADMIN_BG_STYLES: Record<string, { grad: string; solid: string }> = {
+    sky: { grad: 'linear-gradient(135deg, #dbeafe 0%, #eff6ff 50%, #f8fafc 100%)', solid: '#eff6ff' },
+    purple: { grad: 'linear-gradient(135deg, #f3e8ff 0%, #faf5ff 50%, #fdf4ff 100%)', solid: '#faf5ff' },
+    'navy-light': { grad: 'linear-gradient(135deg, #cbd5e1 0%, #e2e8f0 50%, #eff6ff 100%)', solid: '#e2e8f0' },
+    mint: { grad: 'linear-gradient(135deg, #d1fae5 0%, #ecfdf5 50%, #f0fdfa 100%)', solid: '#ecfdf5' },
+    lavender: { grad: 'linear-gradient(135deg, #e0e7ff 0%, #ede9fe 50%, #faf5ff 100%)', solid: '#f5f3ff' },
+    ivory: { grad: 'linear-gradient(135deg, #fef3c7 0%, #fffbeb 50%, #fff7ed 100%)', solid: '#fffbeb' },
+    rose: { grad: 'linear-gradient(135deg, #ffe4e6 0%, #fff1f2 50%, #fff5f5 100%)', solid: '#fff1f2' },
+    white: { grad: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)', solid: '#ffffff' },
+  };
+  const chosenBg = ADMIN_BG_STYLES[adminTheme.bg] || ADMIN_BG_STYLES.sky;
+  const adminBgValue = adminTheme.gradient ? chosenBg.grad : chosenBg.solid;
   const adminFontSize = adminTheme.fontSize === 'small' ? '13px' : adminTheme.fontSize === 'large' ? '16px' : '14px';
 
   const adminFontScale = adminTheme.fontSize === 'small' ? '0.92' : adminTheme.fontSize === 'large' ? '1.12' : '1';
 
   return (
-    <div className={`min-h-screen ${adminBgClass} text-slate-900 aq-sa-root`} style={{ fontSize: adminFontSize, fontFamily: adminTheme.fontFamily }}>
+    <div
+      className="min-h-screen text-slate-900 aq-sa-root"
+      style={{ background: adminBgValue, fontSize: adminFontSize, fontFamily: adminTheme.fontFamily }}
+    >
       <style>{`
         .aq-sa-root, .aq-sa-root main, .aq-sa-root input, .aq-sa-root select, .aq-sa-root textarea, .aq-sa-root button {
           font-family: ${adminTheme.fontFamily}, system-ui, sans-serif !important;
@@ -881,12 +888,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 id: 'site_settings',
                 title: 'Site Settings',
                 items: [
-                  { id: 'cms-brand', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Brand, Logo & Favicon' },
-                  { id: 'cms-theme', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Theme, Presets & Contrast' },
-                  { id: 'cms-order', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Section Toggles & Reorder' },
-                  { id: 'cms-social', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'Socials, Contact & Footer' },
-                  { id: 'cms-hero', icon: <Home className="w-3.5 h-3.5" />, label: 'Hero, Banners & Copy' },
-                  { id: 'cms-sections', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Sections, Cities & Courses' },
+                  { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Website Studio (Brand & Theme)' },
                   { id: 'appearance', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Appearance & Theme' },
                   { id: 'email-templates', icon: <Mail className="w-3.5 h-3.5" />, label: 'Email Templates & Campaigns' },
                   { id: 'category-contacts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Category Contacts (Show/Hide)' },
@@ -1008,7 +1010,7 @@ export const SuperAdminDashboard: React.FC = () => {
         </aside>
 
         {/* FULL-WIDTH MAIN CONTENT AREA */}
-        <main className="flex-1 min-w-0 p-4 md:p-6 space-y-4 bg-[#f1f5f9] text-xs">
+        <main className="flex-1 min-w-0 p-4 md:p-6 space-y-4 bg-transparent text-xs">
         {initialLoading && (
           <PortalLoadingLogo inline light label="Loading Super Admin Workspace..." />
         )}
@@ -1315,20 +1317,20 @@ export const SuperAdminDashboard: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-xl">
+            <div className="flex flex-nowrap overflow-x-auto gap-1.5 bg-slate-100 p-1.5 rounded-xl">
               {[
-                ['brand', '1. Brand, Logo & Favicon'],
-                ['theme', '2. Theme, Presets & Contrast'],
-                ['order', '3. Section Toggles & Reorder'],
-                ['social', '4. Social Links, Contact & Footer'],
-                ['hero', '5. Hero, Banners & Counselling'],
-                ['sections', '6. Sections, Cities & Courses'],
+                ['brand', '1. Brand & Logo'],
+                ['theme', '2. Theme & Colors'],
+                ['order', '3. Sections & Order'],
+                ['social', '4. Socials & Footer'],
+                ['hero', '5. Hero & Banners'],
+                ['sections', '6. Cities & Courses'],
               ].map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setCmsSection(id as 'brand' | 'theme' | 'order' | 'social' | 'hero' | 'sections')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
                     cmsSection === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -2243,9 +2245,13 @@ export const SuperAdminDashboard: React.FC = () => {
               <div className="flex flex-wrap gap-2">
                 {[
                   { key: 'sky', label: 'Soft Sky Light' },
+                  { key: 'purple', label: 'Super Light Purple' },
+                  { key: 'navy-light', label: 'Light Navy Mist' },
                   { key: 'mint', label: 'Soft Mint Light' },
                   { key: 'lavender', label: 'Soft Lavender Light' },
                   { key: 'ivory', label: 'Warm Ivory Light' },
+                  { key: 'rose', label: 'Soft Rose Blush' },
+                  { key: 'white', label: 'Crisp Pure White' },
                 ].map((opt) => (
                   <button
                     key={opt.key}
