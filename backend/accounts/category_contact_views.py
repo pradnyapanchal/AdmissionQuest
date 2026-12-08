@@ -14,24 +14,34 @@ def _is_admin(user):
 
 
 def _ensure_defaults():
-    if CategoryContact.objects.exists():
-        return
-    for cat, lbl, ph in [
-        ('boarding', 'Boarding Admissions Helpline', '+91 98100 22001'),
-        ('engineering', 'Engineering Admissions Helpline', '+91 98100 22002'),
-        ('management', 'Management Admissions Helpline', '+91 98100 22003'),
-    ]:
-        CategoryContact.objects.create(
-            category=cat,
-            label=lbl,
-            phone=ph,
-            is_active=True,
-            is_visible=True,
-            show_phone=True,
-            show_on_listing=True,
-            show_on_mobile_sticky=True,
-            show_on_detail=True,
-        )
+    seeds = [
+        ('boarding', '', '', 'Boarding Helpline (All India)', '+91 98100 22001'),
+        ('boarding', 'Uttarakhand', '', 'Uttarakhand Boarding Helpline', '+91 98100 22101'),
+        ('boarding', 'Uttarakhand', 'Dehradun', 'Dehradun Boarding Desk', '+91 98100 22102'),
+        ('engineering', '', '', 'Engineering Helpline (All India)', '+91 98100 22002'),
+        ('engineering', 'Karnataka', '', 'Karnataka Engineering Helpline', '+91 98100 22201'),
+        ('engineering', 'Karnataka', 'Bengaluru', 'Bengaluru Engineering Desk', '+91 98100 22202'),
+        ('engineering', 'Delhi', '', 'Delhi NCR Engineering Helpline', '+91 98100 22203'),
+        ('management', '', '', 'Management / MBA Helpline (All India)', '+91 98100 22003'),
+        ('management', 'Maharashtra', '', 'Maharashtra MBA Helpline', '+91 98100 22301'),
+        ('management', 'Maharashtra', 'Pune', 'Pune Management Desk', '+91 98100 22302'),
+        ('management', 'Maharashtra', 'Mumbai', 'Mumbai Management Desk', '+91 98100 22303'),
+    ]
+    for cat, st, ct, lbl, ph in seeds:
+        if not CategoryContact.objects.filter(category=cat, state__iexact=st, city__iexact=ct).exists():
+            CategoryContact.objects.create(
+                category=cat,
+                state=st,
+                city=ct,
+                label=lbl,
+                phone=ph,
+                is_active=True,
+                is_visible=True,
+                show_phone=True,
+                show_on_listing=True,
+                show_on_mobile_sticky=True,
+                show_on_detail=True,
+            )
 
 
 def _contacts_enabled() -> bool:

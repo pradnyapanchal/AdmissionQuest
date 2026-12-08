@@ -359,8 +359,13 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
             if getattr(lead, 'email', ''):
                 from django.utils import timezone as dj_tz
                 from accounts.email_templates_service import send_templated_email
+                tpl_key = (
+                    'counseling_booked'
+                    if (getattr(lead, 'college_id', None) or getattr(lead, 'boarding_school_id', None))
+                    else 'homepage_counseling_success'
+                )
                 send_templated_email(
-                    key='counseling_booked',
+                    key=tpl_key,
                     to_email=lead.email,
                     to_name=lead.name,
                     context={
