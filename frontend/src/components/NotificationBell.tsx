@@ -122,7 +122,10 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
       }
       list.forEach((n) => knownIdsRef.current.add(n.id));
       initializedRef.current = true;
-      setItems(list);
+      setItems((prev) => {
+        const localUnread = prev.filter((x) => x.id < 0 && !x.is_read);
+        return [...localUnread, ...list];
+      });
     } catch {
       // Ignore transient polling errors
     }
@@ -192,16 +195,17 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
   };
 
   const markAllRead = async () => {
+    setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
     try {
       await api.post('/auth/notifications/mark-all-read/');
-      setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
     } catch {}
   };
 
   const markRead = async (id: number) => {
+    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
+    if (id < 0) return;
     try {
       await api.patch(`/auth/notifications/${id}/`, { is_read: true });
-      setItems((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
     } catch {}
   };
 
