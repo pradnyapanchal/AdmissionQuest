@@ -58,6 +58,11 @@ function playNotificationChime() {
   }
 }
 
+export function pushPanelNotification(title: string, body = '', link = '') {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('aq:notify', { detail: { title, body, link } }));
+}
+
 export function NotificationBell({ dark = false }: { dark?: boolean }) {
   const pathname = usePathname() || '/';
   const router = useRouter();
@@ -131,18 +136,34 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
         playNotificationChime();
       }
     };
+    const onInstant = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ title: string; body?: string; link?: string }>).detail;
+      if (!detail?.title) return;
+      const localItem: NotificationItem = {
+        id: -Date.now(),
+        title: detail.title,
+        body: detail.body || '',
+        link: detail.link || '',
+        is_read: false,
+        created_at: new Date().toISOString(),
+      };
+      setItems((prev) => [localItem, ...prev].slice(0, 40));
+      triggerBell();
+    };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
+    window.addEventListener('aq:notify', onInstant);
     fetchNotifications();
-    const timer = setInterval(fetchNotifications, 5000);
+    const timer = setInterval(fetchNotifications, 3000);
     window.addEventListener('focus', fetchNotifications);
     return () => {
       clearInterval(timer);
       window.removeEventListener('focus', fetchNotifications);
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
+      window.removeEventListener('aq:notify', onInstant);
     };
-  }, [fetchNotifications]);
+  }, [fetchNotifications, triggerBell]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {

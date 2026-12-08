@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
+import { pushPanelNotification } from '@/components/NotificationBell';
 
 export const PlansBillingAdmin: React.FC = () => {
   const [plans, setPlans] = useState<any[]>([]);
@@ -72,7 +73,7 @@ export const PlansBillingAdmin: React.FC = () => {
 
   useEffect(() => {
     loadAll();
-    const id = setInterval(loadAll, 12000);
+    const id = setInterval(loadAll, 4000);
     window.addEventListener('focus', loadAll);
     return () => {
       clearInterval(id);
@@ -228,7 +229,7 @@ export const PlansBillingAdmin: React.FC = () => {
         ))}
       </div>
 
-      {msg && <div className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">{msg}</div>}
+      {msg && (() => { pushPanelNotification('Plans & Billing', msg); setMsg(''); return null; })()}
       {err && <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700">{err}</div>}
 
       {subTab === 'plans' && (

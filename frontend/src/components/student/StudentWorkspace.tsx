@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getStoredUser, PortalUser, setAuthSession } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
+import { pushPanelNotification } from '@/components/NotificationBell';
 
 export type StudentSection =
   | 'overview'
@@ -32,6 +33,13 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
   const [tickets, setTickets] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    if (msg) {
+      pushPanelNotification('Student Portal', msg);
+      setMsg('');
+    }
+  }, [msg]);
 
   const [ticketForm, setTicketForm] = useState({ subject: '', category: 'enquiry', message: '' });
   const [applyForm, setApplyForm] = useState({ institution_name: '', course_or_grade: '', applicant_name: '', applicant_phone: '' });
@@ -98,7 +106,7 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
       }));
     }
     loadAll();
-    const id = setInterval(loadAll, 12000);
+    const id = setInterval(loadAll, 4000);
     window.addEventListener('focus', loadAll);
     return () => {
       clearInterval(id);

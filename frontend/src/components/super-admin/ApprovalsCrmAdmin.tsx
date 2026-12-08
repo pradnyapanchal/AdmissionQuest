@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
+import { pushPanelNotification } from '@/components/NotificationBell';
 
 export const ApprovalsCrmAdmin: React.FC = () => {
   const [subTab, setSubTab] = useState<'registrations' | 'owner-changes' | 'history' | 'team' | 'reviews' | 'users' | 'tickets' | 'broadcasts' | 'audit'>('registrations');
@@ -62,7 +63,7 @@ export const ApprovalsCrmAdmin: React.FC = () => {
 
   useEffect(() => {
     loadAll();
-    const id = setInterval(loadAll, 12000);
+    const id = setInterval(loadAll, 4000);
     window.addEventListener('focus', loadAll);
     async function openInspectChange(cr: any) {
     setInspectChange(cr);

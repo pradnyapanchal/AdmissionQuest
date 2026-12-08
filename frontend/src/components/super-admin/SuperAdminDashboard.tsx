@@ -45,6 +45,7 @@ import { EmailTemplatesAdmin } from './EmailTemplatesAdmin';
 import { SiteThemeSectionsStudio } from './SiteThemeSectionsStudio';
 import { CategoryContactsAdmin } from './CategoryContactsAdmin';
 import { CommandCenterOverview } from './CommandCenterOverview';
+import { pushPanelNotification } from '@/components/NotificationBell';
 import {
   WatermarkStudioAdmin,
   PhotoQueueAdmin,
@@ -1059,12 +1060,7 @@ export const SuperAdminDashboard: React.FC = () => {
             </button>
           </div>
         )}
-        {msg && (
-          <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-sm flex justify-between items-center shadow-sm">
-            <span>{msg}</span>
-            <button type="button" onClick={() => setMsg('')} className="text-xs underline font-semibold">Dismiss</button>
-          </div>
-        )}
+        {msg && (() => { pushPanelNotification('Super Admin Update', msg); setMsg(''); return null; })()}
 
         <div className={tab === 'overview' ? 'space-y-5' : 'hidden'}>
             <CommandCenterOverview
