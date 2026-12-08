@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import CategoryContactBar from '@/components/CategoryContactBar';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api, CollegeItem, BoardingSchoolItem } from '@/lib/api';
@@ -284,6 +285,14 @@ export const ListingClient: React.FC<{
                   </div>
                 );
               })()}
+              <CategoryContactBar
+                category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
+                placement="listing"
+              />
+              <CategoryContactBar
+                category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
+                placement="mobile_sticky"
+              />
             </div>
             <span className="text-[11px] sm:text-xs text-[#cfe0ff]/80 tabular-nums shrink-0">
               Showing {items.length} of {count.toLocaleString('en-IN')} · Page {page} of {totalPages}

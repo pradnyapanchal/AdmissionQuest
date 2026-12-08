@@ -43,6 +43,7 @@ import { StaffManagementAdmin, BdmCounsellorCrmAdmin } from './StaffRbacAdmin';
 import { SchoolSeoTitlesAdmin } from './SchoolSeoTitlesAdmin';
 import { EmailTemplatesAdmin } from './EmailTemplatesAdmin';
 import { SiteThemeSectionsStudio } from './SiteThemeSectionsStudio';
+import { CategoryContactsAdmin } from './CategoryContactsAdmin';
 import { CommandCenterOverview } from './CommandCenterOverview';
 import {
   WatermarkStudioAdmin,
@@ -134,7 +135,8 @@ type TabId =
   | 'counsellor-leads'
   | 'staff-management'
   | 'school-seo'
-  | 'email-templates';
+  | 'email-templates'
+  | 'category-contacts';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
 export const SuperAdminDashboard: React.FC = () => {
@@ -877,6 +879,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   { id: 'cms-sections', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Sections, Cities & Courses' },
                   { id: 'appearance', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Appearance & Theme' },
                   { id: 'email-templates', icon: <Mail className="w-3.5 h-3.5" />, label: 'Email Templates & Campaigns' },
+                  { id: 'category-contacts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Category Contacts (Show/Hide)' },
                   { id: 'legal-pages', icon: <Shield className="w-3.5 h-3.5" />, label: 'Legal Pages (Privacy / Terms)' },
                   { id: 'faqs-manager', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'FAQs & Help Center' },
                 ],
@@ -2349,6 +2352,10 @@ export const SuperAdminDashboard: React.FC = () => {
 
         <div className={tab === 'email-templates' ? 'space-y-4' : 'hidden'}>
           <EmailTemplatesAdmin />
+        </div>
+
+        <div className={tab === 'category-contacts' ? 'space-y-4' : 'hidden'}>
+          <CategoryContactsAdmin />
         </div>
         </>
         )}

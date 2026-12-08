@@ -40,6 +40,13 @@ from .security_team_views import (
     OwnerChangeRequestViewSet,
 )
 from .email_template_views import EmailTemplateViewSet, EmailSendLogViewSet
+from .category_contact_views import (
+    public_category_contact,
+    admin_category_contacts,
+    admin_category_contact_detail,
+    admin_category_contact_visibility,
+    admin_settings_contacts,
+)
 
 router = DefaultRouter()
 router.register(r'users', UserManagementViewSet, basename='admin-user')
@@ -80,5 +87,10 @@ urlpatterns = [
     path('bulk-import/', UniversalImportView.as_view(), name='bulk_import'),
     path('universal-import/', UniversalImportView.as_view(), name='universal_import'),
     path('check-broken-links/', BrokenLinkCheckView.as_view(), name='check_broken_links'),
+    path('contact/', public_category_contact, name='public_category_contact'),
+    path('admin/category-contacts/', admin_category_contacts, name='admin_category_contacts'),
+    path('admin/category-contacts/<int:pk>/', admin_category_contact_detail, name='admin_category_contact_detail'),
+    path('admin/category-contacts/<int:pk>/visibility/', admin_category_contact_visibility, name='admin_category_contact_visibility'),
+    path('admin/settings/contacts/', admin_settings_contacts, name='admin_settings_contacts'),
     path('', include(router.urls)),
 ]
