@@ -18,6 +18,8 @@ class UserProfile(models.Model):
     require_captcha_login = models.BooleanField(default=True)
     require_email_otp_login = models.BooleanField(default=False)
     login_alert_email = models.BooleanField(default=False)
+    idle_minutes = models.IntegerField(default=30)
+    appearance_prefs = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -348,5 +350,62 @@ class CategoryContact(models.Model):
     class Meta:
         db_table = 'category_contacts'
         ordering = ['category', '-is_active', '-created_at']
+
+
+class LoginAttempt(models.Model):
+    email = models.CharField(max_length=200, blank=True, default='', db_index=True)
+    ip_address = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    succeeded = models.BooleanField(default=False, db_index=True)
+    reason = models.CharField(max_length=120, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = 'accounts_login_attempt'
+        ordering = ['-created_at']
+
+
+class StudentChildProfile(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='child_profiles')
+    name = models.CharField(max_length=160)
+    dob = models.DateField(null=True, blank=True)
+    age = models.IntegerField(null=True, blank=True)
+    gender = models.CharField(max_length=24, blank=True, default='')
+    current_class = models.CharField(max_length=64, blank=True, default='Class 12')
+    stream = models.CharField(max_length=64, blank=True, default='engineering')
+    target_board_or_exam = models.CharField(max_length=120, blank=True, default='')
+    percentage_or_score = models.FloatField(null=True, blank=True)
+    is_active = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_student_child_profile'
+        ordering = ['-is_active', '-created_at']
+
+
+class AdmissionOffer(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending Decision'),
+        ('accepted', 'Accepted'),
+        ('declined', 'Declined'),
+        ('expired', 'Expired'),
+    ]
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='admission_offers')
+    application_id = models.IntegerField(null=True, blank=True)
+    college_id = models.IntegerField(null=True, blank=True)
+    boarding_school_id = models.IntegerField(null=True, blank=True)
+    institution_name = models.CharField(max_length=255, default='')
+    program_or_grade = models.CharField(max_length=160, blank=True, default='')
+    scholarship_note = models.CharField(max_length=255, blank=True, default='')
+    fee_summary = models.CharField(max_length=255, blank=True, default='')
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='pending', db_index=True)
+    decision_note = models.TextField(blank=True, default='')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'accounts_admission_offer'
+        ordering = ['-created_at']
 
 

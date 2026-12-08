@@ -573,6 +573,10 @@ class CounsellingLead(models.Model):
     next_followup_at = models.DateTimeField(null=True, blank=True, db_index=True)
     user = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='submitted_leads')
     notes = models.TextField(blank=True, default='')
+    is_merged = models.BooleanField(default=False, db_index=True)
+    merged_into = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='merged_children')
+    first_responded_at = models.DateTimeField(null=True, blank=True)
+    first_response_time = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -839,4 +843,51 @@ class RefundRecord(models.Model):
 
     class Meta:
         db_table = 'refund_records'
+        ordering = ['-created_at']
+
+
+class PlanSettingsConfig(models.Model):
+    default_tier = models.CharField(max_length=48, default='free')
+    default_trial_days = models.IntegerField(default=14)
+    grace_period_days = models.IntegerField(default=7)
+    reminder_days_before = models.JSONField(default=list, blank=True)
+    tax_rate_percent = models.FloatField(default=18.0)
+    tax_label = models.CharField(max_length=32, default='GST')
+    invoice_prefix = models.CharField(max_length=32, default='AQ-INV-')
+    invoice_next_seq = models.IntegerField(default=1001)
+    auto_downgrade_to_free = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.CharField(max_length=160, blank=True, default='')
+
+    class Meta:
+        db_table = 'plan_settings_config'
+
+
+class SubscriptionCoupon(models.Model):
+    code = models.CharField(max_length=48, unique=True)
+    discount_percent = models.IntegerField(default=0)
+    discount_amount_inr = models.IntegerField(default=0)
+    max_uses = models.IntegerField(default=100)
+    used_count = models.IntegerField(default=0)
+    valid_until = models.DateTimeField(null=True, blank=True)
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'subscription_coupons'
+        ordering = ['-created_at']
+
+
+class SubscriptionHistory(models.Model):
+    subscription = models.ForeignKey(InstitutionSubscription, on_delete=models.SET_NULL, null=True, blank=True, related_name='history')
+    institution_name = models.CharField(max_length=255, blank=True, default='')
+    action = models.CharField(max_length=48, db_index=True)
+    previous_plan = models.CharField(max_length=120, blank=True, default='')
+    new_plan = models.CharField(max_length=120, blank=True, default='')
+    notes = models.TextField(blank=True, default='')
+    actor = models.CharField(max_length=160, blank=True, default='Super Admin')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = 'subscription_history'
         ordering = ['-created_at']

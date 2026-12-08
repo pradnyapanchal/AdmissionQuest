@@ -13,6 +13,8 @@ export const SuperAdminLogin: React.FC = () => {
   const [password, setPassword] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaCode, setCaptchaCode] = useState('');
+  const [needs2fa, setNeeds2fa] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -37,7 +39,13 @@ export const SuperAdminLogin: React.FC = () => {
         portal: 'admin',
         captcha_token: captchaToken,
         captcha_code: captchaCode,
+        otp_code: needs2fa ? otpCode.trim() : undefined,
       });
+      if (res.data?.requires_2fa) {
+        setNeeds2fa(true);
+        setLoading(false);
+        return;
+      }
       setAuthSession(res.data);
       if (typeof window !== 'undefined') {
         localStorage.setItem('aq_admin_login_ts', String(Date.now()));
@@ -95,6 +103,20 @@ export const SuperAdminLogin: React.FC = () => {
           onTokenChange={setCaptchaToken}
           onCodeChange={setCaptchaCode}
         />
+
+        {needs2fa && (
+          <div>
+            <label className="block text-[11px] font-semibold text-cyan-300 mb-1">6-Digit Email 2FA Code</label>
+            <input
+              type="text"
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value)}
+              required
+              className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-cyan-500 text-white focus:outline-none"
+              placeholder="Enter 6-digit code from email"
+            />
+          </div>
+        )}
 
         <button
           type="submit"

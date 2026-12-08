@@ -179,6 +179,28 @@ class VerifyOTPView(views.APIView):
         ).first()
         if not otp:
             return Response({'valid': False, 'error': 'Invalid or expired OTP.'}, status=status.HTTP_400_BAD_REQUEST)
+        if purpose == 'login':
+            from django.contrib.auth.models import User as DjangoUser
+            from rest_framework_simplejwt.tokens import RefreshToken
+            from .serializers import _serialize_user_bundle
+            from .models import UserSession
+            import uuid as _uuid
+            user = DjangoUser.objects.filter(email__iexact=email).first() or DjangoUser.objects.filter(username__iexact=email).first()
+            if not user:
+                return Response({'valid': False, 'error': 'No account found for this email.'}, status=status.HTTP_404_NOT_FOUND)
+            otp.is_used = True
+            otp.save(update_fields=['is_used'])
+            ua = (request.META.get('HTTP_USER_AGENT') or '')[:400]
+            ip = (request.META.get('HTTP_X_FORWARDED_FOR') or request.META.get('REMOTE_ADDR') or '').split(',')[0].strip()
+            sess = UserSession.objects.create(user=user, session_key=_uuid.uuid4().hex, user_agent=ua, ip_address=ip, is_active=True)
+            refresh = RefreshToken.for_user(user)
+            return Response({
+                'valid': True,
+                'refresh': str(refresh),
+                'access': str(refresh.access_token),
+                'user': _serialize_user_bundle(user),
+                'session_key': sess.session_key,
+            })
         return Response({'valid': True})
 
 

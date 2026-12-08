@@ -225,7 +225,7 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         u = self.request.user
-        qs = CounsellingLead.objects.select_related('college', 'boarding_school', 'assigned_staff').prefetch_related('events')
+        qs = CounsellingLead.objects.filter(is_merged=False).select_related('college', 'boarding_school', 'assigned_staff').prefetch_related('events')
         if u.is_superuser or u.is_staff:
             if not u.is_superuser and not (
                 user_has_section(u, 'enquiries')

@@ -17,7 +17,11 @@ export const PlansBillingAdmin: React.FC = () => {
   const [instFilter, setInstFilter] = useState<'all' | 'active' | 'expired' | 'free'>('all');
   const [instSearch, setInstSearch] = useState('');
   const [assignModal, setAssignModal] = useState<{ owner_id: number; organization_name: string; plan_id: string; duration_days: number } | null>(null);
-  const [subTab, setSubTab] = useState<'plans' | 'sales-report' | 'institution-plans' | 'subscriptions' | 'payments' | 'invoices'>('plans');
+  const [subTab, setSubTab] = useState<'plans' | 'sales-report' | 'institution-plans' | 'subscriptions' | 'payments' | 'invoices' | 'settings' | 'coupons' | 'history'>('plans');
+  const [planSettings, setPlanSettings] = useState<any>({ default_tier: 'free', default_trial_days: 14, grace_period_days: 7, tax_rate_percent: 18, tax_label: 'GST', invoice_prefix: 'AQ-INV-', invoice_next_seq: 1001, auto_downgrade_to_free: true });
+  const [coupons, setCoupons] = useState<any[]>([]);
+  const [couponForm, setCouponForm] = useState({ code: '', discount_percent: 20, max_uses: 100 });
+  const [subHistory, setSubHistory] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
@@ -38,13 +42,16 @@ export const PlansBillingAdmin: React.FC = () => {
 
   async function loadAll() {
     try {
-      const [p, s, pay, inv, sr, ip] = await Promise.all([
+      const [p, s, pay, inv, sr, ip, ps, cpn, hist] = await Promise.all([
         api.get('/plans/'),
         api.get('/subscriptions/'),
         api.get('/payments/'),
         api.get('/invoices/'),
         api.get('/sales-report/').catch(() => ({ data: { results: [] } })),
         api.get(`/institution-plans/?filter=${instFilter}`).catch(() => ({ data: { results: [] } })),
+        api.get('/billing/plan-settings/').catch(() => ({ data: null })),
+        api.get('/billing/coupons/').catch(() => ({ data: { items: [] } })),
+        api.get('/billing/history/').catch(() => ({ data: { items: [] } })),
       ]);
       setPlans(pick(p.data));
       setSubs(pick(s.data));
@@ -57,6 +64,9 @@ export const PlansBillingAdmin: React.FC = () => {
         expired_subscriptions: sr.data?.expired_subscriptions || 0,
       });
       setInstUsers(ip.data?.results || []);
+      if (ps.data) setPlanSettings(ps.data);
+      setCoupons(cpn.data?.items || []);
+      setSubHistory(hist.data?.items || []);
     } catch { /* ignore */ }
   }
 
@@ -161,11 +171,23 @@ export const PlansBillingAdmin: React.FC = () => {
   async function handleRefund(paymentId: number) {
     const reason = prompt('Refund reason (e.g. Duplicate test charge):', 'Test refund') || 'Admin refund';
     try {
-      await api.post(`/payments/${paymentId}/refund/`, { reason });
-      setMsg('Refund processed.');
+      await api.post(`/billing/payments/${paymentId}/refund/`, { reason });
+      setMsg('Refund processed & logged to Subscription History.');
       loadAll();
     } catch (error: any) {
       setErr(error?.response?.data?.error || 'Refund failed.');
+    }
+  }
+
+  async function handleSubLifecycle(subId: number, action: 'trial' | 'extend' | 'cancel', days = 14) {
+    setMsg('');
+    setErr('');
+    try {
+      await api.post(`/billing/subscriptions/${subId}/${action}/`, { days });
+      setMsg(`Subscription #${subId} ${action} applied.`);
+      loadAll();
+    } catch (error: any) {
+      setErr(error?.response?.data?.error || 'Action failed.');
     }
   }
 
@@ -190,6 +212,9 @@ export const PlansBillingAdmin: React.FC = () => {
           { id: 'subscriptions', label: `Subscriptions (${subs.length})` },
           { id: 'payments', label: `Payments & Refunds (${payments.length})` },
           { id: 'invoices', label: `Invoices (${invoices.length})` },
+          { id: 'settings', label: 'Plan Settings Engine' },
+          { id: 'coupons', label: `Coupons (${coupons.length})` },
+          { id: 'history', label: `History & Audit (${subHistory.length})` },
         ].map((t) => (
           <button
             key={t.id}
@@ -358,8 +383,17 @@ export const PlansBillingAdmin: React.FC = () => {
                   <td className="px-3 py-2">{s.plan_name}</td>
                   <td className="px-3 py-2 uppercase text-emerald-700 font-semibold">{s.status}</td>
                   <td className="px-3 py-2">{s.is_test_mode ? 'Sandbox' : 'Live'}</td>
-                  <td className="px-3 py-2 text-right">
-                    <button onClick={() => handleDeleteRecord('/subscriptions/', s.id, 'Subscription')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">
+                  <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
+                    <button onClick={() => handleSubLifecycle(s.id, 'trial', 14)} className="px-2 py-1 rounded bg-blue-50 text-blue-700 text-[11px] cursor-pointer">
+                      Trial 14d
+                    </button>
+                    <button onClick={() => handleSubLifecycle(s.id, 'extend', 30)} className="px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-[11px] cursor-pointer">
+                      Extend 30d
+                    </button>
+                    <button onClick={() => handleSubLifecycle(s.id, 'cancel', 0)} className="px-2 py-1 rounded bg-amber-50 text-amber-700 text-[11px] cursor-pointer">
+                      Cancel
+                    </button>
+                    <button onClick={() => handleDeleteRecord('/subscriptions/', s.id, 'Subscription')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] cursor-pointer">
                       Delete
                     </button>
                   </td>
@@ -680,6 +714,135 @@ export const PlansBillingAdmin: React.FC = () => {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {subTab === 'settings' && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await api.patch('/billing/plan-settings/', planSettings);
+            setMsg('Plan Settings Engine saved & logged to History.');
+            loadAll();
+          }}
+          className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 max-w-2xl"
+        >
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Plan Settings Engine</h3>
+            <p className="text-[11px] text-slate-500">Configure default onboarding tier, trial duration, grace period, tax rules, and sequential invoice formatting.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Default Onboarding Tier</label>
+              <input value={planSettings.default_tier || 'free'} onChange={(e) => setPlanSettings({ ...planSettings, default_tier: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Default Trial Days</label>
+              <input type="number" value={planSettings.default_trial_days || 14} onChange={(e) => setPlanSettings({ ...planSettings, default_trial_days: Number(e.target.value) })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Grace Period (Days)</label>
+              <input type="number" value={planSettings.grace_period_days || 7} onChange={(e) => setPlanSettings({ ...planSettings, grace_period_days: Number(e.target.value) })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Tax Rate (%)</label>
+              <input type="number" step="0.1" value={planSettings.tax_rate_percent ?? 18} onChange={(e) => setPlanSettings({ ...planSettings, tax_rate_percent: Number(e.target.value) })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Tax Label</label>
+              <input value={planSettings.tax_label || 'GST'} onChange={(e) => setPlanSettings({ ...planSettings, tax_label: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Sequential Invoice Prefix</label>
+              <input value={planSettings.invoice_prefix || 'AQ-INV-'} onChange={(e) => setPlanSettings({ ...planSettings, invoice_prefix: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Next Invoice Sequence #</label>
+              <input type="number" value={planSettings.invoice_next_seq || 1001} onChange={(e) => setPlanSettings({ ...planSettings, invoice_next_seq: Number(e.target.value) })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold pt-5 cursor-pointer">
+              <input type="checkbox" checked={Boolean(planSettings.auto_downgrade_to_free)} onChange={(e) => setPlanSettings({ ...planSettings, auto_downgrade_to_free: e.target.checked })} />
+              Auto-downgrade expired plans to Free
+            </label>
+          </div>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+            Save Plan Settings
+          </button>
+        </form>
+      )}
+
+      {subTab === 'coupons' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await api.post('/billing/coupons/', couponForm);
+              setCouponForm({ code: '', discount_percent: 20, max_uses: 100 });
+              setMsg('Coupon saved.');
+              loadAll();
+            }}
+            className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 h-fit"
+          >
+            <h3 className="font-bold text-slate-900">Create Coupon</h3>
+            <input required value={couponForm.code} onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })} placeholder="Code (e.g. WELCOME20)" className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs uppercase" />
+            <input type="number" value={couponForm.discount_percent} onChange={(e) => setCouponForm({ ...couponForm, discount_percent: Number(e.target.value) })} placeholder="Discount %" className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+            <input type="number" value={couponForm.max_uses} onChange={(e) => setCouponForm({ ...couponForm, max_uses: Number(e.target.value) })} placeholder="Max uses" className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
+            <button type="submit" className="w-full py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">Save Coupon</button>
+          </form>
+          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+                <tr><th className="px-3 py-2">Code</th><th className="px-3 py-2">Discount</th><th className="px-3 py-2">Usage</th><th className="px-3 py-2 text-right">Action</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {coupons.map((c) => (
+                  <tr key={c.id}>
+                    <td className="px-3 py-2 font-mono font-bold">{c.code}</td>
+                    <td className="px-3 py-2">{c.discount_percent}%</td>
+                    <td className="px-3 py-2">{c.used_count} / {c.max_uses}</td>
+                    <td className="px-3 py-2 text-right">
+                      <button onClick={async () => { await api.delete(`/billing/coupons/?id=${c.id}`); loadAll(); }} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] cursor-pointer">Delete</button>
+                    </td>
+                  </tr>
+                ))}
+                {coupons.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">No coupons created yet.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {subTab === 'history' && (
+        <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+          <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+            <span className="font-bold text-slate-900">Subscription, Plan &amp; Refund History ({subHistory.length})</span>
+            <DataActionsBar rows={subHistory} filename="subscription_history" title="Subscription & Billing History" onRefresh={loadAll} />
+          </div>
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+              <tr>
+                <th className="px-3 py-2">Time</th>
+                <th className="px-3 py-2">Institution</th>
+                <th className="px-3 py-2">Action</th>
+                <th className="px-3 py-2">Plan Change</th>
+                <th className="px-3 py-2">Notes</th>
+                <th className="px-3 py-2">Actor</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {subHistory.map((h) => (
+                <tr key={h.id}>
+                  <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{new Date(h.created_at).toLocaleString('en-IN')}</td>
+                  <td className="px-3 py-2 font-semibold">{h.institution_name || 'Global Settings'}</td>
+                  <td className="px-3 py-2 uppercase font-bold text-blue-700">{h.action}</td>
+                  <td className="px-3 py-2">{h.previous_plan ? `${h.previous_plan} → ${h.new_plan}` : h.new_plan || '—'}</td>
+                  <td className="px-3 py-2 text-slate-600">{h.notes}</td>
+                  <td className="px-3 py-2 text-slate-500">{h.actor}</td>
+                </tr>
+              ))}
+              {subHistory.length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-400">No subscription history recorded yet.</td></tr>}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

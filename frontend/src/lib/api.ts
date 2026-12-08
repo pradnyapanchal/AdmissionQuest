@@ -50,12 +50,12 @@ function getPortalKeys(roleOverride?: string) {
   const path = typeof window !== 'undefined' ? window.location.pathname : '';
   const r = (roleOverride || '').toLowerCase();
   if (r === 'admin' || (!r && path.startsWith('/super-admin'))) {
-    return { access: 'aq_admin_access_token', refresh: 'aq_admin_refresh_token', user: 'aq_admin_user', roleGroup: 'admin' as const };
+    return { access: 'aq_admin_access_token', refresh: 'aq_admin_refresh_token', user: 'aq_admin_user', sessionKey: 'aq_admin_session_key', roleGroup: 'admin' as const };
   }
   if (r === 'owner' || r === 'institution_owner' || (!r && path.startsWith('/owner'))) {
-    return { access: 'aq_owner_access_token', refresh: 'aq_owner_refresh_token', user: 'aq_owner_user', roleGroup: 'owner' as const };
+    return { access: 'aq_owner_access_token', refresh: 'aq_owner_refresh_token', user: 'aq_owner_user', sessionKey: 'aq_owner_session_key', roleGroup: 'owner' as const };
   }
-  return { access: 'aq_access_token', refresh: 'aq_refresh_token', user: 'aq_user', roleGroup: 'student' as const };
+  return { access: 'aq_access_token', refresh: 'aq_refresh_token', user: 'aq_user', sessionKey: 'aq_session_key', roleGroup: 'student' as const };
 }
 
 export function getAccessToken(): string | null {
@@ -86,6 +86,10 @@ api.interceptors.request.use((config) => {
     const token = getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    const sk = localStorage.getItem(getPortalKeys().sessionKey);
+    if (sk) {
+      config.headers['X-Session-Key'] = sk;
     }
   }
   const url = config.url || '';
@@ -249,7 +253,7 @@ export function getStoredUser(): PortalUser | null {
   }
 }
 
-export function setAuthSession(payload: { access: string; refresh?: string; user?: PortalUser }) {
+export function setAuthSession(payload: { access: string; refresh?: string; user?: PortalUser; session_key?: string }) {
   if (typeof window === 'undefined') return;
   if (window.location.pathname.startsWith('/owner') && sessionStorage.getItem(IMP_ACCESS_KEY)) {
     sessionStorage.setItem(IMP_ACCESS_KEY, payload.access);
@@ -261,6 +265,7 @@ export function setAuthSession(payload: { access: string; refresh?: string; user
   localStorage.setItem(keys.access, payload.access);
   if (payload.refresh) localStorage.setItem(keys.refresh, payload.refresh);
   if (payload.user) localStorage.setItem(keys.user, JSON.stringify(payload.user));
+  if (payload.session_key) localStorage.setItem(keys.sessionKey, payload.session_key);
 }
 
 export function clearAuthSession() {
@@ -273,6 +278,7 @@ export function clearAuthSession() {
   localStorage.removeItem(keys.access);
   localStorage.removeItem(keys.refresh);
   localStorage.removeItem(keys.user);
+  localStorage.removeItem(keys.sessionKey);
   // Also clear legacy keys if their role matches this portal
   try {
     const legacyRaw = localStorage.getItem('aq_user');

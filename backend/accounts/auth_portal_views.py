@@ -4,6 +4,8 @@ from django.db.models import Q
 from django.utils import timezone
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+import random
+import re
 import uuid
 from rest_framework import status, views, viewsets
 from rest_framework.decorators import action
@@ -15,7 +17,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .models import (
     UserProfile, InstitutionOwner, InstitutionRegistration,
     SupportTicket, BroadcastMessage, UserNotification, AuditLog,
-    EmailOTP, UserSession, OwnerChangeRequest,
+    EmailOTP, UserSession, OwnerChangeRequest, LoginAttempt,
 )
 from .email_service import send_brevo_email
 from .security_team_views import verify_captcha_challenge
@@ -37,6 +39,54 @@ def _issue_tokens_for(user):
     }
 
 
+def _client_ip(request):
+    return (request.META.get('HTTP_X_FORWARDED_FOR') or request.META.get('REMOTE_ADDR') or '').split(',')[0].strip()
+
+
+def _is_locked(email_or_ident: str, ip: str):
+    """Per-account & per-IP brute-force lockout: >=5 failed attempts in 15 min locks for 15 min."""
+    cutoff = timezone.now() - timedelta(minutes=15)
+    q = Q()
+    if email_or_ident:
+        q |= Q(email__iexact=email_or_ident)
+    if ip:
+        q |= Q(ip_address=ip)
+    if not q:
+        return False, 0
+    recent_fails = LoginAttempt.objects.filter(q, succeeded=False, created_at__gte=cutoff).order_by('-created_at')
+    if recent_fails.count() >= 5:
+        latest = recent_fails.first()
+        secs_left = max(60, int((latest.created_at + timedelta(minutes=15) - timezone.now()).total_seconds()))
+        return True, (secs_left + 59) // 60
+    return False, 0
+
+
+def strong_password_problem(password: str, email: str = '') -> str | None:
+    """Enforce >=12 chars, upper/lower/digit/symbol, >=6 unique chars, and block email prefix."""
+    if len(password) < 12:
+        return 'Password must be at least 12 characters long.'
+    if not re.search(r'[A-Z]', password):
+        return 'Password must include at least one uppercase letter.'
+    if not re.search(r'[a-z]', password):
+        return 'Password must include at least one lowercase letter.'
+    if not re.search(r'\d', password):
+        return 'Password must include at least one digit.'
+    if not re.search(r'[^A-Za-z0-9]', password):
+        return 'Password must include at least one special symbol.'
+    if len(set(password)) < 6:
+        return 'Password must contain at least 6 unique characters.'
+    local_part = (email or '').split('@')[0].strip().lower()
+    if local_part and len(local_part) >= 3 and local_part in password.lower():
+        return 'Password must not contain your email username.'
+    return None
+
+
+def _no_store(data, status_code=status.HTTP_200_OK):
+    res = Response(data, status=status_code)
+    res['Cache-Control'] = 'no-store'
+    return res
+
+
 class PortalLoginView(TokenObtainPairView):
     """Unified login supporting Student/Parent, Institution Owner, and Super Admin via email or username."""
     serializer_class = PortalTokenObtainPairSerializer
@@ -48,6 +98,13 @@ class PortalLoginView(TokenObtainPairView):
             if isinstance(v, list) and len(v) == 1:
                 data[k] = v[0]
         ident = (data.get('username') or data.get('email') or '').strip()
+        ip = _client_ip(request)
+        locked, mins_left = _is_locked(ident, ip)
+        if locked:
+            return Response(
+                {'error': f'Too many failed sign-in attempts. Locked for ~{mins_left} minute(s).'},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
         candidate_user = None
         if '@' in ident:
             candidate_user = User.objects.filter(Q(username=ident) | Q(email__iexact=ident)).first()
@@ -68,8 +125,46 @@ class PortalLoginView(TokenObtainPairView):
                         status=status.HTTP_403_FORBIDDEN,
                     )
         serializer = self.get_serializer(data=data)
-        serializer.is_valid(raise_exception=True)
+        try:
+            serializer.is_valid(raise_exception=True)
+        except Exception:
+            LoginAttempt.objects.create(email=ident[:200], ip_address=ip[:64], succeeded=False, reason='invalid_credentials')
+            raise
         user = serializer.user
+        # Optional Email 2FA 6-digit code for Super Admin / Staff
+        prof, _ = UserProfile.objects.get_or_create(user=user)
+        if (user.is_superuser or user.is_staff) and prof.require_email_otp_login:
+            otp_code = (data.get('otp_code') or '').strip()
+            if not otp_code:
+                code = f"{random.randint(100000, 999999)}"
+                EmailOTP.objects.create(
+                    email=(user.email or user.username).lower(),
+                    code=code,
+                    purpose='login_2fa',
+                    expires_at=timezone.now() + timedelta(minutes=10),
+                )
+                try:
+                    from .email_templates_service import send_templated_email
+                    send_templated_email(key='otp', to_email=user.email, context={'otp': code})
+                except Exception:
+                    pass
+                return _no_store({
+                    'requires_2fa': True,
+                    'email': user.email,
+                    'message': f'6-digit verification code sent to {user.email}.',
+                })
+            otp_row = EmailOTP.objects.filter(
+                email=(user.email or user.username).lower(),
+                code=otp_code,
+                purpose='login_2fa',
+                is_used=False,
+                expires_at__gt=timezone.now(),
+            ).first()
+            if not otp_row:
+                LoginAttempt.objects.create(email=ident[:200], ip_address=ip[:64], succeeded=False, reason='invalid_2fa')
+                return Response({'error': 'Invalid or expired 2FA code.'}, status=status.HTTP_400_BAD_REQUEST)
+            otp_row.is_used = True
+            otp_row.save(update_fields=['is_used'])
         # Block unapproved Institution Owners from logging in until Super Admin approves
         owner = getattr(user, 'owner_account', None)
         if owner and not user.is_superuser and not user.is_staff:
@@ -79,9 +174,10 @@ class PortalLoginView(TokenObtainPairView):
                     {'error': 'You are not approved yet. Please wait for Super Admin approval — you will receive an email once approved.'},
                     status=status.HTTP_403_FORBIDDEN,
                 )
+        LoginAttempt.objects.create(email=(user.email or ident)[:200], ip_address=ip[:64], succeeded=True, reason='login_ok')
+        payload = dict(serializer.validated_data)
         try:
             ua = (request.META.get('HTTP_USER_AGENT') or '')[:400]
-            ip = (request.META.get('HTTP_X_FORWARDED_FOR') or request.META.get('REMOTE_ADDR') or '').split(',')[0].strip()
             sess = UserSession.objects.create(
                 user=user,
                 session_key=uuid.uuid4().hex,
@@ -89,6 +185,7 @@ class PortalLoginView(TokenObtainPairView):
                 ip_address=ip,
                 is_active=True,
             )
+            payload['session_key'] = sess.session_key
             AuditLog.objects.create(
                 actor=user,
                 action='Admin Login' if (user.is_superuser or user.is_staff) else 'Portal Login',
@@ -96,8 +193,7 @@ class PortalLoginView(TokenObtainPairView):
                 target_id=user.email or user.username,
                 details={'ip': ip, 'ua': ua[:120], 'session_id': sess.id},
             )
-            prof = getattr(user, 'profile', None)
-            if prof and prof.login_alert_email and user.email:
+            if prof.login_alert_email and user.email:
                 send_brevo_email(
                     user.email,
                     'AdmissionQuest Sign-In Alert',
@@ -105,7 +201,7 @@ class PortalLoginView(TokenObtainPairView):
                 )
         except Exception:
             pass
-        return Response(serializer.validated_data, status=status.HTTP_200_OK)
+        return _no_store(payload, status.HTTP_200_OK)
 
 
 class RegisterView(views.APIView):
@@ -754,13 +850,36 @@ class SecurityAccountView(views.APIView):
 
     def get(self, request):
         prof, _ = UserProfile.objects.get_or_create(user=request.user)
-        sessions = UserSession.objects.filter(user=request.user, is_active=True)[:15]
-        return Response({
+        current_sk = (request.META.get('HTTP_X_SESSION_KEY') or '').strip()
+        sessions = UserSession.objects.filter(user=request.user, is_active=True)[:25]
+        # Touch current session last_active if matched
+        if current_sk:
+            UserSession.objects.filter(user=request.user, session_key=current_sk, is_active=True).update(last_active=timezone.now())
+        since_24h = timezone.now() - timedelta(hours=24)
+        since_15m = timezone.now() - timedelta(minutes=15)
+        failed_24h = LoginAttempt.objects.filter(succeeded=False, created_at__gte=since_24h).count()
+        recent_fail_emails = (
+            LoginAttempt.objects.filter(succeeded=False, created_at__gte=since_15m)
+            .values_list('email', flat=True)
+        )
+        email_counts = {}
+        for em in recent_fail_emails:
+            if em:
+                email_counts[em.lower()] = email_counts.get(em.lower(), 0) + 1
+        locked_now = sum(1 for c in email_counts.values() if c >= 5)
+        sec_logs = AuditLog.objects.filter(
+            Q(target_type__in=['Security', 'SuperAdminLogin', 'PortalLogin']) | Q(actor=request.user)
+        ).order_by('-created_at')[:50]
+        return _no_store({
             'email': request.user.email,
             'username': request.user.username,
             'require_captcha_login': prof.require_captcha_login,
             'require_email_otp_login': prof.require_email_otp_login,
             'login_alert_email': prof.login_alert_email,
+            'idle_minutes': prof.idle_minutes or 30,
+            'appearance_prefs': prof.appearance_prefs or {},
+            'failed_24h': failed_24h,
+            'locked_now': locked_now,
             'sessions': [
                 {
                     'id': s.id,
@@ -768,33 +887,83 @@ class SecurityAccountView(views.APIView):
                     'ip_address': s.ip_address,
                     'created_at': s.created_at,
                     'last_active': s.last_active,
+                    'is_current': bool(current_sk and s.session_key == current_sk),
                 }
                 for s in sessions
+            ],
+            'security_logs': [
+                {
+                    'id': l.id,
+                    'action': l.action,
+                    'target_type': l.target_type,
+                    'target_id': l.target_id,
+                    'details': l.details,
+                    'actor_email': l.actor.email if l.actor else 'System',
+                    'created_at': l.created_at,
+                }
+                for l in sec_logs
             ],
         })
 
     def patch(self, request):
         prof, _ = UserProfile.objects.get_or_create(user=request.user)
+        security_fields = ('require_captcha_login', 'require_email_otp_login', 'login_alert_email', 'idle_minutes')
+        touching_security = any(f in request.data for f in security_fields)
+        if touching_security and (request.user.is_superuser or request.user.is_staff):
+            cpw = request.data.get('current_password') or ''
+            if not cpw or not request.user.check_password(cpw):
+                return _no_store({'error': 'Current password confirmation is required to change security settings.'}, status.HTTP_400_BAD_REQUEST)
         for field in ('require_captcha_login', 'require_email_otp_login', 'login_alert_email'):
             if field in request.data:
                 setattr(prof, field, bool(request.data[field]))
+        if 'idle_minutes' in request.data:
+            try:
+                mins = int(request.data['idle_minutes'])
+                prof.idle_minutes = max(5, min(240, mins))
+            except (TypeError, ValueError):
+                pass
+        if 'appearance_prefs' in request.data and isinstance(request.data['appearance_prefs'], dict):
+            prof.appearance_prefs = {**(prof.appearance_prefs or {}), **request.data['appearance_prefs']}
         prof.save()
-        AuditLog.objects.create(
-            actor=request.user,
-            action='security_settings_updated',
-            target_type='Security',
-            target_id=str(request.user.id),
-            details={
-                'require_captcha_login': prof.require_captcha_login,
-                'require_email_otp_login': prof.require_email_otp_login,
-                'login_alert_email': prof.login_alert_email,
-            },
-        )
-        return Response({
+        if touching_security:
+            AuditLog.objects.create(
+                actor=request.user,
+                action='security_settings_updated',
+                target_type='Security',
+                target_id=str(request.user.id),
+                details={
+                    'require_captcha_login': prof.require_captcha_login,
+                    'require_email_otp_login': prof.require_email_otp_login,
+                    'login_alert_email': prof.login_alert_email,
+                    'idle_minutes': prof.idle_minutes,
+                },
+            )
+        return _no_store({
             'require_captcha_login': prof.require_captcha_login,
             'require_email_otp_login': prof.require_email_otp_login,
             'login_alert_email': prof.login_alert_email,
+            'idle_minutes': prof.idle_minutes,
+            'appearance_prefs': prof.appearance_prefs or {},
         })
+
+
+class SessionDetailView(views.APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk):
+        sess = UserSession.objects.filter(id=pk, user=request.user, is_active=True).first()
+        if not sess:
+            return _no_store({'error': 'Active session not found.'}, status.HTTP_404_NOT_FOUND)
+        sess.is_active = False
+        sess.save(update_fields=['is_active'])
+        AuditLog.objects.create(
+            actor=request.user,
+            action='session_revoked',
+            target_type='Security',
+            target_id=str(sess.id),
+            details={'ip': sess.ip_address, 'ua': (sess.user_agent or '')[:100]},
+        )
+        return _no_store({'revoked': True, 'id': pk})
 
 
 class ChangePasswordView(views.APIView):
@@ -806,16 +975,95 @@ class ChangePasswordView(views.APIView):
         captcha_token = request.data.get('captcha_token') or ''
         captcha_code = request.data.get('captcha_code') or ''
         if captcha_token and not verify_captcha_challenge(captcha_token, captcha_code):
-            return Response({'error': 'Invalid or expired security image code.'}, status=status.HTTP_400_BAD_REQUEST)
+            return _no_store({'error': 'Invalid or expired security image code.'}, status.HTTP_400_BAD_REQUEST)
         if not request.user.check_password(current_pw):
-            return Response({'error': 'Current password is incorrect.'}, status=status.HTTP_400_BAD_REQUEST)
-        if len(new_pw) < 8:
-            return Response({'error': 'New password must be at least 8 characters.'}, status=status.HTTP_400_BAD_REQUEST)
+            return _no_store({'error': 'Current password is incorrect.'}, status.HTTP_400_BAD_REQUEST)
+        if request.user.is_superuser or request.user.is_staff:
+            prob = strong_password_problem(new_pw, request.user.email or request.user.username)
+            if prob:
+                return _no_store({'error': prob}, status.HTTP_400_BAD_REQUEST)
+        elif len(new_pw) < 8:
+            return _no_store({'error': 'New password must be at least 8 characters.'}, status.HTTP_400_BAD_REQUEST)
         request.user.set_password(new_pw)
         request.user.save()
-        UserSession.objects.filter(user=request.user).update(is_active=False)
-        AuditLog.objects.create(actor=request.user, action='password_changed', target_type='Security', target_id=str(request.user.id))
-        return Response({'message': 'Password updated successfully.'})
+        current_sk = (request.META.get('HTTP_X_SESSION_KEY') or '').strip()
+        qs = UserSession.objects.filter(user=request.user, is_active=True)
+        if current_sk:
+            qs = qs.exclude(session_key=current_sk)
+        revoked_others = qs.update(is_active=False)
+        AuditLog.objects.create(
+            actor=request.user,
+            action='password_changed',
+            target_type='Security',
+            target_id=str(request.user.id),
+            details={'signedOutOthers': revoked_others},
+        )
+        return _no_store({'message': 'Password updated successfully.', 'signedOutOthers': revoked_others})
+
+
+class ChangeEmailRequestView(views.APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        new_email = (request.data.get('new_email') or '').strip().lower()
+        current_pw = request.data.get('current_password') or request.data.get('password') or ''
+        if not new_email or '@' not in new_email:
+            return _no_store({'error': 'Valid new email is required.'}, status.HTTP_400_BAD_REQUEST)
+        if not request.user.check_password(current_pw):
+            return _no_store({'error': 'Current password is incorrect.'}, status.HTTP_400_BAD_REQUEST)
+        if User.objects.filter(email__iexact=new_email).exclude(id=request.user.id).exists():
+            return _no_store({'error': 'That email is already registered to another account.'}, status.HTTP_400_BAD_REQUEST)
+        code = f"{random.randint(100000, 999999)}"
+        EmailOTP.objects.create(
+            email=new_email,
+            code=code,
+            purpose='email_change',
+            expires_at=timezone.now() + timedelta(minutes=15),
+        )
+        try:
+            from .email_templates_service import send_templated_email
+            res = send_templated_email(key='otp', to_email=new_email, context={'otp': code})
+            mode = res.get('mode', 'sent')
+        except Exception:
+            mode = 'dev_fallback'
+        AuditLog.objects.create(actor=request.user, action='email_change_requested', target_type='Security', target_id=new_email)
+        out = {'sent': True, 'new_email': new_email, 'mode': mode, 'message': f'6-digit verification code sent to {new_email}.'}
+        from django.conf import settings as dj_settings
+        if dj_settings.DEBUG and mode != 'brevo':
+            out['dev_otp'] = code
+        return _no_store(out)
+
+
+class ChangeEmailConfirmView(views.APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        new_email = (request.data.get('new_email') or '').strip().lower()
+        code = (request.data.get('otp_code') or request.data.get('code') or '').strip()
+        otp = EmailOTP.objects.filter(
+            email=new_email,
+            code=code,
+            purpose='email_change',
+            is_used=False,
+            expires_at__gt=timezone.now(),
+        ).first()
+        if not otp:
+            return _no_store({'error': 'Invalid or expired verification code.'}, status.HTTP_400_BAD_REQUEST)
+        otp.is_used = True
+        otp.save(update_fields=['is_used'])
+        old_email = request.user.email
+        request.user.email = new_email
+        if request.user.username == old_email:
+            request.user.username = new_email
+        request.user.save()
+        AuditLog.objects.create(
+            actor=request.user,
+            action='email_changed_verified',
+            target_type='Security',
+            target_id=new_email,
+            details={'old_email': old_email, 'new_email': new_email},
+        )
+        return _no_store({'email': new_email, 'message': 'Email verified and updated.'})
 
 
 class ChangeEmailView(views.APIView):
@@ -825,22 +1073,33 @@ class ChangeEmailView(views.APIView):
         new_email = (request.data.get('new_email') or '').strip().lower()
         current_pw = request.data.get('password') or ''
         if not new_email or '@' not in new_email:
-            return Response({'error': 'Valid new email is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            return _no_store({'error': 'Valid new email is required.'}, status.HTTP_400_BAD_REQUEST)
         if current_pw and not request.user.check_password(current_pw):
-            return Response({'error': 'Password is incorrect.'}, status=status.HTTP_400_BAD_REQUEST)
+            return _no_store({'error': 'Password is incorrect.'}, status.HTTP_400_BAD_REQUEST)
         request.user.email = new_email
         request.user.save(update_fields=['email'])
         AuditLog.objects.create(actor=request.user, action='email_changed', target_type='Security', target_id=new_email)
-        return Response({'email': new_email, 'message': 'Email updated.'})
+        return _no_store({'email': new_email, 'message': 'Email updated.'})
 
 
 class SignOutEverywhereView(views.APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        UserSession.objects.filter(user=request.user).update(is_active=False)
-        AuditLog.objects.create(actor=request.user, action='sign_out_everywhere', target_type='Security', target_id=str(request.user.id))
-        return Response({'message': 'All active sessions signed out.'})
+        others_only = bool(request.data.get('others_only', False))
+        current_sk = (request.META.get('HTTP_X_SESSION_KEY') or '').strip()
+        qs = UserSession.objects.filter(user=request.user, is_active=True)
+        if others_only and current_sk:
+            qs = qs.exclude(session_key=current_sk)
+        revoked_count = qs.update(is_active=False)
+        AuditLog.objects.create(
+            actor=request.user,
+            action='sign_out_everywhere',
+            target_type='Security',
+            target_id=str(request.user.id),
+            details={'revoked_count': revoked_count, 'others_only': others_only},
+        )
+        return _no_store({'message': f'Signed out {revoked_count} active session(s).', 'revoked_count': revoked_count})
 
 
 class ImpersonateUserView(views.APIView):

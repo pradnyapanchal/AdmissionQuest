@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, startImpersonationHandoff } from '@/lib/api';
+import { exportRows } from '@/lib/exportData';
 import { ImageCaptchaField } from '@/components/ImageCaptchaField';
 import { DataActionsBar } from '@/components/DataActionsBar';
 
@@ -767,14 +768,24 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
 /* ------------------------------------------------------------------ */
 export const LeadsSegregationAdmin: React.FC = () => {
   const [leads, setLeads] = useState<any[]>([]);
-  const [filterTab, setFilterTab] = useState<'all' | 'free_counselling' | 'profiles' | 'contacted' | 'converted'>('all');
+  const [filterTab, setFilterTab] = useState<'all' | 'free_counselling' | 'profiles' | 'contacted' | 'converted' | 'sla_reports'>('all');
   const [search, setSearch] = useState('');
+  const [selectedLeadIds, setSelectedLeadIds] = useState<number[]>([]);
+  const [bulkStage, setBulkStage] = useState('contacted');
+  const [reports, setReports] = useState<any>(null);
+  const [owners, setOwners] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
 
   const load = useCallback(async () => {
     try {
-      const res = await api.get('/leads/?page_size=200');
+      const [res, rep, own] = await Promise.all([
+        api.get('/leads/?page_size=200'),
+        api.get('/leads-crm/reports/').catch(() => ({ data: null })),
+        api.get('/institution-plans/?filter=all').catch(() => ({ data: { results: [] } })),
+      ]);
       setLeads(Array.isArray(res.data) ? res.data : res.data?.results || []);
+      if (rep.data) setReports(rep.data);
+      setOwners(own.data?.results || []);
     } catch {}
   }, []);
 
@@ -851,6 +862,7 @@ export const LeadsSegregationAdmin: React.FC = () => {
               ['profiles', 'Institution Profiles'],
               ['contacted', `Contacted (${contactedCount})`],
               ['converted', `Successfully Got Lead (${convertedCount})`],
+              ['sla_reports', 'SLA & Analytics Reports'],
             ].map(([id, label]) => (
               <button
                 key={id}
@@ -872,10 +884,144 @@ export const LeadsSegregationAdmin: React.FC = () => {
           />
         </div>
 
+        {selectedLeadIds.length > 0 && filterTab !== 'sla_reports' && (
+          <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-xs">
+            <span className="font-bold text-blue-900">{selectedLeadIds.length} selected</span>
+            <select value={bulkStage} onChange={(e) => setBulkStage(e.target.value)} className="border border-slate-300 rounded px-2 py-1 bg-white text-xs">
+              <option value="contacted">Contacted</option>
+              <option value="callback_scheduled">Callback Scheduled</option>
+              <option value="counselled">Counselled</option>
+              <option value="converted">Converted</option>
+              <option value="closed">Closed</option>
+            </select>
+            <button
+              type="button"
+              onClick={async () => {
+                await api.post('/leads-crm/bulk/', { ids: selectedLeadIds, action: 'set_stage', stage: bulkStage });
+                setMsg(`Bulk updated ${selectedLeadIds.length} lead(s) to ${bulkStage}.`);
+                setSelectedLeadIds([]);
+                load();
+              }}
+              className="px-2.5 py-1 rounded bg-blue-600 text-white font-semibold cursor-pointer"
+            >
+              Apply Stage
+            </button>
+            {selectedLeadIds.length >= 2 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const [primaryId, ...dupIds] = selectedLeadIds;
+                  await api.post('/leads-crm/merge/', { primary_id: primaryId, duplicate_ids: dupIds });
+                  setMsg(`Merged ${dupIds.length} duplicate lead(s) into #${primaryId}.`);
+                  setSelectedLeadIds([]);
+                  load();
+                }}
+                className="px-2.5 py-1 rounded bg-indigo-600 text-white font-semibold cursor-pointer"
+              >
+                Merge Duplicates (Keep #{selectedLeadIds[0]})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={async () => {
+                if (!window.confirm(`Delete ${selectedLeadIds.length} selected lead(s)?`)) return;
+                await api.post('/leads-crm/bulk/', { ids: selectedLeadIds, action: 'delete' });
+                setSelectedLeadIds([]);
+                load();
+              }}
+              className="px-2.5 py-1 rounded bg-rose-600 text-white font-semibold cursor-pointer"
+            >
+              Bulk Delete
+            </button>
+          </div>
+        )}
+
+        {filterTab === 'sla_reports' ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="border border-slate-200 rounded-xl p-3 bg-slate-50">
+                <div className="text-[11px] text-slate-500">Avg First Response</div>
+                <div className="text-lg font-bold text-slate-900">{reports?.avg_first_response_seconds != null ? `${reports.avg_first_response_seconds}s` : '—'}</div>
+              </div>
+              <div className="border border-slate-200 rounded-xl p-3 bg-emerald-50">
+                <div className="text-[11px] text-emerald-700">SLA &le; 15 min</div>
+                <div className="text-lg font-bold text-emerald-800">{reports?.sla?.within_15m ?? 0}</div>
+              </div>
+              <div className="border border-slate-200 rounded-xl p-3 bg-amber-50">
+                <div className="text-[11px] text-amber-700">SLA &le; 1 hr</div>
+                <div className="text-lg font-bold text-amber-800">{reports?.sla?.within_1h ?? 0}</div>
+              </div>
+              <div className="border border-slate-200 rounded-xl p-3 bg-indigo-50">
+                <div className="text-[11px] text-indigo-700">Merged Duplicates</div>
+                <div className="text-lg font-bold text-indigo-800">{reports?.merged_leads ?? 0}</div>
+              </div>
+            </div>
+
+            {owners.length > 0 && (
+              <div className="border border-slate-200 rounded-xl p-3 space-y-2">
+                <div className="text-xs font-bold text-slate-900">Free vs. Paid Owner Lead Masking Toggle</div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
+                  {owners.slice(0, 18).map((o) => {
+                    const isPaid = o.plan_status === 'active' && !String(o.plan_name || '').toLowerCase().includes('free');
+                    return (
+                      <div key={o.owner_id} className="flex items-center justify-between gap-2 p-2 rounded-lg border border-slate-200 text-[11px]">
+                        <div className="truncate">
+                          <div className="font-semibold text-slate-800 truncate">{o.organization_name}</div>
+                          <div className="text-slate-500">{o.plan_name}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.post('/leads-crm/toggle-owner-plan/', { owner_id: o.owner_id, mode: isPaid ? 'free' : 'paid' });
+                            setMsg(`Switched ${o.organization_name} to ${isPaid ? 'FREE' : 'PAID'}.`);
+                            load();
+                          }}
+                          className={`px-2 py-1 rounded font-semibold shrink-0 cursor-pointer ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}`}
+                        >
+                          {isPaid ? 'Paid (Unmasked)' : 'Free (Masked)'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="border border-slate-200 rounded-xl overflow-x-auto">
+              <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-900">Lead Merge &amp; Stage History ({(reports?.history || []).length})</span>
+                <DataActionsBar rows={reports?.history || []} filename="lead_crm_history" title="Lead CRM & SLA History" onRefresh={load} />
+              </div>
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+                  <tr><th className="px-3 py-2">Time</th><th className="px-3 py-2">Lead</th><th className="px-3 py-2">Action</th><th className="px-3 py-2">Notes</th><th className="px-3 py-2">Actor</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(reports?.history || []).map((h: any) => (
+                    <tr key={h.id}>
+                      <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{new Date(h.created_at).toLocaleString('en-IN')}</td>
+                      <td className="px-3 py-2 font-semibold">{h.lead_name || `#${h.lead_id}`}</td>
+                      <td className="px-3 py-2 font-bold text-blue-700">{h.action}</td>
+                      <td className="px-3 py-2 text-slate-600">{h.notes}</td>
+                      <td className="px-3 py-2 text-slate-500">{h.actor}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
         <div className="overflow-x-auto border border-slate-200 rounded-lg">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
               <tr>
+                <th className="px-2 py-2">
+                  <input
+                    type="checkbox"
+                    checked={filtered.length > 0 && filtered.every((l) => selectedLeadIds.includes(l.id))}
+                    onChange={(e) => setSelectedLeadIds(e.target.checked ? filtered.map((l) => l.id) : [])}
+                  />
+                </th>
                 <th className="px-3 py-2">Student &amp; Contact</th>
                 <th className="px-3 py-2">Source / Interest</th>
                 <th className="px-3 py-2">Stage (Segregation)</th>
@@ -890,6 +1036,13 @@ export const LeadsSegregationAdmin: React.FC = () => {
               ) : (
                 filtered.map((l) => (
                   <tr key={l.id} className="hover:bg-slate-50">
+                    <td className="px-2 py-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedLeadIds.includes(l.id)}
+                        onChange={(e) => setSelectedLeadIds((prev) => (e.target.checked ? [...prev, l.id] : prev.filter((id) => id !== l.id)))}
+                      />
+                    </td>
                     <td className="px-3 py-2">
                       <div className="font-semibold text-slate-900">{l.name}</div>
                       <div className="text-[11px] text-slate-600">{l.phone} {l.email ? `· ${l.email}` : ''}</div>
@@ -942,6 +1095,7 @@ export const LeadsSegregationAdmin: React.FC = () => {
             </tbody>
           </table>
         </div>
+        )}
       </div>
     </div>
   );
@@ -1129,6 +1283,11 @@ export const SecurityAccountAdmin: React.FC = () => {
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaCode, setCaptchaCode] = useState('');
   const [newEmail, setNewEmail] = useState('');
+  const [emailPw, setEmailPw] = useState('');
+  const [emailOtp, setEmailOtp] = useState('');
+  const [emailStep, setEmailStep] = useState<'request' | 'confirm'>('request');
+  const [togglePw, setTogglePw] = useState('');
+  const [idleInput, setIdleInput] = useState<number>(30);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
@@ -1137,6 +1296,7 @@ export const SecurityAccountAdmin: React.FC = () => {
       const res = await api.get('/auth/security-account/');
       setSec(res.data);
       setNewEmail(res.data?.email || '');
+      if (res.data?.idle_minutes) setIdleInput(res.data.idle_minutes);
     } catch {}
   }, []);
 
@@ -1144,11 +1304,36 @@ export const SecurityAccountAdmin: React.FC = () => {
     load();
   }, [load]);
 
-  const toggleSetting = async (field: string, val: boolean) => {
-    const res = await api.patch('/auth/security-account/', { [field]: val });
-    setSec((s: any) => ({ ...s, ...res.data }));
-    setMsg('Security preference saved.');
+  const toggleSetting = async (field: string, val: boolean | number) => {
+    setErr('');
+    setMsg('');
+    if (!togglePw.trim()) {
+      setErr('Enter your Current Password in the Sign-in Protection box before changing security settings.');
+      return;
+    }
+    try {
+      const res = await api.patch('/auth/security-account/', { [field]: val, current_password: togglePw });
+      setSec((s: any) => ({ ...s, ...res.data }));
+      setMsg('Security preference saved.');
+      load();
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not update security setting.');
+    }
   };
+
+  const pwChecks = useMemo(() => {
+    const p = pwForm.new_password || '';
+    const local = (sec.email || '').split('@')[0]?.toLowerCase() || '';
+    return {
+      len: p.length >= 12,
+      upper: /[A-Z]/.test(p),
+      lower: /[a-z]/.test(p),
+      digit: /\d/.test(p),
+      symbol: /[^A-Za-z0-9]/.test(p),
+      uniq: new Set(p).size >= 6,
+      noEmail: !local || local.length < 3 || !p.toLowerCase().includes(local),
+    };
+  }, [pwForm.new_password, sec.email]);
 
   const handleChangePw = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1159,7 +1344,7 @@ export const SecurityAccountAdmin: React.FC = () => {
       return;
     }
     try {
-      await api.post('/auth/change-password/', {
+      const res = await api.post('/auth/change-password/', {
         current_password: pwForm.current_password,
         new_password: pwForm.new_password,
         captcha_token: captchaToken,
@@ -1167,28 +1352,69 @@ export const SecurityAccountAdmin: React.FC = () => {
       });
       setPwForm({ current_password: '', new_password: '', confirm_password: '' });
       setCaptchaCode('');
-      setMsg('Password updated cleanly.');
+      const others = res.data?.signedOutOthers ?? 0;
+      setMsg(`Password updated cleanly. Signed out ${others} other browser session(s).`);
+      load();
     } catch (e: any) {
       setErr(e?.response?.data?.error || 'Could not update password.');
     }
   };
 
-  const handleChangeEmail = async (e: React.FormEvent) => {
+  const handleRequestEmailChange = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr('');
+    setMsg('');
     try {
-      await api.post('/auth/change-email/', { new_email: newEmail });
-      setMsg('Admin email updated.');
+      const res = await api.post('/auth/change-email/request/', { new_email: newEmail, current_password: emailPw });
+      setEmailStep('confirm');
+      setMsg(res.data?.dev_otp ? `${res.data.message} (Dev OTP: ${res.data.dev_otp})` : res.data?.message || 'Verification code sent.');
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not initiate email change.');
+    }
+  };
+
+  const handleConfirmEmailChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    try {
+      await api.post('/auth/change-email/confirm/', { new_email: newEmail, otp_code: emailOtp });
+      setEmailStep('request');
+      setEmailOtp('');
+      setEmailPw('');
+      setMsg('Admin email verified and updated.');
       load();
     } catch (e: any) {
-      setErr(e?.response?.data?.error || 'Could not update email.');
+      setErr(e?.response?.data?.error || 'Invalid or expired verification code.');
+    }
+  };
+
+  const handleRevokeSession = async (id: number) => {
+    setErr('');
+    try {
+      await api.delete(`/auth/sessions/${id}/`);
+      setMsg('Browser session revoked.');
+      load();
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not revoke session.');
     }
   };
 
   const handleSignOutAll = async () => {
-    await api.post('/auth/sign-out-everywhere/');
-    setMsg('Signed out all active browser sessions.');
+    const res = await api.post('/auth/sign-out-everywhere/', { others_only: false });
+    setMsg(res.data?.message || 'Signed out all active browser sessions.');
     load();
+  };
+
+  const exportSecLogs = (fmt: 'csv' | 'excel' | 'json' | 'pdf') => {
+    const rows = (sec.security_logs || []).map((l: any) => ({
+      Time: new Date(l.created_at).toLocaleString('en-IN'),
+      Action: l.action,
+      Target: `${l.target_type} ${l.target_id || ''}`,
+      Actor: l.actor_email || 'System',
+      Details: JSON.stringify(l.details || {}),
+    }));
+    exportRows(rows, 'security-session-logs', fmt, 'AdmissionQuest — Security & Session Logs');
   };
 
   return (
@@ -1199,16 +1425,51 @@ export const SecurityAccountAdmin: React.FC = () => {
         </div>
       )}
 
+      {/* Live Security Telemetry Tiles */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5">
+          <div className="text-[11px] font-semibold text-slate-500">Active Browsers</div>
+          <div className="text-xl font-bold text-slate-900 mt-1">{(sec.sessions || []).length}</div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5">
+          <div className="text-[11px] font-semibold text-slate-500">Failed Sign-ins (24h)</div>
+          <div className="text-xl font-bold text-amber-600 mt-1">{sec.failed_24h ?? 0}</div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5">
+          <div className="text-[11px] font-semibold text-slate-500">Locked Right Now</div>
+          <div className="text-xl font-bold text-rose-600 mt-1">{sec.locked_now ?? 0}</div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5">
+          <div className="text-[11px] font-semibold text-slate-500">Idle Auto-Logout</div>
+          <div className="text-xl font-bold text-blue-600 mt-1">{sec.idle_minutes ?? 30} min</div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <form onSubmit={handleChangePw} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900">Change Password</h3>
+          <h3 className="text-sm font-bold text-slate-900">Change Password (Strong Policy)</h3>
           <div>
             <label className="block text-[11px] font-semibold text-slate-700 mb-1">Current Password</label>
             <input type="password" required value={pwForm.current_password} onChange={(e) => setPwForm({ ...pwForm, current_password: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-slate-700 mb-1">New Password (min 8 chars)</label>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">New Password (12+ chars, strong)</label>
             <input type="password" required value={pwForm.new_password} onChange={(e) => setPwForm({ ...pwForm, new_password: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+            <div className="grid grid-cols-2 gap-1 mt-1.5 text-[10px]">
+              {[
+                [pwChecks.len, '12+ characters'],
+                [pwChecks.upper, 'Uppercase (A-Z)'],
+                [pwChecks.lower, 'Lowercase (a-z)'],
+                [pwChecks.digit, 'Digit (0-9)'],
+                [pwChecks.symbol, 'Special symbol'],
+                [pwChecks.uniq, '6+ unique chars'],
+                [pwChecks.noEmail, 'No email username'],
+              ].map(([ok, lbl], i) => (
+                <span key={i} className={ok ? 'text-emerald-700 font-semibold' : 'text-slate-400'}>
+                  {ok ? '✓' : '○'} {lbl as string}
+                </span>
+              ))}
+            </div>
           </div>
           <div>
             <label className="block text-[11px] font-semibold text-slate-700 mb-1">Confirm New Password</label>
@@ -1218,29 +1479,62 @@ export const SecurityAccountAdmin: React.FC = () => {
             <ImageCaptchaField token={captchaToken} code={captchaCode} onTokenChange={setCaptchaToken} onCodeChange={setCaptchaCode} />
           </div>
           <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
-            Change Password
+            Change Password &amp; Sign Out Others
           </button>
         </form>
 
-        <form onSubmit={handleChangeEmail} className="bg-white border border-slate-200 rounded-xl p-5 space-y-3 h-fit">
-          <h3 className="text-sm font-bold text-slate-900">Change E-mail</h3>
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3 h-fit">
+          <h3 className="text-sm font-bold text-slate-900">2-Step Verified Email Change</h3>
           <p className="text-xs text-slate-500">Current e-mail: <b>{sec.email || '—'}</b></p>
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-700 mb-1">New Email Address</label>
-            <input type="email" required value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-          </div>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
-            Save New Email
-          </button>
-        </form>
+          {emailStep === 'request' ? (
+            <form onSubmit={handleRequestEmailChange} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">New Email Address</label>
+                <input type="email" required value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Current Password</label>
+                <input type="password" required value={emailPw} onChange={(e) => setEmailPw(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              </div>
+              <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+                Send 6-Digit Verification Code
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleConfirmEmailChange} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">6-Digit OTP sent to {newEmail}</label>
+                <input type="text" required value={emailOtp} onChange={(e) => setEmailOtp(e.target.value)} placeholder="123456" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+              </div>
+              <div className="flex gap-2">
+                <button type="submit" className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                  Verify &amp; Save Email
+                </button>
+                <button type="button" onClick={() => setEmailStep('request')} className="px-3 py-2 rounded-lg border text-xs cursor-pointer">
+                  Back
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900">Sign-in Protection</h3>
+          <h3 className="text-sm font-bold text-slate-900">Sign-in Protection &amp; Idle Timeout</h3>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Current Password (required to toggle)</label>
+            <input
+              type="password"
+              value={togglePw}
+              onChange={(e) => setTogglePw(e.target.value)}
+              placeholder="Enter current password to unlock toggles..."
+              className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+            />
+          </div>
           {[
             ['require_captcha_login', 'Image code (captcha)', 'Require security image code to sign in and change password.'],
-            ['require_email_otp_login', 'E-mail code at sign-in', 'Ask for a one-time email OTP code via Brevo after password.'],
+            ['require_email_otp_login', 'E-mail 2FA 6-digit code', 'Ask for a one-time email OTP code via Brevo after password.'],
             ['login_alert_email', 'Sign-in notification emails', 'Send email alerts whenever a new Super Admin login occurs.'],
           ].map(([key, title, desc]) => {
             const on = Boolean(sec[key]);
@@ -1262,6 +1556,25 @@ export const SecurityAccountAdmin: React.FC = () => {
               </div>
             );
           })}
+          <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-2.5">
+            <div>
+              <div className="text-xs font-semibold text-slate-900">Inactivity Auto-Logout (minutes)</div>
+              <div className="text-[11px] text-slate-500">Automatically signs out Super Admin after idle period (5–240 min).</div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="number"
+                min={5}
+                max={240}
+                value={idleInput}
+                onChange={(e) => setIdleInput(Number(e.target.value))}
+                className="w-16 border border-slate-300 rounded-lg px-2 py-1 text-xs"
+              />
+              <button type="button" onClick={() => toggleSetting('idle_minutes', idleInput)} className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+                Save
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
@@ -1272,20 +1585,70 @@ export const SecurityAccountAdmin: React.FC = () => {
             </button>
           </div>
           {(sec.sessions || []).length === 0 ? (
-            <p className="text-xs text-slate-400">No active browser sessions recorded yet (sessions record automatically on sign-in).</p>
+            <p className="text-xs text-slate-400">No active browser sessions recorded yet.</p>
           ) : (
-            <div className="space-y-2 max-h-56 overflow-y-auto">
+            <div className="space-y-2 max-h-64 overflow-y-auto">
               {(sec.sessions || []).map((s: any, i: number) => (
-                <div key={s.id} className="border border-slate-200 rounded-lg p-2.5 text-[11px] flex justify-between gap-2">
-                  <div className="truncate">
+                <div key={s.id} className="border border-slate-200 rounded-lg p-2.5 text-[11px] flex justify-between items-center gap-2">
+                  <div className="min-w-0">
                     <div className="font-medium text-slate-800 truncate">{s.user_agent || 'Browser Session'}</div>
-                    <div className="text-slate-500">IP {s.ip_address || '—'} · Last active {new Date(s.last_active).toLocaleString('en-IN')}</div>
+                    <div className="text-slate-500">
+                      IP {s.ip_address || '—'} · Signed in {new Date(s.created_at).toLocaleString('en-IN')} · Active {new Date(s.last_active).toLocaleString('en-IN')}
+                    </div>
                   </div>
-                  {i === 0 && <span className="px-2 py-0.5 h-fit rounded bg-emerald-50 text-emerald-700 font-semibold shrink-0">This browser</span>}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {(s.is_current || i === 0) && <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">This browser</span>}
+                    <button type="button" onClick={() => handleRevokeSession(s.id)} className="px-2 py-0.5 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold cursor-pointer">
+                      Revoke
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Security & Session History Logs with Excel, CSV, JSON, PDF */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Security &amp; Session History Logs ({(sec.security_logs || []).length})</h3>
+            <p className="text-[11px] text-slate-500">Export login, session revoke, password &amp; email change history.</p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => exportSecLogs('excel')} className="px-2.5 py-1 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-semibold cursor-pointer">Excel</button>
+            <button type="button" onClick={() => exportSecLogs('csv')} className="px-2.5 py-1 rounded border border-blue-300 bg-blue-50 text-blue-800 text-xs font-semibold cursor-pointer">CSV</button>
+            <button type="button" onClick={() => exportSecLogs('json')} className="px-2.5 py-1 rounded border border-violet-300 bg-violet-50 text-violet-800 text-xs font-semibold cursor-pointer">JSON</button>
+            <button type="button" onClick={() => exportSecLogs('pdf')} className="px-2.5 py-1 rounded border border-rose-300 bg-rose-50 text-rose-800 text-xs font-semibold cursor-pointer">PDF</button>
+          </div>
+        </div>
+        <div className="overflow-x-auto max-h-64 overflow-y-auto">
+          <table className="w-full text-xs text-left">
+            <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <tr>
+                <th className="py-2 px-3">Time</th>
+                <th className="py-2 px-3">Action</th>
+                <th className="py-2 px-3">Actor</th>
+                <th className="py-2 px-3">Target</th>
+                <th className="py-2 px-3">Details</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {(sec.security_logs || []).map((l: any) => (
+                <tr key={l.id}>
+                  <td className="py-2 px-3 text-slate-500 whitespace-nowrap">{new Date(l.created_at).toLocaleString('en-IN')}</td>
+                  <td className="py-2 px-3 font-semibold text-slate-900">{l.action}</td>
+                  <td className="py-2 px-3">{l.actor_email}</td>
+                  <td className="py-2 px-3 text-slate-600">{l.target_type} {l.target_id}</td>
+                  <td className="py-2 px-3 text-[11px] text-slate-500 max-w-xs truncate">{JSON.stringify(l.details || {})}</td>
+                </tr>
+              ))}
+              {(!sec.security_logs || sec.security_logs.length === 0) && (
+                <tr><td colSpan={5} className="py-6 text-center text-slate-400">No security logs yet.</td></tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
