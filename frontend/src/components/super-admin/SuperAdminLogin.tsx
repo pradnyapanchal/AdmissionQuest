@@ -53,7 +53,15 @@ export const SuperAdminLogin: React.FC = () => {
       }
       router.push('/super-admin');
     } catch (err: any) {
-      setError(err.response?.data?.error || err.response?.data?.detail || 'Invalid super-admin credentials or security code.');
+      if (!err?.response) {
+        setError(`Cannot reach backend server (${api.defaults.baseURL}). Please wait a moment and try again.`);
+      } else {
+        setError(
+          err.response?.data?.error ||
+            err.response?.data?.detail ||
+            `Sign in failed (${err.response.status}). Check your credentials.`
+        );
+      }
     } finally {
       setLoading(false);
     }
