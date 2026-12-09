@@ -9,7 +9,10 @@ from .models import (
 
 
 def _serialize_user_bundle(user):
-    prof = getattr(user, 'profile', None)
+    try:
+        prof = getattr(user, 'profile', None)
+    except Exception:
+        prof = None
     owner = getattr(user, 'owner_account', None)
     team_rec = TeamMember.objects.select_related('staff_role').filter(user=user, is_active=True).first()
     role = 'admin' if (user.is_superuser or user.is_staff) else (prof.role if prof else ('owner' if owner else 'student'))

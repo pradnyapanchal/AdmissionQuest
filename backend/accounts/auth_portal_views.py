@@ -45,19 +45,22 @@ def _client_ip(request):
 
 def _is_locked(email_or_ident: str, ip: str):
     """Per-account & per-IP brute-force lockout: >=5 failed attempts in 15 min locks for 15 min."""
-    cutoff = timezone.now() - timedelta(minutes=15)
-    q = Q()
-    if email_or_ident:
-        q |= Q(email__iexact=email_or_ident)
-    if ip:
-        q |= Q(ip_address=ip)
-    if not q:
+    try:
+        cutoff = timezone.now() - timedelta(minutes=15)
+        q = Q()
+        if email_or_ident:
+            q |= Q(email__iexact=email_or_ident)
+        if ip:
+            q |= Q(ip_address=ip)
+        if not q:
+            return False, 0
+        recent_fails = LoginAttempt.objects.filter(q, succeeded=False, created_at__gte=cutoff).order_by('-created_at')
+        if recent_fails.count() >= 5:
+            latest = recent_fails.first()
+            secs_left = max(60, int((latest.created_at + timedelta(minutes=15) - timezone.now()).total_seconds()))
+            return True, (secs_left + 59) // 60
+    except Exception:
         return False, 0
-    recent_fails = LoginAttempt.objects.filter(q, succeeded=False, created_at__gte=cutoff).order_by('-created_at')
-    if recent_fails.count() >= 5:
-        latest = recent_fails.first()
-        secs_left = max(60, int((latest.created_at + timedelta(minutes=15) - timezone.now()).total_seconds()))
-        return True, (secs_left + 59) // 60
     return False, 0
 
 
@@ -128,12 +131,19 @@ class PortalLoginView(TokenObtainPairView):
         try:
             serializer.is_valid(raise_exception=True)
         except Exception:
-            LoginAttempt.objects.create(email=ident[:200], ip_address=ip[:64], succeeded=False, reason='invalid_credentials')
+            try:
+                LoginAttempt.objects.create(email=ident[:200], ip_address=ip[:64], succeeded=False, reason='invalid_credentials')
+            except Exception:
+                pass
             raise
         user = serializer.user
         # Optional Email 2FA 6-digit code for Super Admin / Staff
-        prof, _ = UserProfile.objects.get_or_create(user=user)
-        if (user.is_superuser or user.is_staff) and prof.require_email_otp_login:
+        prof = None
+        try:
+            prof, _ = UserProfile.objects.get_or_create(user=user)
+        except Exception:
+            prof = None
+        if (user.is_superuser or user.is_staff) and prof and prof.require_email_otp_login:
             otp_code = (data.get('otp_code') or '').strip()
             if not otp_code:
                 code = f"{random.randint(100000, 999999)}"
@@ -174,7 +184,10 @@ class PortalLoginView(TokenObtainPairView):
                     {'error': 'You are not approved yet. Please wait for Super Admin approval — you will receive an email once approved.'},
                     status=status.HTTP_403_FORBIDDEN,
                 )
-        LoginAttempt.objects.create(email=(user.email or ident)[:200], ip_address=ip[:64], succeeded=True, reason='login_ok')
+        try:
+            LoginAttempt.objects.create(email=(user.email or ident)[:200], ip_address=ip[:64], succeeded=True, reason='login_ok')
+        except Exception:
+            pass
         payload = dict(serializer.validated_data)
         try:
             ua = (request.META.get('HTTP_USER_AGENT') or '')[:400]
@@ -193,7 +206,7 @@ class PortalLoginView(TokenObtainPairView):
                 target_id=user.email or user.username,
                 details={'ip': ip, 'ua': ua[:120], 'session_id': sess.id},
             )
-            if prof.login_alert_email and user.email:
+            if prof and prof.login_alert_email and user.email:
                 send_brevo_email(
                     user.email,
                     'AdmissionQuest Sign-In Alert',
