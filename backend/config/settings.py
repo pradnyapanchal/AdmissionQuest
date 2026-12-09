@@ -144,9 +144,14 @@ SPECTACULAR_SETTINGS = {
     'SERVE_INCLUDE_SCHEMA': False,
 }
 
-# CORS configuration for Vite React frontend
+# CORS configuration for Vite / Next.js frontend
+from corsheaders.defaults import default_headers
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = [
+    *default_headers,
+    'x-session-key',
+]
 
 # Internationalization
 LANGUAGE_CODE = 'en-us'

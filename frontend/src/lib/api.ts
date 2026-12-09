@@ -82,17 +82,20 @@ export function getAccessToken(): string | null {
 }
 
 api.interceptors.request.use((config) => {
+  const url = config.url || '';
   if (typeof window !== 'undefined') {
     const token = getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-    }
-    const sk = localStorage.getItem(getPortalKeys().sessionKey);
-    if (sk) {
-      config.headers['X-Session-Key'] = sk;
+      const isPublicAuth = /\/auth\/(captcha|portal-login|login|register|send-otp|verify-otp|forgot-password)\//.test(url);
+      if (!isPublicAuth) {
+        const sk = localStorage.getItem(getPortalKeys().sessionKey);
+        if (sk) {
+          config.headers['X-Session-Key'] = sk;
+        }
+      }
     }
   }
-  const url = config.url || '';
   if (
     url.includes('universal-import') ||
     url.includes('import-sql') ||
