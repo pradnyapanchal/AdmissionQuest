@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { DataActionsBar } from '../DataActionsBar';
 import { PortalLoadingLogo } from '../PortalLoadingLogo';
 import { ImageUploadField } from '../ImageUploadField';
+import { ChangeHistoryRevertPanel } from '../shared/ChangeHistoryRevertPanel';
 
 export function BlogCmsAdmin() {
   const [blogs, setBlogs] = useState<any[]>([]);
@@ -15,6 +16,11 @@ export function BlogCmsAdmin() {
   const [category, setCategory] = useState('Engineering');
   const [snippet, setSnippet] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [bannerUrl, setBannerUrl] = useState('');
+  const [tagsText, setTagsText] = useState('');
+  const [relatedSlugsText, setRelatedSlugsText] = useState('');
+  const [internalLinksText, setInternalLinksText] = useState('');
+  const [externalLinksText, setExternalLinksText] = useState('');
   const [author, setAuthor] = useState('AdmissionQuest Editorial Team');
   const [readTime, setReadTime] = useState('4 min read');
   const [scheduledPublishAt, setScheduledPublishAt] = useState('');
@@ -113,6 +119,11 @@ export function BlogCmsAdmin() {
     setCategory('Engineering');
     setSnippet('');
     setImageUrl('');
+    setBannerUrl('');
+    setTagsText('');
+    setRelatedSlugsText('');
+    setInternalLinksText('');
+    setExternalLinksText('');
     setAuthor('AdmissionQuest Editorial Team');
     setReadTime('4 min read');
     setScheduledPublishAt('');
@@ -126,6 +137,11 @@ export function BlogCmsAdmin() {
     setCategory(b.category || 'Engineering');
     setSnippet(b.snippet || '');
     setImageUrl(b.image_url || b.image || '');
+    setBannerUrl(b.banner_url || '');
+    setTagsText(Array.isArray(b.tags) ? b.tags.join(', ') : '');
+    setRelatedSlugsText(Array.isArray(b.related_slugs) ? b.related_slugs.join(', ') : '');
+    setInternalLinksText(Array.isArray(b.internal_links) ? b.internal_links.map((x: any) => `${x.label || ''}|${x.url || x}`).join('\n') : '');
+    setExternalLinksText(Array.isArray(b.external_links) ? b.external_links.map((x: any) => `${x.label || ''}|${x.url || x}`).join('\n') : '');
     setAuthor(b.author || 'AdmissionQuest Editorial Team');
     setReadTime(b.read_time || '4 min read');
     setScheduledPublishAt(b.scheduled_publish_at ? b.scheduled_publish_at.slice(0, 16) : '');
@@ -141,12 +157,22 @@ export function BlogCmsAdmin() {
     setSaving(true);
     try {
       const contentHtml = editorRef.current?.innerHTML || `<p>${snippet}</p>`;
+      const parseLinks = (raw: string) =>
+        raw.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+          const [lbl, url] = l.includes('|') ? l.split('|') : [l, l];
+          return { label: lbl.trim(), url: (url || lbl).trim() };
+        });
       const payload: any = {
         title: title.trim(),
         category,
         snippet: snippet.trim(),
         content: contentHtml,
         image_url: imageUrl.trim(),
+        banner_url: bannerUrl.trim(),
+        tags: tagsText.split(',').map((t) => t.trim()).filter(Boolean),
+        related_slugs: relatedSlugsText.split(',').map((t) => t.trim()).filter(Boolean),
+        internal_links: parseLinks(internalLinksText),
+        external_links: parseLinks(externalLinksText),
         author: author.trim(),
         read_time: readTime.trim(),
         is_active: isActive,
@@ -239,6 +265,53 @@ export function BlogCmsAdmin() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
             <ImageUploadField label="Cover Image (Upload JPG/PNG or URL)" value={imageUrl} onChange={setImageUrl} />
+            <ImageUploadField label="Hero Banner Image (Optional)" value={bannerUrl} onChange={setBannerUrl} />
+            <div className="space-y-2">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Tags (comma-separated)</label>
+                <input
+                  value={tagsText}
+                  onChange={(e) => setTagsText(e.target.value)}
+                  placeholder="admissions, jee, scholarships"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-700 mb-1">Related Post Slugs (comma-separated)</label>
+                <input
+                  value={relatedSlugsText}
+                  onChange={(e) => setRelatedSlugsText(e.target.value)}
+                  placeholder="top-engineering-colleges, neet-guide"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">Internal Links (one per line: Label|/path)</label>
+              <textarea
+                rows={2}
+                value={internalLinksText}
+                onChange={(e) => setInternalLinksText(e.target.value)}
+                placeholder="Explore Colleges|/colleges"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">External Links (one per line: Label|https://...)</label>
+              <textarea
+                rows={2}
+                value={externalLinksText}
+                onChange={(e) => setExternalLinksText(e.target.value)}
+                placeholder="Official NTA Portal|https://nta.ac.in"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 mb-1">Author Name</label>
               <input
@@ -494,6 +567,7 @@ export function BlogCmsAdmin() {
           </table>
         )}
       </div>
+      <ChangeHistoryRevertPanel entityType="blog" title="Blog Change History & Revert" compact onReverted={load} />
     </div>
   );
 }

@@ -190,6 +190,8 @@ def admin_category_contacts(request):
     )
     _invalidate_cache(cat)
     AuditLog.objects.create(actor=request.user, action='create_category_contact', target_type='CategoryContact', target_id=str(c.id), details=_to_json(c))
+    from .change_history_views import record_change_and_notify
+    record_change_and_notify(request.user, 'category_contact', c.id, f'{c.category} {c.state} {c.city}'.strip(), 'create', None, _to_json(c), notify_owners=True)
     return Response(_to_json(c), status=status.HTTP_201_CREATED)
 
 
@@ -202,10 +204,15 @@ def admin_category_contact_detail(request, pk):
         return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
     if request.method == 'DELETE':
         cat = c.category
+        before = _to_json(c)
+        lbl = f'{c.category} {c.state} {c.city}'.strip()
         c.delete()
         _invalidate_cache(cat)
         AuditLog.objects.create(actor=request.user, action='delete_category_contact', target_type='CategoryContact', target_id=str(pk), details={'category': cat})
+        from .change_history_views import record_change_and_notify
+        record_change_and_notify(request.user, 'category_contact', pk, lbl, 'delete', before, None, notify_owners=True)
         return Response({'deleted': True})
+    before = _to_json(c)
     b = request.data
     new_cat = str(b.get('category', c.category) or c.category).strip().lower()
     new_st = str(b.get('state', c.state) or '').strip()[:120]
@@ -225,6 +232,8 @@ def admin_category_contact_detail(request, pk):
     c.save()
     _invalidate_cache(c.category)
     AuditLog.objects.create(actor=request.user, action='update_category_contact', target_type='CategoryContact', target_id=str(c.id), details=_to_json(c))
+    from .change_history_views import record_change_and_notify
+    record_change_and_notify(request.user, 'category_contact', c.id, f'{c.category} {c.state} {c.city}'.strip(), 'update', before, _to_json(c), notify_owners=True)
     return Response(_to_json(c))
 
 

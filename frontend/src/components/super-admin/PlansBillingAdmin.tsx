@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
 import { pushPanelNotification } from '@/components/NotificationBell';
+import { PaymentGatewayPanel } from '@/components/shared/PaymentGatewayPanel';
 
 export const PlansBillingAdmin: React.FC = () => {
   const [plans, setPlans] = useState<any[]>([]);
@@ -18,7 +19,7 @@ export const PlansBillingAdmin: React.FC = () => {
   const [instFilter, setInstFilter] = useState<'all' | 'active' | 'expired' | 'free'>('all');
   const [instSearch, setInstSearch] = useState('');
   const [assignModal, setAssignModal] = useState<{ owner_id: number; organization_name: string; plan_id: string; duration_days: number } | null>(null);
-  const [subTab, setSubTab] = useState<'plans' | 'sales-report' | 'institution-plans' | 'subscriptions' | 'payments' | 'invoices' | 'settings' | 'coupons' | 'history'>('plans');
+  const [subTab, setSubTab] = useState<'plans' | 'sales-report' | 'institution-plans' | 'subscriptions' | 'payments' | 'invoices' | 'gateways' | 'settings' | 'coupons' | 'history'>('plans');
   const [planSettings, setPlanSettings] = useState<any>({ default_tier: 'free', default_trial_days: 14, grace_period_days: 7, tax_rate_percent: 18, tax_label: 'GST', invoice_prefix: 'AQ-INV-', invoice_next_seq: 1001, auto_downgrade_to_free: true });
   const [coupons, setCoupons] = useState<any[]>([]);
   const [couponForm, setCouponForm] = useState({ code: '', discount_percent: 20, max_uses: 100 });
@@ -213,6 +214,7 @@ export const PlansBillingAdmin: React.FC = () => {
           { id: 'subscriptions', label: `Subscriptions (${subs.length})` },
           { id: 'payments', label: `Payments & Refunds (${payments.length})` },
           { id: 'invoices', label: `Invoices (${invoices.length})` },
+          { id: 'gateways', label: 'Payment Gateways' },
           { id: 'settings', label: 'Plan Settings Engine' },
           { id: 'coupons', label: `Coupons (${coupons.length})` },
           { id: 'history', label: `History & Audit (${subHistory.length})` },
@@ -812,6 +814,8 @@ export const PlansBillingAdmin: React.FC = () => {
           </div>
         </div>
       )}
+
+      {subTab === 'gateways' && <PaymentGatewayPanel />}
 
       {subTab === 'history' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">

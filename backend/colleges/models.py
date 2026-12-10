@@ -891,3 +891,31 @@ class SubscriptionHistory(models.Model):
     class Meta:
         db_table = 'subscription_history'
         ordering = ['-created_at']
+
+
+class PaymentGatewayConfig(models.Model):
+    GATEWAY_CHOICES = [
+        ('razorpay', 'Razorpay'),
+        ('stripe', 'Stripe'),
+        ('cashfree', 'Cashfree'),
+        ('payu', 'PayU'),
+        ('upi', 'UPI / Direct Bank'),
+    ]
+    owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.CASCADE, null=True, blank=True, related_name='payment_gateways')
+    gateway = models.CharField(max_length=32, choices=GATEWAY_CHOICES, default='razorpay', db_index=True)
+    display_name = models.CharField(max_length=120, default='Razorpay Live')
+    is_active = models.BooleanField(default=False, db_index=True)
+    is_sandbox = models.BooleanField(default=True)
+    key_id = models.CharField(max_length=255, blank=True, default='')
+    key_secret = models.CharField(max_length=255, blank=True, default='')
+    webhook_secret = models.CharField(max_length=255, blank=True, default='')
+    upi_id = models.CharField(max_length=120, blank=True, default='')
+    validation_status = models.CharField(max_length=32, default='unverified')
+    last_error = models.TextField(blank=True, default='')
+    last_validated_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'payment_gateway_configs'
+        ordering = ['-is_active', '-updated_at']

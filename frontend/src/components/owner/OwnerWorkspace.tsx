@@ -7,6 +7,7 @@ import { DataActionsBar } from '@/components/DataActionsBar';
 import { AddInstitutionWizard } from '@/components/super-admin/AddInstitutionWizard';
 import { BoardingSchoolWizard } from '@/components/super-admin/BoardingSchoolWizard';
 import { ImageUploadField } from '@/components/ImageUploadField';
+import { PaymentGatewayPanel } from '@/components/shared/PaymentGatewayPanel';
 
 export type OwnerSection =
   | 'overview'
@@ -1222,15 +1223,18 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       )}
 
       {section === 'billing' && (
-        <div className={`${cardCls} p-4`}>
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 className="text-xs font-bold text-slate-900">Invoices &amp; Receipts ({invoices.length})</h2>
-            <DataActionsBar rows={invoices} filename="owner_invoices" title="Invoices" onRefresh={loadSectionData} />
+        <div className="space-y-4">
+          <div className={`${cardCls} p-4 overflow-x-auto`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="text-xs font-bold text-slate-900">Invoices &amp; Receipts ({invoices.length})</h2>
+              <DataActionsBar rows={invoices} filename="owner_invoices" title="Invoices" onRefresh={loadSectionData} />
+            </div>
+            <table className="w-full min-w-[420px] text-left text-xs">
+              <thead className="text-[11px] text-slate-500 border-b border-slate-200"><tr><th className="py-2 pr-3">Invoice #</th><th className="py-2 pr-3">Amount</th><th className="py-2">Status</th></tr></thead>
+              <tbody className="divide-y divide-slate-200">{invoices.map((i) => <tr key={i.id}><td className="py-2 pr-3 font-semibold text-slate-900">{i.invoice_number}</td><td className="py-2 pr-3 text-slate-700">&#8377;{i.total_inr}</td><td className="py-2 text-emerald-600 font-semibold uppercase">{i.status}</td></tr>)}</tbody>
+            </table>
           </div>
-          <table className="w-full text-left text-xs">
-            <thead className="text-[11px] text-slate-500 border-b border-slate-200"><tr><th className="py-2 pr-3">Invoice #</th><th className="py-2 pr-3">Amount</th><th className="py-2">Status</th></tr></thead>
-            <tbody className="divide-y divide-slate-200">{invoices.map((i) => <tr key={i.id}><td className="py-2 pr-3 font-semibold text-slate-900">{i.invoice_number}</td><td className="py-2 pr-3 text-slate-700">&#8377;{i.total_inr}</td><td className="py-2 text-emerald-600 font-semibold uppercase">{i.status}</td></tr>)}</tbody>
-          </table>
+          <PaymentGatewayPanel title="Institution Payment Gateways" />
         </div>
       )}
 

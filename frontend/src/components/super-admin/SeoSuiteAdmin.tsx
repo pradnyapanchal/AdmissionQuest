@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
+import { ChangeHistoryRevertPanel } from '@/components/shared/ChangeHistoryRevertPanel';
 
 export const SeoSuiteAdmin: React.FC = () => {
   const [subTab, setSubTab] = useState<'audit' | 'redirects' | 'serp' | 'blogs' | 'vitals' | 'indexnow'>('audit');
@@ -255,6 +256,7 @@ export const SeoSuiteAdmin: React.FC = () => {
               </tbody>
             </table>
           </div>
+          <ChangeHistoryRevertPanel entityType="redirect" title="Redirect History & Revert" compact onReverted={loadAll} />
         </div>
       )}
 

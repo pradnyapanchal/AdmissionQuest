@@ -80,16 +80,28 @@ class HomepageContentViewSet(viewsets.ModelViewSet):
         return super().get_queryset()
 
     def perform_create(self, serializer):
-        serializer.save()
+        obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
+        from accounts.change_history_views import record_change_and_notify
+        from django.forms.models import model_to_dict
+        record_change_and_notify(self.request.user, 'site_settings', obj.pk, 'Homepage & Site Settings', 'create', None, model_to_dict(obj), notify_owners=True)
 
     def perform_update(self, serializer):
-        serializer.save()
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        before = model_to_dict(serializer.instance)
+        obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
+        record_change_and_notify(self.request.user, 'site_settings', obj.pk, 'Homepage & Site Settings', 'update', before, model_to_dict(obj), notify_owners=True)
 
     def perform_destroy(self, instance):
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        before = model_to_dict(instance)
+        pk = instance.pk
         instance.delete()
         cache.delete('aq_homepage_aggregate')
+        record_change_and_notify(self.request.user, 'site_settings', pk, 'Homepage & Site Settings', 'delete', before, None, notify_owners=True)
 
 
 class FeaturedInstitutionViewSet(viewsets.ModelViewSet):
@@ -142,23 +154,36 @@ class NewsBlogViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         import uuid
         from django.utils.text import slugify
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
         slug = serializer.validated_data.get('slug')
         if not slug:
             title = serializer.validated_data.get('title') or 'blog-post'
             base = slugify(title)[:200] or 'blog-post'
             slug = base if not NewsBlog.objects.filter(slug=base).exists() else f'{base}-{uuid.uuid4().hex[:6]}'
-            serializer.save(slug=slug)
+            obj = serializer.save(slug=slug)
         else:
-            serializer.save()
+            obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
+        record_change_and_notify(self.request.user, 'blog', obj.pk, obj.title, 'create', None, model_to_dict(obj), notify_owners=True, link=f'/news/{obj.slug}')
 
     def perform_update(self, serializer):
-        serializer.save()
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        before = model_to_dict(serializer.instance)
+        obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
+        record_change_and_notify(self.request.user, 'blog', obj.pk, obj.title, 'update', before, model_to_dict(obj), notify_owners=True, link=f'/news/{obj.slug}')
 
     def perform_destroy(self, instance):
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        before = model_to_dict(instance)
+        pk = instance.pk
+        title = instance.title
         instance.delete()
         cache.delete('aq_homepage_aggregate')
+        record_change_and_notify(self.request.user, 'blog', pk, title, 'delete', before, None, notify_owners=True)
 
 
 class HomepageQnAViewSet(viewsets.ModelViewSet):
@@ -475,6 +500,28 @@ class EditorialContentViewSet(viewsets.ModelViewSet):
             qs = qs.filter(slug=slug)
         return qs
 
+    def perform_create(self, serializer):
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        obj = serializer.save()
+        record_change_and_notify(self.request.user, 'editorial', obj.pk, obj.title or obj.slug, 'create', None, model_to_dict(obj), notify_owners=True)
+
+    def perform_update(self, serializer):
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        before = model_to_dict(serializer.instance)
+        obj = serializer.save()
+        record_change_and_notify(self.request.user, 'editorial', obj.pk, obj.title or obj.slug, 'update', before, model_to_dict(obj), notify_owners=True)
+
+    def perform_destroy(self, instance):
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        before = model_to_dict(instance)
+        pk = instance.pk
+        lbl = instance.title or instance.slug
+        instance.delete()
+        record_change_and_notify(self.request.user, 'editorial', pk, lbl, 'delete', before, None, notify_owners=True)
+
 
 class SitemapURLsView(views.APIView):
     permission_classes = [AllowAny]
@@ -619,6 +666,28 @@ class SlugRedirectViewSet(viewsets.ModelViewSet):
     queryset = SlugRedirect.objects.all()
     serializer_class = SlugRedirectSerializer
     permission_classes = [IsSuperAdminOrReadOnly]
+
+    def perform_create(self, serializer):
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        obj = serializer.save()
+        record_change_and_notify(self.request.user, 'redirect', obj.pk, f'{obj.old_path} -> {obj.new_path}', 'create', None, model_to_dict(obj), notify_owners=True)
+
+    def perform_update(self, serializer):
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        before = model_to_dict(serializer.instance)
+        obj = serializer.save()
+        record_change_and_notify(self.request.user, 'redirect', obj.pk, f'{obj.old_path} -> {obj.new_path}', 'update', before, model_to_dict(obj), notify_owners=True)
+
+    def perform_destroy(self, instance):
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        before = model_to_dict(instance)
+        pk = instance.pk
+        lbl = f'{instance.old_path} -> {instance.new_path}'
+        instance.delete()
+        record_change_and_notify(self.request.user, 'redirect', pk, lbl, 'delete', before, None, notify_owners=True)
 
 
 class SeoTemplateViewSet(viewsets.ModelViewSet):
@@ -869,6 +938,9 @@ class WatermarkSettingsView(views.APIView):
         if not (request.user.is_authenticated and (request.user.is_superuser or request.user.is_staff)):
             return Response({'error': 'Admin access required.'}, status=status.HTTP_403_FORBIDDEN)
         obj = self._get_obj()
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        before = model_to_dict(obj)
         for f in ('enabled', 'text', 'style', 'color'):
             if f in request.data:
                 setattr(obj, f, request.data[f])
@@ -877,6 +949,7 @@ class WatermarkSettingsView(views.APIView):
         if 'size' in request.data:
             obj.size = max(20, min(100, int(request.data['size'])))
         obj.save()
+        record_change_and_notify(request.user, 'watermark', obj.pk, 'Watermark Settings', 'update', before, model_to_dict(obj), notify_owners=True)
         return Response({
             'enabled': obj.enabled,
             'text': obj.text,

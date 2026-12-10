@@ -1,0 +1,231 @@
+import json
+from django.contrib.auth.models import User
+from django.db.models import Q
+from django.utils import timezone
+from rest_framework import status, views
+from rest_framework.response import Response
+
+from .models import AuditLog, CategoryContact, ChangeSnapshot, InstitutionOwner, UserNotification
+from .permissions import IsSuperUserOnly
+
+
+APPEARANCE_ENTITY_TYPES = {'appearance', 'theme', 'admin_appearance', 'owner_appearance', 'student_appearance'}
+
+
+def record_change_and_notify(
+    actor,
+    entity_type: str,
+    entity_id,
+    entity_label: str,
+    action: str,
+    before_data=None,
+    after_data=None,
+    notify_owners: bool = False,
+    notify_students: bool = False,
+    link: str = '',
+):
+    """Record a revertible ChangeSnapshot + AuditLog and dispatch cross-panel notifications (excluding appearance)."""
+    def _safe(v):
+        if v is None:
+            return None
+        d = v if isinstance(v, dict) else {'raw': v}
+        return json.loads(json.dumps(d, default=str))
+
+    actor_email = getattr(actor, 'email', None) or getattr(actor, 'username', None) or 'System'
+    snap = ChangeSnapshot.objects.create(
+        entity_type=entity_type,
+        entity_id=str(entity_id),
+        entity_label=str(entity_label)[:255],
+        action=action,
+        before_data=_safe(before_data),
+        after_data=_safe(after_data),
+        actor_email=actor_email[:200],
+    )
+    AuditLog.objects.create(
+        actor=actor if getattr(actor, 'is_authenticated', False) else None,
+        action=f'{entity_type}.{action}',
+        target_type=entity_type,
+        target_id=str(entity_id),
+        details={'label': entity_label, 'snapshot_id': snap.id},
+    )
+
+    # Exclude appearance-related changes from cross-panel notifications
+    if entity_type.lower() in APPEARANCE_ENTITY_TYPES:
+        return snap
+
+    title = f'{entity_type.replace("_", " ").title()} {action.title()}: {entity_label}'[:160]
+    body = f'Updated by {actor_email} at {timezone.localtime().strftime("%d %b %Y %I:%M %p")}.'
+
+    if notify_owners:
+        owner_user_ids = list(
+            InstitutionOwner.objects.filter(status='approved', user__isnull=False).values_list('user_id', flat=True)[:200]
+        )
+        UserNotification.objects.bulk_create([
+            UserNotification(user_id=uid, title=title, body=body, link=link or '/owner/dashboard')
+            for uid in owner_user_ids
+        ])
+    if notify_students:
+        student_ids = list(
+            User.objects.filter(is_active=True, is_superuser=False, is_staff=False, owner_account__isnull=True)
+            .values_list('id', flat=True)[:200]
+        )
+        UserNotification.objects.bulk_create([
+            UserNotification(user_id=uid, title=title, body=body, link=link or '/account')
+            for uid in student_ids
+        ])
+    return snap
+
+
+class ChangeHistoryListView(views.APIView):
+    permission_classes = [IsSuperUserOnly]
+
+    def get(self, request):
+        qs = ChangeSnapshot.objects.all()
+        etype = (request.query_params.get('entity_type') or '').strip()
+        q = (request.query_params.get('search') or '').strip()
+        if etype:
+            qs = qs.filter(entity_type=etype)
+        if q:
+            qs = qs.filter(Q(entity_label__icontains=q) | Q(entity_type__icontains=q) | Q(actor_email__icontains=q))
+        items = [
+            {
+                'id': s.id,
+                'entity_type': s.entity_type,
+                'entity_id': s.entity_id,
+                'entity_label': s.entity_label,
+                'action': s.action,
+                'before_data': s.before_data,
+                'after_data': s.after_data,
+                'actor_email': s.actor_email,
+                'reverted': s.reverted,
+                'reverted_at': s.reverted_at,
+                'created_at': s.created_at,
+            }
+            for s in qs[:200]
+        ]
+        return Response({'items': items})
+
+
+class ChangeSnapshotRevertView(views.APIView):
+    permission_classes = [IsSuperUserOnly]
+
+    def post(self, request, pk):
+        snap = ChangeSnapshot.objects.filter(id=pk).first()
+        if not snap:
+            return Response({'error': 'Change snapshot not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if snap.reverted:
+            return Response({'error': 'This change has already been reverted.'}, status=status.HTTP_400_BAD_REQUEST)
+        before = snap.before_data
+        if not before and snap.action != 'create':
+            return Response({'error': 'No previous snapshot data available to revert.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        et = snap.entity_type
+        eid = snap.entity_id
+
+        try:
+            if et == 'redirect':
+                from sections.models import SlugRedirect
+                if snap.action == 'create':
+                    SlugRedirect.objects.filter(id=eid).delete()
+                else:
+                    SlugRedirect.objects.update_or_create(
+                        id=int(eid) if str(eid).isdigit() else None,
+                        defaults={
+                            'old_path': before.get('old_path', ''),
+                            'new_path': before.get('new_path', '/'),
+                            'status_code': before.get('status_code', 301),
+                            'is_active': before.get('is_active', True),
+                        },
+                    )
+            elif et == 'blog':
+                from sections.models import NewsBlog
+                if snap.action == 'create':
+                    NewsBlog.objects.filter(Q(id=eid) if str(eid).isdigit() else Q(slug=eid)).delete()
+                else:
+                    obj = NewsBlog.objects.filter(Q(id=eid) if str(eid).isdigit() else Q(slug=eid)).first()
+                    if not obj:
+                        obj = NewsBlog(slug=before.get('slug') or f'restored-{eid}')
+                    for f in ('title', 'slug', 'category', 'snippet', 'content', 'image_url', 'banner_url', 'author', 'read_time', 'seo_title', 'seo_description', 'focus_keyword', 'is_active', 'tags', 'related_slugs', 'internal_links', 'external_links'):
+                        if f in before:
+                            setattr(obj, f, before[f])
+                    obj.save()
+            elif et == 'watermark':
+                from sections.models import WatermarkSettings
+                wm = WatermarkSettings.objects.first() or WatermarkSettings()
+                for f in ('enabled', 'text', 'style', 'color', 'opacity', 'size'):
+                    if f in before:
+                        setattr(wm, f, before[f])
+                wm.save()
+            elif et in ('editorial', 'legal', 'faq'):
+                from sections.models import EditorialContent
+                obj = EditorialContent.objects.filter(id=eid).first()
+                if obj:
+                    for f in ('title', 'slug', 'summary', 'body', 'is_published'):
+                        if f in before:
+                            setattr(obj, f, before[f])
+                    obj.save()
+            elif et == 'category_contact':
+                if snap.action == 'create':
+                    CategoryContact.objects.filter(id=eid).delete()
+                else:
+                    CategoryContact.objects.update_or_create(
+                        id=int(eid) if str(eid).isdigit() else None,
+                        defaults={
+                            k: v for k, v in before.items()
+                            if k in ('category', 'state', 'city', 'label', 'phone', 'is_active', 'is_visible', 'show_phone', 'show_on_listing', 'show_on_mobile_sticky', 'show_on_detail')
+                        },
+                    )
+            elif et == 'site_settings':
+                from sections.models import HomepageContent
+                hc = HomepageContent.objects.filter(id=eid).first() or HomepageContent.objects.first()
+                if hc:
+                    for k, v in before.items():
+                        if hasattr(hc, k) and k not in ('id', 'created_at', 'updated_at'):
+                            setattr(hc, k, v)
+                    hc.save()
+            elif et == 'payment_gateway':
+                from colleges.models import PaymentGatewayConfig
+                if snap.action == 'create':
+                    PaymentGatewayConfig.objects.filter(id=eid).delete()
+                else:
+                    gw = PaymentGatewayConfig.objects.filter(id=eid).first()
+                    if gw:
+                        for f in ('display_name', 'is_active', 'is_sandbox', 'key_id', 'upi_id', 'validation_status'):
+                            if f in before:
+                                setattr(gw, f, before[f])
+                        gw.save()
+            elif et == 'college':
+                from colleges.models import College
+                obj = College.objects.filter(id=eid).first()
+                if obj:
+                    for k, v in before.items():
+                        if hasattr(obj, k) and k not in ('id', 'created_at', 'updated_at'):
+                            setattr(obj, k, v)
+                    obj.save()
+            elif et == 'boarding_school':
+                from colleges.models import BoardingSchool
+                obj = BoardingSchool.objects.filter(id=eid).first()
+                if obj:
+                    for k, v in before.items():
+                        if hasattr(obj, k) and k not in ('id', 'created_at', 'updated_at'):
+                            setattr(obj, k, v)
+                    obj.save()
+            else:
+                return Response({'error': f'Revert not supported for entity_type "{et}".'}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as exc:
+            return Response({'error': f'Revert failed: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
+
+        snap.reverted = True
+        snap.reverted_at = timezone.now()
+        snap.save(update_fields=['reverted', 'reverted_at'])
+        record_change_and_notify(
+            request.user,
+            et,
+            eid,
+            snap.entity_label,
+            'restore',
+            before_data=snap.after_data,
+            after_data=before,
+            notify_owners=(et in ('blog', 'redirect', 'category_contact', 'site_settings', 'college', 'boarding_school')),
+        )
+        return Response({'reverted': True, 'id': snap.id, 'entity_type': et, 'entity_id': eid})

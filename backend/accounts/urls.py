@@ -50,6 +50,7 @@ from .category_contact_views import (
     admin_category_contact_visibility,
     admin_settings_contacts,
 )
+from .change_history_views import ChangeHistoryListView, ChangeSnapshotRevertView
 
 router = DefaultRouter()
 router.register(r'users', UserManagementViewSet, basename='admin-user')
@@ -98,5 +99,7 @@ urlpatterns = [
     path('admin/category-contacts/<int:pk>/', admin_category_contact_detail, name='admin_category_contact_detail'),
     path('admin/category-contacts/<int:pk>/visibility/', admin_category_contact_visibility, name='admin_category_contact_visibility'),
     path('admin/settings/contacts/', admin_settings_contacts, name='admin_settings_contacts'),
+    path('change-history/', ChangeHistoryListView.as_view(), name='change_history_list'),
+    path('change-history/<int:pk>/revert/', ChangeSnapshotRevertView.as_view(), name='change_history_revert'),
     path('', include(router.urls)),
 ]

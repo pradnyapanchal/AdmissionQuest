@@ -30,6 +30,7 @@ from .portal_views import (
     SalesReportView,
     InstitutionPlanLifecycleView,
 )
+from .gateway_views import PaymentGatewayViewSet
 from .smart_search import (
     SmartSearchAPIView,
     RecommendationsAPIView,
@@ -97,6 +98,7 @@ router.register(r'subscriptions', InstitutionSubscriptionViewSet, basename='inst
 router.register(r'payments', PaymentRecordViewSet, basename='payment-record')
 router.register(r'invoices', InvoiceRecordViewSet, basename='invoice-record')
 router.register(r'refunds', RefundRecordViewSet, basename='refund-record')
+router.register(r'payment-gateways', PaymentGatewayViewSet, basename='payment-gateway')
 
 urlpatterns = [
     path('owner/overview/', OwnerOverviewAPIView.as_view(), name='owner_overview'),

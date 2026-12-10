@@ -34,6 +34,7 @@ import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
 import { AddInstitutionWizard } from './AddInstitutionWizard';
 import { BoardingSchoolWizard } from './BoardingSchoolWizard';
 import { PlansBillingAdmin } from './PlansBillingAdmin';
+import { ChangeHistoryRevertPanel } from '../shared/ChangeHistoryRevertPanel';
 import { ApprovalsCrmAdmin } from './ApprovalsCrmAdmin';
 import { SeoSuiteAdmin } from './SeoSuiteAdmin';
 import { LandingPagesSeoAdmin } from './LandingPagesSeoAdmin';
@@ -2288,6 +2289,7 @@ export const SuperAdminDashboard: React.FC = () => {
 
         <div className={tab === 'security' ? 'space-y-4' : 'hidden'}>
           <SecurityAccountAdmin />
+          <ChangeHistoryRevertPanel />
         </div>
 
         <div className={tab === 'top-lists' ? 'space-y-4' : 'hidden'}>
@@ -2308,6 +2310,7 @@ export const SuperAdminDashboard: React.FC = () => {
 
         <div className={tab === 'notifications-history' ? 'space-y-4' : 'hidden'}>
           <NotificationHistoryAdmin />
+          <ChangeHistoryRevertPanel />
         </div>
 
         <div className={tab === 'all-institutions-full' ? 'space-y-4' : 'hidden'}>

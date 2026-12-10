@@ -409,3 +409,20 @@ class AdmissionOffer(models.Model):
         ordering = ['-created_at']
 
 
+class ChangeSnapshot(models.Model):
+    entity_type = models.CharField(max_length=64, db_index=True)
+    entity_id = models.CharField(max_length=128, db_index=True)
+    entity_label = models.CharField(max_length=255, blank=True, default='')
+    action = models.CharField(max_length=32, default='update', db_index=True)
+    before_data = models.JSONField(default=dict, blank=True, null=True)
+    after_data = models.JSONField(default=dict, blank=True, null=True)
+    actor_email = models.CharField(max_length=200, blank=True, default='Super Admin')
+    reverted = models.BooleanField(default=False, db_index=True)
+    reverted_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = 'accounts_change_snapshot'
+        ordering = ['-created_at']
+
+
