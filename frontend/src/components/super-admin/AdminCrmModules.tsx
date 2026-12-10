@@ -1875,8 +1875,11 @@ export const TopListsCuratedAdmin: React.FC = () => {
   const [allCatalog, setAllCatalog] = useState<any[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [instSearch, setInstSearch] = useState('');
-  const [sortBy, setSortBy] = useState<'low_fee' | 'high_rating' | 'name_az' | 'high_fee'>('high_rating');
+  const [sortBy, setSortBy] = useState<'low_fee' | 'high_rating' | 'name_az' | 'high_fee' | 'views' | 'reviews'>('high_rating');
+  const [stateFilter, setStateFilter] = useState<string>('All');
   const [cityFilter, setCityFilter] = useState<string>('All');
+  const [categoryFilter, setCategoryFilter] = useState<string>('All');
+  const [boardFilter, setBoardFilter] = useState<string>('All');
   const [msg, setMsg] = useState('');
 
   const toSlug = (s: string) =>
@@ -1897,8 +1900,8 @@ export const TopListsCuratedAdmin: React.FC = () => {
     setCatalogLoading(true);
     try {
       const [cRes, bRes] = await Promise.all([
-        api.get('/colleges/?page_size=250').catch(() => ({ data: { results: [] } })),
-        api.get('/boarding-schools/?page_size=250').catch(() => ({ data: { results: [] } })),
+        api.get('/colleges/?page_size=1000').catch(() => ({ data: { results: [] } })),
+        api.get('/boarding-schools/?page_size=1000').catch(() => ({ data: { results: [] } })),
       ]);
       const cRows = (cRes.data?.results || []).map((c: any) => {
         const feeNum = Number(c.annual_fee_min_inr || c.tuition_fee_inr || 0);
@@ -1910,8 +1913,11 @@ export const TopListsCuratedAdmin: React.FC = () => {
           city: c.city || '',
           state: c.state || '',
           type_label: Array.isArray(c.sections) && c.sections.length ? c.sections.join(' / ') : 'College',
+          categories: Array.isArray(c.sections) && c.sections.length ? c.sections : ['College'],
           boards: c.accreditation || c.ownership || 'AICTE / UGC',
           rating: Number(c.rating ?? 0),
+          views: Number(c.view_count ?? c.views ?? 0),
+          reviews: Number(c.reviews_count ?? 0),
           fee_num: feeNum > 0 ? feeNum : 9999999,
           fee_display:
             feeNum > 0
@@ -1931,8 +1937,11 @@ export const TopListsCuratedAdmin: React.FC = () => {
           city: s.city || '',
           state: s.state || '',
           type_label: s.boarding_type || 'Boarding School',
+          categories: [s.boarding_type || 'Boarding School', 'Boarding'],
           boards: Array.isArray(s.boards) ? s.boards.join(' / ') : s.boards || 'CBSE / ICSE / IB',
           rating: Number(s.rating ?? 0),
+          views: Number(s.view_count ?? s.views ?? 0),
+          reviews: Number(s.reviews_count ?? 0),
           fee_num: feeNum > 0 ? feeNum : 9999999,
           fee_display: feeNum > 0 ? `₹${(feeNum / 100000).toFixed(2)} Lakh / yr` : 'Residential',
         };
@@ -1952,7 +1961,10 @@ export const TopListsCuratedAdmin: React.FC = () => {
     loadCatalog();
     setSlugTouched(false);
     setSortBy(defaultSort);
+    setStateFilter('All');
     setCityFilter('All');
+    setCategoryFilter('All');
+    setBoardFilter('All');
     setInstSearch('');
     const title = preset?.title || '';
     setEditing({ id: null });
@@ -1971,7 +1983,10 @@ export const TopListsCuratedAdmin: React.FC = () => {
   const openEdit = (item: any) => {
     loadCatalog();
     setSlugTouched(true);
+    setStateFilter('All');
     setCityFilter('All');
+    setCategoryFilter('All');
+    setBoardFilter('All');
     setInstSearch('');
     const itemsList = Array.isArray(item.institutions)
       ? item.institutions
@@ -1991,15 +2006,61 @@ export const TopListsCuratedAdmin: React.FC = () => {
     });
   };
 
+  const stateOptions = React.useMemo(() => {
+    const s = new Set<string>();
+    allCatalog.forEach((r) => { if (r.state?.trim()) s.add(r.state.trim()); });
+    return Array.from(s).sort((a, b) => a.localeCompare(b));
+  }, [allCatalog]);
+
+  const cityOptions = React.useMemo(() => {
+    const s = new Set<string>();
+    allCatalog.forEach((r) => {
+      if (stateFilter !== 'All' && (r.state || '').trim().toLowerCase() !== stateFilter.toLowerCase()) return;
+      if (r.city?.trim()) s.add(r.city.trim());
+    });
+    return Array.from(s).sort((a, b) => a.localeCompare(b));
+  }, [allCatalog, stateFilter]);
+
+  const categoryOptions = React.useMemo(() => {
+    const s = new Set<string>();
+    allCatalog.forEach((r) => {
+      if (Array.isArray(r.categories)) r.categories.forEach((c: string) => { if (c?.trim()) s.add(c.trim()); });
+      else if (r.type_label?.trim()) s.add(r.type_label.trim());
+    });
+    return Array.from(s).sort((a, b) => a.localeCompare(b));
+  }, [allCatalog]);
+
+  const boardOptions = React.useMemo(() => {
+    const s = new Set<string>();
+    allCatalog.forEach((r) => {
+      if (r.boards) {
+        String(r.boards).split(/[\/,]/).forEach((b) => { if (b.trim()) s.add(b.trim()); });
+      }
+    });
+    return Array.from(s).sort((a, b) => a.localeCompare(b));
+  }, [allCatalog]);
+
   const filteredCatalog = React.useMemo(() => {
     const q = instSearch.trim().toLowerCase();
     let rows = allCatalog.filter((r) => {
+      if (stateFilter !== 'All' && (r.state || '').trim().toLowerCase() !== stateFilter.toLowerCase()) return false;
       if (cityFilter !== 'All') {
         const cf = cityFilter.toLowerCase();
         const matchCity =
-          (r.city || '').toLowerCase().includes(cf) ||
-          (r.state || '').toLowerCase().includes(cf);
+          (r.city || '').trim().toLowerCase() === cf ||
+          (r.state || '').trim().toLowerCase() === cf;
         if (!matchCity) return false;
+      }
+      if (categoryFilter !== 'All') {
+        const catf = categoryFilter.toLowerCase();
+        const matchCat =
+          (Array.isArray(r.categories) && r.categories.some((c: string) => c.toLowerCase() === catf)) ||
+          (r.type_label || '').toLowerCase().includes(catf);
+        if (!matchCat) return false;
+      }
+      if (boardFilter !== 'All') {
+        const bf = boardFilter.toLowerCase();
+        if (!String(r.boards || '').toLowerCase().includes(bf)) return false;
       }
       if (q) {
         const hay = `${r.name} ${r.city} ${r.state} ${r.boards} ${r.type_label}`.toLowerCase();
@@ -2015,11 +2076,13 @@ export const TopListsCuratedAdmin: React.FC = () => {
         const fb = b.fee_num >= 9999999 ? 0 : b.fee_num;
         return fb - fa;
       }
+      if (sortBy === 'views') return (b.views || 0) - (a.views || 0);
+      if (sortBy === 'reviews') return (b.reviews || 0) - (a.reviews || 0);
       if (sortBy === 'name_az') return (a.name || '').localeCompare(b.name || '');
       return (b.rating || 0) - (a.rating || 0);
     });
     return rows;
-  }, [allCatalog, cityFilter, instSearch, sortBy]);
+  }, [allCatalog, stateFilter, cityFilter, categoryFilter, boardFilter, instSearch, sortBy]);
 
   const toggleInstitution = (inst: any) => {
     const exists = form.institutions.some((x) => x.slug === inst.slug);
@@ -2379,6 +2442,8 @@ export const TopListsCuratedAdmin: React.FC = () => {
                   {[
                     { id: 'low_fee', label: '💰 Lowest Fee (Low Fees)' },
                     { id: 'high_rating', label: '⭐ Highest Rating' },
+                    { id: 'views', label: '👁 Most Viewed' },
+                    { id: 'reviews', label: '💬 Most Reviewed' },
                     { id: 'name_az', label: '🔤 Name (A-Z)' },
                     { id: 'high_fee', label: '💎 Highest Fee' },
                   ].map((s) => (
@@ -2411,22 +2476,77 @@ export const TopListsCuratedAdmin: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="font-semibold text-slate-500 mr-1">City Filter:</span>
-                  {CITY_CHIPS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setCityFilter(c)}
-                      className={`px-2.5 py-1 rounded-md border cursor-pointer font-medium ${
-                        cityFilter === c
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                      }`}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 pt-2 border-t border-slate-200/70">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Category ({categoryOptions.length})</label>
+                    <select
+                      value={categoryFilter}
+                      onChange={(e) => setCategoryFilter(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"
                     >
-                      {c}
+                      <option value="All">All Categories</option>
+                      {categoryOptions.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">State ({stateOptions.length})</label>
+                    <select
+                      value={stateFilter}
+                      onChange={(e) => {
+                        setStateFilter(e.target.value);
+                        setCityFilter('All');
+                      }}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"
+                    >
+                      <option value="All">All States</option>
+                      {stateOptions.map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">City ({cityOptions.length})</label>
+                    <select
+                      value={cityFilter}
+                      onChange={(e) => setCityFilter(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"
+                    >
+                      <option value="All">All Cities</option>
+                      {cityOptions.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Board / Accreditation ({boardOptions.length})</label>
+                    <select
+                      value={boardFilter}
+                      onChange={(e) => setBoardFilter(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800"
+                    >
+                      <option value="All">All Boards</option>
+                      {boardOptions.map((b) => (
+                        <option key={b} value={b}>{b}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex items-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInstSearch('');
+                        setCategoryFilter('All');
+                        setStateFilter('All');
+                        setCityFilter('All');
+                        setBoardFilter('All');
+                      }}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Reset Filters
                     </button>
-                  ))}
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-slate-500">

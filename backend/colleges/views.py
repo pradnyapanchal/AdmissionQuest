@@ -287,10 +287,12 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
 
     @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny])
     def record_view(self, request, *args, **kwargs):
+        from .serializers import _apply_aq_display_counts
         obj = self.get_object()
         College.objects.filter(pk=obj.pk).update(view_count=F('view_count') + 1)
         obj.refresh_from_db(fields=['view_count'])
-        return Response({'view_count': obj.view_count})
+        rep = _apply_aq_display_counts({'view_count': obj.view_count}, 'college', obj.pk)
+        return Response({'view_count': rep['view_count']})
 
     @action(detail=False, methods=['post'], url_path='bulk-delete', permission_classes=[IsSuperUserOnly])
     def bulk_delete(self, request):
@@ -614,10 +616,12 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
 
     @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny])
     def record_view(self, request, *args, **kwargs):
+        from .serializers import _apply_aq_display_counts
         obj = self.get_object()
         BoardingSchool.objects.filter(pk=obj.pk).update(view_count=F('view_count') + 1)
         obj.refresh_from_db(fields=['view_count'])
-        return Response({'view_count': obj.view_count})
+        rep = _apply_aq_display_counts({'view_count': obj.view_count}, 'boarding_school', obj.pk)
+        return Response({'view_count': rep['view_count']})
 
     @action(detail=False, methods=['post'], url_path='bulk-delete', permission_classes=[IsSuperUserOnly])
     def bulk_delete(self, request):
