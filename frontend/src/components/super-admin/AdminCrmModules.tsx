@@ -2091,26 +2091,37 @@ export const TopListsCuratedAdmin: React.FC = () => {
       return true;
     });
 
-    rows = [...rows].sort((a, b) => {
-      if (sortBy === 'low_fee') return a.fee_num - b.fee_num;
-      if (sortBy === 'high_fee') {
-        const fa = a.fee_num >= 9999999 ? 0 : a.fee_num;
-        const fb = b.fee_num >= 9999999 ? 0 : b.fee_num;
-        return fb - fa;
+    const AQ_SORT_KEYS = sortBy.split(',').map((k) => k.trim()).filter(Boolean);
+    const cmp = (a: any, b: any, key: string): number => {
+      const fa = a.fee_num >= 9999999 ? 0 : a.fee_num;
+      const fb = b.fee_num >= 9999999 ? 0 : b.fee_num;
+      switch (key) {
+        case 'low_fee': return a.fee_num - b.fee_num;
+        case 'high_fee': return fb - fa;
+        case 'high_rating': return (b.rating || 0) - (a.rating || 0);
+        case 'low_rating': return (a.rating || 0) - (b.rating || 0);
+        case 'views': return (b.views || 0) - (a.views || 0);
+        case 'views_asc': return (a.views || 0) - (b.views || 0);
+        case 'reviews': return (b.reviews || 0) - (a.reviews || 0);
+        case 'reviews_asc': return (a.reviews || 0) - (b.reviews || 0);
+        case 'recommended_first': return Number(Boolean(b.featured)) - Number(Boolean(a.featured));
+        case 'admissions_open': return Number(Boolean(b.admissions_open)) - Number(Boolean(a.admissions_open));
+        case 'name_az': return (a.name || '').localeCompare(b.name || '');
+        case 'name_za': return (b.name || '').localeCompare(a.name || '');
+        case 'city_az': return (a.city || '').localeCompare(b.city || '');
+        case 'state_az': return (a.state || '').localeCompare(b.state || '');
+        default: return 0;
       }
-      if (sortBy === 'low_rating') return (a.rating || 0) - (b.rating || 0);
-      if (sortBy === 'views') return (b.views || 0) - (a.views || 0);
-      if (sortBy === 'views_asc') return (a.views || 0) - (b.views || 0);
-      if (sortBy === 'reviews') return (b.reviews || 0) - (a.reviews || 0);
-      if (sortBy === 'reviews_asc') return (a.reviews || 0) - (b.reviews || 0);
-      if (sortBy === 'recommended_first') return Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || (b.rating || 0) - (a.rating || 0);
-      if (sortBy === 'admissions_open') return Number(Boolean(b.admissions_open)) - Number(Boolean(a.admissions_open)) || (b.rating || 0) - (a.rating || 0);
-      if (sortBy === 'name_az') return (a.name || '').localeCompare(b.name || '');
-      if (sortBy === 'name_za') return (b.name || '').localeCompare(a.name || '');
-      if (sortBy === 'city_az') return (a.city || '').localeCompare(b.city || '') || (a.name || '').localeCompare(b.name || '');
-      if (sortBy === 'state_az') return (a.state || '').localeCompare(b.state || '') || (a.name || '').localeCompare(b.name || '');
-      return (b.rating || 0) - (a.rating || 0);
-    });
+    };
+    if (AQ_SORT_KEYS.length > 0) {
+      rows = [...rows].sort((a, b) => {
+        for (const key of AQ_SORT_KEYS) {
+          const d = cmp(a, b, key);
+          if (d !== 0) return d;
+        }
+        return (a.name || '').localeCompare(b.name || '');
+      });
+    }
     return rows;
   }, [allCatalog, stateFilter, cityFilter, categoryFilter, boardFilter, feeRange, onlyAdmissionsOpen, onlyFeatured, instSearch, sortBy]);
 
@@ -2483,38 +2494,94 @@ export const TopListsCuratedAdmin: React.FC = () => {
                   <p className="text-[11px] text-slate-500">Search any school or college across India by name, city, board, or type. Check the box to add or remove.</p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-semibold text-slate-600">Sort By:</span>
-                  {[
-                    { id: 'low_fee', label: '💰 Lowest Fee' },
-                    { id: 'high_fee', label: '💎 Highest Fee' },
-                    { id: 'high_rating', label: '⭐ Highest Rating' },
-                    { id: 'low_rating', label: '☆ Lowest Rating' },
-                    { id: 'views', label: '👁 Most Viewed' },
-                    { id: 'views_asc', label: '👁 Least Viewed' },
-                    { id: 'reviews', label: '💬 Most Reviewed' },
-                    { id: 'reviews_asc', label: '💬 Least Reviewed' },
-                    { id: 'recommended_first', label: '🏅 Featured First' },
-                    { id: 'admissions_open', label: '🟢 Admissions Open First' },
-                    { id: 'name_az', label: '🔤 Name (A–Z)' },
-                    { id: 'name_za', label: '🔤 Name (Z–A)' },
-                    { id: 'city_az', label: '📍 City (A–Z)' },
-                    { id: 'state_az', label: '🗺 State (A–Z)' },
-                  ].map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setSortBy(s.id as any)}
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
-                        sortBy === s.id
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
+                {(() => {
+                  const SORT_OPTS = [
+                    { id: 'low_fee', label: '💰 Lowest Fee', group: 'fee' },
+                    { id: 'high_fee', label: '💎 Highest Fee', group: 'fee' },
+                    { id: 'high_rating', label: '⭐ Highest Rating', group: 'rating' },
+                    { id: 'low_rating', label: '☆ Lowest Rating', group: 'rating' },
+                    { id: 'views', label: '👁 Most Viewed', group: 'views' },
+                    { id: 'views_asc', label: '👁 Least Viewed', group: 'views' },
+                    { id: 'reviews', label: '💬 Most Reviewed', group: 'reviews' },
+                    { id: 'reviews_asc', label: '💬 Least Reviewed', group: 'reviews' },
+                    { id: 'recommended_first', label: '🏅 Featured First', group: 'featured' },
+                    { id: 'admissions_open', label: '🟢 Admissions Open First', group: 'admissions' },
+                    { id: 'name_az', label: '🔤 Name (A–Z)', group: 'name' },
+                    { id: 'name_za', label: '🔤 Name (Z–A)', group: 'name' },
+                    { id: 'city_az', label: '📍 City (A–Z)', group: 'city' },
+                    { id: 'state_az', label: '🗺 State (A–Z)', group: 'state' },
+                  ];
+                  const groupOf = (id: string) => SORT_OPTS.find((o) => o.id === id)?.group;
+                  const active = sortBy.split(',').map((k) => k.trim()).filter(Boolean);
+                  const toggle = (id: string) => {
+                    if (active.includes(id)) {
+                      setSortBy(active.filter((k) => k !== id).join(','));
+                      return;
+                    }
+                    const g = groupOf(id);
+                    const idx = active.findIndex((k) => groupOf(k) === g);
+                    const next = [...active];
+                    if (idx >= 0) next[idx] = id;
+                    else next.push(id);
+                    setSortBy(next.join(','));
+                  };
+                  return (
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-semibold text-slate-600">Sort By (select multiple):</span>
+                        {SORT_OPTS.map((s) => {
+                          const pos = active.indexOf(s.id);
+                          const isActive = pos >= 0;
+                          const groupTaken = !isActive && active.some((k) => groupOf(k) === s.group);
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => toggle(s.id)}
+                              title={groupTaken ? 'Replaces the other option of the same type' : undefined}
+                              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                                isActive
+                                  ? 'bg-blue-600 text-white border-blue-600'
+                                  : groupTaken
+                                    ? 'bg-slate-50 text-slate-400 border-dashed border-slate-300 hover:bg-slate-100'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                              }`}
+                            >
+                              {isActive && (
+                                <span className="w-4 h-4 grid place-items-center rounded-full bg-white text-blue-700 text-[10px] font-extrabold">
+                                  {pos + 1}
+                                </span>
+                              )}
+                              {s.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                        {active.length === 0 ? (
+                          <span>No sort selected — default order.</span>
+                        ) : (
+                          <span>
+                            Sorting order:{' '}
+                            <strong className="text-slate-700">
+                              {active.map((k, i) => `${i + 1}. ${(SORT_OPTS.find((o) => o.id === k)?.label || k).replace(/^\S+\s/, '')}`).join('  →  ')}
+                            </strong>
+                          </span>
+                        )}
+                        {active.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setSortBy('')}
+                            className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          >
+                            Clear Sort
+                          </button>
+                        )}
+                        <span className="text-slate-400">Only one option per type (e.g. Lowest OR Highest Fee).</span>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="flex flex-wrap items-center gap-2">
                   <input
