@@ -1119,6 +1119,10 @@ export const SuperAdminDashboard: React.FC = () => {
               totalColleges={stats?.colleges_count ?? colleges.length}
               totalSchools={stats?.boarding_schools_count ?? schools.length}
             />
+            <ChangeHistoryRevertPanel
+              title="Recent & Complete Change History (View & Revert)"
+              onReverted={() => loadAll()}
+            />
             {/* Unified Stripe-style KPI Metric Grid (no floating boxes) */}
             <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
               <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
