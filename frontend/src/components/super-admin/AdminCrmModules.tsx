@@ -1875,11 +1875,14 @@ export const TopListsCuratedAdmin: React.FC = () => {
   const [allCatalog, setAllCatalog] = useState<any[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [instSearch, setInstSearch] = useState('');
-  const [sortBy, setSortBy] = useState<'low_fee' | 'high_rating' | 'name_az' | 'high_fee' | 'views' | 'reviews'>('high_rating');
+  const [sortBy, setSortBy] = useState<string>('high_rating');
   const [stateFilter, setStateFilter] = useState<string>('All');
   const [cityFilter, setCityFilter] = useState<string>('All');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [boardFilter, setBoardFilter] = useState<string>('All');
+  const [feeRange, setFeeRange] = useState<string>('All');
+  const [onlyAdmissionsOpen, setOnlyAdmissionsOpen] = useState<boolean>(false);
+  const [onlyFeatured, setOnlyFeatured] = useState<boolean>(false);
   const [msg, setMsg] = useState('');
 
   const toSlug = (s: string) =>
@@ -1918,6 +1921,8 @@ export const TopListsCuratedAdmin: React.FC = () => {
           rating: Number(c.rating ?? 0),
           views: Number(c.view_count ?? c.views ?? 0),
           reviews: Number(c.reviews_count ?? 0),
+          admissions_open: Boolean(c.admissions_open),
+          featured: Boolean(c.is_featured || c.featured),
           fee_num: feeNum > 0 ? feeNum : 9999999,
           fee_display:
             feeNum > 0
@@ -1942,6 +1947,8 @@ export const TopListsCuratedAdmin: React.FC = () => {
           rating: Number(s.rating ?? 0),
           views: Number(s.view_count ?? s.views ?? 0),
           reviews: Number(s.reviews_count ?? 0),
+          admissions_open: Boolean(s.admissions_open),
+          featured: Boolean(s.is_featured || s.featured),
           fee_num: feeNum > 0 ? feeNum : 9999999,
           fee_display: feeNum > 0 ? `₹${(feeNum / 100000).toFixed(2)} Lakh / yr` : 'Residential',
         };
@@ -1965,6 +1972,9 @@ export const TopListsCuratedAdmin: React.FC = () => {
     setCityFilter('All');
     setCategoryFilter('All');
     setBoardFilter('All');
+    setFeeRange('All');
+    setOnlyAdmissionsOpen(false);
+    setOnlyFeatured(false);
     setInstSearch('');
     const title = preset?.title || '';
     setEditing({ id: null });
@@ -1987,6 +1997,9 @@ export const TopListsCuratedAdmin: React.FC = () => {
     setCityFilter('All');
     setCategoryFilter('All');
     setBoardFilter('All');
+    setFeeRange('All');
+    setOnlyAdmissionsOpen(false);
+    setOnlyFeatured(false);
     setInstSearch('');
     const itemsList = Array.isArray(item.institutions)
       ? item.institutions
@@ -2062,6 +2075,15 @@ export const TopListsCuratedAdmin: React.FC = () => {
         const bf = boardFilter.toLowerCase();
         if (!String(r.boards || '').toLowerCase().includes(bf)) return false;
       }
+      if (feeRange !== 'All') {
+        const fee = r.fee_num >= 9999999 ? 0 : r.fee_num;
+        if (feeRange === 'under_1l' && !(fee > 0 && fee < 100000)) return false;
+        if (feeRange === '1l_3l' && !(fee >= 100000 && fee <= 300000)) return false;
+        if (feeRange === '3l_5l' && !(fee > 300000 && fee <= 500000)) return false;
+        if (feeRange === '5l_plus' && !(fee > 500000)) return false;
+      }
+      if (onlyAdmissionsOpen && !r.admissions_open) return false;
+      if (onlyFeatured && !r.featured) return false;
       if (q) {
         const hay = `${r.name} ${r.city} ${r.state} ${r.boards} ${r.type_label}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -2076,13 +2098,21 @@ export const TopListsCuratedAdmin: React.FC = () => {
         const fb = b.fee_num >= 9999999 ? 0 : b.fee_num;
         return fb - fa;
       }
+      if (sortBy === 'low_rating') return (a.rating || 0) - (b.rating || 0);
       if (sortBy === 'views') return (b.views || 0) - (a.views || 0);
+      if (sortBy === 'views_asc') return (a.views || 0) - (b.views || 0);
       if (sortBy === 'reviews') return (b.reviews || 0) - (a.reviews || 0);
+      if (sortBy === 'reviews_asc') return (a.reviews || 0) - (b.reviews || 0);
+      if (sortBy === 'recommended_first') return Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || (b.rating || 0) - (a.rating || 0);
+      if (sortBy === 'admissions_open') return Number(Boolean(b.admissions_open)) - Number(Boolean(a.admissions_open)) || (b.rating || 0) - (a.rating || 0);
       if (sortBy === 'name_az') return (a.name || '').localeCompare(b.name || '');
+      if (sortBy === 'name_za') return (b.name || '').localeCompare(a.name || '');
+      if (sortBy === 'city_az') return (a.city || '').localeCompare(b.city || '') || (a.name || '').localeCompare(b.name || '');
+      if (sortBy === 'state_az') return (a.state || '').localeCompare(b.state || '') || (a.name || '').localeCompare(b.name || '');
       return (b.rating || 0) - (a.rating || 0);
     });
     return rows;
-  }, [allCatalog, stateFilter, cityFilter, categoryFilter, boardFilter, instSearch, sortBy]);
+  }, [allCatalog, stateFilter, cityFilter, categoryFilter, boardFilter, feeRange, onlyAdmissionsOpen, onlyFeatured, instSearch, sortBy]);
 
   const toggleInstitution = (inst: any) => {
     const exists = form.institutions.some((x) => x.slug === inst.slug);
@@ -2199,6 +2229,7 @@ export const TopListsCuratedAdmin: React.FC = () => {
         </div>
       </div>
 
+      {!editing && (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {lists.map((item, idx) => {
           const count = Array.isArray(item.institutions)
@@ -2251,23 +2282,38 @@ export const TopListsCuratedAdmin: React.FC = () => {
           );
         })}
       </div>
+      )}
 
       {editing && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={saveList} className="bg-white border border-slate-200 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-white">
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900">
-                  {editing.id ? `Edit Curated Ranking List` : 'Create New Curated Ranking List'}
-                </h3>
-                <p className="text-xs text-slate-500">Configure list title, session tag, search and select institutions with instant filters.</p>
+        <div className="space-y-5">
+          <form onSubmit={saveList} className="bg-slate-50/70 border border-slate-200 rounded-2xl overflow-hidden space-y-5 p-5">
+            <div className="pb-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setEditing(null)}
+                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  ← Back to All Lists
+                </button>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900">
+                    {editing.id ? `Edit Curated Ranking List` : 'Create New Curated Ranking List'}
+                  </h3>
+                  <p className="text-xs text-slate-500">Configure list title, session tag, search, filter, and sort institutions across the full database.</p>
+                </div>
               </div>
-              <button type="button" onClick={() => setEditing(null)} className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 text-lg font-bold cursor-pointer">
-                ×
-              </button>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer">
+                  Cancel
+                </button>
+                <button type="submit" disabled={saving} className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                  {saving ? 'Saving...' : editing.id ? 'Save Ranking List' : 'Create Ranking List'}
+                </button>
+              </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-slate-50/50">
+            <div className="space-y-6">
               {/* 1. LIST DETAILS & TITLES */}
               <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
                 <div className="flex items-center justify-between">
@@ -2440,12 +2486,20 @@ export const TopListsCuratedAdmin: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-semibold text-slate-600">Sort By:</span>
                   {[
-                    { id: 'low_fee', label: '💰 Lowest Fee (Low Fees)' },
-                    { id: 'high_rating', label: '⭐ Highest Rating' },
-                    { id: 'views', label: '👁 Most Viewed' },
-                    { id: 'reviews', label: '💬 Most Reviewed' },
-                    { id: 'name_az', label: '🔤 Name (A-Z)' },
+                    { id: 'low_fee', label: '💰 Lowest Fee' },
                     { id: 'high_fee', label: '💎 Highest Fee' },
+                    { id: 'high_rating', label: '⭐ Highest Rating' },
+                    { id: 'low_rating', label: '☆ Lowest Rating' },
+                    { id: 'views', label: '👁 Most Viewed' },
+                    { id: 'views_asc', label: '👁 Least Viewed' },
+                    { id: 'reviews', label: '💬 Most Reviewed' },
+                    { id: 'reviews_asc', label: '💬 Least Reviewed' },
+                    { id: 'recommended_first', label: '🏅 Featured First' },
+                    { id: 'admissions_open', label: '🟢 Admissions Open First' },
+                    { id: 'name_az', label: '🔤 Name (A–Z)' },
+                    { id: 'name_za', label: '🔤 Name (Z–A)' },
+                    { id: 'city_az', label: '📍 City (A–Z)' },
+                    { id: 'state_az', label: '🗺 State (A–Z)' },
                   ].map((s) => (
                     <button
                       key={s.id}
@@ -2541,6 +2595,9 @@ export const TopListsCuratedAdmin: React.FC = () => {
                         setStateFilter('All');
                         setCityFilter('All');
                         setBoardFilter('All');
+                        setFeeRange('All');
+                        setOnlyAdmissionsOpen(false);
+                        setOnlyFeatured(false);
                       }}
                       className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                     >
@@ -2549,12 +2606,44 @@ export const TopListsCuratedAdmin: React.FC = () => {
                   </div>
                 </div>
 
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/70 text-xs">
+                  <select
+                    value={feeRange}
+                    onChange={(e) => setFeeRange(e.target.value)}
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800"
+                  >
+                    <option value="All">All Fee Ranges</option>
+                    <option value="under_1l">Under ₹1 Lakh / yr</option>
+                    <option value="1l_3l">₹1 – 3 Lakh / yr</option>
+                    <option value="3l_5l">₹3 – 5 Lakh / yr</option>
+                    <option value="5l_plus">₹5 Lakh+ / yr</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setOnlyAdmissionsOpen((v) => !v)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer ${
+                      onlyAdmissionsOpen ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {onlyAdmissionsOpen ? '✓ ' : ''}Admissions Open
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOnlyFeatured((v) => !v)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer ${
+                      onlyFeatured ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {onlyFeatured ? '✓ ' : ''}Featured Only
+                  </button>
+                </div>
+
                 <div className="flex items-center justify-between text-[11px] text-slate-500">
                   <span>Showing {filteredCatalog.length} institutions matching search criteria:</span>
                   <span>{form.institutions.length} currently selected</span>
                 </div>
 
-                <div className="max-h-64 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
+                <div className="max-h-[420px] overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
                   {catalogLoading ? (
                     <div className="p-4 text-center text-xs text-slate-500">Loading institutions catalog...</div>
                   ) : filteredCatalog.length === 0 ? (
