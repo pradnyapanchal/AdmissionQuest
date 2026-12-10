@@ -2156,8 +2156,13 @@ export const TopListsCuratedAdmin: React.FC = () => {
 
   const quickAddTopN = (n: number) => {
     const next = [...form.institutions];
-    for (const r of filteredCatalog.slice(0, n)) {
-      if (!next.some((x) => x.slug === r.slug)) next.push(r);
+    let added = 0;
+    for (const r of filteredCatalog) {
+      if (added >= n) break;
+      if (!next.some((x) => isSameInstitution(x, r))) {
+        next.push(r);
+        added += 1;
+      }
     }
     setForm({ ...form, institutions: next });
   };
@@ -2165,9 +2170,16 @@ export const TopListsCuratedAdmin: React.FC = () => {
   const selectAllFiltered = () => {
     const next = [...form.institutions];
     for (const r of filteredCatalog) {
-      if (!next.some((x) => x.slug === r.slug)) next.push(r);
+      if (!next.some((x) => isSameInstitution(x, r))) next.push(r);
     }
     setForm({ ...form, institutions: next });
+  };
+
+  const deselectAllFiltered = () => {
+    setForm({
+      ...form,
+      institutions: form.institutions.filter((x) => !filteredCatalog.some((r) => isSameInstitution(x, r))),
+    });
   };
 
   const saveList = async (e: React.FormEvent) => {
@@ -2603,9 +2615,15 @@ export const TopListsCuratedAdmin: React.FC = () => {
                   />
                   <button type="button" onClick={() => quickAddTopN(5)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold cursor-pointer">+ Top 5</button>
                   <button type="button" onClick={() => quickAddTopN(10)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold cursor-pointer">+ Top 10</button>
+                  <button type="button" onClick={() => quickAddTopN(20)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold cursor-pointer">+ Top 20</button>
                   <button type="button" onClick={selectAllFiltered} className="px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 text-xs font-bold cursor-pointer">
                     ✓ Select All Filtered ({filteredCatalog.length})
                   </button>
+                  {form.institutions.length > 0 && (
+                    <button type="button" onClick={deselectAllFiltered} className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold cursor-pointer">
+                      ✕ Deselect Filtered
+                    </button>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 pt-2 border-t border-slate-200/70">
