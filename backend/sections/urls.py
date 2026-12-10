@@ -49,6 +49,7 @@ router.register(r'web-vitals', WebVitalsLogViewSet, basename='web-vitals')
 router.register(r'landing-versions', LandingPageVersionViewSet, basename='landing-version')
 router.register(r'top-lists', TopRankingListViewSet, basename='top-ranking-list')
 router.register(r'editorial-content', EditorialContentViewSet, basename='editorial-content')
+router.register(r'editorial', EditorialContentViewSet, basename='editorial')
 
 urlpatterns = [
     path('homepage/', HomepageAggregateView.as_view(), name='sections_homepage'),
