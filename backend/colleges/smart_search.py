@@ -467,6 +467,14 @@ class SetInstitutionRankAPIView(views.APIView):
         if not obj:
             return Response({'error': 'Institution not found.'}, status=status.HTTP_404_NOT_FOUND)
 
+        if parsed_rank is not None:
+            conflict = model_cls.objects.filter(manual_rank=parsed_rank).exclude(id=obj.id).first()
+            if conflict:
+                return Response(
+                    {'error': f'Rank #{parsed_rank} is already assigned to "{conflict.name}". Remove or change that rank first.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
         update_fields = ['manual_rank']
         obj.manual_rank = parsed_rank
         if is_featured is not None:

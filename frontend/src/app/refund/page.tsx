@@ -1,11 +1,21 @@
-import { PublicPageShell } from '@/components/PublicPageShell';
+import { LegalDocumentClient } from '@/components/LegalDocumentClient';
 
 export default function RefundPage() {
   return (
-    <PublicPageShell title="Refund & Cancellation Policy" subtitle="Clear guidelines on application fees and institution subscription billing." badge="Legal">
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm space-y-4 text-sm text-slate-700 leading-relaxed">
-        <p>Application processing fees and partner subscription payments are governed by the terms shown at checkout. For billing assistance or invoice disputes, raise an Enquiry Ticket from your portal.</p>
-      </div>
-    </PublicPageShell>
+    <LegalDocumentClient
+      slug="legal-refund"
+      defaultTitle="Refund & Cancellation Policy"
+      subtitle="Subscription billing, cancellation, and refund rules for AdmissionQuest partner institutions."
+      defaultClauses={[
+        {
+          title: 'Subscription Refunds',
+          text: 'Partner institutions may request a full refund within 7 days of an initial paid subscription purchase if no lead unlocks or featured boosts have been consumed.',
+        },
+        {
+          title: 'Cancellation & Renewal',
+          text: 'Subscriptions may be cancelled anytime from the Owner Billing Dashboard. Access to paid features continues until the end of the active billing period without automatic renewal charges.',
+        },
+      ]}
+    />
   );
 }

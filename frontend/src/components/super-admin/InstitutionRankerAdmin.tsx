@@ -188,9 +188,14 @@ export function InstitutionRankerAdmin() {
                         className="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white"
                       >
                         <option value="">Choose #</option>
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20].map((n) => (
-                          <option key={n} value={String(n)}>Rank #{n}</option>
-                        ))}
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20].map((n) => {
+                          const holder = items.find((x) => x.manual_rank === n && x.id !== item.id);
+                          return (
+                            <option key={n} value={String(n)} disabled={Boolean(holder)}>
+                              Rank #{n}{holder ? ` (${holder.name.slice(0, 18)})` : ''}
+                            </option>
+                          );
+                        })}
                       </select>
                       <input
                         type="number"

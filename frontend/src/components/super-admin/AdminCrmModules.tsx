@@ -608,6 +608,10 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
   const [rows, setRows] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [editingRow, setEditingRow] = useState<any | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [userForm, setUserForm] = useState({ first_name: '', email: '', phone: '', role: 'student', password: '', organization_name: '' });
   const [msg, setMsg] = useState('');
 
   const load = useCallback(async () => {
@@ -633,7 +637,7 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
     return true;
   });
 
-  const handleAction = async (id: number, action: 'suspend' | 'signout' | 'delete') => {
+  const handleAction = async (id: number, action: 'suspend' | 'activate' | 'signout' | 'delete') => {
     if (action === 'delete') {
       if (!window.confirm('Delete this record?')) return;
       await api.delete(mode === 'owners' ? `/auth/owners/${id}/` : `/auth/users/${id}/`);
@@ -641,10 +645,60 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
     } else if (action === 'suspend') {
       await api.patch(mode === 'owners' ? `/auth/owners/${id}/` : `/auth/users/${id}/`, { is_active: false, status: 'suspended' });
       setMsg('Account suspended.');
+    } else if (action === 'activate') {
+      await api.patch(mode === 'owners' ? `/auth/owners/${id}/` : `/auth/users/${id}/`, { is_active: true, status: 'approved' });
+      setMsg('Account activated.');
     } else {
       setMsg('Sign-out signal dispatched.');
     }
     load();
+  };
+
+  const handleBulkAction = async (action: 'suspend' | 'activate' | 'delete') => {
+    if (!selectedIds.length) return;
+    if (action === 'delete' && !window.confirm(`Delete ${selectedIds.length} selected record(s)?`)) return;
+    const epBase = mode === 'owners' ? '/auth/owners/' : '/auth/users/';
+    for (const id of selectedIds) {
+      try {
+        if (action === 'delete') await api.delete(`${epBase}${id}/`);
+        else if (action === 'suspend') await api.patch(`${epBase}${id}/`, { is_active: false, status: 'suspended' });
+        else await api.patch(`${epBase}${id}/`, { is_active: true, status: 'approved' });
+      } catch {}
+    }
+    setMsg(`Bulk ${action} applied to ${selectedIds.length} record(s).`);
+    setSelectedIds([]);
+    load();
+  };
+
+  const handleSaveUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editingRow) {
+        const ep = mode === 'owners' ? `/auth/owners/${editingRow.id}/` : `/auth/users/${editingRow.id}/`;
+        await api.patch(ep, {
+          first_name: userForm.first_name,
+          email: userForm.email,
+          organization_name: userForm.organization_name || undefined,
+        });
+        setMsg('Account updated.');
+      } else {
+        await api.post('/auth/register/', {
+          name: userForm.first_name,
+          email: userForm.email,
+          phone: userForm.phone || '9999999999',
+          password: userForm.password || 'Welcome@1234',
+          role: mode === 'owners' ? 'owner' : userForm.role,
+          organization_name: userForm.organization_name || userForm.first_name,
+        });
+        setMsg('Account created.');
+      }
+      setEditingRow(null);
+      setShowCreate(false);
+      setUserForm({ first_name: '', email: '', phone: '', role: 'student', password: '', organization_name: '' });
+      load();
+    } catch (err: any) {
+      setMsg(err?.response?.data?.error || 'Could not save account.');
+    }
   };
 
   const handleImpersonate = async (r: any) => {
@@ -670,8 +724,54 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
           </h2>
           <p className="text-xs text-slate-500">Search, filter, suspend, or manage portal accounts.</p>
         </div>
-        {msg && <span className="text-xs px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold">{msg}</span>}
+        <div className="flex flex-wrap items-center gap-2">
+          {msg && <span className="text-xs px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold">{msg}</span>}
+          <DataActionsBar rows={filtered} filename={`aq_${mode}`} title={mode} onRefresh={load} />
+          <button
+            type="button"
+            onClick={() => {
+              setEditingRow(null);
+              setUserForm({ first_name: '', email: '', phone: '', role: mode === 'owners' ? 'owner' : 'student', password: '', organization_name: '' });
+              setShowCreate(true);
+            }}
+            className="px-3 py-1.5 rounded-lg bg-[#0f1e3d] text-white text-xs font-semibold cursor-pointer"
+          >
+            + Add Account
+          </button>
+        </div>
       </div>
+
+      {(showCreate || editingRow) && (
+        <form onSubmit={handleSaveUser} className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input required value={userForm.first_name} onChange={(e) => setUserForm({ ...userForm, first_name: e.target.value })} placeholder="Full Name" className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+          <input required type="email" value={userForm.email} onChange={(e) => setUserForm({ ...userForm, email: e.target.value })} placeholder="Email" className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+          {!editingRow && (
+            <>
+              <input value={userForm.phone} onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })} placeholder="Phone" className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+              <input type="password" value={userForm.password} onChange={(e) => setUserForm({ ...userForm, password: e.target.value })} placeholder="Password (default Welcome@1234)" className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+              {mode === 'users' && (
+                <select value={userForm.role} onChange={(e) => setUserForm({ ...userForm, role: e.target.value })} className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white">
+                  <option value="student">Student</option>
+                  <option value="owner">Owner</option>
+                </select>
+              )}
+            </>
+          )}
+          <div className="flex gap-2">
+            <button type="submit" className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">{editingRow ? 'Update' : 'Create'}</button>
+            <button type="button" onClick={() => { setShowCreate(false); setEditingRow(null); }} className="px-3 py-1.5 rounded-lg border text-xs bg-white cursor-pointer">Cancel</button>
+          </div>
+        </form>
+      )}
+
+      {selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-xs">
+          <span className="font-bold text-blue-900">{selectedIds.length} selected</span>
+          <button type="button" onClick={() => handleBulkAction('activate')} className="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold cursor-pointer">Activate Selected</button>
+          <button type="button" onClick={() => handleBulkAction('suspend')} className="px-2.5 py-1 rounded bg-amber-600 text-white font-semibold cursor-pointer">Suspend Selected</button>
+          <button type="button" onClick={() => handleBulkAction('delete')} className="px-2.5 py-1 rounded bg-rose-600 text-white font-semibold cursor-pointer">Delete Selected</button>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2 items-center">
         <input
@@ -706,6 +806,13 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
             <tr>
+              <th className="px-2 py-2">
+                <input
+                  type="checkbox"
+                  checked={filtered.length > 0 && filtered.every((r) => selectedIds.includes(r.id))}
+                  onChange={(e) => setSelectedIds(e.target.checked ? filtered.map((r) => r.id) : [])}
+                />
+              </th>
               <th className="px-3 py-2">Name</th>
               <th className="px-3 py-2">Email</th>
               <th className="px-3 py-2">{mode === 'owners' ? 'Organization' : 'Role'}</th>
@@ -716,6 +823,13 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
           <tbody className="divide-y divide-slate-100">
             {filtered.map((r) => (
               <tr key={r.id} className="hover:bg-slate-50">
+                <td className="px-2 py-2">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(r.id)}
+                    onChange={(e) => setSelectedIds((prev) => (e.target.checked ? [...prev, r.id] : prev.filter((id) => id !== r.id)))}
+                  />
+                </td>
                 <td className="px-3 py-2 font-semibold text-slate-900">
                   <div className="flex items-center gap-2">
                     {(r.avatar_url || r.profile?.avatar_url) ? (
@@ -751,7 +865,27 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
                   >
                     👁 View as {mode === 'owners' ? 'Owner' : (String(r.role || r.profile?.role || '').toLowerCase() === 'owner' ? 'Owner' : 'Student')}
                   </button>
-                  <button type="button" onClick={() => handleAction(r.id, 'suspend')} className="px-2 py-1 rounded border border-slate-300 text-[11px] cursor-pointer">Suspend</button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingRow(r);
+                      setShowCreate(false);
+                      setUserForm({
+                        first_name: r.first_name || r.organization_name || r.username || '',
+                        email: r.email || r.user_email || '',
+                        phone: r.phone || '',
+                        role: r.role || 'student',
+                        password: '',
+                        organization_name: r.organization_name || '',
+                      });
+                    }}
+                    className="px-2 py-1 rounded border border-slate-300 text-[11px] cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                  <button type="button" onClick={() => handleAction(r.id, r.is_active === false || r.status === 'suspended' ? 'activate' : 'suspend')} className="px-2 py-1 rounded border border-slate-300 text-[11px] cursor-pointer">
+                    {r.is_active === false || r.status === 'suspended' ? 'Activate' : 'Suspend'}
+                  </button>
                   <button type="button" onClick={() => handleAction(r.id, 'delete')} className="px-2 py-1 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px] cursor-pointer">Delete</button>
                 </td>
               </tr>
@@ -1107,7 +1241,10 @@ export const LeadsSegregationAdmin: React.FC = () => {
 export const SupportTicketsAdmin: React.FC = () => {
   const [tickets, setTickets] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [stateFilter, setStateFilter] = useState('');
+  const [cityFilter, setCityFilter] = useState('');
   const [search, setSearch] = useState('');
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -1120,34 +1257,68 @@ export const SupportTicketsAdmin: React.FC = () => {
     load();
   }, [load]);
 
+  const statesList = useMemo(() => Array.from(new Set(tickets.map((t) => t.state || t.user_state).filter(Boolean))).sort(), [tickets]);
+  const citiesList = useMemo(() => Array.from(new Set(tickets.map((t) => t.city || t.user_city).filter(Boolean))).sort(), [tickets]);
+
   const filtered = tickets.filter((t) => {
+    const isClosedOrSolved = t.status === 'resolved' || t.status === 'closed';
     if (statusFilter === 'pending' && t.status !== 'open') return false;
     if (statusFilter === 'unsolved' && t.status !== 'in_progress') return false;
-    if (statusFilter === 'solved' && t.status !== 'resolved' && t.status !== 'closed') return false;
+    if (statusFilter === 'history' && !isClosedOrSolved) return false;
+    if (statusFilter === 'all' && isClosedOrSolved) return false;
+    if (stateFilter && (t.state || t.user_state || '') !== stateFilter) return false;
+    if (cityFilter && (t.city || t.user_city || '') !== cityFilter) return false;
     if (search.trim()) {
-      return `${t.id} ${t.subject} ${t.message} ${t.user_email || ''} ${t.role || ''}`.toLowerCase().includes(search.toLowerCase());
+      return `${t.id} ${t.subject} ${t.message} ${t.user_email || ''} ${t.role || ''} ${t.state || ''} ${t.city || ''}`.toLowerCase().includes(search.toLowerCase());
     }
     return true;
   });
 
   const pendingCnt = tickets.filter((t) => t.status === 'open').length;
   const unsolvedCnt = tickets.filter((t) => t.status === 'in_progress').length;
-  const solvedCnt = tickets.filter((t) => t.status === 'resolved' || t.status === 'closed').length;
+  const historyCnt = tickets.filter((t) => t.status === 'resolved' || t.status === 'closed').length;
+  const activeCnt = tickets.length - historyCnt;
+
+  const bulkTicketAction = async (act: 'resolved' | 'closed' | 'open' | 'delete') => {
+    if (!selectedIds.length) return;
+    if (act === 'delete' && !window.confirm(`Delete ${selectedIds.length} selected ticket(s)?`)) return;
+    await Promise.all(
+      selectedIds.map((id) =>
+        act === 'delete'
+          ? api.delete(`/auth/tickets/${id}/`).catch(() => null)
+          : api.patch(`/auth/tickets/${id}/`, { status: act }).catch(() => null)
+      )
+    );
+    setSelectedIds([]);
+    load();
+  };
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-      <div>
-        <h2 className="text-base font-bold text-slate-900">Support Tickets &amp; Owner Enquiries ({filtered.length})</h2>
-        <p className="text-xs text-slate-500">Segregate and resolve Owner &amp; Student enquiries cleanly (Pending, Unsolved, Solved).</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-slate-900">Support Tickets &amp; Owner Enquiries ({filtered.length})</h2>
+          <p className="text-xs text-slate-500">Segregate, filter by State/City, bulk-manage, and view Closed/Solved History with JSON/CSV/Excel/PDF exports.</p>
+        </div>
+        <DataActionsBar rows={filtered} filename={`aq_support_tickets_${statusFilter}`} title="Support Tickets" onRefresh={load} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by ticket ID, subject, owner email..." className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs flex-1 min-w-[220px]" />
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by ticket ID, subject, owner email, state, city..." className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs flex-1 min-w-[200px]" />
+        <select value={stateFilter} onChange={(e) => setStateFilter(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+          <option value="">All States</option>
+          {statesList.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+          <option value="">All Cities</option>
+          {citiesList.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
         <div className="flex flex-wrap gap-1.5">
           {[
-            ['all', `All (${tickets.length})`],
+            ['all', `Active (${activeCnt})`],
             ['pending', `Pending (${pendingCnt})`],
-            ['unsolved', `Unsolved (${unsolvedCnt})`],
-            ['solved', `Solved (${solvedCnt})`],
+            ['unsolved', `In Progress (${unsolvedCnt})`],
+            ['history', `History / Closed (${historyCnt})`],
+            ['everything', `All (${tickets.length})`],
           ].map(([id, label]) => (
             <button key={id} type="button" onClick={() => setStatusFilter(id)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${statusFilter === id ? 'bg-[#0f1e3d] text-white' : 'bg-slate-100 text-slate-700'}`}>
               {label}
@@ -1155,15 +1326,43 @@ export const SupportTicketsAdmin: React.FC = () => {
           ))}
         </div>
       </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs">
+        <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={filtered.length > 0 && filtered.every((t) => selectedIds.includes(t.id))}
+            onChange={(e) => setSelectedIds(e.target.checked ? filtered.map((t) => t.id) : [])}
+          />
+          Select All ({selectedIds.length})
+        </label>
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => bulkTicketAction('resolved')} className="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold cursor-pointer">Mark Resolved</button>
+            <button type="button" onClick={() => bulkTicketAction('closed')} className="px-2.5 py-1 rounded bg-slate-700 text-white font-semibold cursor-pointer">Close (Move to History)</button>
+            <button type="button" onClick={() => bulkTicketAction('open')} className="px-2.5 py-1 rounded bg-blue-600 text-white font-semibold cursor-pointer">Reopen</button>
+            <button type="button" onClick={() => bulkTicketAction('delete')} className="px-2.5 py-1 rounded bg-rose-600 text-white font-semibold cursor-pointer">Delete</button>
+          </div>
+        )}
+      </div>
+
       {filtered.length === 0 ? (
         <div className="py-10 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">No support tickets found.</div>
       ) : (
         <div className="space-y-2.5">
           {filtered.map((t) => (
             <div key={t.id} className="border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-slate-900">#{t.id} · {t.subject}</div>
-                <div className="text-[11px] text-slate-600 mt-0.5">{t.message}</div>
+              <div className="flex items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(t.id)}
+                  onChange={(e) => setSelectedIds((prev) => (e.target.checked ? [...prev, t.id] : prev.filter((id) => id !== t.id)))}
+                  className="mt-1"
+                />
+                <div>
+                  <div className="text-xs font-bold text-slate-900">#{t.id} · {t.subject}</div>
+                  <div className="text-[11px] text-slate-600 mt-0.5">{t.message}</div>
+                </div>
               </div>
               <select
                 value={t.status}
@@ -2827,6 +3026,39 @@ export const LegalPagesManagerAdmin: React.FC = () => {
           <a href={current.path} target="_blank" rel="noreferrer" className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">
             Preview Live {current.path} ↗
           </a>
+          <button
+            type="button"
+            onClick={async () => {
+              if (!window.confirm(`Reset ${DEFAULT_LEGAL_DOCS[activeSlug].title} to default and save?`)) return;
+              const def = DEFAULT_LEGAL_DOCS[activeSlug];
+              setDocs((prev) => ({ ...prev, [activeSlug]: def }));
+              setSaving(true);
+              try {
+                const payload = {
+                  kind: 'legal',
+                  title: def.title,
+                  slug: activeSlug,
+                  summary: `Legal policy document for ${def.path}`,
+                  body: JSON.stringify({ clauses: def.clauses }),
+                  is_published: true,
+                };
+                if (recordIds[activeSlug]) {
+                  await api.patch(`/sections/editorial/${recordIds[activeSlug]}/`, payload);
+                } else {
+                  const res = await api.post('/sections/editorial/', payload);
+                  if (res.data?.id) setRecordIds((p) => ({ ...p, [activeSlug]: res.data.id }));
+                }
+                setMsg(`Reset ${def.title} to default!`);
+              } catch {
+                setMsg('Could not reset legal document.');
+              } finally {
+                setSaving(false);
+              }
+            }}
+            className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 cursor-pointer"
+          >
+            Reset to Default
+          </button>
           <button type="button" onClick={saveDoc} disabled={saving} className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
             {saving ? 'Saving...' : 'Save Document'}
           </button>
@@ -2930,27 +3162,39 @@ const DEFAULT_FAQS = [
 
 export const FaqsManagerAdmin: React.FC = () => {
   const [faqs, setFaqs] = useState<any[]>(DEFAULT_FAQS);
+  const [instFaqs, setInstFaqs] = useState<any[]>([]);
+  const [scopeFilter, setScopeFilter] = useState<'all' | 'homepage' | 'college' | 'boarding'>('all');
+  const [instSearch, setInstSearch] = useState('');
   const [recordId, setRecordId] = useState<number | null>(null);
   const [catFilter, setCatFilter] = useState('All');
   const [editingFaq, setEditingFaq] = useState<any | null>(null);
   const [msg, setMsg] = useState('');
 
-  useEffect(() => {
-    api
-      .get('/sections/editorial/?kind=faq')
-      .then((res) => {
-        const rows = Array.isArray(res.data) ? res.data : res.data?.results || [];
-        const match = rows.find((r: any) => r.slug === 'platform-faqs-config') || rows[0];
-        if (match) {
-          setRecordId(match.id);
-          try {
-            const parsed = JSON.parse(match.body || '[]');
-            if (Array.isArray(parsed) && parsed.length) setFaqs(parsed);
-          } catch {}
-        }
-      })
-      .catch(() => {});
+  const loadAllFaqs = useCallback(async () => {
+    try {
+      const [edRes, colFaqRes, bsFaqRes] = await Promise.all([
+        api.get('/sections/editorial/?kind=faq').catch(() => ({ data: [] })),
+        api.get('/faqs/?page_size=200').catch(() => ({ data: [] })),
+        api.get('/boarding-school-faqs/?page_size=200').catch(() => ({ data: [] })),
+      ]);
+      const rows = Array.isArray(edRes.data) ? edRes.data : edRes.data?.results || [];
+      const match = rows.find((r: any) => r.slug === 'platform-faqs-config') || rows[0];
+      if (match) {
+        setRecordId(match.id);
+        try {
+          const parsed = JSON.parse(match.body || '[]');
+          if (Array.isArray(parsed) && parsed.length) setFaqs(parsed);
+        } catch {}
+      }
+      const cList = (Array.isArray(colFaqRes.data) ? colFaqRes.data : colFaqRes.data?.results || []).map((x: any) => ({ ...x, _scope: 'college' }));
+      const bList = (Array.isArray(bsFaqRes.data) ? bsFaqRes.data : bsFaqRes.data?.results || []).map((x: any) => ({ ...x, _scope: 'boarding' }));
+      setInstFaqs([...cList, ...bList]);
+    } catch {}
   }, []);
+
+  useEffect(() => {
+    loadAllFaqs();
+  }, [loadAllFaqs]);
 
   const persistFaqs = async (nextFaqs: any[], notice: string) => {
     setFaqs(nextFaqs);
@@ -2976,17 +3220,35 @@ export const FaqsManagerAdmin: React.FC = () => {
   };
 
   const CATEGORIES = ['All', 'Admissions & Shortlisting', 'Fees & Costs', 'School Rankings', 'School Owners', 'Counselling & Support', 'General'];
-  const visible = catFilter === 'All' ? faqs : faqs.filter((f) => f.category === catFilter);
+  const visibleHomepage = (scopeFilter === 'all' || scopeFilter === 'homepage')
+    ? (catFilter === 'All' ? faqs : faqs.filter((f) => f.category === catFilter)).filter((f) => !instSearch.trim() || `${f.question} ${f.answer}`.toLowerCase().includes(instSearch.toLowerCase()))
+    : [];
+  const visibleInst = instFaqs.filter((f) => {
+    if (scopeFilter === 'homepage') return false;
+    if (scopeFilter === 'college' && f._scope !== 'college') return false;
+    if (scopeFilter === 'boarding' && f._scope !== 'boarding') return false;
+    if (instSearch.trim()) {
+      return `${f.question} ${f.answer} ${f.college_name || f.school_name || ''}`.toLowerCase().includes(instSearch.toLowerCase());
+    }
+    return true;
+  });
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold text-slate-900">FAQs, About &amp; Homepage Media</h2>
-          <p className="text-xs text-slate-500">Manage website FAQs, categories, and platform help answers.</p>
+          <h2 className="text-lg font-extrabold text-slate-900">FAQs, About &amp; Homepage Media ({visibleHomepage.length + visibleInst.length})</h2>
+          <p className="text-xs text-slate-500">Filter by Homepage, College, or Boarding School FAQs — Add, Edit, Read &amp; Delete in real time.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {msg && <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{msg}</span>}
+          <button
+            type="button"
+            onClick={() => persistFaqs(DEFAULT_FAQS, 'Reset Homepage FAQs to default!')}
+            className="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold cursor-pointer"
+          >
+            Reset Defaults
+          </button>
           <button
             type="button"
             onClick={() => setEditingFaq({ id: null, category: 'Admissions & Shortlisting', question: '', answer: '' })}
@@ -2995,6 +3257,34 @@ export const FaqsManagerAdmin: React.FC = () => {
             + Add New Question
           </button>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5 text-xs">
+          {[
+            ['all', `All FAQs (${faqs.length + instFaqs.length})`],
+            ['homepage', `Homepage FAQs (${faqs.length})`],
+            ['college', `College FAQs (${instFaqs.filter((x) => x._scope === 'college').length})`],
+            ['boarding', `Boarding School FAQs (${instFaqs.filter((x) => x._scope === 'boarding').length})`],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setScopeFilter(id as any)}
+              className={`px-3 py-1.5 rounded-lg border cursor-pointer font-semibold ${
+                scopeFilter === id ? 'bg-[#0f1e3d] text-white border-[#0f1e3d]' : 'bg-slate-100 text-slate-700 border-slate-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <input
+          value={instSearch}
+          onChange={(e) => setInstSearch(e.target.value)}
+          placeholder="Search question, answer, or institution..."
+          className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-64"
+        />
       </div>
 
       <div className="flex flex-wrap gap-1.5 text-xs">
@@ -3060,10 +3350,13 @@ export const FaqsManagerAdmin: React.FC = () => {
       )}
 
       <div className="space-y-3">
-        {visible.map((fq) => (
-          <div key={fq.id} className="border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-4 bg-white">
+        {visibleHomepage.map((fq) => (
+          <div key={`hp-${fq.id}`} className="border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-4 bg-white">
             <div className="space-y-1">
-              <span className="inline-block px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold uppercase">{fq.category}</span>
+              <div className="flex items-center gap-1.5">
+                <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold uppercase">Homepage</span>
+                <span className="inline-block px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold uppercase">{fq.category}</span>
+              </div>
               <div className="text-sm font-bold text-slate-900">{fq.question}</div>
               <p className="text-xs text-slate-600 leading-relaxed">{fq.answer}</p>
             </div>
@@ -3081,6 +3374,56 @@ export const FaqsManagerAdmin: React.FC = () => {
             </div>
           </div>
         ))}
+        {visibleInst.map((fq) => (
+          <div key={`${fq._scope}-${fq.id}`} className="border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-4 bg-white">
+            <div className="space-y-1">
+              <div className="flex items-center gap-1.5">
+                <span className="inline-block px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold uppercase">
+                  {fq._scope === 'college' ? 'College FAQ' : 'Boarding School FAQ'}
+                </span>
+                {(fq.college_name || fq.school_name) && (
+                  <span className="text-[11px] font-semibold text-slate-500">{fq.college_name || fq.school_name}</span>
+                )}
+              </div>
+              <div className="text-sm font-bold text-slate-900">{fq.question}</div>
+              <p className="text-xs text-slate-600 leading-relaxed">{fq.answer}</p>
+            </div>
+            <div className="flex gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={async () => {
+                  const nextQ = window.prompt('Edit Question:', fq.question);
+                  if (nextQ === null) return;
+                  const nextA = window.prompt('Edit Answer:', fq.answer);
+                  if (nextA === null) return;
+                  const ep = fq._scope === 'college' ? `/faqs/${fq.id}/` : `/boarding-school-faqs/${fq.id}/`;
+                  await api.patch(ep, { question: nextQ, answer: nextA });
+                  setMsg('Institution FAQ updated!');
+                  loadAllFaqs();
+                }}
+                className="px-3 py-1 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!window.confirm('Delete this institution FAQ?')) return;
+                  const ep = fq._scope === 'college' ? `/faqs/${fq.id}/` : `/boarding-school-faqs/${fq.id}/`;
+                  await api.delete(ep);
+                  setMsg('Institution FAQ deleted!');
+                  loadAllFaqs();
+                }}
+                className="px-3 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        ))}
+        {visibleHomepage.length === 0 && visibleInst.length === 0 && (
+          <div className="py-10 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">No FAQs match the selected filter.</div>
+        )}
       </div>
     </div>
   );

@@ -42,7 +42,7 @@ export function buildHreflang(path: string, customTags?: { lang: string; url: st
 export async function fetchListingSEO(pageKey: string) {
   try {
     const res = await fetch(`${API_ORIGIN}/api/sections/seo-pages/?page_key=${encodeURIComponent(pageKey)}`, {
-      next: { revalidate: 30 },
+      cache: 'no-store',
     });
     if (!res.ok) return null;
     const data = await res.json();
@@ -56,7 +56,7 @@ export async function fetchListingSEO(pageKey: string) {
 export async function fetchInstitutionSEO(kind: 'college' | 'boarding_school', slug: string) {
   try {
     const ep = kind === 'boarding_school' ? `/api/boarding-schools/${slug}/` : `/api/colleges/${slug}/`;
-    const res = await fetch(`${API_ORIGIN}${ep}`, { next: { revalidate: 30 } });
+    const res = await fetch(`${API_ORIGIN}${ep}`, { cache: 'no-store' });
     if (!res.ok) return null;
     return await res.json();
   } catch {

@@ -882,8 +882,6 @@ export const SuperAdminDashboard: React.FC = () => {
                 title: 'Leads & Admissions CRM',
                 items: [
                   { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `All Enquiries & Leads (${leads.length})` },
-                  { id: 'bdm-leads', icon: <Users className="w-3.5 h-3.5" />, label: 'BDM Lead Generation' },
-                  { id: 'counsellor-leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'Counsellor Lead CRM' },
                 ],
               },
               {
@@ -2331,18 +2329,6 @@ export const SuperAdminDashboard: React.FC = () => {
         {tab === 'staff-management' && canViewSection('staff-management') && (
           <div className="space-y-4">
             <StaffManagementAdmin />
-          </div>
-        )}
-
-        {tab === 'bdm-leads' && canViewSection('bdm-leads') && (
-          <div className="space-y-4">
-            <BdmCounsellorCrmAdmin mode="bdm" />
-          </div>
-        )}
-
-        {tab === 'counsellor-leads' && canViewSection('counsellor-leads') && (
-          <div className="space-y-4">
-            <BdmCounsellorCrmAdmin mode="counsellor" />
           </div>
         )}
 

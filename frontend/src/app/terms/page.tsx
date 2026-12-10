@@ -1,11 +1,21 @@
-import { PublicPageShell } from '@/components/PublicPageShell';
+import { LegalDocumentClient } from '@/components/LegalDocumentClient';
 
 export default function TermsPage() {
   return (
-    <PublicPageShell title="Terms & Conditions" subtitle="Platform usage guidelines for students, parents, and partner institutions." badge="Legal">
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm space-y-4 text-sm text-slate-700 leading-relaxed">
-        <p>By accessing AdmissionQuest, you agree to provide accurate academic and institutional information. Partner institution updates are subject to Super Admin verification before public display.</p>
-      </div>
-    </PublicPageShell>
+    <LegalDocumentClient
+      slug="legal-terms"
+      defaultTitle="Terms of Use"
+      subtitle="Platform terms governing students, parents, and partner institutions on AdmissionQuest."
+      defaultClauses={[
+        {
+          title: 'Acceptance of Terms',
+          text: 'By accessing or using AdmissionQuest, you agree to provide accurate academic and institutional information and comply with applicable education, privacy, and anti-spam laws.',
+        },
+        {
+          title: 'Institution Listings & Verification',
+          text: 'Partner colleges and boarding schools must submit authentic affiliation, fee, and placement disclosures. AdmissionQuest reserves the right to moderate, suspend, or remove unverified or misleading listings.',
+        },
+      ]}
+    />
   );
 }

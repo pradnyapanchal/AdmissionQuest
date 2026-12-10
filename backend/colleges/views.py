@@ -74,7 +74,25 @@ class BaseAdminOrReadViewSet(viewsets.ModelViewSet):
         cache.clear()
 
     def perform_destroy(self, instance):
+        inst_id = instance.id
+        inst_slug = getattr(instance, 'slug', '')
         super().perform_destroy(instance)
+        try:
+            from sections.models import HomepageContent
+            hc = HomepageContent.objects.first()
+            if hc:
+                changed = False
+                for field in ('featured_colleges', 'top_ranked_colleges', 'recommended_colleges', 'featured_boarding_schools'):
+                    arr = getattr(hc, field, None)
+                    if isinstance(arr, list):
+                        filtered = [x for x in arr if x != inst_id and x != inst_slug]
+                        if len(filtered) != len(arr):
+                            setattr(hc, field, filtered)
+                            changed = True
+                if changed:
+                    hc.save()
+        except Exception:
+            pass
         cache.clear()
 
 
