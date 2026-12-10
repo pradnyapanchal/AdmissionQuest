@@ -16,7 +16,7 @@ export default function TopListDetailPage() {
 
   useEffect(() => {
     api
-      .get('/sections/top-lists/')
+      .get(`/sections/top-lists/?_t=${Date.now()}`)
       .then((res) => {
         const rows = Array.isArray(res.data) ? res.data : res.data?.results || [];
         const match = rows.find((r: any) => r.slug === slug) || rows[0] || null;
@@ -25,6 +25,12 @@ export default function TopListDetailPage() {
       .catch(() => setList(null))
       .finally(() => setLoading(false));
   }, [slug]);
+
+  const rankedInstitutions = Array.isArray(list?.institutions)
+    ? list.institutions
+    : Array.isArray(list?.items)
+      ? list.items
+      : [];
 
   return (
     <PublicPageShell
@@ -37,7 +43,7 @@ export default function TopListDetailPage() {
           <ArrowLeft className="w-3.5 h-3.5" /> Back to All Curated Lists
         </Link>
         <span className="text-xs text-slate-400">
-          {Array.isArray(list?.institutions) ? list.institutions.length : 0} Institutions Ranked
+          {rankedInstitutions.length} Institutions Ranked
         </span>
       </div>
 
@@ -49,7 +55,7 @@ export default function TopListDetailPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {(list.institutions || []).map((inst: any, idx: number) => {
+          {rankedInstitutions.map((inst: any, idx: number) => {
             const href = inst.kind === 'boarding_school' ? `/boarding-school/${inst.slug}` : `/college/${inst.slug}`;
             return (
               <div

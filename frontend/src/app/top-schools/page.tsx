@@ -28,7 +28,7 @@ export default function TopSchoolsPage() {
 
   useEffect(() => {
     api
-      .get('/sections/top-lists/')
+      .get(`/sections/top-lists/?_t=${Date.now()}`)
       .then((res) => {
         const data: TopList[] = Array.isArray(res.data) ? res.data : res.data?.results || [];
         setLists(data.filter((x: any) => x.is_active !== false));

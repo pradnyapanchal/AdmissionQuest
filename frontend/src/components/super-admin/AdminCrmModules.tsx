@@ -2171,7 +2171,6 @@ export const TopListsCuratedAdmin: React.FC = () => {
         city: form.city || 'India',
         description: form.description,
         items: form.institutions,
-        institutions: form.institutions,
         seo_title: `${form.title} | AdmissionQuest`,
         seo_description: form.description,
         is_active: true,

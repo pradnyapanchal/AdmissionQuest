@@ -144,7 +144,7 @@ class LandingPageVersionSerializer(serializers.ModelSerializer):
 
 
 class TopRankingListSerializer(serializers.ModelSerializer):
-    institutions = serializers.JSONField(source='items', required=False)
+    institutions = serializers.JSONField(source='items', read_only=True)
 
     class Meta:
         model = TopRankingList
