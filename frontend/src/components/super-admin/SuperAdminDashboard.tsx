@@ -1374,7 +1374,28 @@ export const SuperAdminDashboard: React.FC = () => {
 
             {/* 1. Brand, Logo, Favicon & Homepage SEO */}
             <div className={cmsSection === 'brand' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Brand Logo, Favicon, Banner &amp; Homepage SEO</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Brand Logo, Colors, Favicon &amp; Homepage SEO</h3>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!cms?.id) return;
+                    await api.patch(`/sections/content/${cms.id}/`, cms);
+                    setMsg('Logo & Brand changes applied live immediately!');
+                    loadAll();
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#0f1e3d] hover:bg-[#1a3366] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Save &amp; Apply Logo Now
+                </button>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-900 text-white flex items-center gap-3">
+                <img src={cms.site_config?.logo_url || '/logo.png'} alt="Logo preview" className="h-9 w-auto object-contain" />
+                <span className="text-sm font-bold" style={{ color: cms.site_config?.logo_name_color || '#ffffff' }}>
+                  {cms.site_config?.logo_name || 'AdmissionQuest'}
+                </span>
+                <span className="ml-auto text-[11px] text-slate-400">Live Navbar Preview</span>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <ImageUploadField
                   label="Site Logo Image"
@@ -1407,6 +1428,30 @@ export const SuperAdminDashboard: React.FC = () => {
                       placeholder="AdmissionQuest"
                       className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs"
                     />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                      <label>Logo Name Color</label>
+                      <button type="button" onClick={() => setCms({ ...cms, site_config: { ...(cms.site_config || {}), logo_name_color: '' } })} className="text-[10px] text-rose-600 hover:underline cursor-pointer">Reset Color</button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <input
+                        type="color"
+                        value={cms.site_config?.logo_name_color || '#ffffff'}
+                        onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), logo_name_color: e.target.value } })}
+                        className="h-7 w-9 rounded border border-slate-300 cursor-pointer"
+                      />
+                      {['#ffffff', '#f5c542', '#38bdf8', '#60a5fa', '#34d399', '#a78bfa', '#f472b6', '#fb923c', '#f87171', '#1e293b', '#0f172a', '#1d4ed8'].map((col) => (
+                        <button
+                          key={col}
+                          type="button"
+                          onClick={() => setCms({ ...cms, site_config: { ...(cms.site_config || {}), logo_name_color: col } })}
+                          style={{ backgroundColor: col }}
+                          title={col}
+                          className={`w-5 h-5 rounded-full border cursor-pointer ${cms.site_config?.logo_name_color === col ? 'ring-2 ring-blue-600 ring-offset-1' : 'border-slate-300'}`}
+                        />
+                      ))}
+                    </div>
                   </div>
                   <div>
                     <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">

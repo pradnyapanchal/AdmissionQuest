@@ -407,11 +407,11 @@ export const HomeClient: React.FC<{
       <header className="nv" id="nv">
         <Link className="logo" href="/" aria-label={`${brandName} home`}>
           <img className="lg-mark" src={brandLogoUrl} alt={brandName} width={83} height={42} />
-          <span style={{ maxWidth: '210px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ maxWidth: '210px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: siteConfig.logo_name_color || undefined }}>
             {brandName === 'AdmissionQuest' ? (
-              <>Admission<b>Quest</b></>
+              <>Admission<b style={{ color: siteConfig.logo_name_color || undefined }}>Quest</b></>
             ) : (
-              <b>{brandName.slice(0, 26)}</b>
+              <b style={{ color: siteConfig.logo_name_color || undefined }}>{brandName.slice(0, 26)}</b>
             )}
           </span>
         </Link>
