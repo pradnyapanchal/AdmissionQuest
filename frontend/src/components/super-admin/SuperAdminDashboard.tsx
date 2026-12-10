@@ -1472,29 +1472,80 @@ export const SuperAdminDashboard: React.FC = () => {
 
             {/* 2. Social Links, Contact & Footer */}
             <div className={cmsSection === 'social' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Social Media Links, Contact &amp; Footer</h3>
+              <div>
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Social Media Links, Contact &amp; Footer</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">These links and contact details appear in the website footer and support areas.</p>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <input value={cms.site_config?.social_facebook || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_facebook: e.target.value } })} placeholder="Facebook URL (https://facebook.com/...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.social_instagram || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_instagram: e.target.value } })} placeholder="Instagram URL (https://instagram.com/...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.social_linkedin || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_linkedin: e.target.value } })} placeholder="LinkedIn URL (https://linkedin.com/...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.social_youtube || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_youtube: e.target.value } })} placeholder="YouTube URL (https://youtube.com/...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.social_twitter || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_twitter: e.target.value } })} placeholder="X / Twitter URL (https://x.com/...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.social_whatsapp || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_whatsapp: e.target.value } })} placeholder="WhatsApp Link (https://wa.me/...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.support_email || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), support_email: e.target.value } })} placeholder="Support Email (support@admissionquest.in)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.support_phone || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), support_phone: e.target.value } })} placeholder="Support Phone (+91 ...)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.footer_tagline || ''} onChange={(e) => setCms({ ...cms, footer_tagline: e.target.value })} placeholder="Footer Tagline" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.footer_copyright || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_copyright: e.target.value } })} placeholder="Footer Copyright (© 2026 AdmissionQuest. All rights reserved.)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <textarea rows={2} value={cms.site_config?.footer_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_desc: e.target.value } })} placeholder="Footer Brand Description" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Facebook Page URL</label>
+                  <input value={cms.site_config?.social_facebook || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_facebook: e.target.value } })} placeholder="https://facebook.com/..." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Instagram Profile URL</label>
+                  <input value={cms.site_config?.social_instagram || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_instagram: e.target.value } })} placeholder="https://instagram.com/..." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">LinkedIn Page URL</label>
+                  <input value={cms.site_config?.social_linkedin || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_linkedin: e.target.value } })} placeholder="https://linkedin.com/..." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">YouTube Channel URL</label>
+                  <input value={cms.site_config?.social_youtube || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_youtube: e.target.value } })} placeholder="https://youtube.com/..." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">X / Twitter URL</label>
+                  <input value={cms.site_config?.social_twitter || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_twitter: e.target.value } })} placeholder="https://x.com/..." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">WhatsApp Chat Link</label>
+                  <input value={cms.site_config?.social_whatsapp || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), social_whatsapp: e.target.value } })} placeholder="https://wa.me/91..." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Support Email Address</label>
+                  <input value={cms.site_config?.support_email || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), support_email: e.target.value } })} placeholder="support@admissionquest.in" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Support Helpline Phone</label>
+                  <input value={cms.site_config?.support_phone || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), support_phone: e.target.value } })} placeholder="+91 98100 00000" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer Tagline</label>
+                  <input value={cms.footer_tagline || ''} onChange={(e) => setCms({ ...cms, footer_tagline: e.target.value })} placeholder="Footer Tagline" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer Copyright Text</label>
+                  <input value={cms.site_config?.footer_copyright || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_copyright: e.target.value } })} placeholder="© 2026 AdmissionQuest. All rights reserved." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer Brand Description</label>
+                  <textarea rows={2} value={cms.site_config?.footer_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_desc: e.target.value } })} placeholder="Short paragraph shown in the website footer" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
               </div>
             </div>
 
             {/* 2. Hero & Choose Your Path (Strict Character Limits to protect Banners & 3D Animations) */}
             <div className={cmsSection === 'hero' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">2. Hero &amp; Choose Your Path</h3>
                 <span className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">
                   Character limits enforced so banners &amp; animations stay visible
                 </span>
+              </div>
+
+              {/* Live Hero Preview */}
+              <div className="rounded-xl bg-[#09152b] p-4 text-white border border-slate-800 space-y-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300">Live Hero Banner Preview</div>
+                <span className="inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-sky-300">
+                  {cms.hero_tag || 'Admissions open 2027–28'}
+                </span>
+                <div className="text-lg font-extrabold leading-tight">
+                  {cms.hero_title || 'Choose the campus that shapes your'}{' '}
+                  <span className="text-sky-400 italic">{cms.hero_title_em || 'future.'}</span>
+                </div>
+                <p className="text-xs text-slate-300 line-clamp-2">
+                  {cms.hero_subtitle || 'Compare verified fees, admission dates and rankings across 6,000+ management and engineering colleges.'}
+                </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
@@ -1564,35 +1615,131 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
 
             {/* 4. Browse, Journey, Exams & Scholarships */}
-            <div className={cmsSection === 'sections' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">4. Browse, Journey, Exams &amp; Scholarships</h3>
+            <div className={cmsSection === 'sections' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4' : 'hidden'}>
+              <div>
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">4. Browse, Journey, Exams &amp; Scholarships</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Each homepage section has a small <strong>Eyebrow Tag</strong> above it, a bold <strong>Main Heading</strong>, and an optional <strong>Subtitle</strong>. See the live preview below as you type.
+                </p>
+              </div>
+
+              {/* Live Website Section Preview */}
+              <div className="rounded-xl bg-[#09152b] p-4 text-white border border-slate-800 space-y-3">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                  Live Website Preview — How Section Headings Appear on Homepage
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="rounded-lg bg-white/5 border border-white/10 p-3 space-y-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                      {cms.site_config?.browse_eyebrow || 'Browse'}
+                    </div>
+                    <div className="text-sm font-bold text-white">
+                      {cms.site_config?.browse_heading || 'Explore verified institutions'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-white/5 border border-white/10 p-3 space-y-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                      {cms.site_config?.journey_eyebrow || 'Your admission journey'}
+                    </div>
+                    <div className="text-sm font-bold text-white">
+                      {cms.site_config?.journey_heading || 'From first search to first day.'}
+                    </div>
+                    {cms.site_config?.journey_desc && (
+                      <div className="text-[11px] text-slate-300 line-clamp-1">{cms.site_config.journey_desc}</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <input value={cms.site_config?.browse_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), browse_eyebrow: e.target.value } })} placeholder="Browse Eyebrow (Browse)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.browse_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), browse_heading: e.target.value } })} placeholder="Browse Heading (Explore verified institutions)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.journey_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), journey_eyebrow: e.target.value } })} placeholder="Journey Eyebrow (Your admission journey)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.journey_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), journey_heading: e.target.value } })} placeholder="Journey Heading (From first search to first day.)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.journey_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), journey_desc: e.target.value } })} placeholder="Journey Subtitle" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.exams_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), exams_eyebrow: e.target.value } })} placeholder="Exams Eyebrow (Popular entrance exams)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.exams_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), exams_heading: e.target.value } })} placeholder="Exams Heading (Know what you are preparing for.)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.scholarships_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), scholarships_eyebrow: e.target.value } })} placeholder="Scholarships Eyebrow (Scholarships)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.scholarships_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), scholarships_heading: e.target.value } })} placeholder="Scholarships Heading (Colleges offering scholarships)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.scholarships_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), scholarships_desc: e.target.value } })} placeholder="Scholarships Subtitle" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.scholarships_filter_college || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), scholarships_filter_college: e.target.value } })} placeholder="Filter Scholarships by Institution Name (optional, blank = all)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Browse Section — Eyebrow Tag <span className="font-normal text-slate-400">(small tag above heading)</span></label>
+                  <input value={cms.site_config?.browse_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), browse_eyebrow: e.target.value } })} placeholder="e.g. Browse" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Browse Section — Main Heading</label>
+                  <input value={cms.site_config?.browse_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), browse_heading: e.target.value } })} placeholder="e.g. Explore verified institutions" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Admission Journey — Eyebrow Tag</label>
+                  <input value={cms.site_config?.journey_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), journey_eyebrow: e.target.value } })} placeholder="e.g. Your admission journey" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Admission Journey — Main Heading</label>
+                  <input value={cms.site_config?.journey_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), journey_heading: e.target.value } })} placeholder="e.g. From first search to first day." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Admission Journey — Subtitle <span className="font-normal text-slate-400">(shown below heading)</span></label>
+                  <input value={cms.site_config?.journey_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), journey_desc: e.target.value } })} placeholder="Short description under the Journey heading" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Entrance Exams — Eyebrow Tag</label>
+                  <input value={cms.site_config?.exams_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), exams_eyebrow: e.target.value } })} placeholder="e.g. Popular entrance exams" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Entrance Exams — Main Heading</label>
+                  <input value={cms.site_config?.exams_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), exams_heading: e.target.value } })} placeholder="e.g. Know what you are preparing for." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Scholarships — Eyebrow Tag</label>
+                  <input value={cms.site_config?.scholarships_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), scholarships_eyebrow: e.target.value } })} placeholder="e.g. Scholarships" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Scholarships — Main Heading</label>
+                  <input value={cms.site_config?.scholarships_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), scholarships_heading: e.target.value } })} placeholder="e.g. Colleges offering scholarships" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Scholarships — Subtitle</label>
+                  <input value={cms.site_config?.scholarships_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), scholarships_desc: e.target.value } })} placeholder="Short description under Scholarships heading" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Filter Scholarships by Institution Name <span className="font-normal text-slate-400">(optional, blank = show all)</span></label>
+                  <input value={cms.site_config?.scholarships_filter_college || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), scholarships_filter_college: e.target.value } })} placeholder="Leave blank to show all colleges" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
               </div>
             </div>
 
             {/* 5. About, FAQs & Footer */}
-            <div className={cmsSection === 'sections' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">5. About, FAQs &amp; Footer</h3>
+            <div className={cmsSection === 'sections' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4' : 'hidden'}>
+              <div>
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">5. About, FAQs &amp; Footer</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Controls the About Us block, FAQ section heading, and Footer brand description on the homepage.
+                </p>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input value={cms.about_eyebrow || ''} onChange={(e) => setCms({ ...cms, about_eyebrow: e.target.value })} placeholder="About Eyebrow" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.about_title || ''} onChange={(e) => setCms({ ...cms, about_title: e.target.value })} placeholder="About Title" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <textarea rows={2} value={cms.about_desc || ''} onChange={(e) => setCms({ ...cms, about_desc: e.target.value })} placeholder="About Description" className="md:col-span-3 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.faq_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_eyebrow: e.target.value } })} placeholder="FAQ Eyebrow (FAQ)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.faq_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_heading: e.target.value } })} placeholder="FAQ Heading (Frequently asked questions)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.footer_tagline || ''} onChange={(e) => setCms({ ...cms, footer_tagline: e.target.value })} placeholder="Footer Tagline" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <textarea rows={2} value={cms.site_config?.footer_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_desc: e.target.value } })} placeholder="Footer Brand Description" className="md:col-span-2 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                <input value={cms.site_config?.footer_copyright || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_copyright: e.target.value } })} placeholder="Footer Copyright (© 2026 AdmissionQuest. All rights reserved.)" className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">About — Eyebrow Tag</label>
+                  <input value={cms.about_eyebrow || ''} onChange={(e) => setCms({ ...cms, about_eyebrow: e.target.value })} placeholder="e.g. About" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">About — Main Title</label>
+                  <input value={cms.about_title || ''} onChange={(e) => setCms({ ...cms, about_title: e.target.value })} placeholder="e.g. Simplifying admissions in India" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div className="md:col-span-3">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">About — Paragraph Description</label>
+                  <textarea rows={2} value={cms.about_desc || ''} onChange={(e) => setCms({ ...cms, about_desc: e.target.value })} placeholder="About section paragraph text" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">FAQ — Eyebrow Tag</label>
+                  <input value={cms.site_config?.faq_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_eyebrow: e.target.value } })} placeholder="e.g. FAQ" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">FAQ — Main Heading</label>
+                  <input value={cms.site_config?.faq_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_heading: e.target.value } })} placeholder="e.g. Frequently asked questions" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer — Tagline</label>
+                  <input value={cms.footer_tagline || ''} onChange={(e) => setCms({ ...cms, footer_tagline: e.target.value })} placeholder="Short footer tagline" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer — Brand Description</label>
+                  <textarea rows={2} value={cms.site_config?.footer_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_desc: e.target.value } })} placeholder="Footer Brand Description" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer — Copyright Line</label>
+                  <input value={cms.site_config?.footer_copyright || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_copyright: e.target.value } })} placeholder="© 2026 AdmissionQuest. All rights reserved." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
               </div>
             </div>
 
