@@ -104,6 +104,7 @@ LiveClock.displayName = 'LiveClock';
 
 type TabId =
   | 'overview'
+  | 'history-revert'
   | 'cms'
   | 'appearance'
   | 'colleges'
@@ -891,6 +892,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 title: 'Overview',
                 items: [
                   { id: 'overview', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Dashboard' },
+                  { id: 'history-revert', icon: <Clock className="w-3.5 h-3.5" />, label: 'History & Revert' },
                   { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Homepage Control' },
                 ],
               },
@@ -1119,10 +1121,6 @@ export const SuperAdminDashboard: React.FC = () => {
               totalColleges={stats?.colleges_count ?? colleges.length}
               totalSchools={stats?.boarding_schools_count ?? schools.length}
             />
-            <ChangeHistoryRevertPanel
-              title="Recent & Complete Change History (View & Revert)"
-              onReverted={() => loadAll()}
-            />
             {/* Unified Stripe-style KPI Metric Grid (no floating boxes) */}
             <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
               <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
@@ -1195,6 +1193,13 @@ export const SuperAdminDashboard: React.FC = () => {
                 </div>
               </div>
             </div>
+        </div>
+
+        <div className={tab === 'history-revert' ? 'space-y-4' : 'hidden'}>
+          <ChangeHistoryRevertPanel
+            title="Recent & Complete Change History (View & Revert)"
+            onReverted={() => loadAll()}
+          />
         </div>
 
         {/* Keep AddInstitutionWizard mounted so in-progress saves/imports & form state run in background without resetting when switching sidebar tabs */}
