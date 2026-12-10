@@ -665,6 +665,12 @@ export const SuperAdminDashboard: React.FC = () => {
       seo_title: page.seo_title,
       seo_description: page.seo_description,
       focus_keyword: page.focus_keyword,
+      overview_text: page.overview_text ?? '',
+      why_popular_text: page.why_popular_text ?? '',
+      admission_process_text: page.admission_process_text ?? '',
+      how_to_choose_text: page.how_to_choose_text ?? '',
+      methodology_text: page.methodology_text ?? '',
+      bottom_text: page.bottom_text ?? '',
     });
     setMsg(`Saved SEO metadata for "${page.page_key}"!`);
   };
@@ -1255,41 +1261,146 @@ export const SuperAdminDashboard: React.FC = () => {
         <div className={tab === 'seo' ? 'space-y-8' : 'hidden'}>
             {/* Listing Pages SEO */}
             <div className="bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4">
-              <h2 className="text-sm font-bold text-slate-900">Listing Page &amp; Homepage SEO Settings</h2>
-              <p className="text-xs text-slate-500">
-                Controls Custom SEO Title and Meta Description for each listing page.
-              </p>
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Listing Page &amp; Homepage SEO Settings</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Controls Custom SEO Title, Meta Description, and all <strong>Below-Listing SEO Content Sections</strong> for each listing page.
+                </p>
+              </div>
               <div className="space-y-4">
                 {seoPages.map((p, idx) => (
-                  <div key={p.id} className="bg-white p-4 rounded-xl border border-blue-100 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold text-blue-600 uppercase">{p.page_key}</span>
-                      <button type="button" onClick={() => handleSaveListingSEO(p)} className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs text-xs py-1.5 px-3">
-                        Save SEO
+                  <div key={p.id} className="bg-slate-50/70 p-4 rounded-xl border border-blue-100 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-sm font-bold text-blue-700 uppercase">{p.page_key}</span>
+                        {(p.state || p.city) && (
+                          <span className="ml-2 text-xs text-slate-500">({[p.city, p.state].filter(Boolean).join(', ')})</span>
+                        )}
+                      </div>
+                      <button type="button" onClick={() => handleSaveListingSEO(p)} className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs text-xs">
+                        Save SEO &amp; Below Content
                       </button>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <input
-                        value={p.seo_title || ''}
-                        onChange={(e) => {
-                          const next = [...seoPages];
-                          next[idx] = { ...p, seo_title: e.target.value };
-                          setSeoPages(next);
-                        }}
-                        placeholder="SEO Title"
-                        className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                      />
-                      <input
-                        value={p.seo_description || ''}
-                        onChange={(e) => {
-                          const next = [...seoPages];
-                          next[idx] = { ...p, seo_description: e.target.value };
-                          setSeoPages(next);
-                        }}
-                        placeholder="Meta Description"
-                        className="bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                      />
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">SEO Title <span className="font-normal text-blue-600">[Browser Tab &amp; Google Search Title]</span></label>
+                        <input
+                          value={p.seo_title || ''}
+                          onChange={(e) => {
+                            const next = [...seoPages];
+                            next[idx] = { ...p, seo_title: e.target.value };
+                            setSeoPages(next);
+                          }}
+                          placeholder="SEO Title"
+                          className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-1">Meta Description <span className="font-normal text-blue-600">[Google Search Snippet]</span></label>
+                        <input
+                          value={p.seo_description || ''}
+                          onChange={(e) => {
+                            const next = [...seoPages];
+                            next[idx] = { ...p, seo_description: e.target.value };
+                            setSeoPages(next);
+                          }}
+                          placeholder="Meta Description"
+                          className="w-full bg-white shadow-sm border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                        />
+                      </div>
                     </div>
+
+                    <details className="rounded-lg border border-slate-200 bg-white p-3">
+                      <summary className="cursor-pointer text-xs font-bold text-slate-800 select-none">
+                        Edit Below-Listing SEO Content &amp; Guide Blocks (Click to expand)
+                      </summary>
+                      <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Overview Text <span className="font-normal text-slate-400">[Below Listing → Overview Block]</span></label>
+                          <textarea
+                            rows={2}
+                            value={p.overview_text || ''}
+                            onChange={(e) => {
+                              const next = [...seoPages];
+                              next[idx] = { ...p, overview_text: e.target.value };
+                              setSeoPages(next);
+                            }}
+                            placeholder="Custom overview paragraph below the listing..."
+                            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Why Popular Text <span className="font-normal text-slate-400">[Below Listing → Why Popular Block]</span></label>
+                          <textarea
+                            rows={2}
+                            value={p.why_popular_text || ''}
+                            onChange={(e) => {
+                              const next = [...seoPages];
+                              next[idx] = { ...p, why_popular_text: e.target.value };
+                              setSeoPages(next);
+                            }}
+                            placeholder="Why institutions in this category/location are popular..."
+                            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Admission Process Text <span className="font-normal text-slate-400">[Below Listing → Admission Process Block]</span></label>
+                          <textarea
+                            rows={2}
+                            value={p.admission_process_text || ''}
+                            onChange={(e) => {
+                              const next = [...seoPages];
+                              next[idx] = { ...p, admission_process_text: e.target.value };
+                              setSeoPages(next);
+                            }}
+                            placeholder="Admission steps & eligibility..."
+                            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">How to Choose Text <span className="font-normal text-slate-400">[Below Listing → How to Choose Block]</span></label>
+                          <textarea
+                            rows={2}
+                            value={p.how_to_choose_text || ''}
+                            onChange={(e) => {
+                              const next = [...seoPages];
+                              next[idx] = { ...p, how_to_choose_text: e.target.value };
+                              setSeoPages(next);
+                            }}
+                            placeholder="Parent/student buying guide..."
+                            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Methodology Text <span className="font-normal text-slate-400">[Below Listing → Methodology Block]</span></label>
+                          <textarea
+                            rows={2}
+                            value={p.methodology_text || ''}
+                            onChange={(e) => {
+                              const next = [...seoPages];
+                              next[idx] = { ...p, methodology_text: e.target.value };
+                              setSeoPages(next);
+                            }}
+                            placeholder="Ranking & verification methodology..."
+                            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Key Takeaways / Bottom Text <span className="font-normal text-slate-400">[Below Listing → Key Takeaways Block]</span></label>
+                          <textarea
+                            rows={2}
+                            value={p.bottom_text || ''}
+                            onChange={(e) => {
+                              const next = [...seoPages];
+                              next[idx] = { ...p, bottom_text: e.target.value };
+                              setSeoPages(next);
+                            }}
+                            placeholder="Closing summary at the bottom of the listing page..."
+                            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                      </div>
+                    </details>
                   </div>
                 ))}
               </div>
@@ -1508,6 +1619,23 @@ export const SuperAdminDashboard: React.FC = () => {
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">Support Helpline Phone</label>
                   <input value={cms.site_config?.support_phone || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), support_phone: e.target.value } })} placeholder="+91 98100 00000" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Office Address Line 1 (Shown in Footer)</label>
+                  <input value={cms.site_config?.office_address_1 || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), office_address_1: e.target.value } })} placeholder="4th Floor, Academic Arcade, Connaught Place" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Office Address Line 2 (City / Pincode)</label>
+                  <input value={cms.site_config?.office_address_2 || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), office_address_2: e.target.value } })} placeholder="New Delhi — 110001, India" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Office Address Pin / Logo Icon URL <span className="font-normal text-slate-400">(optional custom PNG/SVG icon; blank = default pin)</span></label>
+                  <div className="flex items-center gap-2">
+                    {cms.site_config?.office_address_icon_url && (
+                      <img src={cms.site_config.office_address_icon_url} alt="Address icon" className="h-7 w-7 rounded border border-slate-200 object-contain bg-slate-900 p-0.5 shrink-0" />
+                    )}
+                    <input value={cms.site_config?.office_address_icon_url || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), office_address_icon_url: e.target.value } })} placeholder="https://... or /pin.png (optional)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer Tagline</label>

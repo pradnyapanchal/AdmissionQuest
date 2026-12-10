@@ -17,6 +17,9 @@ interface SiteFooterProps {
     social_whatsapp?: string;
     support_email?: string;
     support_phone?: string;
+    office_address_1?: string;
+    office_address_2?: string;
+    office_address_icon_url?: string;
   };
 }
 
@@ -47,8 +50,21 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig }) => {
             <p className="text-[11px] leading-relaxed text-[#9db0ca]">
               {footerDesc}
             </p>
-            {(siteConfig?.support_email || siteConfig?.support_phone) && (
-              <div className="text-[11px] text-[#b8cae4] space-y-0.5 pt-1">
+            {(siteConfig?.support_email || siteConfig?.support_phone || siteConfig?.office_address_1) && (
+              <div className="text-[11px] text-[#b8cae4] space-y-1 pt-1">
+                {siteConfig.office_address_1 && (
+                  <div className="flex items-start gap-1.5">
+                    {siteConfig.office_address_icon_url ? (
+                      <img src={siteConfig.office_address_icon_url} alt="Address" className="h-3.5 w-3.5 mt-0.5 object-contain shrink-0" />
+                    ) : (
+                      <span className="text-[#7db4ff] shrink-0">📍</span>
+                    )}
+                    <span>
+                      {siteConfig.office_address_1}
+                      {siteConfig.office_address_2 ? <><br />{siteConfig.office_address_2}</> : null}
+                    </span>
+                  </div>
+                )}
                 {siteConfig.support_email && <div>Email: <a href={`mailto:${siteConfig.support_email}`} className="hover:text-[#35d0c0]">{siteConfig.support_email}</a></div>}
                 {siteConfig.support_phone && <div>Phone: <a href={`tel:${siteConfig.support_phone}`} className="hover:text-[#35d0c0]">{siteConfig.support_phone}</a></div>}
               </div>
