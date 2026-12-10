@@ -299,6 +299,29 @@ export const SuperAdminDashboard: React.FC = () => {
   const [editTab, setEditTab] = useState<'basic' | 'packages' | 'seo' | 'warnings'>('basic');
   const [cmsSection, setCmsSection] = useState<'brand' | 'theme' | 'order' | 'headings' | 'social' | 'hero' | 'sections'>('brand');
 
+  useEffect(() => {
+    try {
+      const savedTab = sessionStorage.getItem('aq_sa_tab');
+      if (savedTab && savedTab !== 'edit-institution') setTab(savedTab as TabId);
+      const savedCms = sessionStorage.getItem('aq_sa_cms_sec');
+      if (savedCms === 'brand' || savedCms === 'theme' || savedCms === 'order' || savedCms === 'headings' || savedCms === 'social' || savedCms === 'hero' || savedCms === 'sections') {
+        setCmsSection(savedCms);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (tab !== 'edit-institution') sessionStorage.setItem('aq_sa_tab', tab);
+    } catch {}
+  }, [tab]);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('aq_sa_cms_sec', cmsSection);
+    } catch {}
+  }, [cmsSection]);
+
   // Add New School / College state
   const [importMode, setImportMode] = useState<ImportMode>('form');
   const [targetSection, setTargetSection] = useState<'management' | 'engineering' | 'boarding_school'>('management');
