@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { PublicPageShell } from '@/components/PublicPageShell';
+import Link from 'next/link';
+import { SiteFooter } from '@/components/SiteFooter';
 
 interface Clause {
   title: string;
@@ -22,19 +23,20 @@ export function LegalDocumentClient({
   defaultClauses: Clause[];
 }) {
   const [title, setTitle] = useState(defaultTitle);
+  const [sub, setSub] = useState(subtitle);
   const [clauses, setClauses] = useState<Clause[]>(defaultClauses);
-  const [search, setSearch] = useState('');
-  const [updatedAt, setUpdatedAt] = useState<string>('');
 
   useEffect(() => {
-    fetch(`${API_BASE}/sections/editorial/?kind=legal`, { cache: 'no-store' })
+    fetch(`${API_BASE}/sections/editorial/?kind=legal&_t=${Date.now()}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((raw) => {
         const rows = Array.isArray(raw) ? raw : raw?.results || [];
         const doc = rows.find((x: any) => x.slug === slug);
         if (doc) {
           if (doc.title) setTitle(doc.title);
-          if (doc.updated_at) setUpdatedAt(doc.updated_at);
+          if (doc.summary && !String(doc.summary).startsWith('Legal policy document for /')) {
+            setSub(doc.summary);
+          }
           try {
             const parsed = JSON.parse(doc.body || '{}');
             if (Array.isArray(parsed.clauses) && parsed.clauses.length > 0) {
@@ -46,48 +48,68 @@ export function LegalDocumentClient({
       .catch(() => {});
   }, [slug]);
 
-  const filtered = clauses.filter(
-    (c) =>
-      !search.trim() ||
-      c.title.toLowerCase().includes(search.toLowerCase()) ||
-      c.text.toLowerCase().includes(search.toLowerCase())
-  );
-
   return (
-    <PublicPageShell title={title} subtitle={subtitle} badge="Legal & Policy">
-      <div className="space-y-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search policy clauses..."
-            className="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:border-blue-600"
-          />
-          <span className="text-[11px] font-semibold text-slate-500">
-            {filtered.length} Section{filtered.length === 1 ? '' : 's'}
-            {updatedAt ? ` · Updated ${new Date(updatedAt).toLocaleDateString('en-IN')}` : ''}
-          </span>
+    <div className="min-h-screen flex flex-col bg-white text-slate-900">
+      {/* Clean Top Navigation Header */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0">
+            <img src="/logo.png" alt="AdmissionQuest" className="h-9 w-auto object-contain" />
+            <span className="font-extrabold text-lg tracking-tight text-slate-900">
+              Admission<b className="text-blue-600">Quest</b>
+            </span>
+          </Link>
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 whitespace-nowrap">
+            <Link href="/" className="hover:text-blue-600 transition-colors">Home</Link>
+            <Link href="/about" className="hover:text-blue-600 transition-colors">About Us</Link>
+            <Link href="/top-schools" className="hover:text-blue-600 transition-colors">Top Schools</Link>
+            <Link href="/compare" className="hover:text-blue-600 transition-colors">Compare</Link>
+            <Link href="/admissions" className="hover:text-blue-600 transition-colors">Admissions Guide</Link>
+            <Link href="/blogs" className="hover:text-blue-600 transition-colors">Blogs</Link>
+          </nav>
+          <Link href="/" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+            Explore Campuses
+          </Link>
         </div>
+      </header>
 
-        <div className="space-y-4">
-          {filtered.map((cl, idx) => (
-            <div key={idx} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-2">
-              <div className="flex items-center gap-2.5">
-                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
-                <h2 className="text-base font-bold text-slate-900">{cl.title}</h2>
-              </div>
-              <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">{cl.text}</p>
-            </div>
-          ))}
-          {filtered.length === 0 && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
-              No policy clauses match your search.
-            </div>
+      {/* Soft Light Blue Centered Header Banner */}
+      <section className="bg-[#eaf2fb] border-b border-blue-100 py-14 sm:py-16 px-4 text-center">
+        <div className="max-w-3xl mx-auto">
+          <p className="text-xs sm:text-sm font-semibold text-[#1d4ed8] mb-2">{title}</p>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">{title}</h1>
+          {sub && (
+            <p className="mt-3 text-sm sm:text-base text-slate-500 max-w-2xl mx-auto leading-relaxed">
+              {sub}
+            </p>
           )}
+          <div className="mt-5 flex items-center justify-center gap-4 text-xs font-semibold text-slate-500">
+            <Link href="/privacy" className={`hover:text-blue-700 ${slug === 'legal-privacy' ? 'text-blue-700 underline underline-offset-4' : ''}`}>Privacy Policy</Link>
+            <span>·</span>
+            <Link href="/terms" className={`hover:text-blue-700 ${slug === 'legal-terms' ? 'text-blue-700 underline underline-offset-4' : ''}`}>Terms of Service</Link>
+            <span>·</span>
+            <Link href="/refund" className={`hover:text-blue-700 ${slug === 'legal-refund' ? 'text-blue-700 underline underline-offset-4' : ''}`}>Refund Policy</Link>
+          </div>
         </div>
-      </div>
-    </PublicPageShell>
+      </section>
+
+      {/* Clean White Editorial Reading Column */}
+      <main className="flex-1 bg-white py-12 px-5 sm:px-6">
+        <div className="max-w-3xl mx-auto space-y-10">
+          {clauses.map((cl, idx) => (
+            <section key={idx} className="space-y-3">
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                {cl.title}
+              </h2>
+              <div className="text-sm sm:text-[15px] text-slate-600 leading-7 whitespace-pre-line">
+                {cl.text}
+              </div>
+            </section>
+          ))}
+        </div>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }

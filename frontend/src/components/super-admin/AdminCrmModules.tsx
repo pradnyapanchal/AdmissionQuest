@@ -2906,7 +2906,7 @@ export const PerInstitutionSeoTableAdmin: React.FC = () => {
 /* ------------------------------------------------------------------ */
 /* 12. LEGAL PAGES MANAGER (PRIVACY, TERMS, REFUND)                    */
 /* ------------------------------------------------------------------ */
-const DEFAULT_LEGAL_DOCS: Record<string, { title: string; path: string; clauses: { title: string; text: string }[] }> = {
+const DEFAULT_LEGAL_DOCS: Record<string, { title: string; subtitle?: string; path: string; clauses: { title: string; text: string }[] }> = {
   'legal-privacy': {
     title: 'Privacy Policy',
     path: '/privacy',
@@ -2970,6 +2970,7 @@ export const LegalPagesManagerAdmin: React.FC = () => {
                 nextDocs[r.slug] = {
                   ...nextDocs[r.slug],
                   title: r.title || nextDocs[r.slug].title,
+                  subtitle: r.summary && !String(r.summary).startsWith('Legal policy document for /') ? r.summary : (nextDocs[r.slug] as any).subtitle || '',
                   clauses: parsed.clauses,
                 };
               }
@@ -2996,7 +2997,7 @@ export const LegalPagesManagerAdmin: React.FC = () => {
         kind: 'legal',
         title: current.title,
         slug: activeSlug,
-        summary: `Legal policy document for ${current.path}`,
+        summary: (current as any).subtitle || `Legal policy document for ${current.path}`,
         body: JSON.stringify({ clauses: current.clauses }),
         is_published: true,
       };
@@ -3092,6 +3093,15 @@ export const LegalPagesManagerAdmin: React.FC = () => {
               value={current.title}
               onChange={(e) => updateCurrent({ title: e.target.value })}
               className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 font-semibold"
+            />
+          </div>
+          <div className="w-full max-w-md">
+            <label className="block text-xs font-bold text-slate-700 mb-1">Banner Subtitle</label>
+            <input
+              value={(current as any).subtitle || ''}
+              onChange={(e) => updateCurrent({ subtitle: e.target.value } as any)}
+              placeholder="Short subtitle shown in the centered header banner"
+              className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-700"
             />
           </div>
           <button
