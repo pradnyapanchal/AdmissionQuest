@@ -888,9 +888,12 @@ export const ProfileClient: React.FC<{
             </h1>
             {(data.rating || viewCount >= 0) && (
               <div className="rate rv" style={{ '--i': 2 } as React.CSSProperties}>
-                <span className="pf-views" title="Real profile views">
+                <span className="pf-views" title="Profile views">
                   <Eye className="w-3.5 h-3.5 text-[#38c4d8]" />
                   <span>{viewCount.toLocaleString('en-IN')} views</span>
+                </span>
+                <span className="pf-views" title="Total reviews">
+                  <span>{Number(data.reviews_count ?? data.reviews_list?.length ?? 0).toLocaleString('en-IN')} reviews</span>
                 </span>
                 {data.rating && <b>{Number(data.rating).toFixed(1)} ★</b>}
               </div>

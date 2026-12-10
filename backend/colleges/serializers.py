@@ -21,6 +21,7 @@ def _apply_aq_display_counts(rep, kind: str, obj_id):
     if isinstance(ov, dict):
         if ov.get('views') is not None:
             rep['views'] = int(ov['views'])
+            rep['view_count'] = int(ov['views'])
         if ov.get('reviews_count') is not None:
             rep['reviews_count'] = int(ov['reviews_count'])
     return rep
