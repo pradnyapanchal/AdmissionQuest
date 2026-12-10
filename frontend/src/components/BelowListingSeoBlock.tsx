@@ -11,6 +11,9 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
 }) => {
   const [seo, setSeo] = useState<any>(null);
   const [liveStats, setLiveStats] = useState<any>(null);
+  const [tblQuery, setTblQuery] = useState('');
+  const [tblState, setTblState] = useState('');
+  const [tblSort, setTblSort] = useState<'rank' | 'rating' | 'name'>('rank');
 
   useEffect(() => {
     const cat =
@@ -220,6 +223,79 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
             </div>
           </div>
         )}
+
+        {/* Interactive Filterable Table */}
+        {top10.length > 0 && (() => {
+          const stateOpts = Array.from(new Set(top10.map((x) => x.state).filter(Boolean))) as string[];
+          const filteredRows = top10
+            .filter((x) => {
+              if (tblQuery.trim()) {
+                const q = tblQuery.toLowerCase();
+                if (!`${x.name || ''} ${x.city || ''} ${x.state || ''}`.toLowerCase().includes(q)) return false;
+              }
+              if (tblState && x.state !== tblState) return false;
+              return true;
+            })
+            .sort((a, b) => {
+              if (tblSort === 'rating') return Number(b.rating || 0) - Number(a.rating || 0);
+              if (tblSort === 'name') return String(a.name || '').localeCompare(String(b.name || ''));
+              return 0;
+            });
+
+          return (
+            <div className="space-y-3 pt-3 border-t border-[#c2d6f0]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#1d4ed8]">Filterable {catTitle} Table ({filteredRows.length})</h3>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  value={tblQuery}
+                  onChange={(e) => setTblQuery(e.target.value)}
+                  placeholder="Filter by institution, city, or state..."
+                  className="px-3 py-2 rounded-xl border border-[#bdd2f0] bg-white text-xs text-slate-800"
+                />
+                <select value={tblState} onChange={(e) => setTblState(e.target.value)} className="px-3 py-2 rounded-xl border border-[#bdd2f0] bg-white text-xs text-slate-800">
+                  <option value="">All States</option>
+                  {stateOpts.map((st) => <option key={st} value={st}>{st}</option>)}
+                </select>
+                <select value={tblSort} onChange={(e) => setTblSort(e.target.value as any)} className="px-3 py-2 rounded-xl border border-[#bdd2f0] bg-white text-xs text-slate-800">
+                  <option value="rank">Sort: Default Rank</option>
+                  <option value="rating">Sort: Highest Rating</option>
+                  <option value="name">Sort: Name (A–Z)</option>
+                </select>
+              </div>
+              <div className="overflow-x-auto border border-[#bdd2f0] border-l-[3px] border-l-[#2563eb] rounded-xl bg-[#eef5ff] shadow-xs">
+                <table className="w-full min-w-[560px] text-left text-xs border-collapse">
+                  <thead className="bg-gradient-to-r from-[#0d2244] via-[#153466] to-[#0d2244] text-white uppercase text-[10.5px] tracking-wider">
+                    <tr>
+                      <th className="px-4 py-2.5 font-bold border-r border-[#2a4f8a]/60">Institution</th>
+                      <th className="px-4 py-2.5 font-bold border-r border-[#2a4f8a]/60">City, State</th>
+                      <th className="px-4 py-2.5 font-bold border-r border-[#2a4f8a]/60">Fee / Package</th>
+                      <th className="px-4 py-2.5 font-bold text-right">Rating</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#bdd2f0]">
+                    {filteredRows.length === 0 ? (
+                      <tr><td colSpan={4} className="px-4 py-5 text-center text-[#3b5478]">No institutions match your table filter.</td></tr>
+                    ) : filteredRows.map((inst, idx) => (
+                      <tr key={inst.slug} className={idx % 2 === 0 ? 'bg-[#eef5ff] hover:bg-[#e1ecfc]' : 'bg-[#e5effd] hover:bg-[#dce9fb]'}>
+                        <td className="px-4 py-2.5 font-semibold border-r border-[#bdd2f0]">
+                          <Link href={pageKey === 'boarding_school' ? `/boarding-school/${inst.slug}` : `/college/${inst.slug}`} className="text-[#0c1e3d] hover:text-[#1d4ed8] hover:underline">
+                            {inst.name}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-2.5 text-[#3b5478] border-r border-[#bdd2f0]">{[inst.city, inst.state].filter(Boolean).join(', ')}</td>
+                        <td className="px-4 py-2.5 font-medium text-[#0f766e] border-r border-[#bdd2f0]">{inst.fee}</td>
+                        <td className="px-4 py-2.5 text-right font-semibold text-[#1d4ed8]">{inst.rating ?? 0} ★</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Editorial Guide Sections */}
         {sections.map((sec) => (

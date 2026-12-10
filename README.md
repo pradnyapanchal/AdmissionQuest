@@ -224,7 +224,7 @@ Per strict specifications, the default Django Admin web interface (`/admin/`) is
 ### How to Change Super Admin Credentials:
 Run the custom management command with your desired credentials:
 ```bash
-python manage.py create_superadmin --username pradnya --email pradnyapanchal130@gmail.com --password "pradnya@1234"
+python manage.py create_superadmin --username pradnya --email pradnyapanchal130@gmail.com --password pradnya@1234
 ```
 
 ---
