@@ -163,6 +163,15 @@ export const HomeClient: React.FC<{
 
   const content = homepage?.content || {};
   const siteConfig = content.site_config || {};
+  const secHeadings = siteConfig.section_headings || {};
+  const secHead = (key: string, defEb: string, defTitle: string, defSub = '') => {
+    const h = secHeadings[key] || {};
+    return {
+      eb: (h.eyebrow || '').trim() || defEb,
+      title: (h.title || '').trim() || defTitle,
+      sub: (h.subtitle || '').trim() || defSub,
+    };
+  };
   const brandLogoUrl = siteConfig.logo_url || '/logo.png';
   const brandName = siteConfig.logo_name || 'AdmissionQuest';
   const counsellingImg =
@@ -1012,9 +1021,9 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="hd rv">
             <div>
-              <span className="eb">Featured</span>
-              <h2>Featured campuses</h2>
-              <p className="sub">Curated institutions verified for admissions, fees and placements.</p>
+              <span className="eb">{secHead('featured', 'Featured', 'Featured campuses', 'Curated institutions verified for admissions, fees and placements.').eb}</span>
+              <h2>{secHead('featured', 'Featured', 'Featured campuses', 'Curated institutions verified for admissions, fees and placements.').title}</h2>
+              <p className="sub">{secHead('featured', 'Featured', 'Featured campuses', 'Curated institutions verified for admissions, fees and placements.').sub}</p>
             </div>
             <Link className="btn o" href={featTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${featTab}`}>
               View all {featTab === 'boarding_school' ? 'Boarding Schools' : featTab === 'engineering' ? 'Engineering' : 'Management'} →
@@ -1037,9 +1046,9 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="hd rv">
             <div>
-              <span className="eb">Recommended</span>
-              <h2>Recommended for you</h2>
-              <p className="sub">Top-rated institutions taking admissions right now.</p>
+              <span className="eb">{secHead('recommended', 'Recommended', 'Recommended for you', 'Top-rated institutions taking admissions right now.').eb}</span>
+              <h2>{secHead('recommended', 'Recommended', 'Recommended for you', 'Top-rated institutions taking admissions right now.').title}</h2>
+              <p className="sub">{secHead('recommended', 'Recommended', 'Recommended for you', 'Top-rated institutions taking admissions right now.').sub}</p>
             </div>
             <Link className="btn o" href={recTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${recTab}`}>
               View all {recTab === 'boarding_school' ? 'Boarding Schools' : recTab === 'engineering' ? 'Engineering' : 'Management'} →
@@ -1062,9 +1071,9 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="hd rv">
             <div>
-              <span className="eb">Rankings</span>
-              <h2>Top ranked colleges</h2>
-              <p className="sub">Ranked by profile completeness, verified rating, results and popularity.</p>
+              <span className="eb">{secHead('rankings', 'Rankings', 'Top ranked colleges', 'Ranked by profile completeness, verified rating, results and popularity.').eb}</span>
+              <h2>{secHead('rankings', 'Rankings', 'Top ranked colleges', 'Ranked by profile completeness, verified rating, results and popularity.').title}</h2>
+              <p className="sub">{secHead('rankings', 'Rankings', 'Top ranked colleges', 'Ranked by profile completeness, verified rating, results and popularity.').sub}</p>
             </div>
             <Link className="btn o" href={rankTab === 'boarding_school' ? '/boarding-schools?ordering=-rating' : `/colleges?section=${rankTab}&ordering=-rating`}>
               ★ Top {rankTab === 'boarding_school' ? 'Boarding Schools' : rankTab === 'engineering' ? 'Engineering' : 'Management'} →
@@ -1436,9 +1445,9 @@ export const HomeClient: React.FC<{
         <div className="stick">
           <div className="zbg" id="zbg"></div>
           <div className="w zc" id="zc">
-            <span className="eb">Why parents &amp; students trust us</span>
-            <h2>Clarity you can check.</h2>
-            <p className="sub">Figures are counted live from verified listings.</p>
+            <span className="eb">{secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').eb}</span>
+            <h2>{secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').title}</h2>
+            <p className="sub">{secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').sub}</p>
             <div className="sg">
               <div>
                 <b data-n={stats.total_listed}>{stats.total_listed}</b>Listed
@@ -1466,8 +1475,9 @@ export const HomeClient: React.FC<{
       <section id="budget">
         <div className="w">
           <div className="rv">
-            <span className="eb">Refine by attributes</span>
-            <h2>Search by budget and type</h2>
+            <span className="eb">{secHead('budget', 'Refine by attributes', 'Search by budget and type').eb}</span>
+            <h2>{secHead('budget', 'Refine by attributes', 'Search by budget and type').title}</h2>
+            {secHead('budget', 'Refine by attributes', 'Search by budget and type').sub && <p className="sub">{secHead('budget', 'Refine by attributes', 'Search by budget and type').sub}</p>}
           </div>
           {renderTabBar(budgetTab, setBudgetTab)}
           <div className="fl rv">
@@ -1527,8 +1537,9 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="hd rv">
             <div>
-              <span className="eb">Latest blogs</span>
-              <h2>Guides for students &amp; parents</h2>
+              <span className="eb">{secHead('blogs', 'Latest blogs', 'Guides for students & parents').eb}</span>
+              <h2>{secHead('blogs', 'Latest blogs', 'Guides for students & parents').title}</h2>
+              {secHead('blogs', 'Latest blogs', 'Guides for students & parents').sub && <p className="sub">{secHead('blogs', 'Latest blogs', 'Guides for students & parents').sub}</p>}
             </div>
           </div>
           <br />

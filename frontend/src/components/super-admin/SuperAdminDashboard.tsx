@@ -296,7 +296,7 @@ export const SuperAdminDashboard: React.FC = () => {
   const [selectedSchoolIds, setSelectedSchoolIds] = useState<number[]>([]);
   const [lastCreatedLink, setLastCreatedLink] = useState<string>('');
   const [editTab, setEditTab] = useState<'basic' | 'packages' | 'seo' | 'warnings'>('basic');
-  const [cmsSection, setCmsSection] = useState<'brand' | 'theme' | 'order' | 'social' | 'hero' | 'sections'>('brand');
+  const [cmsSection, setCmsSection] = useState<'brand' | 'theme' | 'order' | 'headings' | 'social' | 'hero' | 'sections'>('brand');
 
   // Add New School / College state
   const [importMode, setImportMode] = useState<ImportMode>('form');
@@ -1353,11 +1353,12 @@ export const SuperAdminDashboard: React.FC = () => {
                 ['social', '4. Socials & Footer'],
                 ['hero', '5. Hero & Banners'],
                 ['sections', '6. Cities & Courses'],
+                ['headings', '7. Section Headings'],
               ].map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
-                  onClick={() => setCmsSection(id as 'brand' | 'theme' | 'order' | 'social' | 'hero' | 'sections')}
+                  onClick={() => setCmsSection(id as 'brand' | 'theme' | 'order' | 'headings' | 'social' | 'hero' | 'sections')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
                     cmsSection === id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -1369,6 +1370,7 @@ export const SuperAdminDashboard: React.FC = () => {
 
             {cmsSection === 'theme' && <SiteThemeSectionsStudio cms={cms} setCms={setCms} mode="theme" />}
             {cmsSection === 'order' && <SiteThemeSectionsStudio cms={cms} setCms={setCms} mode="sections" />}
+            {cmsSection === 'headings' && <SiteThemeSectionsStudio cms={cms} setCms={setCms} mode="headings" />}
 
             {/* 1. Brand, Logo, Favicon & Homepage SEO */}
             <div className={cmsSection === 'brand' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>

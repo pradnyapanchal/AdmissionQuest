@@ -12,7 +12,7 @@ import {
 interface StudioProps {
   cms: any;
   setCms: (next: any) => void;
-  mode: 'theme' | 'sections';
+  mode: 'theme' | 'sections' | 'headings';
 }
 
 export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mode }) => {
@@ -26,6 +26,21 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
       : AQ_SECTION_META.map((s) => s.id);
   const sectionFlags: Record<string, { enabled?: boolean; title?: string; subtitle?: string }> =
     siteConfig.section_flags || {};
+  const sectionHeadings: Record<string, { eyebrow?: string; title?: string; subtitle?: string }> =
+    siteConfig.section_headings || {};
+
+  const updateHeading = (id: string, patch: { eyebrow?: string; title?: string; subtitle?: string }) => {
+    setCms({
+      ...cms,
+      site_config: {
+        ...siteConfig,
+        section_headings: {
+          ...sectionHeadings,
+          [id]: { ...(sectionHeadings[id] || {}), ...patch },
+        },
+      },
+    });
+  };
 
   const updateTheme = (patch: Partial<AQThemeConfig>) => {
     setCms({
@@ -184,6 +199,78 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
               );
             })}
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (mode === 'headings') {
+    return (
+      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+              All Section Headings, Eyebrows &amp; Subtitles
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Customize the eyebrow, heading, and subtitle for every homepage section, then click &ldquo;Save All Homepage Settings&rdquo;.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setCms({
+                ...cms,
+                site_config: {
+                  ...siteConfig,
+                  section_headings: {},
+                },
+              })
+            }
+            className="text-xs text-rose-600 hover:underline cursor-pointer"
+          >
+            Reset All Headings
+          </button>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {AQ_SECTION_META.map((meta) => {
+            const h = sectionHeadings[meta.id] || {};
+            return (
+              <div key={meta.id} className="p-3 rounded-lg bg-white border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">{meta.label}</span>
+                  <button
+                    type="button"
+                    onClick={() => updateHeading(meta.id, { eyebrow: '', title: '', subtitle: '' })}
+                    className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Reset
+                  </button>
+                </div>
+                <input
+                  maxLength={45}
+                  value={h.eyebrow || ''}
+                  onChange={(e) => updateHeading(meta.id, { eyebrow: e.target.value })}
+                  placeholder="Eyebrow label (leave blank for default)"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  maxLength={75}
+                  value={h.title || ''}
+                  onChange={(e) => updateHeading(meta.id, { title: e.target.value })}
+                  placeholder="Section Heading (leave blank for default)"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  maxLength={160}
+                  value={h.subtitle || ''}
+                  onChange={(e) => updateHeading(meta.id, { subtitle: e.target.value })}
+                  placeholder="Section Subtitle (leave blank for default)"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
     );
