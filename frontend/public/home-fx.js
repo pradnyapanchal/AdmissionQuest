@@ -43,12 +43,12 @@ const FB=[];for(let x=-46;x<=46;x+=M?3.6:2.6)for(let z=-30;z<=22;z+=M?3.6:2.6)FB
 const fbm=new T.InstancedMesh(new T.BoxGeometry(1,1,1).translate(0,.5,0),new T.MeshBasicMaterial({color:0x2f6bff,transparent:true,opacity:0,depthWrite:false}),FB.length);fbm.frustumCulled=false;fbm.visible=false;
 const fbp=new Float32Array(FB.length*72),fbg=new T.BufferGeometry();fbg.setAttribute('position',new T.BufferAttribute(fbp,3));const fbl=new T.LineSegments(fbg,new T.LineBasicMaterial({color:0x7dd3fc,transparent:true,opacity:0}));fbl.frustumCulled=false;fbl.visible=false;
 function fbUpd(t){const s=M?3:2.2;FB.forEach((b,k)=>{const h=b.h*(.8+.2*Math.sin(t*.6+b.ph));dm.position.set(b.x,-6,b.z);dm.scale.set(s*.82,h,s*.82);dm.updateMatrix();fbm.setMatrixAt(k,dm.matrix);const w=s*.41,x0=b.x-w,x1=b.x+w,z0=b.z-w,z1=b.z+w,y1=-6+h,C8=[[x0,-6,z0],[x1,-6,z0],[x1,-6,z1],[x0,-6,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];for(let e=0;e<24;e++){const v=C8[EI[e]],o=k*72+e*3;fbp[o]=v[0];fbp[o+1]=v[1];fbp[o+2]=v[2]}});fbm.instanceMatrix.needsUpdate=true;fbg.attributes.position.needsUpdate=true}fbUpd(0);
-const RC=M?320:700,RN=18,rp=new Float32Array(RC*RN*3),rs=[];for(let c=0;c<RC;c++){const x=R(-46,46),z=R(-40,14);rs.push({v:R(2,6),y:R(0,18)});for(let k=0;k<RN;k++)rp.set([x,0,z],(c*RN+k)*3)}
+const RC=M?180:360,RN=14,rp=new Float32Array(RC*RN*3),rs=[];for(let c=0;c<RC;c++){const x=R(-46,46),z=R(-40,14);rs.push({v:R(2,6),y:R(0,18)});for(let k=0;k<RN;k++)rp.set([x,0,z],(c*RN+k)*3)}
 const rg=new T.BufferGeometry();rg.setAttribute('position',new T.BufferAttribute(rp,3));const rn=new T.Points(rg,new T.PointsMaterial({map:DOT,color:0x4de2ff,size:.2,transparent:true,blending:AD,depthWrite:false}));rn.frustumCulled=false;B.add(rn);
 const RX=[];for(let c=0;c<RC;c++)RX.push(rp[c*RN*3],rp[c*RN*3+2]);
 // ZONE C: vortex + equations
 const C=new T.Group();C.position.set(0,-3,-100);sc.add(C);const tilt=new T.Group();tilt.rotation.x=.55;C.add(tilt);const spin=new T.Group();tilt.add(spin);
-const VN=M?5000:10000,vp=new Float32Array(VN*3),vc=new Float32Array(VN*3),c1=new T.Color(0xffffff),c2=new T.Color(0x38bdf8),c3=new T.Color(0x4f46e5),tc=new T.Color();
+const VN=M?2500:5000,vp=new Float32Array(VN*3),vc=new Float32Array(VN*3),c1=new T.Color(0xffffff),c2=new T.Color(0x38bdf8),c3=new T.Color(0x4f46e5),tc=new T.Color();
 for(let i=0;i<VN;i++){const r=Math.pow(Math.random(),1.4)*16,an=(i%3)/3*6.283+r*.55+R(-.25,.25)*(1+r*.05);vp.set([Math.cos(an)*r,R(-.4,.4)*(1.2-r/18),Math.sin(an)*r],i*3);const k=r/16;if(k<.25)tc.copy(c1).lerp(c2,k/.25);else tc.copy(c2).lerp(c3,(k-.25)/.75);vc.set([tc.r,tc.g,tc.b],i*3)}
 const vg=new T.BufferGeometry();vg.setAttribute('position',new T.BufferAttribute(vp,3));vg.setAttribute('color',new T.BufferAttribute(vc,3));spin.add(new T.Points(vg,new T.PointsMaterial({map:DOT,size:.14,vertexColors:true,transparent:true,opacity:.9,blending:AD,depthWrite:false})));
 const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d'),gr=gx.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(120,200,255,.5)');gr.addColorStop(1,'rgba(40,100,255,0)');gx.fillStyle=gr;gx.fillRect(0,0,128,128);
@@ -90,14 +90,15 @@ try {
 
 /* v53: hero face = the supplied reference image, animated (depth parallax, tile shimmer, scan, glowing eye, data pulses) */
 (function(){
-const cv=document.getElementById('hc2');if(!cv)return;const box=cv.parentNode,RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const cv=document.getElementById('hc2');if(!cv)return;if(cv._aqHc2)return;cv._aqHc2=1;const box=cv.parentNode,RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const IW=736,IH=1130,OFY=100;
 const ov=document.createElement('canvas');box.appendChild(ov);const ox2=ov.getContext('2d');
 let gl=null;try{gl=cv.getContext('webgl',{antialias:false,alpha:true,premultipliedAlpha:true})}catch(e){}
 let c2=null;if(!gl)c2=cv.getContext('2d');
 const img=new Image();let ready=false;
 let W=0,H=0,dpr=1,sc=1,ofx=0,ofy=0,vis=true,mx=0,my=0,sx=0,sy=0,T0=performance.now(),prog,U={},tex;
-function size(){if(!box.isConnected)return;const r=box.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=Math.max(1,r.width);H=Math.max(1,r.height);[cv,ov].forEach(c=>{c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)});ox2.setTransform(dpr,0,0,dpr,0,0);sc=Math.min(W/IW,H/IH);ofx=(W-IW*sc)/2;ofy=(H-IH*sc)/2;if(gl)gl.viewport(0,0,cv.width,cv.height)}
+function size(){if(!box.isConnected)return;const r=box.getBoundingClientRect();if(!r.width||!r.height)return;dpr=Math.min(devicePixelRatio||1,1.5);W=Math.max(1,r.width);H=Math.max(1,r.height);[cv,ov].forEach(c=>{c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)});ox2.setTransform(dpr,0,0,dpr,0,0);sc=Math.min(W/IW,H/IH);ofx=(W-IW*sc)/2;ofy=(H-IH*sc)/2;if(gl)gl.viewport(0,0,cv.width,cv.height)}
+if('ResizeObserver'in window){new ResizeObserver(()=>{if(ready)size()}).observe(box)}
 const FS=`precision highp float;uniform sampler2D uT;uniform vec2 uR;uniform vec4 uB;uniform vec2 uM;uniform float uT0,uEnt,uFl0,uFl[6];
 const vec2 IS=vec2(736.,1130.);
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -531,3 +532,4 @@ try {
 } catch(e) { console.warn('FX block 18:', e); }
 
 };
+if(typeof document!=='undefined'&&(document.getElementById('hc2')||document.getElementById('bg3d'))){try{window.initAQHomeFX()}catch(e){}}

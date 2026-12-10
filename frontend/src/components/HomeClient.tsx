@@ -132,7 +132,7 @@ export const HomeClient: React.FC<{
       if (cancelled) return;
       if (typeof window.initAQHomeFX === 'function') {
         window.initAQHomeFX();
-      } else if (attempts < 40) {
+      } else if (attempts < 200) {
         attempts += 1;
         setTimeout(tryInit, 50);
       }
