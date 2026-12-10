@@ -2225,33 +2225,13 @@ export const SuperAdminDashboard: React.FC = () => {
             )}
         </div>
 
-        <div className={tab === 'leads' ? 'space-y-4' : 'hidden'}>
-          <LeadsSegregationAdmin />
-        </div>
-
-        <div className={tab === 'photo-queue' ? 'space-y-4' : 'hidden'}>
-          <PhotoQueueAdmin />
-        </div>
-
-        <div className={tab === 'watermark' ? 'space-y-4' : 'hidden'}>
-          <WatermarkStudioAdmin />
-        </div>
-
-        <div className={tab === 'owners' ? 'space-y-4' : 'hidden'}>
-          <OwnersUsersAdmin mode="owners" />
-        </div>
-
-        <div className={tab === 'users' ? 'space-y-4' : 'hidden'}>
-          <OwnersUsersAdmin mode="users" />
-        </div>
-
-        <div className={tab === 'support-tickets' ? 'space-y-4' : 'hidden'}>
-          <SupportTicketsAdmin />
-        </div>
-
-        <div className={tab === 'broadcasts' ? 'space-y-4' : 'hidden'}>
-          <BroadcastMessagesAdmin />
-        </div>
+        {tab === 'leads' && <div className="space-y-4"><LeadsSegregationAdmin /></div>}
+        {tab === 'photo-queue' && <div className="space-y-4"><PhotoQueueAdmin /></div>}
+        {tab === 'watermark' && <div className="space-y-4"><WatermarkStudioAdmin /></div>}
+        {tab === 'owners' && <div className="space-y-4"><OwnersUsersAdmin mode="owners" /></div>}
+        {tab === 'users' && <div className="space-y-4"><OwnersUsersAdmin mode="users" /></div>}
+        {tab === 'support-tickets' && <div className="space-y-4"><SupportTicketsAdmin /></div>}
+        {tab === 'broadcasts' && <div className="space-y-4"><BroadcastMessagesAdmin /></div>}
 
         <div className={tab === 'appearance' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-6 space-y-5' : 'hidden'}>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -2318,47 +2298,29 @@ export const SuperAdminDashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className={tab === 'security' ? 'space-y-4' : 'hidden'}>
-          <SecurityAccountAdmin />
-          <ChangeHistoryRevertPanel />
-        </div>
+        {tab === 'security' && (
+          <div className="space-y-4">
+            <SecurityAccountAdmin />
+            <ChangeHistoryRevertPanel />
+          </div>
+        )}
 
-        <div className={tab === 'top-lists' ? 'space-y-4' : 'hidden'}>
-          <TopListsCuratedAdmin />
-        </div>
+        {tab === 'top-lists' && <div className="space-y-4"><TopListsCuratedAdmin /></div>}
+        {tab === 'editorial-crud' && <div className="space-y-4"><EditorialPagesCrudAdmin /></div>}
+        {tab === 'legal-pages' && <div className="space-y-4"><LegalPagesManagerAdmin /></div>}
+        {tab === 'faqs-manager' && <div className="space-y-4"><FaqsManagerAdmin /></div>}
 
-        <div className={tab === 'editorial-crud' ? 'space-y-4' : 'hidden'}>
-          <EditorialPagesCrudAdmin />
-        </div>
+        {tab === 'notifications-history' && (
+          <div className="space-y-4">
+            <NotificationHistoryAdmin />
+            <ChangeHistoryRevertPanel />
+          </div>
+        )}
 
-        <div className={tab === 'legal-pages' ? 'space-y-4' : 'hidden'}>
-          <LegalPagesManagerAdmin />
-        </div>
-
-        <div className={tab === 'faqs-manager' ? 'space-y-4' : 'hidden'}>
-          <FaqsManagerAdmin />
-        </div>
-
-        <div className={tab === 'notifications-history' ? 'space-y-4' : 'hidden'}>
-          <NotificationHistoryAdmin />
-          <ChangeHistoryRevertPanel />
-        </div>
-
-        <div className={tab === 'all-institutions-full' ? 'space-y-4' : 'hidden'}>
-          <AllInstitutionsFullDataAdmin />
-        </div>
-
-        <div className={tab === 'plans-billing' ? 'space-y-4' : 'hidden'}>
-          <PlansBillingAdmin />
-        </div>
-
-        <div className={tab === 'approvals' ? 'space-y-4' : 'hidden'}>
-          <ApprovalsCrmAdmin />
-        </div>
-
-        <div className={tab === 'seo-suite' ? 'space-y-4' : 'hidden'}>
-          <SeoSuiteAdmin />
-        </div>
+        {tab === 'all-institutions-full' && <div className="space-y-4"><AllInstitutionsFullDataAdmin /></div>}
+        {tab === 'plans-billing' && <div className="space-y-4"><PlansBillingAdmin /></div>}
+        {tab === 'approvals' && <div className="space-y-4"><ApprovalsCrmAdmin /></div>}
+        {tab === 'seo-suite' && <div className="space-y-4"><SeoSuiteAdmin /></div>}
 
         {tab === 'staff-management' && canViewSection('staff-management') && (
           <div className="space-y-4">
@@ -2372,25 +2334,11 @@ export const SuperAdminDashboard: React.FC = () => {
           </div>
         )}
 
-        <div className={tab === 'landing-seo' ? 'space-y-4' : 'hidden'}>
-          <LandingPagesSeoAdmin />
-        </div>
-
-        <div className={tab === 'rank-institutions' ? 'space-y-4' : 'hidden'}>
-          <InstitutionRankerAdmin />
-        </div>
-
-        <div className={tab === 'blogs-cms' ? 'space-y-4' : 'hidden'}>
-          <BlogCmsAdmin />
-        </div>
-
-        <div className={tab === 'email-templates' ? 'space-y-4' : 'hidden'}>
-          <EmailTemplatesAdmin />
-        </div>
-
-        <div className={tab === 'category-contacts' ? 'space-y-4' : 'hidden'}>
-          <CategoryContactsAdmin />
-        </div>
+        {tab === 'landing-seo' && <div className="space-y-4"><LandingPagesSeoAdmin /></div>}
+        {tab === 'rank-institutions' && <div className="space-y-4"><InstitutionRankerAdmin /></div>}
+        {tab === 'blogs-cms' && <div className="space-y-4"><BlogCmsAdmin /></div>}
+        {tab === 'email-templates' && <div className="space-y-4"><EmailTemplatesAdmin /></div>}
+        {tab === 'category-contacts' && <div className="space-y-4"><CategoryContactsAdmin /></div>}
         </>
         )}
         </main>

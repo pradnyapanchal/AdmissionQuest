@@ -63,7 +63,7 @@ export const ApprovalsCrmAdmin: React.FC = () => {
 
   useEffect(() => {
     loadAll();
-    const id = setInterval(loadAll, 4000);
+    const id = setInterval(loadAll, 30000);
     window.addEventListener('focus', loadAll);
     async function openInspectChange(cr: any) {
     setInspectChange(cr);

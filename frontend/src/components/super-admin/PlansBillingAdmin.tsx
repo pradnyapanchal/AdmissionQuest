@@ -74,7 +74,7 @@ export const PlansBillingAdmin: React.FC = () => {
 
   useEffect(() => {
     loadAll();
-    const id = setInterval(loadAll, 4000);
+    const id = setInterval(loadAll, 30000);
     window.addEventListener('focus', loadAll);
     return () => {
       clearInterval(id);
