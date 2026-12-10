@@ -1908,15 +1908,23 @@ export const TopListsCuratedAdmin: React.FC = () => {
       ]);
       const cRows = (cRes.data?.results || []).map((c: any) => {
         const feeNum = Number(c.annual_fee_min_inr || c.tuition_fee_inr || 0);
+        const rawSections: string[] = Array.isArray(c.sections) ? c.sections.filter(Boolean) : [];
+        const cats = ['Colleges'];
+        rawSections.forEach((sec) => {
+          const low = String(sec).toLowerCase();
+          if (low.includes('eng')) cats.push('Engineering Colleges');
+          else if (low.includes('manag') || low.includes('mba')) cats.push('Management Colleges');
+          else cats.push(sec.charAt(0).toUpperCase() + sec.slice(1));
+        });
         return {
           id: c.id,
           kind: 'college',
           name: c.name,
-          slug: c.slug,
+          slug: c.slug || `college-${c.id}`,
           city: c.city || '',
           state: c.state || '',
-          type_label: Array.isArray(c.sections) && c.sections.length ? c.sections.join(' / ') : 'College',
-          categories: Array.isArray(c.sections) && c.sections.length ? c.sections : ['College'],
+          type_label: rawSections.length ? rawSections.join(' / ') : 'College',
+          categories: Array.from(new Set(cats)),
           boards: c.accreditation || c.ownership || 'AICTE / UGC',
           rating: Number(c.rating ?? 0),
           views: Number(c.view_count ?? c.views ?? 0),
@@ -1938,11 +1946,11 @@ export const TopListsCuratedAdmin: React.FC = () => {
           id: s.id,
           kind: 'boarding_school',
           name: s.name,
-          slug: s.slug,
+          slug: s.slug || `school-${s.id}`,
           city: s.city || '',
           state: s.state || '',
           type_label: s.boarding_type || 'Boarding School',
-          categories: [s.boarding_type || 'Boarding School', 'Boarding'],
+          categories: Array.from(new Set(['Boarding Schools', s.boarding_type || 'Boarding School'].filter(Boolean))),
           boards: Array.isArray(s.boards) ? s.boards.join(' / ') : s.boards || 'CBSE / ICSE / IB',
           rating: Number(s.rating ?? 0),
           views: Number(s.view_count ?? s.views ?? 0),
@@ -1953,7 +1961,7 @@ export const TopListsCuratedAdmin: React.FC = () => {
           fee_display: feeNum > 0 ? `₹${(feeNum / 100000).toFixed(2)} Lakh / yr` : 'Residential',
         };
       });
-      setAllCatalog([...bRows, ...cRows]);
+      setAllCatalog([...cRows, ...bRows]);
     } catch {
     } finally {
       setCatalogLoading(false);
@@ -2125,10 +2133,14 @@ export const TopListsCuratedAdmin: React.FC = () => {
     return rows;
   }, [allCatalog, stateFilter, cityFilter, categoryFilter, boardFilter, feeRange, onlyAdmissionsOpen, onlyFeatured, instSearch, sortBy]);
 
+  const isSameInstitution = (a: any, b: any) =>
+    (a.slug && b.slug && a.slug === b.slug) ||
+    (a.kind === b.kind && String(a.id) === String(b.id));
+
   const toggleInstitution = (inst: any) => {
-    const exists = form.institutions.some((x) => x.slug === inst.slug);
+    const exists = form.institutions.some((x) => isSameInstitution(x, inst));
     if (exists) {
-      setForm({ ...form, institutions: form.institutions.filter((x) => x.slug !== inst.slug) });
+      setForm({ ...form, institutions: form.institutions.filter((x) => !isSameInstitution(x, inst)) });
     } else {
       setForm({ ...form, institutions: [...form.institutions, inst] });
     }
@@ -2715,8 +2727,8 @@ export const TopListsCuratedAdmin: React.FC = () => {
                   ) : filteredCatalog.length === 0 ? (
                     <div className="p-4 text-center text-xs text-slate-500">No matching institutions found.</div>
                   ) : (
-                    filteredCatalog.slice(0, 80).map((r) => {
-                      const checked = form.institutions.some((x) => x.slug === r.slug);
+                    filteredCatalog.slice(0, 300).map((r) => {
+                      const checked = form.institutions.some((x) => isSameInstitution(x, r));
                       return (
                         <label
                           key={`${r.kind}-${r.id}`}
