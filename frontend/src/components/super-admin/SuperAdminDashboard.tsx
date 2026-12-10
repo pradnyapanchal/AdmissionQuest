@@ -67,6 +67,7 @@ import { NotificationBell } from '../NotificationBell';
 import { PortalLoadingLogo } from '../PortalLoadingLogo';
 import { DataActionsBar } from '../DataActionsBar';
 import { ImageUploadField } from '../ImageUploadField';
+import { ColorPaletteButton } from '../ColorPaletteButton';
 
 const LiveClock: React.FC = React.memo(() => {
   const [now, setNow] = useState<Date | null>(null);
@@ -1430,28 +1431,13 @@ export const SuperAdminDashboard: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
-                      <label>Logo Name Color</label>
-                      <button type="button" onClick={() => setCms({ ...cms, site_config: { ...(cms.site_config || {}), logo_name_color: '' } })} className="text-[10px] text-rose-600 hover:underline cursor-pointer">Reset Color</button>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <input
-                        type="color"
-                        value={cms.site_config?.logo_name_color || '#ffffff'}
-                        onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), logo_name_color: e.target.value } })}
-                        className="h-7 w-9 rounded border border-slate-300 cursor-pointer"
-                      />
-                      {['#ffffff', '#f5c542', '#38bdf8', '#60a5fa', '#34d399', '#a78bfa', '#f472b6', '#fb923c', '#f87171', '#1e293b', '#0f172a', '#1d4ed8'].map((col) => (
-                        <button
-                          key={col}
-                          type="button"
-                          onClick={() => setCms({ ...cms, site_config: { ...(cms.site_config || {}), logo_name_color: col } })}
-                          style={{ backgroundColor: col }}
-                          title={col}
-                          className={`w-5 h-5 rounded-full border cursor-pointer ${cms.site_config?.logo_name_color === col ? 'ring-2 ring-blue-600 ring-offset-1' : 'border-slate-300'}`}
-                        />
-                      ))}
-                    </div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Logo Name Color (All Shades)</label>
+                    <ColorPaletteButton
+                      value={cms.site_config?.logo_name_color || ''}
+                      onChange={(hex) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), logo_name_color: hex } })}
+                      defaultColor="#ffffff"
+                      label="Choose Color & Shades"
+                    />
                   </div>
                   <div>
                     <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
