@@ -247,13 +247,21 @@ export const ListingClient: React.FC<{
         <div className="w-full space-y-4 sm:space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs">
             <Breadcrumbs items={breadcrumbItems} />
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#93c5fd]/75 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-xs font-semibold text-white shadow-[0_4px_14px_rgba(37,99,235,0.45)] hover:brightness-110 transition cursor-pointer"
-            >
-              &larr; Back
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <CategoryContactBar
+                category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
+                state={state}
+                city={city}
+                placement="listing"
+              />
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#93c5fd]/75 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-xs font-semibold text-white shadow-[0_4px_14px_rgba(37,99,235,0.45)] hover:brightness-110 transition cursor-pointer"
+              >
+                &larr; Back
+              </button>
+            </div>
           </div>
 
           {/* PAGE HEADER WITH EXPANDABLE "MORE" DESCRIPTION */}
@@ -285,12 +293,6 @@ export const ListingClient: React.FC<{
                   </div>
                 );
               })()}
-              <CategoryContactBar
-                category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
-                state={state}
-                city={city}
-                placement="listing"
-              />
               <CategoryContactBar
                 category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
                 state={state}
