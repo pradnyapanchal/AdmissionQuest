@@ -13,6 +13,7 @@ from .views import (
     BoardingSchoolFAQViewSet, BoardingSchoolImageViewSet,
 )
 from .portal_views import (
+    DisplayCountsView,
     SavedInstitutionViewSet,
     CampusVisitViewSet,
     InstitutionApplicationViewSet,
@@ -125,5 +126,6 @@ urlpatterns = [
     path('billing/history/', SubscriptionHistoryView.as_view(), name='sub_history'),
     path('billing/coupons/', SubscriptionCouponView.as_view(), name='sub_coupons'),
     path('billing/payments/<int:pk>/refund/', PaymentRefundView.as_view(), name='payment_refund'),
+    path('display-counts/', DisplayCountsView.as_view(), name='display_counts'),
     path('', include(router.urls)),
 ]

@@ -14,6 +14,7 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
   const [tblQuery, setTblQuery] = useState('');
   const [tblState, setTblState] = useState('');
   const [tblSort, setTblSort] = useState<'rank' | 'rating' | 'name'>('rank');
+  const [seoExpanded, setSeoExpanded] = useState(false);
 
   useEffect(() => {
     const cat =
@@ -297,13 +298,31 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
           );
         })()}
 
-        {/* Editorial Guide Sections */}
-        {sections.map((sec) => (
-          <div key={sec.title} className="space-y-1.5 border-t border-[#c2d6f0] pt-4">
-            <h3 className="text-sm font-bold text-[#1d4ed8]">{sec.title}</h3>
-            <p className="text-xs leading-relaxed text-[#2c4466] whitespace-pre-line">{sec.body}</p>
+        {/* Editorial Guide Sections (Collapsed visually with Read more, full text stays in HTML for SEO) */}
+        <div className="space-y-2 border-t border-[#c2d6f0] pt-4">
+          <div className={`relative space-y-4 transition-all ${seoExpanded ? '' : 'max-h-48 overflow-hidden'}`}>
+            {sections.map((sec) => (
+              <div key={sec.title} className="space-y-1.5">
+                <h3 className="text-sm font-bold text-[#1d4ed8]">{sec.title}</h3>
+                {/<[a-z][\s\S]*>/i.test(sec.body) ? (
+                  <div className="text-xs leading-relaxed text-[#2c4466] prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sec.body }} />
+                ) : (
+                  <p className="text-xs leading-relaxed text-[#2c4466] whitespace-pre-line">{sec.body}</p>
+                )}
+              </div>
+            ))}
+            {!seoExpanded && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#f8fbff] to-transparent" />
+            )}
           </div>
-        ))}
+          <button
+            type="button"
+            onClick={() => setSeoExpanded((v) => !v)}
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#1d4ed8] hover:underline cursor-pointer"
+          >
+            {seoExpanded ? 'Read less ↑' : 'Read more ↓'}
+          </button>
+        </div>
 
         {/* FAQs */}
         <div className="space-y-2.5 border-t border-[#c2d6f0] pt-4">

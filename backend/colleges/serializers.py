@@ -1,4 +1,29 @@
 from rest_framework import serializers
+
+
+def _get_aq_display_counts():
+    from django.core.cache import cache
+    cached = cache.get('aq_display_counts')
+    if cached is not None:
+        return cached
+    try:
+        from sections.models import HomepageSection
+        sec = HomepageSection.objects.filter(section_key='display_counts').first()
+        data = sec.content if sec and isinstance(sec.content, dict) else {}
+    except Exception:
+        data = {}
+    cache.set('aq_display_counts', data, 60)
+    return data
+
+
+def _apply_aq_display_counts(rep, kind: str, obj_id):
+    ov = _get_aq_display_counts().get(f'{kind}:{obj_id}')
+    if isinstance(ov, dict):
+        if ov.get('views') is not None:
+            rep['views'] = int(ov['views'])
+        if ov.get('reviews_count') is not None:
+            rep['reviews_count'] = int(ov['reviews_count'])
+    return rep
 from .models import (
     College, CollegeSource, CollegeCourse, CourseFee, CollegePlacement,
     CollegeRecruiter, CollegeCutoff, CollegeRanking, CollegeScholarship,
@@ -166,6 +191,10 @@ class CollegeListSerializer(serializers.ModelSerializer):
             return ''
         return desc[:180].rsplit(' ', 1)[0] + ('…' if len(desc) > 180 else '')
 
+    def to_representation(self, instance):
+        rep = super().to_representation(instance)
+        return _apply_aq_display_counts(rep, 'boarding_school', instance.id)
+
     def get_best_rank(self, obj):
         ranks = [r for r in obj.rankings.all() if r.rank is not None]
         if not ranks:
@@ -183,6 +212,10 @@ class CollegeListSerializer(serializers.ModelSerializer):
             return min(fee_vals)
         course_vals = [c.fee_min_inr for c in obj.courses.all() if c.fee_min_inr is not None]
         return min(course_vals) if course_vals else None
+
+    def to_representation(self, instance):
+        rep = super().to_representation(instance)
+        return _apply_aq_display_counts(rep, 'college', instance.id)
 
 
 class CollegeDetailSerializer(serializers.ModelSerializer):
@@ -285,6 +318,10 @@ class BoardingSchoolListSerializer(serializers.ModelSerializer):
         if not desc:
             return ''
         return desc[:180].rsplit(' ', 1)[0] + ('…' if len(desc) > 180 else '')
+
+    def to_representation(self, instance):
+        rep = super().to_representation(instance)
+        return _apply_aq_display_counts(rep, 'boarding_school', instance.id)
 
 
 class BoardingSchoolDetailSerializer(serializers.ModelSerializer):

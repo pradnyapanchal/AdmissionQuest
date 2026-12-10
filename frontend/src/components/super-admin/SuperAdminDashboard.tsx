@@ -38,6 +38,7 @@ import { ChangeHistoryRevertPanel } from '../shared/ChangeHistoryRevertPanel';
 import { ApprovalsCrmAdmin } from './ApprovalsCrmAdmin';
 import { SeoSuiteAdmin } from './SeoSuiteAdmin';
 import { LandingPagesSeoAdmin } from './LandingPagesSeoAdmin';
+import { RichTextEditor } from '../RichTextEditor';
 import { InstitutionRankerAdmin } from './InstitutionRankerAdmin';
 import { BlogCmsAdmin } from './BlogCmsAdmin';
 import { StaffManagementAdmin, BdmCounsellorCrmAdmin } from './StaffRbacAdmin';
@@ -1347,18 +1348,17 @@ export const SuperAdminDashboard: React.FC = () => {
                         Edit Below-Listing SEO Content &amp; Guide Blocks (Click to expand)
                       </summary>
                       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Overview Text <span className="font-normal text-slate-400">[Below Listing → Overview Block]</span></label>
-                          <textarea
-                            rows={2}
+                        <div className="md:col-span-2">
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Overview Text (Rich Text Editor — Headings, Lists, Images, Links) <span className="font-normal text-slate-400">[Below Listing → Overview Block]</span></label>
+                          <RichTextEditor
                             value={p.overview_text || ''}
-                            onChange={(e) => {
+                            onChange={(val) => {
                               const next = [...seoPages];
-                              next[idx] = { ...p, overview_text: e.target.value };
+                              next[idx] = { ...p, overview_text: val };
                               setSeoPages(next);
                             }}
                             placeholder="Custom overview paragraph below the listing..."
-                            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                            minHeight="110px"
                           />
                         </div>
                         <div>

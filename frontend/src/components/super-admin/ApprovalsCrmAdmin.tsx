@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
+import { ViewsAndReviewsPanel } from './ViewsAndReviewsPanel';
 import { pushPanelNotification } from '@/components/NotificationBell';
 
 export const ApprovalsCrmAdmin: React.FC = () => {
@@ -1059,80 +1060,7 @@ export const ApprovalsCrmAdmin: React.FC = () => {
       )}
 
       {subTab === 'reviews' && (
-        <div className="space-y-3">
-          <div className="bg-white border border-slate-200 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold">Reviews ({reviews.length})</span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  const kind = prompt('Institution type: enter "college" or "boarding_school":', 'college');
-                  if (!kind) return;
-                  const instId = prompt('Enter Institution ID (numeric):');
-                  if (!instId || isNaN(Number(instId))) return;
-                  const reviewerName = prompt('Reviewer Name:', 'Verified Student');
-                  if (!reviewerName) return;
-                  const title = prompt('Review Headline:', 'Great campus & infrastructure') || '';
-                  const rating = Number(prompt('Rating (1-5):', '4.5') || '4.5');
-                  const pros = prompt('Likes / Pros:', 'Good infrastructure and faculty') || '';
-                  const cons = prompt('Dislikes / Cons (optional):', '') || '';
-                  const comment = prompt('Review Comment:');
-                  if (!comment) return;
-                  await api.post('/reviews/', {
-                    [kind === 'boarding_school' ? 'boarding_school' : 'college']: Number(instId),
-                    reviewer_name: reviewerName,
-                    reviewer_role: 'Verified User',
-                    rating,
-                    rating_parameters: { academics: rating, faculty: rating, infrastructure: rating, outcomes: rating, value: rating },
-                    title,
-                    pros,
-                    cons,
-                    comment,
-                    status: 'approved',
-                  });
-                  setMsg('New user review added & published.');
-                  loadAll();
-                }}
-                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold"
-              >
-                + Add User Review
-              </button>
-              <DataActionsBar rows={reviews} filename="reviews" title="Reviews Moderation" onRefresh={loadAll} />
-            </div>
-          </div>
-          {reviews.map((r) => (
-            <div key={r.id} className="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
-              <div>
-                <div className="font-semibold">{r.title} ({r.rating}&#9733;) <span className="text-[10px] uppercase text-slate-400">[{r.status}]</span></div>
-                <div className="text-[11px] text-slate-500">{r.comment}</div>
-              </div>
-              <div className="space-x-1.5 shrink-0">
-                <button
-                  onClick={async () => {
-                    const newRating = prompt('Edit rating (1-5):', String(r.rating || 4.5));
-                    if (newRating === null) return;
-                    const newComment = prompt('Edit review comment:', r.comment || '');
-                    if (newComment === null) return;
-                    const newReply = prompt('Edit official reply (optional):', r.owner_reply || '');
-                    await api.patch(`/reviews/${r.id}/`, {
-                      rating: Number(newRating) || r.rating,
-                      comment: newComment,
-                      owner_reply: newReply ?? r.owner_reply,
-                    });
-                    setMsg(`Review #${r.id} updated.`);
-                    loadAll();
-                  }}
-                  className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px]"
-                >
-                  Edit
-                </button>
-                <button onClick={() => handleReviewAction(r.id, 'approved')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px]">Approve</button>
-                <button onClick={() => handleReviewAction(r.id, 'rejected')} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px]">Reject</button>
-                <button onClick={() => handleDelete('/reviews/', r.id, 'Review')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px]">Delete</button>
-              </div>
-            </div>
-          ))}
-        </div>
+        <ViewsAndReviewsPanel reviews={reviews} onRefresh={loadAll} setMsg={setMsg} />
       )}
 
       {subTab === 'users' && (

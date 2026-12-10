@@ -962,3 +962,48 @@ class InstitutionPlanLifecycleView(views.APIView):
             'plan_name': plan.name,
             'expires_at': sub.expires_at,
         })
+
+
+class DisplayCountsView(views.APIView):
+    permission_classes = [IsSuperUserOnly]
+
+    def get(self, request):
+        from sections.models import HomepageSection, FeaturedInstitution
+        sec = HomepageSection.objects.filter(section_key='display_counts').first()
+        overrides = sec.content if sec and isinstance(sec.content, dict) else {}
+        feat_cols = list(FeaturedInstitution.objects.filter(is_active=True, college__isnull=False).values_list('college_id', flat=True))
+        feat_schs = list(FeaturedInstitution.objects.filter(is_active=True, boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
+        colleges = list(College.objects.order_by('name').values('id', 'name', 'city', 'state', 'rating')[:400])
+        schools = list(BoardingSchool.objects.order_by('name').values('id', 'name', 'city', 'state', 'rating', 'reviews_count')[:400])
+        return Response({
+            'overrides': overrides,
+            'featured_college_ids': feat_cols,
+            'featured_school_ids': feat_schs,
+            'colleges': colleges,
+            'schools': schools,
+        })
+
+    def put(self, request):
+        from django.core.cache import cache
+        from sections.models import HomepageSection
+        from accounts.change_history_views import record_change_and_notify
+        ov = request.data.get('overrides')
+        if not isinstance(ov, dict):
+            return Response({'error': 'overrides object required'}, status=status.HTTP_400_BAD_REQUEST)
+        cleaned = {}
+        for k, v in ov.items():
+            if isinstance(v, dict):
+                entry = {}
+                if v.get('views') is not None and str(v.get('views')).strip() != '':
+                    entry['views'] = max(0, int(v['views']))
+                if v.get('reviews_count') is not None and str(v.get('reviews_count')).strip() != '':
+                    entry['reviews_count'] = max(0, int(v['reviews_count']))
+                if entry:
+                    cleaned[str(k)] = entry
+        sec, _ = HomepageSection.objects.get_or_create(section_key='display_counts', defaults={'title': 'Display Counts', 'content': {}})
+        before_ov = dict(sec.content) if isinstance(sec.content, dict) else {}
+        sec.content = cleaned
+        sec.save()
+        cache.delete('aq_display_counts')
+        record_change_and_notify(request.user, 'display_counts', 'display_counts', 'Views & Reviews Display Counts', 'update', before_ov, cleaned)
+        return Response({'overrides': cleaned})

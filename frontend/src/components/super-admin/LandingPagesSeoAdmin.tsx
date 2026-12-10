@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { LandingBuilderRulesPanel, type BuilderRulesConfig } from './LandingBuilderRulesPanel';
 
 export const LandingPagesSeoAdmin: React.FC = () => {
   const [hubTab, setHubTab] = useState<'pages' | 'bulk' | 'faqs' | 'health' | 'versions'>('pages');
@@ -27,6 +28,7 @@ export const LandingPagesSeoAdmin: React.FC = () => {
   const [instFilterState, setInstFilterState] = useState('');
   const [selectedInstSlugs, setSelectedInstSlugs] = useState<string[]>([]);
   const [faqSearchFilter, setFaqSearchFilter] = useState('');
+  const [rulesConfig, setRulesConfig] = useState<BuilderRulesConfig>({ selectionMode: 'auto', limitCount: 20, multiSort: ['rating_desc'] });
   const [faqDraft, setFaqDraft] = useState({ question: '', answer: '' });
   const [newSharedFaq, setNewSharedFaq] = useState({ question: '', answer: '' });
 
@@ -379,6 +381,28 @@ export const LandingPagesSeoAdmin: React.FC = () => {
                         >
                           Edit (6 Steps)
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newCity = window.prompt('Duplicate page — enter new City (or leave blank to copy as-is):', p.city || '');
+                            if (newCity === null) return;
+                            openEditWizard({
+                              ...p,
+                              id: null,
+                              city: newCity,
+                              status: 'draft',
+                              page_key: `${p.page_key || 'page'}-${(newCity || 'copy').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+                              url_path: `${p.url_path || '/top-schools'}-${(newCity || 'copy').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+                              h1: p.city && newCity ? String(p.h1 || '').replace(new RegExp(p.city, 'gi'), newCity) : `${p.h1 || p.page_key} (${newCity || 'Copy'})`,
+                              seo_title: p.city && newCity ? String(p.seo_title || '').replace(new RegExp(p.city, 'gi'), newCity) : p.seo_title,
+                            });
+                            setSelectedId(null);
+                            setMsg('Duplicated into editor! Review and click Publish / Save.');
+                          }}
+                          className="ml-1.5 px-2.5 py-1 rounded bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-semibold cursor-pointer hover:bg-slate-200"
+                        >
+                          Duplicate
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -662,6 +686,15 @@ export const LandingPagesSeoAdmin: React.FC = () => {
                       <span>Low Fees Focus</span>
                     </label>
                   </div>
+                  <LandingBuilderRulesPanel
+                    config={rulesConfig}
+                    onChange={(rc) => {
+                      setRulesConfig(rc);
+                      setForm({ ...form, default_sort: rc.multiSort?.[0] || form.default_sort });
+                    }}
+                    totalCatalogCount={catalogInsts.length}
+                    selectedCount={selectedInstSlugs.length}
+                  />
 
                   {/* Filter & Select Colleges / Schools for this Landing Page */}
                   <div className="border border-slate-200 rounded-xl p-3 space-y-2.5 bg-slate-50/50">

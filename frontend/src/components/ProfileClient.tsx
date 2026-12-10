@@ -1217,7 +1217,7 @@ export const ProfileClient: React.FC<{
                 {data.description && (
                   <section className="py-5 first:pt-0 space-y-2.5">
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
-                      About {data.popular_name || data.name}
+                      About {data.popular_name || data.name}{data.city ? `, ${data.city}` : ''}{data.state ? `, ${data.state}` : ''}
                     </h2>
                     <p className="text-slate-700 text-[15px] leading-relaxed whitespace-pre-line">
                       {showFullAbout || data.description.length <= 340
@@ -2314,33 +2314,53 @@ export const ProfileClient: React.FC<{
                   </section>
                 )}
 
-                {data.faqs?.length > 0 && (
-                  <section className="py-5 first:pt-0 last:pb-0 space-y-2.5">
-                    <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3 mb-2">Frequently Asked Questions</h2>
-                    {data.faqs.map((fq: any) => (
-                      <details
-                        key={fq.id}
-                        open={openProfileFaq === fq.id}
-                        className="rounded-xl border border-[#bfdbfe] px-4 py-3 transition-colors"
-                        style={{ backgroundColor: '#eef4ff', color: '#0f1f3d' }}
-                      >
-                        <summary
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setOpenProfileFaq((prev) => (prev === fq.id ? null : fq.id));
-                          }}
-                          className="cursor-pointer font-semibold text-sm"
-                          style={{ color: '#0f1f3d' }}
+                {(() => {
+                  const instLabel = data.popular_name || data.name;
+                  const locCity = data.city || data.state || 'India';
+                  const locState = data.state || '';
+                  const templateFaqs = [
+                    {
+                      id: 'tpl-fee',
+                      question: `What is the fee at ${instLabel}, ${locCity}?`,
+                      answer: `The verified fee structure for ${instLabel}, ${locCity}${locState ? `, ${locState}` : ''} is listed in the Fee Structure section above. Contact the admissions office for scholarship and instalment options.`,
+                    },
+                    {
+                      id: 'tpl-adm',
+                      question: `How can I apply for admission to ${instLabel}, ${locCity}${locState ? `, ${locState}` : ''}?`,
+                      answer: `You can submit an online admission enquiry or schedule a campus visit directly on AdmissionQuest for ${instLabel}, ${locCity}.`,
+                    },
+                  ];
+                  const profileFaqs = data.faqs?.length > 0 ? data.faqs : templateFaqs;
+                  return (
+                    <section className="py-5 first:pt-0 last:pb-0 space-y-2.5">
+                      <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3 mb-2">
+                        Frequently Asked Questions — {instLabel}, {locCity}
+                      </h2>
+                      {profileFaqs.map((fq: any) => (
+                        <details
+                          key={fq.id}
+                          open={openProfileFaq === fq.id}
+                          className="rounded-xl border border-[#bfdbfe] px-4 py-3 transition-colors"
+                          style={{ backgroundColor: '#eef4ff', color: '#0f1f3d' }}
                         >
-                          {cleanText(fq.question)}
-                        </summary>
-                        <p className="text-sm mt-2 leading-relaxed" style={{ color: '#334155' }}>
-                          {cleanText(fq.answer)}
-                        </p>
-                      </details>
-                    ))}
-                  </section>
-                )}
+                          <summary
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setOpenProfileFaq((prev) => (prev === fq.id ? null : fq.id));
+                            }}
+                            className="cursor-pointer font-semibold text-sm"
+                            style={{ color: '#0f1f3d' }}
+                          >
+                            {cleanText(fq.question)}
+                          </summary>
+                          <p className="text-sm mt-2 leading-relaxed" style={{ color: '#334155' }}>
+                            {cleanText(fq.answer)}
+                          </p>
+                        </details>
+                      ))}
+                    </section>
+                  );
+                })()}
               </div>
             )}
 
@@ -2410,7 +2430,7 @@ export const ProfileClient: React.FC<{
                   return (
                     <section className="py-5 first:pt-0 last:pb-0 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">Campus Facilities</h2>
+                        <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">{data.popular_name || data.name}, {data.city || data.state} — Campus Facilities</h2>
                         {shortTags.length > 0 && (
                           <span className="text-xs text-slate-500">{shortTags.length} facilities available</span>
                         )}
@@ -2465,7 +2485,7 @@ export const ProfileClient: React.FC<{
                 {data.images?.length > 0 && (
                   <section id="gallery-section" className="py-5 first:pt-0 last:pb-0 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">Photo Gallery</h2>
+                      <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">{data.popular_name || data.name}, {data.city || data.state} — Photo Gallery</h2>
                       <span className="text-xs text-slate-500">Click any photo to view full screen ({data.images.length})</span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -2818,9 +2838,17 @@ export const ProfileClient: React.FC<{
                 className="border rounded-2xl p-5 shadow-sm space-y-4"
                 style={{ backgroundColor: '#f8fbff', borderColor: '#c7d8f5' }}
               >
-                <h2 className="text-base font-bold border-l-2 border-[#1d4ed8] pl-3" style={{ color: '#0f1f3d' }}>
-                  Similar {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'} in {data.city || data.state}
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-base font-bold border-l-2 border-[#1d4ed8] pl-3" style={{ color: '#0f1f3d' }}>
+                    Similar {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'} in {[data.city, data.state].filter(Boolean).join(', ')}
+                  </h2>
+                  <Link
+                    href={`${kind === 'boarding_school' ? '/boarding-schools' : '/colleges'}?${data.state ? `state=${encodeURIComponent(data.state)}&` : ''}${data.city ? `city=${encodeURIComponent(data.city)}` : ''}`}
+                    className="text-xs font-bold text-[#1d4ed8] hover:underline"
+                  >
+                    See more in {[data.city, data.state].filter(Boolean).join(', ')} →
+                  </Link>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {similarItems.map((item: any) => (
                     <TicketCard
