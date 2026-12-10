@@ -710,6 +710,28 @@ export const SuperAdminDashboard: React.FC = () => {
     loadAll();
   };
 
+  const handleResetCmsDefaults = async () => {
+    if (!cms?.id) return;
+    if (!confirm('Reset Homepage Hero, Banners, Theme & Section Order to default and save immediately?')) return;
+    const resetPayload = {
+      ...cms,
+      hero_tag: 'Admissions open 2027–28',
+      hero_title: 'Choose the campus that shapes your',
+      hero_title_em: 'future.',
+      hero_subtitle: 'Compare verified fees, admission dates and rankings across 6,000+ management and engineering colleges in 620 cities — then talk to a free counsellor.',
+      paths_eyebrow: 'Choose your path',
+      paths_heading: 'Three routes. One clear way to compare.',
+      site_config: {
+        ...(cms.site_config || {}),
+        section_flags: {},
+      },
+    };
+    setCms(resetPayload);
+    await api.patch(`/sections/content/${cms.id}/`, resetPayload);
+    setMsg('Homepage reset to defaults and saved to PostgreSQL!');
+    loadAll();
+  };
+
   const logout = () => {
     clearAuthSession();
     router.push('/super-admin/login');
@@ -1309,9 +1331,18 @@ export const SuperAdminDashboard: React.FC = () => {
                 <h2 className="text-base font-bold text-slate-900">Site Settings, Brand, Socials &amp; Homepage CMS</h2>
                 <p className="text-xs text-slate-500">Segregated controls for Logo, Favicon, Social Links, Hero Banners &amp; Homepage Sections.</p>
               </div>
-              <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-semibold px-4 py-2 text-xs transition cursor-pointer shadow-xs">
-                Save All Homepage Settings
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleResetCmsDefaults}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold px-3 py-2 text-xs transition cursor-pointer"
+                >
+                  Reset to Default
+                </button>
+                <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-semibold px-4 py-2 text-xs transition cursor-pointer shadow-xs">
+                  Save All Homepage Settings
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-nowrap overflow-x-auto gap-1.5 bg-slate-100 p-1.5 rounded-xl">

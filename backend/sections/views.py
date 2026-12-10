@@ -549,7 +549,9 @@ class HomepageAggregateView(views.APIView):
     def get(self, request):
         cached = cache.get('aq_homepage_aggregate')
         if cached is not None:
-            return Response(cached)
+            resp = Response(cached)
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
 
         content_obj = _ensure_default_homepage_content()
 
@@ -659,7 +661,9 @@ class HomepageAggregateView(views.APIView):
             'scholarships': scholarships_list,
         }
         cache.set('aq_homepage_aggregate', payload, 60)
-        return Response(payload)
+        resp = Response(payload)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
 
 class SlugRedirectViewSet(viewsets.ModelViewSet):

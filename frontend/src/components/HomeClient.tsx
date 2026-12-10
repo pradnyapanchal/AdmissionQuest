@@ -81,7 +81,7 @@ export const HomeClient: React.FC<{
   useEffect(() => {
     const refreshLive = () => {
       Promise.all([
-        api.get('/sections/homepage/').catch(() => ({ data: null })),
+        api.get(`/sections/homepage/?_t=${Date.now()}`).catch(() => ({ data: null })),
         api.get('/colleges/?page_size=24').catch(() => ({ data: { results: [] } })),
         api.get('/boarding-schools/?page_size=12').catch(() => ({ data: { results: [] } })),
       ]).then(([hpRes, colRes, bsRes]) => {
@@ -92,9 +92,7 @@ export const HomeClient: React.FC<{
         if (Array.isArray(bsList) && bsList.length > 0) setSchools(bsList);
       });
     };
-    if (!initialHomepage || initialColleges.length === 0) {
-      refreshLive();
-    }
+    refreshLive();
     window.addEventListener('focus', refreshLive);
     return () => window.removeEventListener('focus', refreshLive);
   }, []);

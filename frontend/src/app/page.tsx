@@ -35,9 +35,9 @@ async function fetchInitialHomeData() {
     (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8000');
   try {
     const [hpRes, colRes, bsRes] = await Promise.allSettled([
-      fetch(`${origin}/api/sections/homepage/`, { next: { revalidate: 60 } }),
-      fetch(`${origin}/api/colleges/?page_size=24`, { next: { revalidate: 60 } }),
-      fetch(`${origin}/api/boarding-schools/?page_size=12`, { next: { revalidate: 60 } }),
+      fetch(`${origin}/api/sections/homepage/`, { cache: 'no-store' }),
+      fetch(`${origin}/api/colleges/?page_size=24`, { cache: 'no-store' }),
+      fetch(`${origin}/api/boarding-schools/?page_size=12`, { cache: 'no-store' }),
     ]);
     const homepage = hpRes.status === 'fulfilled' && hpRes.value.ok ? await hpRes.value.json() : null;
     const colJson = colRes.status === 'fulfilled' && colRes.value.ok ? await colRes.value.json() : null;

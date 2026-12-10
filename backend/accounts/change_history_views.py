@@ -176,6 +176,7 @@ class ChangeSnapshotRevertView(views.APIView):
                         },
                     )
             elif et == 'site_settings':
+                from django.core.cache import cache
                 from sections.models import HomepageContent
                 hc = HomepageContent.objects.filter(id=eid).first() or HomepageContent.objects.first()
                 if hc:
@@ -183,6 +184,7 @@ class ChangeSnapshotRevertView(views.APIView):
                         if hasattr(hc, k) and k not in ('id', 'created_at', 'updated_at'):
                             setattr(hc, k, v)
                     hc.save()
+                cache.delete('aq_homepage_aggregate')
             elif et == 'payment_gateway':
                 from colleges.models import PaymentGatewayConfig
                 if snap.action == 'create':
