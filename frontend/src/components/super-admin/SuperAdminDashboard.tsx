@@ -46,6 +46,7 @@ import { SchoolSeoTitlesAdmin } from './SchoolSeoTitlesAdmin';
 import { EmailTemplatesAdmin } from './EmailTemplatesAdmin';
 import { SiteThemeSectionsStudio } from './SiteThemeSectionsStudio';
 import { CategoryContactsAdmin } from './CategoryContactsAdmin';
+import { FeeTiersAdmin } from './FeeTiersAdmin';
 import { CommandCenterOverview } from './CommandCenterOverview';
 import { pushPanelNotification } from '@/components/NotificationBell';
 import {
@@ -142,6 +143,7 @@ type TabId =
   | 'school-seo'
   | 'email-templates'
   | 'category-contacts'
+  | 'fee-tiers'
   | 'showcase';
 type ImportMode = 'form' | 'excel' | 'csv' | 'json';
 
@@ -948,6 +950,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   { id: 'appearance', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Appearance & Theme' },
                   { id: 'email-templates', icon: <Mail className="w-3.5 h-3.5" />, label: 'Email Templates & Campaigns' },
                   { id: 'category-contacts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Category Contacts (Show/Hide)' },
+                  { id: 'fee-tiers', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Fee Tiers (Low / Average / Elite)' },
                   { id: 'legal-pages', icon: <Shield className="w-3.5 h-3.5" />, label: 'Legal Pages (Privacy / Terms)' },
                   { id: 'faqs-manager', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'FAQs & Help Center' },
                 ],
@@ -2679,6 +2682,7 @@ export const SuperAdminDashboard: React.FC = () => {
         {tab === 'blogs-cms' && <div className="space-y-4"><BlogCmsAdmin /></div>}
         {tab === 'email-templates' && <div className="space-y-4"><EmailTemplatesAdmin /></div>}
         {tab === 'category-contacts' && <div className="space-y-4"><CategoryContactsAdmin /></div>}
+        {tab === 'fee-tiers' && <div className="space-y-4"><FeeTiersAdmin /></div>}
         </>
         )}
         </main>

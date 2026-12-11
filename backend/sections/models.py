@@ -410,3 +410,20 @@ class WatermarkSettings(models.Model):
 
     class Meta:
         db_table = 'sections_watermark_settings'
+
+
+class FeeTier(models.Model):
+    """Editable budget brackets for listing filters (Low / Average / Elite).
+    max_lakh = NULL means no upper limit."""
+    name = models.CharField(max_length=50)
+    slug = models.SlugField(max_length=50, unique=True)
+    min_lakh = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    max_lakh = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['sort_order', 'min_lakh']
+
+    def __str__(self):
+        return self.name

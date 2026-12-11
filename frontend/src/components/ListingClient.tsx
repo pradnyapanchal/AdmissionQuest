@@ -10,6 +10,7 @@ import { TicketCard } from '@/components/TicketCard';
 import { SiteFooter } from '@/components/SiteFooter';
 import { BelowListingSeoBlock } from '@/components/BelowListingSeoBlock';
 import { buildListingSEO } from '@/lib/seo';
+import { DEFAULT_FEE_TIERS, fetchFeeTiers, type FeeTierOption } from '@/lib/feeTiers';
 
 export const ListingClient: React.FC<{
   mode?: 'colleges' | 'boarding_school';
@@ -41,6 +42,10 @@ export const ListingClient: React.FC<{
     classes?: string[];
     boards?: string[];
   }>({});
+  const [feeTiers, setFeeTiers] = useState<FeeTierOption[]>(DEFAULT_FEE_TIERS);
+  useEffect(() => {
+    fetchFeeTiers().then(setFeeTiers);
+  }, []);
 
   const section = mode === 'boarding_school' ? 'boarding_school' : searchParams.get('section') || '';
   const search = searchParams.get('search') || '';
@@ -611,9 +616,7 @@ export const ListingClient: React.FC<{
                 <div className="flex flex-col gap-1 text-sm">
                   {[
                     ['', 'All Budgets'],
-                    ['under_1l', 'Under ₹1 Lakh / yr'],
-                    ['1_3l', '₹1L – ₹3L / yr'],
-                    ['3l_plus', '₹3L+ / yr'],
+                    ...feeTiers.map((t) => [t.slug, t.label]),
                   ].map(([val, label]) => (
                     <button
                       key={val}
@@ -686,6 +689,7 @@ export const ListingClient: React.FC<{
                       genderType={item.gender_type}
                       medium={item.medium_of_instruction}
                       shortDescription={item.short_description}
+                      isVerified={item.is_verified === true}
                     />
                   ) : (
                     <TicketCard
@@ -710,6 +714,7 @@ export const ListingClient: React.FC<{
                       coursesCount={item.courses_count}
                       bestRank={item.best_rank}
                       shortDescription={item.short_description}
+                      isVerified={item.is_verified === true}
                     />
                   )
                 )}

@@ -176,13 +176,8 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
                 Q(entrance_exams__exam__icontains=exam) | Q(courses__exams_accepted__contains=[exam])
             ).distinct()
 
-        budget = params.get('budget')
-        if budget == 'under_1l':
-            qs = qs.filter(fees__annual_fee_min_inr__lt=100000).distinct()
-        elif budget == '1_3l':
-            qs = qs.filter(fees__annual_fee_min_inr__gte=100000, fees__annual_fee_min_inr__lte=300000).distinct()
-        elif budget == '3l_plus':
-            qs = qs.filter(fees__annual_fee_min_inr__gt=300000).distinct()
+        from sections.fee_tiers import apply_budget_filter
+        qs = apply_budget_filter(qs, params.get('budget'), 'fees__annual_fee_min_inr')
 
         max_fee = params.get('max_fee')
         if max_fee and str(max_fee).isdigit():
@@ -559,13 +554,8 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         ownership = params.get('ownership')
         if ownership:
             qs = qs.filter(ownership__iexact=ownership)
-        budget = params.get('budget')
-        if budget == 'under_1l':
-            qs = qs.filter(annual_fee_min_inr__lt=100000)
-        elif budget == '1_3l':
-            qs = qs.filter(annual_fee_min_inr__gte=100000, annual_fee_min_inr__lte=300000)
-        elif budget == '3l_plus':
-            qs = qs.filter(annual_fee_min_inr__gt=300000)
+        from sections.fee_tiers import apply_budget_filter
+        qs = apply_budget_filter(qs, params.get('budget'), 'annual_fee_min_inr')
         return qs
 
     @action(detail=False, methods=['get'], url_path='facets', permission_classes=[AllowAny])

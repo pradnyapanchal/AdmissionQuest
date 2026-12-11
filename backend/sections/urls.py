@@ -31,6 +31,8 @@ from .views import (
     AboutPageLiveStatsView,
 )
 
+from .fee_tiers import FeeTierViewSet
+
 router = DefaultRouter()
 router.register(r'content', HomepageContentViewSet, basename='homepage-content')
 router.register(r'featured', FeaturedInstitutionViewSet, basename='featured')
@@ -48,6 +50,7 @@ router.register(r'seo-versions', SeoVersionViewSet, basename='seo-version')
 router.register(r'web-vitals', WebVitalsLogViewSet, basename='web-vitals')
 router.register(r'landing-versions', LandingPageVersionViewSet, basename='landing-version')
 router.register(r'top-lists', TopRankingListViewSet, basename='top-ranking-list')
+router.register(r'fee-tiers', FeeTierViewSet, basename='fee-tier')
 router.register(r'editorial-content', EditorialContentViewSet, basename='editorial-content')
 router.register(r'editorial', EditorialContentViewSet, basename='editorial')
 

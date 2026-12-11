@@ -32,6 +32,8 @@ export interface TicketCardProps {
   genderType?: string | null;
   medium?: string | null;
   compact?: boolean;
+  /** Real verification flag from the database. Never set this from 'featured' or 'top'. */
+  isVerified?: boolean;
 }
 
 export const TicketCard: React.FC<TicketCardProps> = ({
@@ -60,6 +62,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
   genderType,
   medium,
   compact = false,
+  isVerified = false,
 }) => {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
@@ -78,12 +81,22 @@ export const TicketCard: React.FC<TicketCardProps> = ({
       setSaved((v) => !v);
     }
   };
+  const shownChips = new Set(chips.slice(0, 3).map((c) => String(c).trim().toLowerCase()));
+  const seen = new Set<string>();
+  const addMeta = (arr: string[], text?: string | null) => {
+    const t = (text || '').toString().trim();
+    if (!t) return; // hide empty values
+    const key = t.toLowerCase();
+    if (shownChips.has(key) || seen.has(key)) return; // hide repeats
+    seen.add(key);
+    arr.push(t);
+  };
   const metaParts: string[] = [];
   if (establishedYear) metaParts.push(`Est. ${establishedYear}`);
   if (accreditation?.length) metaParts.push(accreditation.slice(0, 3).join(' · '));
   if (gradesOffered) metaParts.push(`Classes: ${gradesOffered}`);
-  if (genderType) metaParts.push(genderType);
-  if (medium) metaParts.push(medium);
+  addMeta(metaParts, genderType);
+  addMeta(metaParts, medium);
   if (coursesCount) metaParts.push(`${coursesCount} Courses`);
   if (highestPackageLpa) metaParts.push(`Highest: ₹${highestPackageLpa} LPA`);
   if (averagePackageLpa) metaParts.push(`Avg: ₹${averagePackageLpa} LPA`);
@@ -120,6 +133,11 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           )}
           {effectiveRank && <span className="tk-rk">{effectiveRank}</span>}
           {badge && <span className={`tk-bd ${isFeatured ? 'f' : ''}`}>{badge}</span>}
+          {isVerified && (
+            <span className="absolute bottom-2 left-2 rounded bg-emerald-600/90 px-2 py-0.5 text-[10px] font-bold text-white">
+              ✓ Verified
+            </span>
+          )}
         </div>
         <div className="tk-i">
           <button
@@ -136,10 +154,10 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             {city}, {state}
           </p>
           <div className="tk-c" style={{ marginTop: 8, marginBottom: 8 }}>
-            {chips.slice(0, 3).map((c, idx) => (
+            {chips.slice(0, 3).filter((c) => String(c || '').trim()).map((c, idx) => (
               <span key={idx}>{c}</span>
             ))}
-            {rating && (
+            {Number(rating) > 0 && (
               <span style={{ background: 'rgba(216,179,106,0.18)', borderColor: 'rgba(216,179,106,0.45)', color: '#fde68a' }}>
                 ★ {Number(rating).toFixed(1)}
               </span>
