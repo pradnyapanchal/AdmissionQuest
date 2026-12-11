@@ -11,7 +11,16 @@ interface InstRow {
   city: string;
   state: string;
   rating?: number;
+  view_count?: number;
   reviews_count?: number;
+  is_featured?: boolean;
+}
+
+interface OverrideRow {
+  views?: string;
+  views_mode?: 'dynamic' | 'manual';
+  reviews_count?: string;
+  reviews_mode?: 'dynamic' | 'manual';
 }
 
 export const ViewsAndReviewsPanel: React.FC<{
@@ -24,11 +33,12 @@ export const ViewsAndReviewsPanel: React.FC<{
   // 8.1 Display counts state
   const [institutions, setInstitutions] = useState<InstRow[]>([]);
   const [featuredKeys, setFeaturedKeys] = useState<Set<string>>(new Set());
-  const [overrides, setOverrides] = useState<Record<string, { views?: string; reviews_count?: string }>>({});
+  const [overrides, setOverrides] = useState<Record<string, OverrideRow>>({});
   const [tickedKeys, setTickedKeys] = useState<Set<string>>(new Set());
   const [countFilterMode, setCountFilterMode] = useState<'featured' | 'all'>('featured');
   const [countSearch, setCountSearch] = useState('');
   const [savingCounts, setSavingCounts] = useState(false);
+  const [togglingFeatKey, setTogglingFeatKey] = useState<string | null>(null);
 
   // 8.2 Reviews filter & modal state
   const [rvSearch, setRvSearch] = useState('');
@@ -64,19 +74,41 @@ export const ViewsAndReviewsPanel: React.FC<{
       ]);
       setFeaturedKeys(feat);
 
-      const ovMap: Record<string, { views?: string; reviews_count?: string }> = {};
+      const ovMap: Record<string, OverrideRow> = {};
       const sel = new Set<string>();
       for (const [k, v] of Object.entries(d.overrides || {})) {
         const val = v as any;
         ovMap[k] = {
           views: val.views !== undefined ? String(val.views) : '',
+          views_mode: val.views_mode === 'dynamic' ? 'dynamic' : val.views !== undefined ? 'manual' : 'dynamic',
           reviews_count: val.reviews_count !== undefined ? String(val.reviews_count) : '',
+          reviews_mode: val.reviews_mode === 'dynamic' ? 'dynamic' : val.reviews_count !== undefined ? 'manual' : 'dynamic',
         };
         sel.add(k);
       }
       setOverrides(ovMap);
       setTickedKeys(sel);
     } catch {}
+  };
+
+  const toggleFeatured = async (inst: InstRow) => {
+    const key = `${inst.kind}:${inst.id}`;
+    const nextFeat = !featuredKeys.has(key);
+    setTogglingFeatKey(key);
+    try {
+      await api.post('/colleges/display-counts/', { kind: inst.kind, id: inst.id, is_featured: nextFeat });
+      setFeaturedKeys((prev) => {
+        const next = new Set(prev);
+        if (nextFeat) next.add(key);
+        else next.delete(key);
+        return next;
+      });
+      setMsg(`${inst.name} marked as ${nextFeat ? 'Featured ★' : 'Standard (Unfeatured)'}.`);
+    } catch {
+      setMsg('Could not update featured status.');
+    } finally {
+      setTogglingFeatKey(null);
+    }
   };
 
   useEffect(() => {
@@ -96,17 +128,19 @@ export const ViewsAndReviewsPanel: React.FC<{
   const handleSaveCounts = async () => {
     setSavingCounts(true);
     try {
-      const payload: Record<string, { views?: number; reviews_count?: number }> = {};
-      tickedKeys.forEach((key) => {
-        const ov = overrides[key];
+      const payload: Record<string, { views?: number; views_mode?: 'dynamic' | 'manual'; reviews_count?: number; reviews_mode?: 'dynamic' | 'manual' }> = {};
+      Object.entries(overrides).forEach(([key, ov]) => {
         if (!ov) return;
-        const row: { views?: number; reviews_count?: number } = {};
+        const isFeat = featuredKeys.has(key);
+        const row: { views?: number; views_mode?: 'dynamic' | 'manual'; reviews_count?: number; reviews_mode?: 'dynamic' | 'manual' } = {};
         if (ov.views !== undefined && ov.views.trim() !== '') row.views = Number(ov.views);
         if (ov.reviews_count !== undefined && ov.reviews_count.trim() !== '') row.reviews_count = Number(ov.reviews_count);
-        if (Object.keys(row).length > 0) payload[key] = row;
+        row.views_mode = isFeat && ov.views_mode === 'manual' && row.views !== undefined ? 'manual' : 'dynamic';
+        row.reviews_mode = isFeat && ov.reviews_mode === 'manual' && row.reviews_count !== undefined ? 'manual' : 'dynamic';
+        if (row.views !== undefined || row.reviews_count !== undefined) payload[key] = row;
       });
       await api.put('/colleges/display-counts/', { overrides: payload });
-      setMsg('Display views and review counts saved! Only selected institutions use manual numbers.');
+      setMsg('Saved! Real dynamic views keep counting in the background; Manipulated counts apply to Featured institutions only.');
     } catch {
       setMsg('Could not save display counts.');
     } finally {
@@ -211,77 +245,137 @@ export const ViewsAndReviewsPanel: React.FC<{
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="px-3 py-2 w-10">Use</th>
-                  <th className="px-3 py-2">Institution</th>
-                  <th className="px-3 py-2">Manual Views</th>
-                  <th className="px-3 py-2">Manual Reviews Count</th>
-                  <th className="px-3 py-2 text-right">Reset</th>
+                  <th className="px-3 py-2">Institution &amp; Featured Status</th>
+                  <th className="px-3 py-2">Views Mode &amp; Count</th>
+                  <th className="px-3 py-2">Reviews Mode &amp; Count</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {visibleInstitutions.slice(0, 80).map((inst) => {
+                {visibleInstitutions.slice(0, 100).map((inst) => {
                   const key = `${inst.kind}:${inst.id}`;
-                  const ticked = tickedKeys.has(key);
+                  const isFeat = featuredKeys.has(key);
                   const ov = overrides[key] || {};
+                  const viewsMode = isFeat && ov.views_mode === 'manual' ? 'manual' : 'dynamic';
+                  const reviewsMode = isFeat && ov.reviews_mode === 'manual' ? 'manual' : 'dynamic';
                   return (
-                    <tr key={key} className={ticked ? 'bg-blue-50/40' : 'hover:bg-slate-50'}>
-                      <td className="px-3 py-2">
-                        <input
-                          type="checkbox"
-                          checked={ticked}
-                          onChange={() => {
-                            setTickedKeys((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(key)) next.delete(key);
-                              else next.add(key);
-                              return next;
-                            });
-                          }}
-                        />
-                      </td>
-                      <td className="px-3 py-2">
+                    <tr key={key} className={isFeat ? 'bg-amber-50/25' : 'hover:bg-slate-50'}>
+                      <td className="px-3 py-2.5 align-top">
                         <div className="font-semibold text-slate-900">{inst.name}</div>
                         <div className="text-[11px] text-slate-500">{inst.city}, {inst.state} · {inst.kind === 'college' ? 'College' : 'Boarding School'}</div>
-                      </td>
-                      <td className="px-3 py-2">
-                        <input
-                          type="number"
-                          min={0}
-                          value={ov.views ?? ''}
-                          onChange={(e) => {
-                            if (!ticked) setTickedKeys((prev) => new Set(prev).add(key));
-                            setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], views: e.target.value } }));
-                          }}
-                          placeholder="Real count"
-                          className="w-28 border border-slate-300 rounded px-2 py-1 text-xs"
-                        />
-                      </td>
-                      <td className="px-3 py-2">
-                        <input
-                          type="number"
-                          min={0}
-                          value={ov.reviews_count ?? ''}
-                          onChange={(e) => {
-                            if (!ticked) setTickedKeys((prev) => new Set(prev).add(key));
-                            setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], reviews_count: e.target.value } }));
-                          }}
-                          placeholder={String(inst.reviews_count ?? 0)}
-                          className="w-28 border border-slate-300 rounded px-2 py-1 text-xs"
-                        />
-                      </td>
-                      <td className="px-3 py-2 text-right">
-                        {ticked && (
+                        <div className="mt-1.5 flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => {
-                              setTickedKeys((prev) => { const n = new Set(prev); n.delete(key); return n; });
-                              setOverrides((prev) => { const n = { ...prev }; delete n[key]; return n; });
-                            }}
-                            className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                            disabled={togglingFeatKey === key}
+                            onClick={() => toggleFeatured(inst)}
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold border cursor-pointer ${
+                              isFeat
+                                ? 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200'
+                                : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                            }`}
                           >
-                            Use Real
+                            {isFeat ? '★ Featured (Click to Unfeature)' : '☆ Standard (Make Featured)'}
                           </button>
-                        )}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 align-top space-y-1.5">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], views_mode: 'dynamic' } }))}
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
+                              viewsMode === 'dynamic'
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            Real Dynamic ({Number(inst.view_count ?? 0).toLocaleString('en-IN')})
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!isFeat}
+                            title={!isFeat ? 'Mark institution as Featured first to set manipulated views' : 'Use manual display count while real dynamic views keep counting in background'}
+                            onClick={() => {
+                              setTickedKeys((prev) => new Set(prev).add(key));
+                              setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], views_mode: 'manual', views: prev[key]?.views ?? String(inst.view_count ?? 0) } }));
+                            }}
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                              !isFeat
+                                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                                : viewsMode === 'manual'
+                                  ? 'bg-blue-600 text-white border-blue-600 cursor-pointer'
+                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 cursor-pointer'
+                            }`}
+                          >
+                            Manipulated (Manual)
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            min={0}
+                            disabled={!isFeat}
+                            value={ov.views ?? ''}
+                            onChange={(e) => {
+                              setTickedKeys((prev) => new Set(prev).add(key));
+                              setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], views: e.target.value, views_mode: 'manual' } }));
+                            }}
+                            placeholder={isFeat ? 'Manual views...' : 'Featured only'}
+                            className="w-28 border border-slate-300 rounded px-2 py-1 text-xs disabled:bg-slate-100 disabled:text-slate-400"
+                          />
+                          <span className="text-[10px] text-slate-500">
+                            {viewsMode === 'dynamic' && ov.views ? `Prev manual: ${Number(ov.views).toLocaleString('en-IN')}` : `Live DB: ${Number(inst.view_count ?? 0).toLocaleString('en-IN')}`}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 align-top space-y-1.5">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], reviews_mode: 'dynamic' } }))}
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
+                              reviewsMode === 'dynamic'
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            Real Dynamic ({Number(inst.reviews_count ?? 0).toLocaleString('en-IN')})
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!isFeat}
+                            title={!isFeat ? 'Mark institution as Featured first to set manipulated reviews count' : 'Use manual display count while real reviews keep counting in background'}
+                            onClick={() => {
+                              setTickedKeys((prev) => new Set(prev).add(key));
+                              setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], reviews_mode: 'manual', reviews_count: prev[key]?.reviews_count ?? String(inst.reviews_count ?? 0) } }));
+                            }}
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                              !isFeat
+                                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                                : reviewsMode === 'manual'
+                                  ? 'bg-blue-600 text-white border-blue-600 cursor-pointer'
+                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 cursor-pointer'
+                            }`}
+                          >
+                            Manipulated (Manual)
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            min={0}
+                            disabled={!isFeat}
+                            value={ov.reviews_count ?? ''}
+                            onChange={(e) => {
+                              setTickedKeys((prev) => new Set(prev).add(key));
+                              setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], reviews_count: e.target.value, reviews_mode: 'manual' } }));
+                            }}
+                            placeholder={isFeat ? 'Manual reviews...' : 'Featured only'}
+                            className="w-28 border border-slate-300 rounded px-2 py-1 text-xs disabled:bg-slate-100 disabled:text-slate-400"
+                          />
+                          <span className="text-[10px] text-slate-500">
+                            {reviewsMode === 'dynamic' && ov.reviews_count ? `Prev manual: ${Number(ov.reviews_count).toLocaleString('en-IN')}` : `Live DB: ${Number(inst.reviews_count ?? 0).toLocaleString('en-IN')}`}
+                          </span>
+                        </div>
                       </td>
                     </tr>
                   );

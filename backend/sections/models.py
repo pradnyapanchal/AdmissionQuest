@@ -358,6 +358,8 @@ class TopRankingList(models.Model):
     description = models.TextField(blank=True, default='')
     seo_title = models.CharField(max_length=255, blank=True, default='')
     seo_description = models.TextField(blank=True, default='')
+    bottom_content = models.TextField(blank=True, default='')
+    related_tables = models.JSONField(default=list, blank=True)
     items = models.JSONField(default=list, blank=True)
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)

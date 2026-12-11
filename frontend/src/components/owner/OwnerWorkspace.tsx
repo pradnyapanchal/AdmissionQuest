@@ -1218,7 +1218,29 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
               );
             })}
           </div>
-          {subs.length > 0 && <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-xs font-semibold text-emerald-800">Active Subscriptions: {subs.map((s) => s.plan_name).join(', ')}</div>}
+          {subs.some((s) => s.status === 'active') && (
+            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-emerald-800">
+              <span>
+                Active Subscriptions: {subs.filter((s) => s.status === 'active').map((s) => s.plan_name).join(', ')} (Your institution is auto-Featured ★)
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!window.confirm('Deactivate your active subscription plan? Your account will revert to the Free tier.')) return;
+                  try {
+                    await api.post('/subscriptions/deactivate/');
+                    setSubs((prev) => prev.map((s) => ({ ...s, status: 'cancelled' })));
+                    loadSectionData();
+                  } catch {
+                    alert('Could not deactivate plan.');
+                  }
+                }}
+                className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Deactivate Plan
+              </button>
+            </div>
+          )}
         </div>
       )}
 

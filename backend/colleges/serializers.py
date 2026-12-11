@@ -19,10 +19,12 @@ def _get_aq_display_counts():
 def _apply_aq_display_counts(rep, kind: str, obj_id):
     ov = _get_aq_display_counts().get(f'{kind}:{obj_id}')
     if isinstance(ov, dict):
-        if ov.get('views') is not None:
+        views_mode = ov.get('views_mode', 'manual' if ov.get('views') is not None else 'dynamic')
+        reviews_mode = ov.get('reviews_mode', 'manual' if ov.get('reviews_count') is not None else 'dynamic')
+        if views_mode == 'manual' and ov.get('views') is not None:
             rep['views'] = int(ov['views'])
             rep['view_count'] = int(ov['views'])
-        if ov.get('reviews_count') is not None:
+        if reviews_mode == 'manual' and ov.get('reviews_count') is not None:
             rep['reviews_count'] = int(ov['reviews_count'])
     return rep
 from .models import (

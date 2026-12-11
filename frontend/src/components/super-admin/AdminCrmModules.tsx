@@ -1870,6 +1870,10 @@ export const TopListsCuratedAdmin: React.FC = () => {
     category: 'all',
     city: 'India',
     description: '',
+    seo_title: '',
+    seo_description: '',
+    bottom_content: '',
+    related_tables: [] as Array<{ title: string; columns: string[]; rows: string[][] }>,
     institutions: [] as any[],
   });
   const [allCatalog, setAllCatalog] = useState<any[]>([]);
@@ -1994,6 +1998,10 @@ export const TopListsCuratedAdmin: React.FC = () => {
       category: preset?.category || 'all',
       city: preset?.city || 'India',
       description: preset?.description || '',
+      seo_title: preset?.seo_title || '',
+      seo_description: preset?.seo_description || '',
+      bottom_content: preset?.bottom_content || '',
+      related_tables: Array.isArray(preset?.related_tables) ? preset.related_tables : [],
       institutions: preset?.institutions || [],
     });
   };
@@ -2023,6 +2031,10 @@ export const TopListsCuratedAdmin: React.FC = () => {
       category: item.category || 'all',
       city: item.city || 'India',
       description: item.description || '',
+      seo_title: item.seo_title || '',
+      seo_description: item.seo_description || '',
+      bottom_content: item.bottom_content || '',
+      related_tables: Array.isArray(item.related_tables) ? item.related_tables : [],
       institutions: itemsList,
     });
   };
@@ -2195,8 +2207,10 @@ export const TopListsCuratedAdmin: React.FC = () => {
         city: form.city || 'India',
         description: form.description,
         items: form.institutions,
-        seo_title: `${form.title} | AdmissionQuest`,
-        seo_description: form.description,
+        seo_title: form.seo_title.trim() || `${form.title} | AdmissionQuest`,
+        seo_description: form.seo_description.trim() || form.description,
+        bottom_content: form.bottom_content || '',
+        related_tables: form.related_tables || [],
         is_active: true,
       };
       if (editing?.id) {
@@ -2777,6 +2791,151 @@ export const TopListsCuratedAdmin: React.FC = () => {
                       );
                     })
                   )}
+                </div>
+              </div>
+
+              {/* 4. SEO TITLE, DESCRIPTION, RELATED TABLES & BOTTOM PARAGRAPH (READ MORE) */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                <div>
+                  <div className="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
+                    4. SEO TITLE, DESCRIPTION, RELATED TABLES &amp; BOTTOM PARAGRAPH (READ MORE)
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Controls the SEO meta title/description, related comparison tables below the listing, and the collapsible Read More paragraph.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">SEO Title</label>
+                    <input
+                      value={form.seo_title}
+                      onChange={(e) => setForm({ ...form, seo_title: e.target.value })}
+                      placeholder="e.g. Top 20 Engineering Colleges in Delhi NCR 2027–28"
+                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">SEO Description</label>
+                    <input
+                      value={form.seo_description}
+                      onChange={(e) => setForm({ ...form, seo_description: e.target.value })}
+                      placeholder="Concise SEO meta description for search engines..."
+                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900"
+                    />
+                  </div>
+                </div>
+                <div className="text-xs">
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Bottom SEO Content Paragraph (shown below listing with Read More / Read Less)
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={form.bottom_content}
+                    onChange={(e) => setForm({ ...form, bottom_content: e.target.value })}
+                    placeholder="Write detailed editorial content, admission tips, cutoffs overview, or fee analysis..."
+                    className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900"
+                  />
+                </div>
+                <div className="space-y-3 pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-700">
+                      Related Tables ({form.related_tables.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm({
+                          ...form,
+                          related_tables: [
+                            ...form.related_tables,
+                            { title: 'Fee & Ranking Comparison', columns: ['Institution', 'City', 'Annual Fee', 'Rating'], rows: [['', '', '', '']] },
+                          ],
+                        })
+                      }
+                      className="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold hover:bg-blue-100 cursor-pointer"
+                    >
+                      + Add Related Table
+                    </button>
+                  </div>
+                  {form.related_tables.map((tbl, ti) => (
+                    <div key={ti} className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          value={tbl.title}
+                          onChange={(e) => {
+                            const next = [...form.related_tables];
+                            next[ti] = { ...tbl, title: e.target.value };
+                            setForm({ ...form, related_tables: next });
+                          }}
+                          placeholder="Table Title"
+                          className="flex-1 min-w-[180px] bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-slate-900"
+                        />
+                        <input
+                          value={(tbl.columns || []).join(', ')}
+                          onChange={(e) => {
+                            const cols = e.target.value.split(',').map((c) => c.trim());
+                            const next = [...form.related_tables];
+                            next[ti] = { ...tbl, columns: cols };
+                            setForm({ ...form, related_tables: next });
+                          }}
+                          placeholder="Columns (comma separated)"
+                          className="flex-1 min-w-[200px] bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setForm({ ...form, related_tables: form.related_tables.filter((_, k) => k !== ti) })}
+                          className="px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold cursor-pointer"
+                        >
+                          Remove Table
+                        </button>
+                      </div>
+                      <div className="space-y-1.5">
+                        {(tbl.rows || []).map((row, ri) => (
+                          <div key={ri} className="flex flex-wrap items-center gap-1.5">
+                            {(tbl.columns || []).map((_, ci) => (
+                              <input
+                                key={ci}
+                                value={row[ci] ?? ''}
+                                onChange={(e) => {
+                                  const next = [...form.related_tables];
+                                  const rowsCopy = [...(tbl.rows || [])];
+                                  const rowCopy = [...(rowsCopy[ri] || [])];
+                                  rowCopy[ci] = e.target.value;
+                                  rowsCopy[ri] = rowCopy;
+                                  next[ti] = { ...tbl, rows: rowsCopy };
+                                  setForm({ ...form, related_tables: next });
+                                }}
+                                placeholder={tbl.columns[ci] || `Col ${ci + 1}`}
+                                className="flex-1 min-w-[100px] bg-white border border-slate-200 rounded px-2 py-1 text-xs text-slate-800"
+                              />
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = [...form.related_tables];
+                                next[ti] = { ...tbl, rows: (tbl.rows || []).filter((_, k) => k !== ri) };
+                                setForm({ ...form, related_tables: next });
+                              }}
+                              className="px-2 py-1 rounded text-rose-600 hover:bg-rose-100 font-bold cursor-pointer"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = [...form.related_tables];
+                            next[ti] = { ...tbl, rows: [...(tbl.rows || []), (tbl.columns || []).map(() => '')] };
+                            setForm({ ...form, related_tables: next });
+                          }}
+                          className="px-2.5 py-1 rounded-md border border-slate-300 bg-white text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                        >
+                          + Add Row
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

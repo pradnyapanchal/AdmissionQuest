@@ -567,21 +567,25 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
                     if reg:
                         target_college = reg.college
                         target_school = reg.boarding_school
-                if target_college and not FeaturedInstitution.objects.filter(college=target_college).exists():
-                    sec = (target_college.sections or ['engineering'])[0]
-                    FeaturedInstitution.objects.create(
-                        college=target_college,
-                        section=sec if sec in ('engineering', 'management', 'boarding_school') else 'engineering',
-                        badge=f'{plan.name} Partner',
-                        is_active=True,
-                    )
-                elif target_school and not FeaturedInstitution.objects.filter(boarding_school=target_school).exists():
-                    FeaturedInstitution.objects.create(
-                        boarding_school=target_school,
-                        section='boarding_school',
-                        badge=f'{plan.name} Partner',
-                        is_active=True,
-                    )
+                if target_college:
+                    College.objects.filter(id=target_college.id).update(is_featured=True)
+                    if not FeaturedInstitution.objects.filter(college=target_college).exists():
+                        sec = (target_college.sections or ['engineering'])[0]
+                        FeaturedInstitution.objects.create(
+                            college=target_college,
+                            section=sec if sec in ('engineering', 'management', 'boarding_school') else 'engineering',
+                            badge=f'{plan.name} Partner',
+                            is_active=True,
+                        )
+                elif target_school:
+                    BoardingSchool.objects.filter(id=target_school.id).update(is_featured=True)
+                    if not FeaturedInstitution.objects.filter(boarding_school=target_school).exists():
+                        FeaturedInstitution.objects.create(
+                            boarding_school=target_school,
+                            section='boarding_school',
+                            badge=f'{plan.name} Partner',
+                            is_active=True,
+                        )
             except Exception:
                 pass
         UserNotification.objects.create(
@@ -621,6 +625,42 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
             'invoice_number': inv.invoice_number,
             'plan': plan.name,
         }, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=['post'], url_path='deactivate', permission_classes=[IsAuthenticated])
+    def deactivate_plan(self, request):
+        """Allow an institution owner to deactivate/cancel their active subscription plan."""
+        owner = getattr(request.user, 'owner_account', None)
+        if not owner:
+            return Response({'error': 'Owner account not found.'}, status=status.HTTP_404_NOT_FOUND)
+        active_subs = list(InstitutionSubscription.objects.filter(owner=owner, status='active'))
+        if not active_subs:
+            return Response({'message': 'No active subscription to deactivate.', 'deactivated': 0})
+        from sections.models import FeaturedInstitution
+        from accounts.models import InstitutionRegistration
+        for s in active_subs:
+            s.status = 'cancelled'
+            s.save(update_fields=['status'])
+            if s.college_id:
+                College.objects.filter(id=s.college_id).update(is_featured=False)
+                FeaturedInstitution.objects.filter(college_id=s.college_id).delete()
+            if s.boarding_school_id:
+                BoardingSchool.objects.filter(id=s.boarding_school_id).update(is_featured=False)
+                FeaturedInstitution.objects.filter(boarding_school_id=s.boarding_school_id).delete()
+        reg = InstitutionRegistration.objects.filter(owner=owner, status='approved').first()
+        if reg:
+            if reg.college_id:
+                College.objects.filter(id=reg.college_id).update(is_featured=False)
+                FeaturedInstitution.objects.filter(college_id=reg.college_id).delete()
+            if reg.boarding_school_id:
+                BoardingSchool.objects.filter(id=reg.boarding_school_id).update(is_featured=False)
+                FeaturedInstitution.objects.filter(boarding_school_id=reg.boarding_school_id).delete()
+        UserNotification.objects.create(
+            user=request.user,
+            title='Subscription Plan Deactivated',
+            body='Your active subscription plan has been deactivated. Your account is now on the Free tier.',
+            link='/owner/subscription',
+        )
+        return Response({'deactivated': len(active_subs), 'status': 'cancelled'})
 
 
 class PaymentRecordViewSet(viewsets.ReadOnlyModelViewSet):
@@ -971,34 +1011,87 @@ class DisplayCountsView(views.APIView):
         from sections.models import HomepageSection, FeaturedInstitution
         sec = HomepageSection.objects.filter(section_key='display_counts').first()
         overrides = sec.content if sec and isinstance(sec.content, dict) else {}
-        feat_cols = list(FeaturedInstitution.objects.filter(is_active=True, college__isnull=False).values_list('college_id', flat=True))
-        feat_schs = list(FeaturedInstitution.objects.filter(is_active=True, boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
-        colleges = list(College.objects.order_by('name').values('id', 'name', 'city', 'state', 'rating')[:400])
-        schools = list(BoardingSchool.objects.order_by('name').values('id', 'name', 'city', 'state', 'rating', 'reviews_count')[:400])
+        feat_cols = set(FeaturedInstitution.objects.filter(is_active=True, college__isnull=False).values_list('college_id', flat=True))
+        feat_cols.update(College.objects.filter(is_featured=True).values_list('id', flat=True))
+        feat_schs = set(FeaturedInstitution.objects.filter(is_active=True, boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
+        feat_schs.update(BoardingSchool.objects.filter(is_featured=True).values_list('id', flat=True))
+        colleges = list(College.objects.order_by('-is_featured', 'name').values('id', 'name', 'city', 'state', 'rating', 'view_count', 'is_featured')[:500])
+        schools = list(BoardingSchool.objects.order_by('-is_featured', 'name').values('id', 'name', 'city', 'state', 'rating', 'view_count', 'reviews_count', 'is_featured')[:500])
         return Response({
             'overrides': overrides,
-            'featured_college_ids': feat_cols,
-            'featured_school_ids': feat_schs,
+            'featured_college_ids': sorted(feat_cols),
+            'featured_school_ids': sorted(feat_schs),
             'colleges': colleges,
             'schools': schools,
         })
 
+    def post(self, request):
+        """Toggle Featured / Unfeatured status for any college or boarding school."""
+        from django.core.cache import cache
+        from sections.models import FeaturedInstitution
+        kind = str(request.data.get('kind') or 'college').strip()
+        inst_id = request.data.get('id')
+        featured = bool(request.data.get('is_featured'))
+        if not inst_id:
+            return Response({'error': 'id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        if kind == 'boarding_school':
+            obj = BoardingSchool.objects.filter(id=inst_id).first()
+            if not obj:
+                return Response({'error': 'Boarding school not found'}, status=status.HTTP_404_NOT_FOUND)
+            obj.is_featured = featured
+            obj.save(update_fields=['is_featured'])
+            if featured:
+                FeaturedInstitution.objects.get_or_create(
+                    boarding_school=obj,
+                    defaults={'section': 'boarding_school', 'badge': 'Featured', 'is_active': True},
+                )
+            else:
+                FeaturedInstitution.objects.filter(boarding_school=obj).delete()
+        else:
+            obj = College.objects.filter(id=inst_id).first()
+            if not obj:
+                return Response({'error': 'College not found'}, status=status.HTTP_404_NOT_FOUND)
+            obj.is_featured = featured
+            obj.save(update_fields=['is_featured'])
+            if featured:
+                sec = (obj.sections or ['engineering'])[0]
+                FeaturedInstitution.objects.get_or_create(
+                    college=obj,
+                    defaults={'section': sec if sec in ('engineering', 'management', 'boarding_school') else 'engineering', 'badge': 'Featured', 'is_active': True},
+                )
+            else:
+                FeaturedInstitution.objects.filter(college=obj).delete()
+        cache.delete('aq_display_counts')
+        return Response({'ok': True, 'kind': kind, 'id': obj.id, 'is_featured': featured})
+
     def put(self, request):
         from django.core.cache import cache
-        from sections.models import HomepageSection
+        from sections.models import HomepageSection, FeaturedInstitution
         from accounts.change_history_views import record_change_and_notify
         ov = request.data.get('overrides')
         if not isinstance(ov, dict):
             return Response({'error': 'overrides object required'}, status=status.HTTP_400_BAD_REQUEST)
+        feat_cols = set(FeaturedInstitution.objects.filter(is_active=True, college__isnull=False).values_list('college_id', flat=True))
+        feat_cols.update(College.objects.filter(is_featured=True).values_list('id', flat=True))
+        feat_schs = set(FeaturedInstitution.objects.filter(is_active=True, boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
+        feat_schs.update(BoardingSchool.objects.filter(is_featured=True).values_list('id', flat=True))
+        feat_keys = {f'college:{i}' for i in feat_cols} | {f'boarding_school:{i}' for i in feat_schs}
+
         cleaned = {}
         for k, v in ov.items():
             if isinstance(v, dict):
+                is_feat = str(k) in feat_keys
                 entry = {}
                 if v.get('views') is not None and str(v.get('views')).strip() != '':
                     entry['views'] = max(0, int(v['views']))
                 if v.get('reviews_count') is not None and str(v.get('reviews_count')).strip() != '':
                     entry['reviews_count'] = max(0, int(v['reviews_count']))
-                if entry:
+                vm = str(v.get('views_mode') or ('manual' if 'views' in entry else 'dynamic'))
+                rm = str(v.get('reviews_mode') or ('manual' if 'reviews_count' in entry else 'dynamic'))
+                # Enforce Featured-only for manipulated (manual) mode
+                entry['views_mode'] = 'manual' if (vm == 'manual' and is_feat and 'views' in entry) else 'dynamic'
+                entry['reviews_mode'] = 'manual' if (rm == 'manual' and is_feat and 'reviews_count' in entry) else 'dynamic'
+                if 'views' in entry or 'reviews_count' in entry:
                     cleaned[str(k)] = entry
         sec, _ = HomepageSection.objects.get_or_create(section_key='display_counts', defaults={'title': 'Display Counts', 'content': {}})
         before_ov = dict(sec.content) if isinstance(sec.content, dict) else {}
