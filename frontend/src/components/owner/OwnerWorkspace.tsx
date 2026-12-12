@@ -30,6 +30,7 @@ export type OwnerSection =
   | 'team'
   | 'my_profile'
   | 'support'
+  | 'notifications'
   | 'appearance';
 
 const SECTION_PERM_MAP: Partial<Record<OwnerSection, string>> = {
@@ -74,6 +75,8 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   const [subs, setSubs] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
   const [tickets, setTickets] = useState<any[]>([]);
+  const [ownerNotes, setOwnerNotes] = useState<any[]>([]);
+  const [noteFilter, setNoteFilter] = useState<'all' | 'unread'>('all');
   const [team, setTeam] = useState<any[]>([]);
   const [permRequests, setPermRequests] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
@@ -258,6 +261,10 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       if (section === 'team') {
         tasks.push(api.get('/auth/team-members/', { params: { scope: 'owner' } }).then((r) => setTeam(pick(r.data))));
         tasks.push(api.get('/auth/permission-requests/').then((r) => setPermRequests(pick(r.data))));
+      }
+      if (section === 'notifications') {
+        const nr = await api.get(`/auth/notifications/?_t=${Date.now()}`);
+        setOwnerNotes(Array.isArray(nr.data) ? nr.data : nr.data?.results || []);
       }
       if (section === 'support')
         tasks.push(api.get('/auth/tickets/').then((r) => setTickets(pick(r.data))));
@@ -1573,6 +1580,82 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {section === 'notifications' && (
+        <div className={`${cardCls} p-5 space-y-4`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Owner Notifications ({ownerNotes.length})</h2>
+              <p className="text-[11px] text-slate-500">Live updates for new student leads, reviews, and approval decisions.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setNoteFilter('all')}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                  noteFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                All ({ownerNotes.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setNoteFilter('unread')}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                  noteFilter === 'unread' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                Unread ({ownerNotes.filter((n) => !n.is_read).length})
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await api.post('/auth/notifications/mark-all-read/').catch(() => null);
+                  setOwnerNotes((prev) => prev.map((n) => ({ ...n, is_read: true })));
+                  setMsg('All notifications marked as read.');
+                }}
+                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold cursor-pointer"
+              >
+                Mark All Read
+              </button>
+            </div>
+          </div>
+          {(noteFilter === 'unread' ? ownerNotes.filter((n) => !n.is_read) : ownerNotes).length === 0 ? (
+            <div className="p-8 text-center rounded-xl border border-dashed border-slate-300 text-xs text-slate-500">
+              {noteFilter === 'unread' ? 'All caught up! No unread notifications.' : 'No notifications yet.'}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {(noteFilter === 'unread' ? ownerNotes.filter((n) => !n.is_read) : ownerNotes).map((n) => (
+                <div
+                  key={n.id}
+                  onClick={async () => {
+                    if (!n.is_read) {
+                      await api.patch(`/auth/notifications/${n.id}/`, { is_read: true }).catch(() => null);
+                      setOwnerNotes((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
+                    }
+                    if (n.link && typeof window !== 'undefined') window.location.href = n.link;
+                  }}
+                  className={`p-3.5 rounded-xl border cursor-pointer transition flex items-start justify-between gap-3 ${
+                    n.is_read ? 'bg-white border-slate-200 hover:bg-slate-50' : 'bg-blue-50/70 border-blue-200 hover:bg-blue-50'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      {!n.is_read && <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />}
+                      <span className="text-xs font-bold text-slate-900">{n.title}</span>
+                    </div>
+                    {n.body && <p className="text-[11px] text-slate-600 mt-1">{n.body}</p>}
+                  </div>
+                  <span className="text-[10px] text-slate-400 shrink-0">
+                    {n.created_at ? new Date(n.created_at).toLocaleString() : ''}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

@@ -327,9 +327,16 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ('list', 'retrieve', 'helpful'):
             return [AllowAny()]
-        if self.action in ('approve', 'reject', 'destroy', 'update', 'partial_update'):
+        if self.action in ('approve', 'reject', 'update', 'partial_update'):
             return [IsSuperUserOnly()]
         return [IsAuthenticated()]
+
+    def destroy(self, request, *args, **kwargs):
+        obj = self.get_object()
+        u = request.user
+        if not (u.is_superuser or u.is_staff or obj.user_id == u.id):
+            return Response({'error': 'You can only delete your own reviews.'}, status=status.HTTP_403_FORBIDDEN)
+        return super().destroy(request, *args, **kwargs)
 
     def get_queryset(self):
         qs = InstitutionReview.objects.select_related('college', 'boarding_school', 'user')
@@ -427,6 +434,17 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
             'create',
             before={'college_id': rv.college_id, 'boarding_school_id': rv.boarding_school_id},
         )
+        try:
+            inst = rv.college or rv.boarding_school
+            iname = inst.name if inst else 'Institution'
+            UserNotification.objects.create(
+                user=u,
+                title=f'Review Submitted: {iname}',
+                body=f'Thank you! Your {rv.rating}/5 review for {iname} was submitted ({rv.status}).',
+                link='/account/reviews',
+            )
+        except Exception:
+            pass
 
     def perform_update(self, serializer):
         inst = serializer.instance

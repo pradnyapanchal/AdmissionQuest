@@ -89,11 +89,12 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
   }, []);
 
   const isAllowedInCurrentPortal = useCallback((role?: string) => {
-    if (!role) return false;
-    if (pathname.startsWith('/super-admin')) return role === 'admin';
-    if (pathname.startsWith('/owner')) return role === 'owner' || role === 'institution_owner' || role === 'admin';
-    // Public website & Student panel (/account/*): ONLY show student notifications, NEVER admin/owner
-    return role === 'student';
+    const r = (role || '').toLowerCase();
+    if (pathname.startsWith('/super-admin')) return r === 'admin' || r === 'superadmin';
+    if (pathname.startsWith('/owner')) return r === 'owner' || r === 'institution_owner' || r === 'admin';
+    // Public website & Student panel (/account/*): allow student/parent/user roles, never admin/owner
+    if (!r) return pathname.startsWith('/account');
+    return r === 'student' || r === 'parent' || r === 'user';
   }, [pathname]);
 
   const fetchNotifications = useCallback(async () => {
@@ -129,7 +130,7 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
     } catch {
       // Ignore transient polling errors
     }
-  }, [triggerBell]);
+  }, [triggerBell, isAllowedInCurrentPortal]);
 
   useEffect(() => {
     const unlock = () => {
@@ -308,6 +309,23 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
                 </div>
               ))
             )}
+          </div>
+          <div className="px-4 py-2.5 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                const dest = pathname.startsWith('/super-admin')
+                  ? '/super-admin?tab=notifications-history'
+                  : pathname.startsWith('/owner')
+                  ? '/owner/notifications'
+                  : '/account/notifications';
+                router.push(dest);
+              }}
+              className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
+            >
+              View All Notifications &rarr;
+            </button>
           </div>
         </div>
       )}

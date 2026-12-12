@@ -231,8 +231,8 @@ export const SuperAdminDashboard: React.FC = () => {
   // Super Admin Session Expiration: 10-min inactivity / away-from-page timeout + 8-hour max session
   useEffect(() => {
     if (!authorized || typeof window === 'undefined') return;
-    const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
-    const MAX_SESSION_MS = 8 * 60 * 60 * 1000;
+    const IDLE_TIMEOUT_MS = 12 * 60 * 60 * 1000;
+    const MAX_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
     const WARN_BEFORE_MS = 90 * 1000;
 
     if (!localStorage.getItem('aq_admin_login_ts')) {
@@ -277,7 +277,7 @@ export const SuperAdminDashboard: React.FC = () => {
     };
   }, [authorized, router]);
   const [railCollapsed, setRailCollapsed] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ featured_schools: true, colleges: true, site_settings: true });
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ overview: true, approvals: true, seo_group: true });
   const toggleGroup = (id: string) => setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
   const [stats, setStats] = useState<any>(null);
@@ -962,11 +962,11 @@ export const SuperAdminDashboard: React.FC = () => {
             {[
               {
                 id: 'overview',
-                title: 'Overview',
+                title: 'Overview & Control',
                 items: [
                   { id: 'overview', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Dashboard' },
+                  { id: 'notifications-history', icon: <Bell className="w-3.5 h-3.5" />, label: 'Notification History' },
                   { id: 'history-revert', icon: <Clock className="w-3.5 h-3.5" />, label: 'History & Revert' },
-                  { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Homepage Control' },
                 ],
               },
               {
@@ -979,22 +979,32 @@ export const SuperAdminDashboard: React.FC = () => {
                     label: `Institution & Owner Approvals${pendingApprovalsCount > 0 ? ` (${pendingApprovalsCount})` : ''}`,
                   },
                   { id: 'review-queue', icon: <AlertTriangle className="w-3.5 h-3.5" />, label: `Data Review Queue (${flaggedColleges.length})` },
-                  { id: 'photo-queue', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Photo & Watermark Queue' },
+                  { id: 'photo-queue', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Photos & Media Approvals' },
                   { id: 'manage-reviews', icon: <Star className="w-3.5 h-3.5" />, label: 'Manage Reviews' },
                 ],
               },
               {
-                id: 'featured_schools',
-                title: 'Featured Schools',
+                id: 'seo_group',
+                title: 'SEO & Landing Content',
                 items: [
-                  { id: 'featured-schools', icon: <Star className="w-3.5 h-3.5" />, label: `All Featured Schools (${stats?.featured_count ?? 0})` },
+                  { id: 'landing-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Listing & Landing Page SEO Content' },
+                  { id: 'school-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Institution Meta & Page SEO' },
+                  { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
+                  { id: 'seo-suite', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO Health & CWV Suite' },
+                  { id: 'top-lists', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Top Schools & Curated Lists' },
+                  { id: 'featured-schools', icon: <Star className="w-3.5 h-3.5" />, label: `Featured Schools (${stats?.featured_count ?? 0})` },
                   { id: 'featured-views', icon: <Eye className="w-3.5 h-3.5" />, label: 'Featured Views & Counts' },
                   { id: 'featured-history', icon: <Clock className="w-3.5 h-3.5" />, label: 'Featured History & Revert' },
+                  { id: 'showcase', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Featured Placements (Showcase)' },
+                  { id: 'blogs-cms', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Blogs Management' },
+                  { id: 'editorial-crud', icon: <Home className="w-3.5 h-3.5" />, label: 'About Us & Guides' },
+                  { id: 'faqs-manager', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'FAQs Manager' },
+                  { id: 'legal-pages', icon: <Shield className="w-3.5 h-3.5" />, label: 'Legal Pages (Privacy / Terms)' },
                 ],
               },
               {
                 id: 'colleges',
-                title: 'Institutions & Directory',
+                title: 'Directory & Institutions',
                 items: [
                   {
                     id: 'colleges',
@@ -1009,61 +1019,44 @@ export const SuperAdminDashboard: React.FC = () => {
               },
               {
                 id: 'people',
-                title: 'Users & Support',
+                title: 'Users, Owners & Support',
                 items: [
                   { id: 'users', icon: <Users className="w-3.5 h-3.5" />, label: 'Users, Students & Owners' },
                   { id: 'support-tickets', icon: <Ticket className="w-3.5 h-3.5" />, label: 'Support Tickets' },
+                  { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Broadcast Messages' },
                 ],
               },
               {
                 id: 'leads_group',
-                title: 'Leads & Admissions CRM',
+                title: 'Leads & Admissions',
                 items: [
                   { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `All Enquiries & Leads (${leads.length})` },
                 ],
               },
               {
-                id: 'site_settings',
-                title: 'Site Settings',
-                items: [
-                  { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Website Studio (Brand & Theme)' },
-                  { id: 'appearance', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Appearance & Theme' },
-                  { id: 'email-templates', icon: <Mail className="w-3.5 h-3.5" />, label: 'Email Templates & Campaigns' },
-                  { id: 'category-contacts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Category Contacts (Show/Hide)' },
-                  { id: 'fee-tiers', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Fee Tiers (Low / Average / Elite)' },
-                  { id: 'legal-pages', icon: <Shield className="w-3.5 h-3.5" />, label: 'Legal Pages (Privacy / Terms)' },
-                  { id: 'faqs-manager', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'FAQs & Help Center' },
-                ],
-              },
-              {
-                id: 'seo_group',
-                title: 'Content & SEO',
-                items: [
-                  { id: 'showcase', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Homepage Showcase (Featured)' },
-                  { id: 'top-lists', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Top Schools & Curated Lists' },
-                  { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
-                  { id: 'school-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'School & College SEO Titles' },
-                  { id: 'landing-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Listing & Editorial SEO' },
-                  { id: 'blogs-cms', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Blogs & Scheduler CMS' },
-                  { id: 'editorial-crud', icon: <Home className="w-3.5 h-3.5" />, label: 'About Us & Guides' },
-                  { id: 'seo-suite', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO Health & CWV Suite' },
-                ],
-              },
-              {
-                id: 'media_billing',
-                title: 'Media & Billing',
+                id: 'media',
+                title: 'Media & Branding',
                 items: [
                   { id: 'watermark', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Watermark Studio' },
+                ],
+              },
+              {
+                id: 'billing',
+                title: 'Plans & Billing',
+                items: [
                   { id: 'plans-billing', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Plans, Sales & Billing' },
                 ],
               },
               {
-                id: 'platform',
-                title: 'Platform & Security',
+                id: 'site_settings',
+                title: 'Site Settings & Security',
                 items: [
+                  { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Website Studio (Brand & Theme)' },
+                  { id: 'appearance', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Admin Appearance & Themes' },
+                  { id: 'email-templates', icon: <Mail className="w-3.5 h-3.5" />, label: 'Email Templates & Campaigns' },
+                  { id: 'category-contacts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Category Contacts (Show/Hide)' },
+                  { id: 'fee-tiers', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Fee Tiers (Low / Average / Elite)' },
                   { id: 'staff-management', icon: <Users className="w-3.5 h-3.5" />, label: 'Staff & Roles (RBAC)' },
-                  { id: 'notifications-history', icon: <Bell className="w-3.5 h-3.5" />, label: 'Notification History' },
-                  { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Broadcast Messages' },
                   { id: 'security', icon: <Shield className="w-3.5 h-3.5" />, label: 'Security & Account' },
                 ],
               },

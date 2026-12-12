@@ -269,6 +269,33 @@ class RegisterView(views.APIView):
                 return Response({'error': 'Invalid or expired email OTP code.'}, status=status.HTTP_400_BAD_REQUEST)
             otp.is_used = True
             otp.save(update_fields=['is_used'])
+        # Release legacy orphaned owner accounts (where InstitutionOwner was deleted before user cascade fix)
+        for stale_u in list(
+            User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email))
+            .filter(is_superuser=False, is_staff=False)
+            .select_related('profile')
+        ):
+            prof = getattr(stale_u, 'profile', None)
+            has_owner = InstitutionOwner.objects.filter(user=stale_u).exists()
+            if (prof and prof.role == 'owner' and not has_owner) or (not stale_u.is_active and not has_owner):
+                EmailOTP.objects.filter(email__iexact=stale_u.email).delete()
+                UserSession.objects.filter(user=stale_u).delete()
+                TeamMember.objects.filter(user=stale_u).delete()
+                stale_u.delete()
+        if phone:
+            _p_dig = re.sub(r'\D', '', phone)
+            if len(_p_dig) >= 7:
+                _t10 = _p_dig[-10:]
+                for stale_prof in list(UserProfile.objects.filter(role='owner').exclude(phone='').select_related('user')):
+                    _sd = re.sub(r'\D', '', str(stale_prof.phone or ''))
+                    if len(_sd) >= 7 and _sd[-10:] == _t10:
+                        su = stale_prof.user
+                        if su and not su.is_superuser and not su.is_staff and not InstitutionOwner.objects.filter(user=su).exists():
+                            EmailOTP.objects.filter(email__iexact=su.email).delete()
+                            UserSession.objects.filter(user=su).delete()
+                            TeamMember.objects.filter(user=su).delete()
+                            su.delete()
+
         if User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists():
             return Response({'error': 'An account with this email already exists.'}, status=status.HTTP_400_BAD_REQUEST)
         phone_digits = re.sub(r'\D', '', phone)
@@ -448,11 +475,45 @@ class UserManagementViewSet(viewsets.ModelViewSet):
     serializer_class = UserProfileSerializer
     permission_classes = [HasSectionPermission('users')]
 
+    def destroy(self, request, *args, **kwargs):
+        target = self.get_object()
+        if target.pk == request.user.pk:
+            return Response({'error': 'You cannot delete your own active account.'}, status=status.HTTP_400_BAD_REQUEST)
+        if target.is_superuser and User.objects.filter(is_superuser=True).count() <= 1:
+            return Response({'error': 'Cannot delete the last Super Admin account.'}, status=status.HTTP_400_BAD_REQUEST)
+        owner = getattr(target, 'owner_account', None)
+        if owner is not None:
+            owner.colleges.clear()
+            owner.boarding_schools.clear()
+            InstitutionRegistration.objects.filter(owner=owner).delete()
+            owner.delete()
+        if target.email:
+            EmailOTP.objects.filter(email__iexact=target.email).delete()
+        UserSession.objects.filter(user=target).delete()
+        TeamMember.objects.filter(user=target).delete()
+        target.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class InstitutionOwnerViewSet(viewsets.ModelViewSet):
     queryset = InstitutionOwner.objects.all().select_related('user').order_by('-created_at')
     serializer_class = InstitutionOwnerSerializer
     permission_classes = [HasSectionPermission('owners')]
+
+    def destroy(self, request, *args, **kwargs):
+        owner = self.get_object()
+        linked_user = owner.user
+        owner.colleges.clear()
+        owner.boarding_schools.clear()
+        InstitutionRegistration.objects.filter(owner=owner).delete()
+        owner.delete()
+        if linked_user and not linked_user.is_superuser and not linked_user.is_staff:
+            if linked_user.email:
+                EmailOTP.objects.filter(email__iexact=linked_user.email).delete()
+            UserSession.objects.filter(user=linked_user).delete()
+            TeamMember.objects.filter(user=linked_user).delete()
+            linked_user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=['post'], url_path='approve')
     def approve(self, request, pk=None):
@@ -798,6 +859,100 @@ class UserNotificationViewSet(viewsets.ModelViewSet):
                         existing_titles.add(t)
             except Exception:
                 pass
+        else:
+            owner = getattr(u, 'owner_account', None)
+            if owner is not None:
+                try:
+                    from colleges.models import CounsellingLead, InstitutionReview
+                    existing_titles = set(
+                        UserNotification.objects.filter(user=u).values_list('title', flat=True)
+                    )
+                    if owner.status == 'approved':
+                        t = f'Partner Account Approved: {owner.organization_name}'
+                        if t not in existing_titles:
+                            UserNotification.objects.create(
+                                user=u,
+                                title=t,
+                                body='Your institution owner account is active. Manage your profile, leads, and reviews here.',
+                                link='/owner/dashboard',
+                            )
+                            existing_titles.add(t)
+                    col_ids = list(owner.colleges.values_list('id', flat=True))
+                    bs_ids = list(owner.boarding_schools.values_list('id', flat=True))
+                    if col_ids or bs_ids:
+                        lead_q = Q()
+                        if col_ids:
+                            lead_q |= Q(college_id__in=col_ids)
+                        if bs_ids:
+                            lead_q |= Q(boarding_school_id__in=bs_ids)
+                        for ld in CounsellingLead.objects.filter(lead_q).order_by('-created_at')[:15]:
+                            t = f'New Admission Lead #{ld.id}: {ld.name}'
+                            if t not in existing_titles:
+                                UserNotification.objects.create(
+                                    user=u,
+                                    title=t,
+                                    body=f'{ld.name} submitted an enquiry for {ld.course_or_class or ld.category or "Admissions"}.',
+                                    link='/owner/leads',
+                                )
+                                existing_titles.add(t)
+                        for rv in InstitutionReview.objects.filter(lead_q).order_by('-created_at')[:10]:
+                            t = f'New Review #{rv.id}: {rv.rating}/5 Stars'
+                            if t not in existing_titles:
+                                UserNotification.objects.create(
+                                    user=u,
+                                    title=t,
+                                    body=f'{rv.reviewer_name} rated your institution {rv.rating}/5: "{(rv.title or rv.comment or "")[:80]}"',
+                                    link='/owner/reviews',
+                                )
+                                existing_titles.add(t)
+                except Exception:
+                    pass
+            else:
+                try:
+                    from colleges.models import CounsellingLead, InstitutionApplication, InstitutionReview
+                    existing_titles = set(
+                        UserNotification.objects.filter(user=u).values_list('title', flat=True)
+                    )
+                    lead_filter = Q(user=u)
+                    if u.email:
+                        lead_filter |= Q(email__iexact=u.email)
+                    for ld in CounsellingLead.objects.filter(lead_filter).order_by('-created_at')[:15]:
+                        inst_label = (ld.college.name if ld.college_id else (ld.boarding_school.name if ld.boarding_school_id else (ld.course_or_class or 'Admission Counselling')))
+                        t = f'Enquiry #{ld.id} ({ld.status.replace("_", " ").title()}): {inst_label}'
+                        if t not in existing_titles:
+                            UserNotification.objects.create(
+                                user=u,
+                                title=t,
+                                body=f'Your enquiry for {inst_label} is currently {ld.status.replace("_", " ")}.',
+                                link='/account/enquiries',
+                            )
+                            existing_titles.add(t)
+                    for rv in InstitutionReview.objects.filter(user=u).order_by('-created_at')[:10]:
+                        inst = rv.college or rv.boarding_school
+                        iname = inst.name if inst else 'Institution'
+                        t = f'Review #{rv.id} ({rv.status.title()}): {iname}'
+                        if t not in existing_titles:
+                            UserNotification.objects.create(
+                                user=u,
+                                title=t,
+                                body=f'Your {rv.rating}/5 review for {iname} is {rv.status}.',
+                                link='/account/reviews',
+                            )
+                            existing_titles.add(t)
+                    for app in InstitutionApplication.objects.filter(user=u).order_by('-created_at')[:10]:
+                        inst = app.college or app.boarding_school
+                        iname = inst.name if inst else (app.target_programme or 'Application')
+                        t = f'Application #{app.id} ({app.status.title()}): {iname}'
+                        if t not in existing_titles:
+                            UserNotification.objects.create(
+                                user=u,
+                                title=t,
+                                body=f'Your application status for {iname} is {app.status}.',
+                                link='/account/applications',
+                            )
+                            existing_titles.add(t)
+                except Exception:
+                    pass
         return super().get_queryset().filter(user=u)
 
     def list(self, request, *args, **kwargs):

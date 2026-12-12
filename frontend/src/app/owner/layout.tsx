@@ -19,16 +19,17 @@ const OWNER_NAV_GROUPS: OwnerNavGroup[] = [
     label: 'OVERVIEW',
     items: [
       { href: '/owner/dashboard', label: 'Dashboard', perm: null },
-      { href: '/owner/analytics', label: 'Analytics', perm: 'view_analytics' },
+      { href: '/owner/analytics', label: 'Analytics & Insights', perm: 'view_analytics' },
+      { href: '/owner/notifications', label: 'Notifications', perm: null },
     ],
   },
   {
     key: 'institution',
     label: 'INSTITUTION & PROFILE',
     items: [
-      { href: '/owner/institutions', label: 'My Institution & Profile', aliases: ['/owner/profile', '/owner/schools/new'], perm: 'edit_profile' },
+      { href: '/owner/institutions', label: 'Institution Profile', aliases: ['/owner/profile', '/owner/schools/new'], perm: 'edit_profile' },
       { href: '/owner/media', label: 'Media & Gallery', perm: 'manage_media' },
-      { href: '/owner/results', label: 'Results & Placements', perm: 'edit_profile' },
+      { href: '/owner/results', label: 'Results & Achievements', perm: 'edit_profile' },
       { href: '/owner/announcements', label: 'Announcements', perm: 'edit_profile' },
       { href: '/owner/approvals', label: 'Approval Status', perm: null },
     ],
@@ -38,15 +39,15 @@ const OWNER_NAV_GROUPS: OwnerNavGroup[] = [
     label: 'LEADS & ADMISSIONS',
     items: [
       { href: '/owner/leads', label: 'Leads & Enquiries CRM', aliases: ['/owner/enquiries'], perm: 'view_leads' },
-      { href: '/owner/admissions', label: 'Admissions & Selection', aliases: ['/owner/selection'], perm: 'manage_admissions' },
-      { href: '/owner/reviews', label: 'Reviews', perm: null },
+      { href: '/owner/admissions', label: 'Applications & Admissions', aliases: ['/owner/selection'], perm: 'manage_admissions' },
+      { href: '/owner/reviews', label: 'Reviews & Replies', perm: null },
     ],
   },
   {
     key: 'billing',
     label: 'PLANS & BILLING',
     items: [
-      { href: '/owner/subscription', label: 'Plans & Checkout', aliases: ['/owner/checkout'], perm: 'view_billing' },
+      { href: '/owner/subscription', label: 'Plans & Subscription', aliases: ['/owner/checkout'], perm: 'view_billing' },
       { href: '/owner/billing', label: 'Invoices & Billing', perm: 'view_billing' },
     ],
   },
@@ -54,9 +55,15 @@ const OWNER_NAV_GROUPS: OwnerNavGroup[] = [
     key: 'team',
     label: 'TEAM & SUPPORT',
     items: [
-      { href: '/owner/my-profile', label: 'My Owner Profile (DP)', perm: null },
-      { href: '/owner/team', label: 'Staff & Team Management', perm: 'manage_team' },
-      { href: '/owner/support', label: 'Enquiry Tickets', perm: null },
+      { href: '/owner/team', label: 'Staff & Team', perm: 'manage_team' },
+      { href: '/owner/support', label: 'Support Tickets', perm: null },
+    ],
+  },
+  {
+    key: 'settings',
+    label: 'ACCOUNT & SETTINGS',
+    items: [
+      { href: '/owner/my-profile', label: 'My Owner Profile', perm: null },
       { href: '/owner/appearance', label: 'Appearance & Theme', perm: null },
     ],
   },
@@ -83,8 +90,9 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
     overview: true,
     institution: true,
     leads: true,
-    billing: true,
-    team: true,
+    billing: false,
+    team: false,
+    settings: false,
   });
 
   const isAuthPage = pathname === '/owner/login';
@@ -172,8 +180,8 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
   // Owner Panel Session Expiration: 10-min inactivity / away-from-page timeout + 8-hour max session
   useEffect(() => {
     if (isAuthPage || !ready || typeof window === 'undefined') return;
-    const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
-    const MAX_SESSION_MS = 8 * 60 * 60 * 1000;
+    const IDLE_TIMEOUT_MS = 12 * 60 * 60 * 1000;
+    const MAX_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 
     if (!localStorage.getItem('aq_owner_login_ts')) {
       localStorage.setItem('aq_owner_login_ts', String(Date.now()));

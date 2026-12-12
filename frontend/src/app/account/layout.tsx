@@ -1,29 +1,65 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { clearAuthSession, getStoredUser, PortalUser } from '@/lib/api';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 import { NotificationBell } from '@/components/NotificationBell';
 
-const STUDENT_SIDEBAR = [
-  { href: '/account', label: 'Dashboard' },
-  { href: '/account/profile', label: 'My Profile' },
-  { href: '/account/children', label: 'Student Profiles' },
-  { href: '/account/saved', label: 'Saved Shortlist' },
-  { href: '/account/compare', label: 'Compare Institutions' },
-  { href: '/account/basket', label: 'Application Basket' },
-  { href: '/account/apply', label: 'Apply Now' },
-  { href: '/account/applications', label: 'My Applications' },
-  { href: '/account/offers', label: 'Admission Offers' },
-  { href: '/account/counselling', label: 'Counselling' },
-  { href: '/account/enquiries', label: 'My Enquiries' },
-  { href: '/account/calendar', label: 'Admission Calendar' },
-  { href: '/account/reviews', label: 'My Reviews' },
-  { href: '/account/notifications', label: 'Notifications' },
-  { href: '/account/support', label: 'Enquiry Tickets' },
-  { href: '/account/appearance', label: 'Appearance' },
+interface StudentNavGroup {
+  key: string;
+  label: string;
+  items: { href: string; label: string }[];
+}
+
+const STUDENT_NAV_GROUPS: StudentNavGroup[] = [
+  {
+    key: 'overview',
+    label: 'OVERVIEW',
+    items: [
+      { href: '/account', label: 'Dashboard' },
+      { href: '/account/notifications', label: 'Notifications' },
+    ],
+  },
+  {
+    key: 'enquiries',
+    label: 'ENQUIRIES & COUNSELLING',
+    items: [
+      { href: '/account/enquiries', label: 'My Enquiries' },
+      { href: '/account/counselling', label: 'Admissions Counselling' },
+      { href: '/account/applications', label: 'Applications & Offers' },
+      { href: '/account/offers', label: 'Admission Offers' },
+      { href: '/account/basket', label: 'Application Basket' },
+      { href: '/account/apply', label: 'Apply Now' },
+    ],
+  },
+  {
+    key: 'shortlists',
+    label: 'SHORTLISTS & DATES',
+    items: [
+      { href: '/account/saved', label: 'Saved Institutions' },
+      { href: '/account/compare', label: 'Compare Institutions' },
+      { href: '/account/calendar', label: 'Admission Calendar & Dates' },
+    ],
+  },
+  {
+    key: 'reviews',
+    label: 'REVIEWS & FEEDBACK',
+    items: [
+      { href: '/account/reviews', label: 'My Reviews' },
+    ],
+  },
+  {
+    key: 'settings',
+    label: 'PROFILE & SETTINGS',
+    items: [
+      { href: '/account/children', label: 'My Children / Students' },
+      { href: '/account/profile', label: 'Profile & Privacy' },
+      { href: '/account/appearance', label: 'Appearance & Themes' },
+      { href: '/account/support', label: 'Help & Support' },
+    ],
+  },
 ];
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
@@ -32,6 +68,13 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   const [user, setUser] = useState<PortalUser | null>(null);
   const [ready, setReady] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    overview: true,
+    enquiries: true,
+    shortlists: true,
+    reviews: false,
+    settings: false,
+  });
 
   useEffect(() => {
     const u = getStoredUser();
@@ -43,6 +86,18 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
     setUser(u);
     setReady(true);
   }, [router]);
+
+  // Auto-expand the dropdown group containing the current route
+  useEffect(() => {
+    const match = STUDENT_NAV_GROUPS.find((g) => g.items.some((it) => it.href === pathname));
+    if (match) {
+      setOpenGroups((prev) => ({ ...prev, [match.key]: true }));
+    }
+  }, [pathname]);
+
+  const toggleGroup = (key: string) => {
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   if (!ready) return <PortalLoadingLogo label="Loading Student Portal..." />;
 
@@ -97,32 +152,57 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
         <aside
           className={`${
             mobileOpen ? 'fixed inset-y-12 left-0 z-40 block' : 'hidden'
-          } lg:block w-56 shrink-0 bg-[#061229] border-r border-blue-400/15 p-3 overflow-y-auto`}
+          } lg:block w-60 shrink-0 bg-[#061229] border-r border-blue-400/15 p-3 overflow-y-auto`}
         >
           <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold px-2.5 mb-2">
             Student Navigation
           </div>
-          <nav className="space-y-0.5">
-            {STUDENT_SIDEBAR.map((item) => {
-              const active = pathname === item.href;
+          <nav className="space-y-2.5">
+            {STUDENT_NAV_GROUPS.map((group) => {
+              const isOpen = Boolean(openGroups[group.key]);
+              const hasActive = group.items.some((it) => pathname === it.href);
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`block px-3 py-2 rounded-lg text-[11px] font-medium transition ${
-                    active
-                      ? 'bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white font-semibold shadow'
-                      : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                  }`}
-                >
-                  {item.label}
-                </Link>
+                <div key={group.key} className="space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.key)}
+                    aria-expanded={isOpen}
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white hover:bg-white/5 transition cursor-pointer"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <span>{group.label}</span>
+                      {hasActive && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />}
+                    </span>
+                    <span className="text-[10px]">{isOpen ? '▾' : '▸'}</span>
+                  </button>
+                  {isOpen && (
+                    <div className="space-y-0.5 pl-1">
+                      {group.items.map((item) => {
+                        const active = pathname === item.href;
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setMobileOpen(false)}
+                            className={`block px-3 py-2 rounded-lg text-[11px] font-medium transition ${
+                              active
+                                ? 'bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white font-semibold shadow'
+                                : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                            }`}
+                          >
+                            {item.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </nav>
         </aside>
-        <main className="flex-1 min-w-0 p-4 sm:p-6">{children}</main>
+
+        <main className="flex-1 p-4 sm:p-6 min-w-0">{children}</main>
       </div>
     </div>
   );

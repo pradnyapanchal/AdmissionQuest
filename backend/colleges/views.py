@@ -218,10 +218,7 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
     def facets(self, request):
         section = (request.query_params.get('section') or '').strip().lower()
         state = (request.query_params.get('state') or '').strip()
-        cache_key = f'aq_college_facets_v2:{section}:{state.lower()}'
-        cached = cache.get(cache_key)
-        if cached is not None:
-            return Response(cached)
+        # Live facets without 5-minute stale cache so edits reflect instantly
 
         qs = College.objects.all()
         if section:
@@ -282,8 +279,9 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
             'degrees': sorted({d.strip() for d in degrees if d and d.strip()}),
             'exams': sorted({e.strip() for e in exams if e and e.strip()}),
         }
-        cache.set(cache_key, payload, 300)
-        return Response(payload)
+        resp = Response(payload)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny], authentication_classes=[])
     def record_view(self, request, *args, **kwargs):
@@ -587,10 +585,7 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
     @action(detail=False, methods=['get'], url_path='facets', permission_classes=[AllowAny])
     def facets(self, request):
         state = (request.query_params.get('state') or '').strip()
-        cache_key = f'aq_boarding_facets_v2:{state.lower()}'
-        cached = cache.get(cache_key)
-        if cached is not None:
-            return Response(cached)
+        # Live boarding facets without 5-minute stale cache
 
         qs = BoardingSchool.objects.all()
         city_qs = qs.filter(state__iexact=state) if state else qs
@@ -627,8 +622,9 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             'classes': classes,
             'boards': sorted(boards_set),
         }
-        cache.set(cache_key, payload, 300)
-        return Response(payload)
+        resp = Response(payload)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny], authentication_classes=[])
     def record_view(self, request, *args, **kwargs):

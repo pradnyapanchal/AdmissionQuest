@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Star, ThumbsUp, ShieldCheck, X, LogIn } from 'lucide-react';
-import { api, getAnyActiveUser, setAuthSession } from '@/lib/api';
+import { api, getAnyAccessToken, getAnyActiveUser, setAuthSession } from '@/lib/api';
 import { ImageCaptchaField } from './ImageCaptchaField';
 import { PortalLoadingLogo } from './PortalLoadingLogo';
 
@@ -95,26 +95,47 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
   };
 
   useEffect(() => {
-    const syncUser = () => setUser(getAnyActiveUser());
-    syncUser();
+    const syncUser = async () => {
+      const local = getAnyActiveUser();
+      if (local) {
+        setUser(local);
+        return;
+      }
+      const tok = getAnyAccessToken();
+      if (tok) {
+        try {
+          const me = await api.get('/auth/me/');
+          if (me.data) {
+            setUser(me.data);
+            return;
+          }
+        } catch {
+          // token expired
+        }
+      }
+      setUser(null);
+    };
+    void syncUser();
     if (institutionId) loadReviews();
-    window.addEventListener('aq:auth-changed', syncUser);
-    window.addEventListener('focus', syncUser);
+    const onSync = () => void syncUser();
+    window.addEventListener('aq:auth-changed', onSync);
+    window.addEventListener('focus', onSync);
     return () => {
-      window.removeEventListener('aq:auth-changed', syncUser);
-      window.removeEventListener('focus', syncUser);
+      window.removeEventListener('aq:auth-changed', onSync);
+      window.removeEventListener('focus', onSync);
     };
   }, [kind, institutionId]);
 
-  const isLoggedIn = Boolean(user);
+  const isLoggedIn = Boolean(user || getAnyAccessToken());
 
   const requireLogin = () => {
     const active = user || getAnyActiveUser();
-    if (!active) {
+    const hasTok = Boolean(getAnyAccessToken());
+    if (!active && !hasTok) {
       setLoginModalOpen(true);
       return false;
     }
-    if (!user) setUser(active);
+    if (active && !user) setUser(active);
     return true;
   };
 
@@ -227,7 +248,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
       const combinedPros = [pros.trim(), facilitiesNote.trim() ? `Facilities: ${facilitiesNote.trim()}` : ''].filter(Boolean).join(' · ');
       await api.post('/reviews/', {
         [kind === 'boarding_school' ? 'boarding_school' : 'college']: institutionId,
-        reviewer_name: user.name || user.username || user.email || 'Verified User',
+        reviewer_name: user?.name || user?.username || user?.email || 'Verified Student',
         reviewer_role: role,
         rating: computedRating,
         rating_parameters: params,

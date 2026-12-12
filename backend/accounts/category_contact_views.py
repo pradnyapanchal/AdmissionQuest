@@ -116,11 +116,7 @@ def public_category_contact(request):
     if not _contacts_enabled():
         return Response({'visible': False})
 
-    ver = cache.get('aq_cat_contact_ver', 1)
-    ck = f'aq_cat_contact:{ver}:{cat}:{st.lower()}:{ct.lower()}:{placement}'
-    cached = cache.get(ck)
-    if cached is not None:
-        return Response(cached)
+    # Live lookup without 60s stale cache so Admin edits reflect immediately
 
     c = None
     if st and ct:
@@ -133,7 +129,6 @@ def public_category_contact(request):
         c = CategoryContact.objects.filter(category=cat, state='', city='', is_active=True).first()
 
     if not c or not c.is_visible:
-        cache.set(ck, {'visible': False}, 60)
         return Response({'visible': False})
 
     now = timezone.now()
@@ -148,12 +143,12 @@ def public_category_contact(request):
         or (placement == 'detail' and c.show_on_detail)
     )
     if not pl_ok or not c.show_phone or not (c.phone or '').strip():
-        cache.set(ck, {'visible': False}, 60)
         return Response({'visible': False})
 
     payload = {'visible': True, 'category': c.category, 'state': c.state or '', 'city': c.city or '', 'label': c.label, 'phone': c.phone}
-    cache.set(ck, payload, 60)
-    return Response(payload)
+    resp = Response(payload)
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
 
 
 @api_view(['GET', 'POST'])

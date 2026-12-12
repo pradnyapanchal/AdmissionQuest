@@ -44,7 +44,34 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
 
   const [ticketForm, setTicketForm] = useState({ subject: '', category: 'enquiry', message: '' });
   const [applyForm, setApplyForm] = useState({ institution_name: '', course_or_grade: '', applicant_name: '', applicant_phone: '' });
-  const [reviewForm, setReviewForm] = useState({ title: '', rating: 5, comment: '' });
+  const [reviewForm, setReviewForm] = useState({
+    kind: 'college' as 'college' | 'boarding_school',
+    institutionId: '',
+    institutionName: '',
+    title: '',
+    rating: 5,
+    comment: '',
+  });
+  const [reviewSearch, setReviewSearch] = useState('');
+  const [reviewInstResults, setReviewInstResults] = useState<Array<{ id: number; name: string; city?: string; state?: string }>>([]);
+  const [reviewErr, setReviewErr] = useState('');
+  const [reviewBusy, setReviewBusy] = useState(false);
+
+  useEffect(() => {
+    if (section !== 'reviews') return;
+    const t = setTimeout(async () => {
+      try {
+        const ep = reviewForm.kind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
+        const q = reviewSearch.trim() ? `&search=${encodeURIComponent(reviewSearch.trim())}` : '';
+        const res = await api.get(`${ep}?page_size=12${q}`);
+        const list = Array.isArray(res.data) ? res.data : res.data?.results || [];
+        setReviewInstResults(list.map((x: any) => ({ id: x.id, name: x.name, city: x.city, state: x.state })));
+      } catch {
+        setReviewInstResults([]);
+      }
+    }, 200);
+    return () => clearTimeout(t);
+  }, [section, reviewForm.kind, reviewSearch]);
   const [profileForm, setProfileForm] = useState({
     name: '',
     phone: '',
@@ -180,10 +207,41 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
 
   async function handleReviewSubmit(e: React.FormEvent) {
     e.preventDefault();
-    await api.post('/reviews/', reviewForm);
-    setReviewForm({ title: '', rating: 5, comment: '' });
-    setMsg('Review submitted.');
-    loadAll();
+    setReviewErr('');
+    if (!reviewForm.comment.trim()) {
+      setReviewErr('Please write your review comment.');
+      return;
+    }
+    setReviewBusy(true);
+    try {
+      const activeU = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('aq_user') || 'null') : null;
+      const reviewerName = activeU?.name || activeU?.username || activeU?.email || 'Verified Student';
+      const payload: Record<string, any> = {
+        reviewer_name: reviewerName,
+        reviewer_role: 'Current Student',
+        title: reviewForm.title.trim() || (reviewForm.institutionName ? `Review of ${reviewForm.institutionName}` : 'Student Review'),
+        rating: Number(reviewForm.rating) || 5,
+        comment: reviewForm.comment.trim(),
+      };
+      if (reviewForm.institutionId) {
+        payload[reviewForm.kind === 'boarding_school' ? 'boarding_school' : 'college'] = Number(reviewForm.institutionId);
+      }
+      await api.post('/reviews/', payload);
+      setReviewForm((prev) => ({ ...prev, institutionId: '', institutionName: '', title: '', rating: 5, comment: '' }));
+      setReviewSearch('');
+      setMsg('Review submitted! It is now visible below (pending Super Admin moderation).');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('aq:notify', { detail: { title: 'Review Submitted', body: payload.title, link: '/account/reviews' } }));
+        window.dispatchEvent(new Event('aq:history-updated'));
+      }
+      loadAll();
+    } catch (err: any) {
+      const d = err?.response?.data;
+      const firstErr = d && typeof d === 'object' ? Object.values(d).flat().find((v) => typeof v === 'string') : '';
+      setReviewErr(d?.error || d?.detail || (firstErr as string) || 'Could not submit review. Please try again.');
+    } finally {
+      setReviewBusy(false);
+    }
   }
 
   return (
@@ -595,13 +653,75 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
       {section === 'reviews' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <form onSubmit={handleReviewSubmit} className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-3">
-            <h2 className="text-xs font-bold text-white">Write a Review</h2>
-            <input type="text" required value={reviewForm.title} onChange={(e) => setReviewForm({ ...reviewForm, title: e.target.value })} placeholder="Institution & headline" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+            <h2 className="text-xs font-bold text-white">Write a Verified Review</h2>
+            {reviewErr && (
+              <div className="px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px]">
+                {reviewErr}
+              </div>
+            )}
+            <div className="flex gap-1.5">
+              {(['college', 'boarding_school'] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setReviewForm((prev) => ({ ...prev, kind: k, institutionId: '', institutionName: '' }))}
+                  className={`flex-1 py-1.5 rounded-lg text-[11px] font-semibold border transition ${
+                    reviewForm.kind === k
+                      ? 'bg-blue-600 border-blue-500 text-white'
+                      : 'bg-slate-950 border-slate-700 text-slate-300 hover:border-slate-500'
+                  }`}
+                >
+                  {k === 'college' ? 'College' : 'Boarding School'}
+                </button>
+              ))}
+            </div>
+            <div>
+              {reviewForm.institutionName ? (
+                <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-blue-950/60 border border-blue-500/40 text-xs text-cyan-200">
+                  <span className="truncate font-semibold">{reviewForm.institutionName}</span>
+                  <button
+                    type="button"
+                    onClick={() => setReviewForm((prev) => ({ ...prev, institutionId: '', institutionName: '' }))}
+                    className="text-[11px] underline text-slate-300 ml-2 shrink-0"
+                  >
+                    Change
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    value={reviewSearch}
+                    onChange={(e) => setReviewSearch(e.target.value)}
+                    placeholder={`Search ${reviewForm.kind === 'boarding_school' ? 'boarding school' : 'college'} name...`}
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
+                  />
+                  {reviewInstResults.length > 0 && (
+                    <div className="max-h-36 overflow-y-auto rounded-lg border border-slate-700 bg-slate-950 divide-y divide-slate-800">
+                      {reviewInstResults.map((inst) => (
+                        <button
+                          key={inst.id}
+                          type="button"
+                          onClick={() => setReviewForm((prev) => ({ ...prev, institutionId: String(inst.id), institutionName: inst.name }))}
+                          className="w-full text-left px-2.5 py-1.5 text-[11px] text-slate-200 hover:bg-blue-600/25 flex items-center justify-between gap-2"
+                        >
+                          <span className="truncate font-medium">{inst.name}</span>
+                          <span className="text-[10px] text-slate-400 shrink-0">{inst.city || ''}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            <input type="text" required value={reviewForm.title} onChange={(e) => setReviewForm({ ...reviewForm, title: e.target.value })} placeholder="Review headline" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
             <select value={reviewForm.rating} onChange={(e) => setReviewForm({ ...reviewForm, rating: Number(e.target.value) })} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white">
               {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} Stars</option>)}
             </select>
             <textarea rows={3} required value={reviewForm.comment} onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })} placeholder="Share your experience..." className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <button type="submit" className="w-full py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold">Submit Review</button>
+            <button type="submit" disabled={reviewBusy} className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-semibold">
+              {reviewBusy ? 'Submitting...' : 'Submit Review'}
+            </button>
           </form>
           <div className="md:col-span-2 bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">

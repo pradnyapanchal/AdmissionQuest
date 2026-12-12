@@ -165,6 +165,10 @@ class InstitutionReviewSerializer(serializers.ModelSerializer):
         model = InstitutionReview
         fields = '__all__'
         read_only_fields = ['user']
+        extra_kwargs = {
+            'reviewer_name': {'required': False, 'allow_blank': True},
+            'reviewer_role': {'required': False, 'allow_blank': True},
+        }
 
     def get_institution_name(self, obj):
         inst = obj.college or obj.boarding_school
