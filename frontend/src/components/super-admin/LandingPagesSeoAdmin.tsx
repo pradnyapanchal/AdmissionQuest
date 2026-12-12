@@ -3,9 +3,45 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { LandingBuilderRulesPanel, type BuilderRulesConfig } from './LandingBuilderRulesPanel';
+import { RichTextEditor } from '../RichTextEditor';
 
 export const LandingPagesSeoAdmin: React.FC = () => {
-  const [hubTab, setHubTab] = useState<'pages' | 'bulk' | 'faqs' | 'health' | 'versions'>('pages');
+  const [hubTab, setHubTab] = useState<'pages' | 'below-content' | 'bulk' | 'faqs' | 'health' | 'versions'>('pages');
+  const [belowMode, setBelowMode] = useState<'shared' | 'single'>('shared');
+  const [sharedScopeKey, setSharedScopeKey] = useState<'shared_all' | 'shared_engineering' | 'shared_management' | 'shared_boarding_school' | 'shared_colleges'>('shared_all');
+  const [sharedDraft, setSharedDraft] = useState({
+    overview_text: '',
+    why_popular_text: '',
+    admission_process_text: '',
+    how_to_choose_text: '',
+    methodology_text: '',
+    bottom_text: '',
+    author_name: '',
+    author_role: '',
+    author_bio: '',
+  });
+  const [savingShared, setSavingShared] = useState(false);
+  const [singlePageKey, setSinglePageKey] = useState('');
+  const [singleBelowDraft, setSingleBelowDraft] = useState({
+    id: null as number | null,
+    page_key: '',
+    url_path: '',
+    institution_type: 'engineering',
+    city: '',
+    state: '',
+    h1: '',
+    intro_paragraph: '',
+    overview_text: '',
+    why_popular_text: '',
+    admission_process_text: '',
+    how_to_choose_text: '',
+    methodology_text: '',
+    bottom_text: '',
+    author_name: '',
+    author_role: '',
+    author_bio: '',
+  });
+  const [savingSingleBelow, setSavingSingleBelow] = useState(false);
   const [pages, setPages] = useState<any[]>([]);
   const [versions, setVersions] = useState<any[]>([]);
   const [sharedFaqs, setSharedFaqs] = useState<any[]>([]);
@@ -126,6 +162,159 @@ export const LandingPagesSeoAdmin: React.FC = () => {
       }));
       setCatalogInsts([...cRows, ...bRows]);
     } catch {}
+  }
+
+  const sharedPagesList = pages.filter((p) => String(p.page_key || '').startsWith('shared_'));
+  const singlePagesList = pages.filter((p) => !String(p.page_key || '').startsWith('shared_') && p.page_key !== 'default_institution_seo');
+
+  useEffect(() => {
+    const existing = pages.find((p) => p.page_key === sharedScopeKey);
+    setSharedDraft({
+      overview_text: existing?.overview_text || '',
+      why_popular_text: existing?.why_popular_text || '',
+      admission_process_text: existing?.admission_process_text || '',
+      how_to_choose_text: existing?.how_to_choose_text || '',
+      methodology_text: existing?.methodology_text || '',
+      bottom_text: existing?.bottom_text || '',
+      author_name: existing?.author_name || '',
+      author_role: existing?.author_role || '',
+      author_bio: existing?.author_bio || '',
+    });
+  }, [sharedScopeKey, pages]);
+
+  function selectSingleBelowPage(pk: string) {
+    setSinglePageKey(pk);
+    const found = singlePagesList.find((p) => p.page_key === pk);
+    if (found) {
+      setSingleBelowDraft({
+        id: found.id,
+        page_key: found.page_key || '',
+        url_path: found.url_path || `/${found.page_key || ''}`,
+        institution_type: found.institution_type || (found.page_key === 'boarding_school' ? 'boarding_school' : 'engineering'),
+        city: found.city || '',
+        state: found.state || '',
+        h1: found.h1 || '',
+        intro_paragraph: found.intro_paragraph || '',
+        overview_text: found.overview_text || '',
+        why_popular_text: found.why_popular_text || '',
+        admission_process_text: found.admission_process_text || '',
+        how_to_choose_text: found.how_to_choose_text || '',
+        methodology_text: found.methodology_text || '',
+        bottom_text: found.bottom_text || '',
+        author_name: found.author_name || '',
+        author_role: found.author_role || '',
+        author_bio: found.author_bio || '',
+      });
+    } else {
+      setSingleBelowDraft({
+        id: null,
+        page_key: '',
+        url_path: '',
+        institution_type: 'engineering',
+        city: '',
+        state: '',
+        h1: '',
+        intro_paragraph: '',
+        overview_text: '',
+        why_popular_text: '',
+        admission_process_text: '',
+        how_to_choose_text: '',
+        methodology_text: '',
+        bottom_text: '',
+        author_name: '',
+        author_role: '',
+        author_bio: '',
+      });
+    }
+  }
+
+  async function handleSaveSharedBelow() {
+    setSavingShared(true);
+    setMsg('');
+    try {
+      const existing = pages.find((p) => p.page_key === sharedScopeKey);
+      const instType = sharedScopeKey === 'shared_all' ? '' : sharedScopeKey.replace('shared_', '');
+      const payload = {
+        page_key: sharedScopeKey,
+        status: 'published',
+        institution_type: instType,
+        ...sharedDraft,
+        version_note: `Updated Shared Below Content (${sharedScopeKey})`,
+      };
+      if (existing?.id) {
+        await api.patch(`/sections/seo-pages/${existing.id}/`, payload);
+      } else {
+        await api.post('/sections/seo-pages/', payload);
+      }
+      setMsg(`Saved Shared Below Content (${sharedScopeKey}) to PostgreSQL.`);
+      await loadAll();
+    } catch {
+      setMsg('Failed to save Shared Below Content.');
+    } finally {
+      setSavingShared(false);
+    }
+  }
+
+  async function handleSaveSingleBelow() {
+    const cleanKey = (singleBelowDraft.page_key || singleBelowDraft.url_path || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^\/+|\/+$/g, '')
+      .replace(/[^a-z0-9-_]+/g, '-');
+    if (!cleanKey) {
+      setMsg('Please select a landing page or enter a Page Key / URL Slug.');
+      return;
+    }
+    const cleanPath = singleBelowDraft.url_path.trim()
+      ? (singleBelowDraft.url_path.trim().startsWith('/') ? singleBelowDraft.url_path.trim() : `/${singleBelowDraft.url_path.trim()}`)
+      : `/${cleanKey}`;
+    setSavingSingleBelow(true);
+    setMsg('');
+    try {
+      const liveHref =
+        singleBelowDraft.institution_type === 'boarding_school'
+          ? `/boarding-schools${singleBelowDraft.city ? `?city=${encodeURIComponent(singleBelowDraft.city)}` : ''}`
+          : `/colleges?section=${encodeURIComponent(singleBelowDraft.institution_type || 'engineering')}${singleBelowDraft.city ? `&city=${encodeURIComponent(singleBelowDraft.city)}` : ''}`;
+      const payload = {
+        page_key: cleanKey,
+        url_path: cleanPath,
+        live_href: liveHref,
+        status: 'published',
+        institution_type: singleBelowDraft.institution_type,
+        city: singleBelowDraft.city,
+        state: singleBelowDraft.state,
+        h1: singleBelowDraft.h1,
+        intro_paragraph: singleBelowDraft.intro_paragraph,
+        overview_text: singleBelowDraft.overview_text,
+        why_popular_text: singleBelowDraft.why_popular_text,
+        admission_process_text: singleBelowDraft.admission_process_text,
+        how_to_choose_text: singleBelowDraft.how_to_choose_text,
+        methodology_text: singleBelowDraft.methodology_text,
+        bottom_text: singleBelowDraft.bottom_text,
+        author_name: singleBelowDraft.author_name || 'AdmissionQuest Editorial Team',
+        author_role: singleBelowDraft.author_role || 'Education Research Desk',
+        author_bio: singleBelowDraft.author_bio,
+        version_note: `Updated Single Landing Page Below Content (${cleanPath})`,
+      };
+      const existing = singleBelowDraft.id
+        ? pages.find((p) => p.id === singleBelowDraft.id)
+        : pages.find((p) => p.page_key === cleanKey);
+      if (existing?.id) {
+        await api.patch(`/sections/seo-pages/${existing.id}/`, payload);
+      } else {
+        const res = await api.post('/sections/seo-pages/', payload);
+        if (res.data?.id) {
+          setSingleBelowDraft((prev) => ({ ...prev, id: res.data.id, page_key: cleanKey, url_path: cleanPath }));
+        }
+      }
+      setSinglePageKey(cleanKey);
+      setMsg(`Saved Single Page Below Content for "${cleanPath}" to PostgreSQL.`);
+      await loadAll();
+    } catch {
+      setMsg('Failed to save Single Page Below Content.');
+    } finally {
+      setSavingSingleBelow(false);
+    }
   }
 
   function openNewWizard() {
@@ -262,7 +451,8 @@ export const LandingPagesSeoAdmin: React.FC = () => {
         {/* Sub-Tabs matching GurukulGateway */}
         <div className="flex flex-wrap gap-2">
           {[
-            { id: 'pages', label: `Landing Pages (${pages.length})` },
+            { id: 'pages', label: `Landing Pages (${singlePagesList.length})` },
+            { id: 'below-content', label: `Below Content (Shared & Single · ${sharedPagesList.length} Shared)` },
             { id: 'bulk', label: 'Bulk-Create Wizard (≥5 Institutions)' },
             { id: 'faqs', label: `Shared FAQ Library (${sharedFaqs.length})` },
             { id: 'health', label: `SEO-Health Dashboard (${healthWarnings.length} warnings)` },
@@ -283,6 +473,237 @@ export const LandingPagesSeoAdmin: React.FC = () => {
             </button>
           ))}
         </div>
+
+        {/* BELOW CONTENT (SHARED & SINGLE) */}
+        {hubTab === 'below-content' && (
+          <div className="space-y-4 pt-2">
+            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-slate-700 space-y-1">
+              <div className="font-bold text-blue-900">Landing Page Below Content — Shared vs Single Resolution</div>
+              <div>• <strong>Single Page Below Content</strong> customizes one specific listing or landing URL (e.g. <code>/top-engineering-colleges-in-hyderabad</code> or <code>engineering</code>).</div>
+              <div>• <strong>Shared Below Content</strong> applies automatically across all matching listing &amp; landing pages whenever a single page leaves a section blank.</div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setBelowMode('shared')}
+                className={`px-4 py-2 rounded-lg text-xs font-bold cursor-pointer border ${
+                  belowMode === 'shared' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white border-slate-300 text-slate-700'
+                }`}
+              >
+                Shared Below Content (Global / Category)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBelowMode('single');
+                  if (!singlePageKey && singlePagesList.length > 0) {
+                    selectSingleBelowPage(singlePagesList[0].page_key);
+                  }
+                }}
+                className={`px-4 py-2 rounded-lg text-xs font-bold cursor-pointer border ${
+                  belowMode === 'single' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white border-slate-300 text-slate-700'
+                }`}
+              >
+                Single Landing Page Below Content ({singlePagesList.length} Pages)
+              </button>
+            </div>
+
+            {belowMode === 'shared' && (
+              <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                  <div>
+                    <h4 className="font-bold text-sm text-slate-900">Shared Below Content Editor</h4>
+                    <p className="text-slate-500">Inherited by every matching listing &amp; landing page that has not set a custom single-page block.</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={sharedScopeKey}
+                      onChange={(e) => setSharedScopeKey(e.target.value as any)}
+                      className="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold"
+                    >
+                      <option value="shared_all">All Landing Pages (Global Shared Default)</option>
+                      <option value="shared_engineering">Engineering Colleges (Shared)</option>
+                      <option value="shared_management">Management Colleges (Shared)</option>
+                      <option value="shared_boarding_school">Boarding Schools (Shared)</option>
+                      <option value="shared_colleges">All Colleges Directory (Shared)</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleSaveSharedBelow}
+                      disabled={savingShared}
+                      className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      {savingShared ? 'Saving...' : 'Save Shared Below Content'}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Shared Overview Text (Rich Text Editor)</label>
+                  <RichTextEditor
+                    value={sharedDraft.overview_text}
+                    onChange={(val) => setSharedDraft((prev) => ({ ...prev, overview_text: val }))}
+                    placeholder="Shared overview shown below listings..."
+                    minHeight="110px"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Shared Why Popular Text</label>
+                    <textarea rows={3} value={sharedDraft.why_popular_text} onChange={(e) => setSharedDraft((prev) => ({ ...prev, why_popular_text: e.target.value }))} placeholder="Why institutions in this category are popular..." className="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Shared Admission Process Text</label>
+                    <textarea rows={3} value={sharedDraft.admission_process_text} onChange={(e) => setSharedDraft((prev) => ({ ...prev, admission_process_text: e.target.value }))} placeholder="Admission process steps..." className="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Shared How to Choose Text</label>
+                    <textarea rows={3} value={sharedDraft.how_to_choose_text} onChange={(e) => setSharedDraft((prev) => ({ ...prev, how_to_choose_text: e.target.value }))} placeholder="Student/parent choosing guide..." className="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Shared Methodology Text</label>
+                    <textarea rows={3} value={sharedDraft.methodology_text} onChange={(e) => setSharedDraft((prev) => ({ ...prev, methodology_text: e.target.value }))} placeholder="Ranking & verification methodology..." className="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Shared Key Takeaways / Bottom Text</label>
+                  <textarea rows={2} value={sharedDraft.bottom_text} onChange={(e) => setSharedDraft((prev) => ({ ...prev, bottom_text: e.target.value }))} placeholder="Shared closing summary below listing..." className="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+                  <input value={sharedDraft.author_name} onChange={(e) => setSharedDraft((prev) => ({ ...prev, author_name: e.target.value }))} placeholder="Shared Author Name" className="px-3 py-2 border border-slate-300 rounded-lg" />
+                  <input value={sharedDraft.author_role} onChange={(e) => setSharedDraft((prev) => ({ ...prev, author_role: e.target.value }))} placeholder="Shared Author Role" className="px-3 py-2 border border-slate-300 rounded-lg" />
+                  <input value={sharedDraft.author_bio} onChange={(e) => setSharedDraft((prev) => ({ ...prev, author_bio: e.target.value }))} placeholder="Shared Author Bio" className="px-3 py-2 border border-slate-300 rounded-lg" />
+                </div>
+              </div>
+            )}
+
+            {belowMode === 'single' && (
+              <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                  <div>
+                    <h4 className="font-bold text-sm text-slate-900">Single Landing Page Below Content Editor</h4>
+                    <p className="text-slate-500">Pick an existing page or create a new single landing page slug to customize its below-listing content.</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(singleBelowDraft.url_path || singleBelowDraft.page_key) && (
+                      <a
+                        href={
+                          singleBelowDraft.page_key === 'colleges' ? '/colleges'
+                          : singleBelowDraft.page_key === 'engineering' ? '/colleges?section=engineering'
+                          : singleBelowDraft.page_key === 'management' ? '/colleges?section=management'
+                          : singleBelowDraft.page_key === 'boarding_school' ? '/boarding-schools'
+                          : (singleBelowDraft.url_path || `/${singleBelowDraft.page_key}`)
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-2 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-bold"
+                      >
+                        Open Live Page ↗
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleSaveSingleBelow}
+                      disabled={savingSingleBelow}
+                      className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      {savingSingleBelow ? 'Saving...' : 'Save Single Page Below Content'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                  <select value={singlePageKey} onChange={(e) => selectSingleBelowPage(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold">
+                    <option value="">+ Create New Single Page…</option>
+                    {singlePagesList.map((p) => (
+                      <option key={p.id} value={p.page_key}>
+                        {p.url_path || p.page_key} ({p.institution_type || p.page_key})
+                      </option>
+                    ))}
+                  </select>
+                  <input value={singleBelowDraft.page_key} onChange={(e) => setSingleBelowDraft((prev) => ({ ...prev, page_key: e.target.value }))} placeholder="Page Key (e.g. top-engineering-in-pune)" className="px-3 py-2 border border-slate-300 rounded-lg font-mono" />
+                  <input value={singleBelowDraft.url_path} onChange={(e) => setSingleBelowDraft((prev) => ({ ...prev, url_path: e.target.value }))} placeholder="URL Path (e.g. /top-engineering-in-pune)" className="px-3 py-2 border border-slate-300 rounded-lg font-mono" />
+                  <select value={singleBelowDraft.institution_type} onChange={(e) => setSingleBelowDraft((prev) => ({ ...prev, institution_type: e.target.value }))} className="px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                    <option value="engineering">Engineering</option>
+                    <option value="management">Management</option>
+                    <option value="boarding_school">Boarding School</option>
+                    <option value="colleges">All Colleges</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input value={singleBelowDraft.h1} onChange={(e) => setSingleBelowDraft((prev) => ({ ...prev, h1: e.target.value }))} placeholder="Page H1 Heading" className="px-3 py-2 border border-slate-300 rounded-lg font-semibold" />
+                  <input value={singleBelowDraft.intro_paragraph} onChange={(e) => setSingleBelowDraft((prev) => ({ ...prev, intro_paragraph: e.target.value }))} placeholder="Intro Paragraph (Below H1)" className="px-3 py-2 border border-slate-300 rounded-lg" />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-semibold text-slate-700">Overview Text (Rich Text Editor — Below Listing)</label>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${singleBelowDraft.overview_text.trim() ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                      {singleBelowDraft.overview_text.trim() ? 'Custom (Single Page)' : 'Inherits Shared Default'}
+                    </span>
+                  </div>
+                  <RichTextEditor
+                    value={singleBelowDraft.overview_text}
+                    onChange={(val) => setSingleBelowDraft((prev) => ({ ...prev, overview_text: val }))}
+                    placeholder="Leave blank to inherit Shared Below Content, or write custom single-page overview..."
+                    minHeight="110px"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-semibold text-slate-700">Why Popular Text</label>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${singleBelowDraft.why_popular_text.trim() ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                        {singleBelowDraft.why_popular_text.trim() ? 'Custom (Single)' : 'Inherits Shared'}
+                      </span>
+                    </div>
+                    <textarea rows={3} value={singleBelowDraft.why_popular_text} onChange={(e) => setSingleBelowDraft((prev) => ({ ...prev, why_popular_text: e.target.value }))} placeholder="Custom Why Popular text..." className="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-semibold text-slate-700">Admission Process Text</label>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${singleBelowDraft.admission_process_text.trim() ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                        {singleBelowDraft.admission_process_text.trim() ? 'Custom (Single)' : 'Inherits Shared'}
+                      </span>
+                    </div>
+                    <textarea rows={3} value={singleBelowDraft.admission_process_text} onChange={(e) => setSingleBelowDraft((prev) => ({ ...prev, admission_process_text: e.target.value }))} placeholder="Custom Admission Process text..." className="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-semibold text-slate-700">How to Choose Text</label>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${singleBelowDraft.how_to_choose_text.trim() ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                        {singleBelowDraft.how_to_choose_text.trim() ? 'Custom (Single)' : 'Inherits Shared'}
+                      </span>
+                    </div>
+                    <textarea rows={3} value={singleBelowDraft.how_to_choose_text} onChange={(e) => setSingleBelowDraft((prev) => ({ ...prev, how_to_choose_text: e.target.value }))} placeholder="Custom How to Choose text..." className="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-semibold text-slate-700">Methodology Text</label>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${singleBelowDraft.methodology_text.trim() ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                        {singleBelowDraft.methodology_text.trim() ? 'Custom (Single)' : 'Inherits Shared'}
+                      </span>
+                    </div>
+                    <textarea rows={3} value={singleBelowDraft.methodology_text} onChange={(e) => setSingleBelowDraft((prev) => ({ ...prev, methodology_text: e.target.value }))} placeholder="Custom Ranking Methodology text..." className="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-semibold text-slate-700">Key Takeaways / Bottom Text</label>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${singleBelowDraft.bottom_text.trim() ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}`}>
+                      {singleBelowDraft.bottom_text.trim() ? 'Custom (Single)' : 'Inherits Shared'}
+                    </span>
+                  </div>
+                  <textarea rows={2} value={singleBelowDraft.bottom_text} onChange={(e) => setSingleBelowDraft((prev) => ({ ...prev, bottom_text: e.target.value }))} placeholder="Custom Key Takeaways / Bottom summary..." className="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* 1. LANDING PAGES TABLE */}
         {hubTab === 'pages' && (
@@ -583,7 +1004,7 @@ export const LandingPagesSeoAdmin: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <input required placeholder="Page Key (e.g. top-engineering-colleges-in-hyderabad)" value={form.page_key} onChange={(e) => setForm({ ...form, page_key: e.target.value })} className="px-3 py-2 border rounded-lg" />
                     <input placeholder="URL Path (e.g. /top-engineering-colleges-in-hyderabad)" value={form.url_path} onChange={(e) => setForm({ ...form, url_path: e.target.value })} className="px-3 py-2 border rounded-lg" />
-                    <input placeholder="Live Href (e.g. /colleges?stream=Engineering&city=Hyderabad)" value={form.live_href} onChange={(e) => setForm({ ...form, live_href: e.target.value })} className="px-3 py-2 border rounded-lg" />
+                    <input placeholder="Live Href (e.g. /colleges?section=engineering&city=Hyderabad)" value={form.live_href} onChange={(e) => setForm({ ...form, live_href: e.target.value })} className="px-3 py-2 border rounded-lg" />
                     <select value={form.institution_type} onChange={(e) => setForm({ ...form, institution_type: e.target.value })} className="px-3 py-2 border rounded-lg">
                       <option value="engineering">Engineering</option>
                       <option value="management">Management</option>
@@ -653,7 +1074,9 @@ export const LandingPagesSeoAdmin: React.FC = () => {
                   <textarea rows={2} placeholder="Overview Section (Below Listing)" value={form.overview_text} onChange={(e) => setForm({ ...form, overview_text: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
                   <textarea rows={2} placeholder="Why Popular Section" value={form.why_popular_text} onChange={(e) => setForm({ ...form, why_popular_text: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
                   <textarea rows={2} placeholder="Admission Process Section" value={form.admission_process_text} onChange={(e) => setForm({ ...form, admission_process_text: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
-                  <textarea rows={2} placeholder="How to Choose / Methodology" value={form.how_to_choose_text} onChange={(e) => setForm({ ...form, how_to_choose_text: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                  <textarea rows={2} placeholder="How to Choose Guide" value={form.how_to_choose_text} onChange={(e) => setForm({ ...form, how_to_choose_text: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                  <textarea rows={2} placeholder="Ranking & Verification Methodology" value={form.methodology_text} onChange={(e) => setForm({ ...form, methodology_text: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
+                  <textarea rows={2} placeholder="Key Takeaways / Bottom Text" value={form.bottom_text} onChange={(e) => setForm({ ...form, bottom_text: e.target.value })} className="w-full px-3 py-2 border rounded-lg" />
                 </div>
               )}
 

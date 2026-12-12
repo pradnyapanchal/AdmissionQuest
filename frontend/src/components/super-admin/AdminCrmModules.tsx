@@ -4037,8 +4037,8 @@ export const AllInstitutionsFullDataAdmin: React.FC = () => {
     setLoading(true);
     try {
       const [cRes, bRes] = await Promise.all([
-        api.get('/colleges/?page_size=250&include_hidden=1').catch(() => ({ data: { results: [] } })),
-        api.get('/boarding-schools/?page_size=250&include_hidden=1').catch(() => ({ data: { results: [] } })),
+        api.get(`/colleges/?page_size=5000&include_hidden=1&_t=${Date.now()}`).catch(() => ({ data: { results: [] } })),
+        api.get(`/boarding-schools/?page_size=5000&include_hidden=1&_t=${Date.now()}`).catch(() => ({ data: { results: [] } })),
       ]);
       const cList = (Array.isArray(cRes.data) ? cRes.data : cRes.data?.results || []).map((c: any) => ({
         ...c,

@@ -100,7 +100,9 @@ export const ProfileClient: React.FC<{
       .finally(() => setLoading(false));
   }, [kind, slug, initialData]);
 
-  // Increment real dynamic view count on every page open + track for personalized recommendations
+  const recordedViewKeyRef = useRef<string | null>(null);
+
+  // Track recently viewed institutions in localStorage for personalized recommendations
   useEffect(() => {
     if (typeof window !== 'undefined' && data?.id) {
       try {
@@ -110,7 +112,17 @@ export const ProfileClient: React.FC<{
         localStorage.setItem(key, next.join(','));
       } catch {}
     }
-    const viewEp = kind === 'boarding_school' ? `/boarding-schools/${slug}/view/?_t=${Date.now()}` : `/colleges/${slug}/view/?_t=${Date.now()}`;
+  }, [kind, data?.id]);
+
+  // Increment real dynamic view count exactly once per page visit
+  useEffect(() => {
+    if (!slug) return;
+    const visitKey = `${kind}:${slug}`;
+    if (recordedViewKeyRef.current === visitKey) return;
+    recordedViewKeyRef.current = visitKey;
+    const viewEp = kind === 'boarding_school'
+      ? `/boarding-schools/${encodeURIComponent(slug)}/view/?_t=${Date.now()}`
+      : `/colleges/${encodeURIComponent(slug)}/view/?_t=${Date.now()}`;
     api
       .post(viewEp)
       .then((res) => {
@@ -119,7 +131,7 @@ export const ProfileClient: React.FC<{
         }
       })
       .catch(() => {});
-  }, [kind, slug, data?.id]);
+  }, [kind, slug]);
 
   // Fetch Similar Colleges/Schools (strictly 6 from the same region: city first, then same state) and Recommended
   useEffect(() => {

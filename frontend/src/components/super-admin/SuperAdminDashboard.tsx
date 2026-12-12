@@ -28,6 +28,8 @@ import {
   Image as ImageIcon,
   ListOrdered,
   Mail,
+  Eye,
+  Star,
 } from 'lucide-react';
 import { api, clearAuthSession, getAccessToken } from '@/lib/api';
 import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
@@ -36,6 +38,7 @@ import { BoardingSchoolWizard } from './BoardingSchoolWizard';
 import { PlansBillingAdmin } from './PlansBillingAdmin';
 import { ChangeHistoryRevertPanel } from '../shared/ChangeHistoryRevertPanel';
 import { ApprovalsCrmAdmin } from './ApprovalsCrmAdmin';
+import { ViewsAndReviewsPanel } from './ViewsAndReviewsPanel';
 import { SeoSuiteAdmin } from './SeoSuiteAdmin';
 import { LandingPagesSeoAdmin } from './LandingPagesSeoAdmin';
 import { RichTextEditor } from '../RichTextEditor';
@@ -120,6 +123,11 @@ type TabId =
   | 'boarding-media'
   | 'plans-billing'
   | 'approvals'
+  | 'featured-schools'
+  | 'featured-views'
+  | 'featured-history'
+  | 'manage-reviews'
+  | 'views-reviews'
   | 'seo-suite'
   | 'landing-seo'
   | 'rank-institutions'
@@ -269,7 +277,7 @@ export const SuperAdminDashboard: React.FC = () => {
     };
   }, [authorized, router]);
   const [railCollapsed, setRailCollapsed] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ site_settings: true });
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ featured_schools: true, colleges: true, site_settings: true });
   const toggleGroup = (id: string) => setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
   const [stats, setStats] = useState<any>(null);
@@ -292,8 +300,11 @@ export const SuperAdminDashboard: React.FC = () => {
   const [instSearch, setInstSearch] = useState('');
   const [instSectionFilter, setInstSectionFilter] = useState('');
   const [instStatusFilter, setInstStatusFilter] = useState('');
+  const [instFeaturedFilter, setInstFeaturedFilter] = useState('');
   const [instPage, setInstPage] = useState(1);
   const [instTotal, setInstTotal] = useState(0);
+  const [schoolsPage, setSchoolsPage] = useState(1);
+  const [schoolsTotal, setSchoolsTotal] = useState(0);
   const [instLoading, setInstLoading] = useState(false);
   const [editingCollege, setEditingCollege] = useState<any>(null);
   const [editingSchool, setEditingSchool] = useState<any>(null);
@@ -417,10 +428,11 @@ export const SuperAdminDashboard: React.FC = () => {
   const loadCollegesPage = async (pageNum: number) => {
     setInstLoading(true);
     try {
-      const p = new URLSearchParams({ page: String(pageNum), page_size: '50' });
+      const p = new URLSearchParams({ page: String(pageNum), page_size: '50', _t: String(Date.now()) });
       if (instSearch.trim()) p.set('search', instSearch.trim());
       if (instSectionFilter && instSectionFilter !== 'boarding_school') p.set('section', instSectionFilter);
       if (instStatusFilter) p.set('status', instStatusFilter);
+      if (instFeaturedFilter) p.set('is_featured', instFeaturedFilter);
       const cRes = await api.get(`/colleges/?${p.toString()}`);
       setColleges(cRes.data?.results || cRes.data || []);
       setInstTotal(cRes.data?.count ?? (cRes.data?.results || cRes.data || []).length);
@@ -430,14 +442,42 @@ export const SuperAdminDashboard: React.FC = () => {
     }
   };
 
-  const loadAll = async (pageNum = instPage) => {
+  const loadBoardingSchoolsPage = async (pageNum: number) => {
+    setInstLoading(true);
     try {
+      const p = new URLSearchParams({ page: String(pageNum), page_size: '50', _t: String(Date.now()) });
+      if (instSearch.trim()) p.set('search', instSearch.trim());
+      if (instStatusFilter) p.set('status', instStatusFilter);
+      if (instFeaturedFilter) p.set('is_featured', instFeaturedFilter);
+      const bRes = await api.get(`/boarding-schools/?${p.toString()}`);
+      setSchools(bRes.data?.results || bRes.data || []);
+      setSchoolsTotal(bRes.data?.count ?? (bRes.data?.results || bRes.data || []).length);
+      setSchoolsPage(pageNum);
+    } finally {
+      setInstLoading(false);
+    }
+  };
+
+  const loadAll = async (pageNum = instPage, schoolPageNum = schoolsPage) => {
+    try {
+      const ts = String(Date.now());
+      const cParams = new URLSearchParams({ page: String(pageNum), page_size: '50', _t: ts });
+      if (instSearch.trim()) cParams.set('search', instSearch.trim());
+      if (instSectionFilter && instSectionFilter !== 'boarding_school') cParams.set('section', instSectionFilter);
+      if (instStatusFilter) cParams.set('status', instStatusFilter);
+      if (instFeaturedFilter) cParams.set('is_featured', instFeaturedFilter);
+
+      const bParams = new URLSearchParams({ page: String(schoolPageNum), page_size: '50', _t: ts });
+      if (instSearch.trim()) bParams.set('search', instSearch.trim());
+      if (instStatusFilter) bParams.set('status', instStatusFilter);
+      if (instFeaturedFilter) bParams.set('is_featured', instFeaturedFilter);
+
       const [sRes, hpRes, cRes, fRes, bRes, lRes, seoRes] = await Promise.all([
-        api.get('/auth/dashboard-stats/'),
-        api.get('/sections/homepage/'),
-        api.get(`/colleges/?page=${pageNum}&page_size=50${instSearch ? `&search=${encodeURIComponent(instSearch)}` : ''}${instSectionFilter && instSectionFilter !== 'boarding_school' ? `&section=${instSectionFilter}` : ''}${instStatusFilter ? `&status=${instStatusFilter}` : ''}`),
+        api.get(`/auth/dashboard-stats/?_t=${ts}`),
+        api.get(`/sections/homepage/?_t=${ts}`),
+        api.get(`/colleges/?${cParams.toString()}`),
         api.get('/colleges/?has_warnings=true&page_size=50'),
-        api.get(`/boarding-schools/?page=${pageNum}&page_size=50${instSearch ? `&search=${encodeURIComponent(instSearch)}` : ''}`),
+        api.get(`/boarding-schools/?${bParams.toString()}`),
         api.get('/leads/?page_size=100'),
         api.get('/sections/seo-pages/'),
       ]);
@@ -450,6 +490,7 @@ export const SuperAdminDashboard: React.FC = () => {
       setInstTotal(cRes.data?.count ?? (cRes.data?.results || cRes.data || []).length);
       setFlaggedColleges(fRes.data?.results || fRes.data || []);
       setSchools(bRes.data?.results || bRes.data || []);
+      setSchoolsTotal(bRes.data?.count ?? (bRes.data?.results || bRes.data || []).length);
       setLeads(lRes.data?.results || lRes.data || []);
       setSeoPages(seoRes.data?.results || seoRes.data || []);
     } catch (err: any) {
@@ -523,15 +564,33 @@ export const SuperAdminDashboard: React.FC = () => {
   useEffect(() => {
     if (!getAccessToken()) return;
     const t = setTimeout(async () => {
-      const p = new URLSearchParams({ page_size: '50' });
-      if (instSearch.trim()) p.set('search', instSearch.trim());
-      if (instSectionFilter) p.set('section', instSectionFilter);
-      if (instStatusFilter) p.set('status', instStatusFilter);
-      const res = await api.get(`/colleges/?${p.toString()}`);
-      setColleges(res.data?.results || res.data || []);
+      try {
+        const ts = String(Date.now());
+        const cParams = new URLSearchParams({ page: '1', page_size: '50', _t: ts });
+        if (instSearch.trim()) cParams.set('search', instSearch.trim());
+        if (instSectionFilter && instSectionFilter !== 'boarding_school') cParams.set('section', instSectionFilter);
+        if (instStatusFilter) cParams.set('status', instStatusFilter);
+        if (instFeaturedFilter) cParams.set('is_featured', instFeaturedFilter);
+
+        const bParams = new URLSearchParams({ page: '1', page_size: '50', _t: ts });
+        if (instSearch.trim()) bParams.set('search', instSearch.trim());
+        if (instStatusFilter) bParams.set('status', instStatusFilter);
+        if (instFeaturedFilter) bParams.set('is_featured', instFeaturedFilter);
+
+        const [cRes, bRes] = await Promise.all([
+          api.get(`/colleges/?${cParams.toString()}`),
+          api.get(`/boarding-schools/?${bParams.toString()}`),
+        ]);
+        setColleges(cRes.data?.results || cRes.data || []);
+        setInstTotal(cRes.data?.count ?? (cRes.data?.results || cRes.data || []).length);
+        setInstPage(1);
+        setSchools(bRes.data?.results || bRes.data || []);
+        setSchoolsTotal(bRes.data?.count ?? (bRes.data?.results || bRes.data || []).length);
+        setSchoolsPage(1);
+      } catch {}
     }, 250);
     return () => clearTimeout(t);
-  }, [instSearch, instSectionFilter, instStatusFilter]);
+  }, [instSearch, instSectionFilter, instStatusFilter, instFeaturedFilter]);
 
   useEffect(() => {
     if (!authorized) return;
@@ -910,6 +969,16 @@ export const SuperAdminDashboard: React.FC = () => {
                   },
                   { id: 'review-queue', icon: <AlertTriangle className="w-3.5 h-3.5" />, label: `Data Review Queue (${flaggedColleges.length})` },
                   { id: 'photo-queue', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Photo & Watermark Queue' },
+                  { id: 'manage-reviews', icon: <Star className="w-3.5 h-3.5" />, label: 'Manage Reviews' },
+                ],
+              },
+              {
+                id: 'featured_schools',
+                title: 'Featured Schools',
+                items: [
+                  { id: 'featured-schools', icon: <Star className="w-3.5 h-3.5" />, label: `All Featured Schools (${stats?.featured_count ?? 0})` },
+                  { id: 'featured-views', icon: <Eye className="w-3.5 h-3.5" />, label: 'Featured Views & Counts' },
+                  { id: 'featured-history', icon: <Clock className="w-3.5 h-3.5" />, label: 'Featured History & Revert' },
                 ],
               },
               {
@@ -1133,18 +1202,39 @@ export const SuperAdminDashboard: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y divide-slate-200">
                 {[
-                  ['Unique Colleges (Eng / Mgmt)', stats?.colleges_count ?? '…'],
-                  ['Management Colleges', stats?.management_colleges ?? '…'],
-                  ['Engineering Colleges', stats?.engineering_colleges ?? '…'],
-                  ['Boarding Schools', stats?.boarding_schools_count ?? '…'],
-                  ['Featured Showcase', stats?.featured_count ?? '…'],
-                  ['Top Ranked Showcase', stats?.rankings_count ?? '…'],
-                  ['Recommended Showcase', stats?.recommended_count ?? '…'],
-                  ['Counselling Leads', stats?.leads_count ?? '…'],
-                ].map(([label, val]) => (
+                  [
+                    'Total Database Institutions',
+                    stats?.total_institutions ?? ((stats?.colleges_count ?? 0) + (stats?.boarding_schools_count ?? 0)),
+                    `Active: ${(stats?.published_colleges ?? 0) + (stats?.published_schools ?? 0)} · Inactive: ${(stats?.inactive_colleges ?? 0) + (stats?.inactive_schools ?? 0)}`,
+                  ],
+                  [
+                    'Unique Colleges (Eng / Mgmt)',
+                    stats?.colleges_count ?? '…',
+                    `Published: ${stats?.published_colleges ?? 0} · Draft/Arch: ${stats?.inactive_colleges ?? 0}`,
+                  ],
+                  [
+                    'Boarding Schools (DB Total)',
+                    stats?.boarding_schools_count ?? '…',
+                    `Published: ${stats?.published_schools ?? 0} · Draft/Arch: ${stats?.inactive_schools ?? 0}`,
+                  ],
+                  [
+                    'Featured vs Unfeatured',
+                    stats?.featured_count ?? '…',
+                    `Featured: ${(stats?.featured_colleges ?? 0) + (stats?.featured_schools ?? 0)} · Unfeatured: ${(stats?.unfeatured_colleges ?? 0) + (stats?.unfeatured_schools ?? 0)}`,
+                  ],
+                  [
+                    'Management / Engineering',
+                    `${stats?.management_colleges ?? '…'} / ${stats?.engineering_colleges ?? '…'}`,
+                    'Colleges by primary section',
+                  ],
+                  ['Top Ranked Showcase', stats?.rankings_count ?? '…', 'Curated homepage rankings'],
+                  ['Recommended Showcase', stats?.recommended_count ?? '…', 'Recommended listings'],
+                  ['Counselling Leads', stats?.leads_count ?? '…', 'Total submitted enquiries'],
+                ].map(([label, val, sub]) => (
                   <div key={String(label)} className="px-4 py-3.5 hover:bg-slate-50/60 transition-colors">
                     <div className="text-[11px] font-medium text-slate-500">{label}</div>
                     <div className="text-xl font-semibold mt-1 text-slate-900 tabular-nums">{val}</div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">{sub}</div>
                   </div>
                 ))}
               </div>
@@ -2022,12 +2112,36 @@ export const SuperAdminDashboard: React.FC = () => {
             <div className="bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900 text-slate-900">
-                    All Institutions ({instSectionFilter === 'boarding_school' ? (stats?.boarding_schools_count ?? schools.length) : instTotal})
+                  <h2 className="text-sm font-bold text-slate-900">
+                    All Institutions ({instSectionFilter === 'boarding_school'
+                      ? schoolsTotal
+                      : instSectionFilter
+                      ? instTotal
+                      : instTotal + schoolsTotal})
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Unified Engineering, Management &amp; Boarding Schools manager.
+                    {instSectionFilter === 'boarding_school'
+                      ? `Showing ${schools.length} of ${schoolsTotal} Boarding Schools (DB total: ${stats?.boarding_schools_count ?? schoolsTotal})`
+                      : instSectionFilter
+                      ? `Showing ${colleges.length} of ${instTotal} ${instSectionFilter} colleges`
+                      : `Live DB Total: ${instTotal} Colleges + ${schoolsTotal} Boarding Schools = ${instTotal + schoolsTotal} matching records`}
                   </p>
+                  {stats && (
+                    <div className="flex flex-wrap gap-1.5 mt-1.5 text-[10px] font-semibold">
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Active/Published: {(stats.published_colleges ?? 0) + (stats.published_schools ?? 0)}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                        Draft/Archived: {(stats.inactive_colleges ?? 0) + (stats.inactive_schools ?? 0)}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        Featured: {stats.featured_count ?? 0}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                        Unfeatured: {(stats.unfeatured_colleges ?? 0) + (stats.unfeatured_schools ?? 0)}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {(selectedCollegeIds.length > 0 || selectedSchoolIds.length > 0) && (
@@ -2105,7 +2219,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
                 <input
                   value={instSearch}
                   onChange={(e) => setInstSearch(e.target.value)}
@@ -2113,7 +2227,8 @@ export const SuperAdminDashboard: React.FC = () => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
                       setInstPage(1);
-                      loadAll(1);
+                      setSchoolsPage(1);
+                      loadAll(1, 1);
                     }
                   }}
                   placeholder="Search name, city, state (Enter)..."
@@ -2124,6 +2239,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   onChange={(e) => {
                     setInstSectionFilter(e.target.value);
                     setInstPage(1);
+                    setSchoolsPage(1);
                   }}
                   className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"
                 >
@@ -2132,6 +2248,15 @@ export const SuperAdminDashboard: React.FC = () => {
                   <option value="management">Management</option>
                   <option value="boarding_school">Boarding School</option>
                 </select>
+                <select
+                  value={instFeaturedFilter}
+                  onChange={(e) => setInstFeaturedFilter(e.target.value)}
+                  className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                >
+                  <option value="">All Featured States</option>
+                  <option value="true">Featured Only</option>
+                  <option value="false">Unfeatured Only</option>
+                </select>
                 <div className="flex gap-2">
                   <select
                     value={instStatusFilter}
@@ -2139,24 +2264,29 @@ export const SuperAdminDashboard: React.FC = () => {
                     className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"
                   >
                     <option value="">All Statuses</option>
-                    <option value="published">Published</option>
-                    <option value="draft">Draft</option>
+                    <option value="published">Published (Active)</option>
+                    <option value="draft">Draft (Inactive)</option>
                     <option value="archived">Archived</option>
                   </select>
                   <button
                     type="button"
                     onClick={() => {
-                      loadCollegesPage(1);
+                      loadAll(1, 1);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs px-3"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs"
                   >
                     Apply
                   </button>
                 </div>
               </div>
 
-              {instSectionFilter !== 'boarding_school' ? (
+              {instSectionFilter !== 'boarding_school' && (
                 <div className="space-y-3">
+                  {instSectionFilter === '' && (
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500 pt-1">
+                      Colleges — Engineering &amp; Management ({instTotal})
+                    </div>
+                  )}
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
                       <thead className="text-xs text-slate-500 border-b border-blue-100">
@@ -2275,10 +2405,19 @@ export const SuperAdminDashboard: React.FC = () => {
                     </div>
                   </div>
                 </div>
-              ) : (
-                <div className="space-y-2">
+              )}
+              {(instSectionFilter === '' || instSectionFilter === 'boarding_school') && (
+                <div className="space-y-2 pt-3 border-t border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Boarding Schools ({schoolsTotal})
+                    </div>
+                    <span className="text-xs text-slate-500">
+                      Page {schoolsPage} of {Math.max(1, Math.ceil(schoolsTotal / 50))} · Showing {schools.length} of {schoolsTotal}
+                    </span>
+                  </div>
                   {schools.length === 0 ? (
-                    <p className="text-sm text-slate-500 py-4">No boarding schools added yet.</p>
+                    <p className="text-sm text-slate-500 py-4">No boarding schools matching current filters.</p>
                   ) : (
                     schools.map((b) => (
                       <div key={`b-${b.id}`} className="flex justify-between items-center bg-white p-3.5 rounded-xl border border-slate-200 text-sm">
@@ -2327,6 +2466,45 @@ export const SuperAdminDashboard: React.FC = () => {
                       </div>
                     ))
                   )}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                    <span>
+                      Page {schoolsPage} of {Math.max(1, Math.ceil(schoolsTotal / 50))} · Showing {schools.length} of {schoolsTotal} boarding schools
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={schoolsPage <= 1 || instLoading}
+                        onClick={() => loadBoardingSchoolsPage(1)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs disabled:opacity-40"
+                      >
+                        « First
+                      </button>
+                      <button
+                        type="button"
+                        disabled={schoolsPage <= 1 || instLoading}
+                        onClick={() => loadBoardingSchoolsPage(Math.max(1, schoolsPage - 1))}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs disabled:opacity-40"
+                      >
+                        ‹ Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={schoolsPage * 50 >= schoolsTotal || instLoading}
+                        onClick={() => loadBoardingSchoolsPage(schoolsPage + 1)}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs disabled:opacity-40"
+                      >
+                        Next ›
+                      </button>
+                      <button
+                        type="button"
+                        disabled={schoolsPage * 50 >= schoolsTotal || instLoading}
+                        onClick={() => loadBoardingSchoolsPage(Math.max(1, Math.ceil(schoolsTotal / 50)))}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 transition cursor-pointer text-xs disabled:opacity-40"
+                      >
+                        Last »
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -2393,7 +2571,7 @@ export const SuperAdminDashboard: React.FC = () => {
         <div className={tab === 'boarding-schools' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-4' : 'hidden'}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-bold text-slate-900 text-slate-900">Boarding Schools Directory ({schools.length})</h2>
+                <h2 className="text-sm font-bold text-slate-900">Boarding Schools Directory ({schoolsTotal})</h2>
                 <p className="text-xs text-slate-500">Manage all Boarding Schools with Gurukul&apos;s 9-step editor (class-wise fees, facilities, admissions, results &amp; alumni).</p>
               </div>
               <button
@@ -2465,6 +2643,17 @@ export const SuperAdminDashboard: React.FC = () => {
                     ))}
                   </tbody>
                 </table>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-slate-100 bg-slate-50/50 text-xs text-slate-600">
+                  <span>
+                    Page {schoolsPage} of {Math.max(1, Math.ceil(schoolsTotal / 50))} · Showing {schools.length} of {schoolsTotal} boarding schools
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button type="button" disabled={schoolsPage <= 1 || instLoading} onClick={() => loadBoardingSchoolsPage(1)} className="rounded-md border border-slate-300 bg-white hover:bg-slate-50 px-2.5 py-1 text-xs disabled:opacity-40 cursor-pointer">« First</button>
+                    <button type="button" disabled={schoolsPage <= 1 || instLoading} onClick={() => loadBoardingSchoolsPage(Math.max(1, schoolsPage - 1))} className="rounded-md border border-slate-300 bg-white hover:bg-slate-50 px-2.5 py-1 text-xs disabled:opacity-40 cursor-pointer">‹ Prev</button>
+                    <button type="button" disabled={schoolsPage * 50 >= schoolsTotal || instLoading} onClick={() => loadBoardingSchoolsPage(schoolsPage + 1)} className="rounded-md border border-slate-300 bg-white hover:bg-slate-50 px-2.5 py-1 text-xs disabled:opacity-40 cursor-pointer">Next ›</button>
+                    <button type="button" disabled={schoolsPage * 50 >= schoolsTotal || instLoading} onClick={() => loadBoardingSchoolsPage(Math.max(1, Math.ceil(schoolsTotal / 50)))} className="rounded-md border border-slate-300 bg-white hover:bg-slate-50 px-2.5 py-1 text-xs disabled:opacity-40 cursor-pointer">Last »</button>
+                  </div>
+                </div>
               </div>
             )}
         </div>
@@ -2664,6 +2853,15 @@ export const SuperAdminDashboard: React.FC = () => {
         {tab === 'all-institutions-full' && <div className="space-y-4"><AllInstitutionsFullDataAdmin /></div>}
         {tab === 'plans-billing' && <div className="space-y-4"><PlansBillingAdmin /></div>}
         {tab === 'approvals' && <div className="space-y-4"><ApprovalsCrmAdmin /></div>}
+        {tab === 'featured-schools' && <div className="space-y-4"><ViewsAndReviewsPanel initialSection="featured" /></div>}
+        {tab === 'featured-views' && <div className="space-y-4"><ViewsAndReviewsPanel initialSection="counts" /></div>}
+        {tab === 'featured-history' && (
+          <div className="space-y-4">
+            <ChangeHistoryRevertPanel />
+          </div>
+        )}
+        {tab === 'manage-reviews' && <div className="space-y-4"><ViewsAndReviewsPanel initialSection="reviews" /></div>}
+        {tab === 'views-reviews' && <div className="space-y-4"><ViewsAndReviewsPanel initialSection="counts" /></div>}
         {tab === 'seo-suite' && <div className="space-y-4"><SeoSuiteAdmin /></div>}
 
         {tab === 'staff-management' && canViewSection('staff-management') && (

@@ -20,6 +20,7 @@ from .models import (
     EmailOTP, UserSession, OwnerChangeRequest, LoginAttempt,
 )
 from .email_service import send_brevo_email
+from .email_templates_service import send_templated_email
 from .security_team_views import verify_captcha_challenge
 from .permissions import HasSectionPermission, IsOwnerOrAdmin, IsSuperUserOnly, user_has_section
 from .serializers import (
@@ -207,10 +208,10 @@ class PortalLoginView(TokenObtainPairView):
                 details={'ip': ip, 'ua': ua[:120], 'session_id': sess.id},
             )
             if prof and prof.login_alert_email and user.email:
-                send_brevo_email(
-                    user.email,
-                    'AdmissionQuest Sign-In Alert',
-                    f'<p>A new sign-in was detected on your AdmissionQuest account from IP <b>{ip or "unknown"}</b>.</p>',
+                send_templated_email(
+                    key='login_alert',
+                    to_email=user.email,
+                    context={'user_email': user.email, 'ip_address': ip or 'unknown'},
                 )
         except Exception:
             pass
@@ -311,15 +312,15 @@ class RegisterView(views.APIView):
                     body=f'{full_name or email} registered {inst_name or org_name} ({city}, {state}). Review in Approval Inbox.',
                     link='/super-admin?tab=approvals',
                 )
-            send_brevo_email(
+            send_templated_email(
+                key='owner_registration_received',
                 to_email=email,
-                subject='AdmissionQuest Partner Registration Received (Pending Approval)',
-                html_content=(
-                    f'<p>Hi {full_name or email},</p>'
-                    f'<p>Thank you for registering <strong>{inst_name or org_name}</strong> on AdmissionQuest.</p>'
-                    f'<p>Our Super Admin team is verifying your details. Once approved, you will receive a confirmation email and can log in to your Owner Portal.</p>'
-                ),
                 to_name=full_name,
+                context={
+                    'owner_name': full_name or email,
+                    'college_name': inst_name or org_name or 'Your Institution',
+                    'profile_url': 'https://admissionquest.vercel.app/owner/login',
+                },
             )
             return Response({
                 'pending_approval': True,
@@ -331,11 +332,15 @@ class RegisterView(views.APIView):
             body='Your account is active. Explore Engineering, Management Colleges & Boarding Schools.',
             link='/account',
         )
-        send_brevo_email(
+        send_templated_email(
+            key='welcome_registration',
             to_email=email,
-            subject='Welcome to AdmissionQuest',
-            html_content=f'<p>Hi {full_name or email},</p><p>Your AdmissionQuest {role} account is now active.</p>',
             to_name=full_name,
+            context={
+                'student_name': full_name or email,
+                'role': role,
+                'profile_url': 'https://admissionquest.vercel.app/account',
+            },
         )
         return Response(_issue_tokens_for(user), status=status.HTTP_201_CREATED)
 
@@ -405,14 +410,15 @@ class InstitutionOwnerViewSet(viewsets.ModelViewSet):
             )
         target_email = (owner.user.email if owner.user else '').strip()
         if target_email:
-            send_brevo_email(
+            send_templated_email(
+                key='owner_approved',
                 to_email=target_email,
-                subject=f'Congratulations! AdmissionQuest Partner Approved: {owner.organization_name}',
-                html_content=(
-                    f'<h2>Congratulations!</h2>'
-                    f'<p>Your partner account for <strong>{owner.organization_name}</strong> has been approved by Super Admin.</p>'
-                    f'<p>You can now sign in to your Owner Panel to manage your profile, media, and student leads.</p>'
-                ),
+                context={
+                    'owner_name': (owner.user.get_full_name() or owner.user.username) if owner.user else owner.organization_name,
+                    'college_name': owner.organization_name or 'Your Institution',
+                    'profile_url': 'https://admissionquest.vercel.app/owner/dashboard',
+                },
+                sent_by=request.user,
             )
         return Response({'status': 'approved', 'email_notified': bool(target_email)})
 
@@ -614,10 +620,11 @@ class SupportTicketViewSet(viewsets.ModelViewSet):
             link='/owner/support' if t.role == 'owner' else '/account/support',
         )
         if t.user.email:
-            send_brevo_email(
-                t.user.email,
-                f'AdmissionQuest Enquiry Approved: {t.subject}',
-                f'<p>Your enquiry ticket <strong>{t.subject}</strong> has been approved/resolved:</p><p>{reply}</p>',
+            send_templated_email(
+                key='support_approved',
+                to_email=t.user.email,
+                context={'ticket_subject': t.subject, 'admin_reply': reply},
+                sent_by=request.user,
             )
         return Response({'status': t.status, 'admin_reply': t.admin_reply})
 
@@ -635,10 +642,11 @@ class SupportTicketViewSet(viewsets.ModelViewSet):
             link='/owner/support' if t.role == 'owner' else '/account/support',
         )
         if t.user.email:
-            send_brevo_email(
-                t.user.email,
-                f'AdmissionQuest Enquiry Rejected: {t.subject}',
-                f'<p>Your enquiry ticket <strong>{t.subject}</strong> was rejected.</p><p><strong>Reason:</strong> {reason}</p>',
+            send_templated_email(
+                key='support_rejected',
+                to_email=t.user.email,
+                context={'ticket_subject': t.subject, 'reason': reason},
+                sent_by=request.user,
             )
         return Response({'status': t.status, 'admin_reply': t.admin_reply})
 

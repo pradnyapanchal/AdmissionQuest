@@ -251,6 +251,16 @@ class ChangeSnapshotRevertView(views.APIView):
                 sec.save()
                 cache.delete('aq_display_counts')
                 cache.delete('aq_homepage_aggregate')
+            elif et == 'featured_config':
+                from sections.models import HomepageSection
+                sec, _ = HomepageSection.objects.get_or_create(
+                    section_key='featured_schools_config',
+                    defaults={'title': 'Featured Schools Ordering & Display Settings', 'content': {'items': {}}},
+                )
+                sec.content = before if isinstance(before, dict) else {'items': {}}
+                sec.save()
+                cache.delete('aq_display_counts')
+                cache.delete('aq_homepage_aggregate')
             elif et == 'featured_institution':
                 from colleges.models import College, BoardingSchool
                 from sections.models import FeaturedInstitution, HomepageSection

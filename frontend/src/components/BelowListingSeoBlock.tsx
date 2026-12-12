@@ -4,12 +4,20 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 
-export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; city?: string }> = ({
+export const BelowListingSeoBlock: React.FC<{
+  pageKey: string;
+  state?: string;
+  city?: string;
+  landingSlug?: string;
+  initialSeo?: any;
+}> = ({
   pageKey,
   state = '',
   city = '',
+  landingSlug = '',
+  initialSeo = null,
 }) => {
-  const [seo, setSeo] = useState<any>(null);
+  const [seo, setSeo] = useState<any>(initialSeo);
   const [liveStats, setLiveStats] = useState<any>(null);
   const [tblQuery, setTblQuery] = useState('');
   const [tblState, setTblState] = useState('');
@@ -27,42 +35,23 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
             : 'colleges';
 
     api
-      .get('/sections/seo-pages/')
-      .then((res) => {
-        const list = Array.isArray(res.data) ? res.data : res.data?.results || [];
-        const published = list.filter((p: any) => p.status !== 'draft');
-        const cLow = city.trim().toLowerCase();
-        const sLow = state.trim().toLowerCase();
-        const exactCityState =
-          cLow && sLow
-            ? published.find(
-                (p: any) =>
-                  (p.city || '').trim().toLowerCase() === cLow &&
-                  (p.state || '').trim().toLowerCase() === sLow &&
-                  (p.institution_type === cat || p.page_key === pageKey)
-              )
-            : null;
-        const exactCity =
-          cLow
-            ? published.find(
-                (p: any) =>
-                  (p.city || '').trim().toLowerCase() === cLow &&
-                  (p.institution_type === cat || p.page_key === pageKey)
-              )
-            : null;
-        const exactState =
-          sLow
-            ? published.find(
-                (p: any) =>
-                  (p.state || '').trim().toLowerCase() === sLow &&
-                  !(p.city || '').trim() &&
-                  (p.institution_type === cat || p.page_key === pageKey)
-              )
-            : null;
-        const baseMatch = published.find((p: any) => p.page_key === pageKey) || null;
-        setSeo(exactCityState || exactCity || exactState || baseMatch);
+      .get('/sections/seo-pages/resolve/', {
+        params: {
+          page_key: pageKey,
+          ...(landingSlug ? { slug: landingSlug } : {}),
+          ...(state ? { state } : {}),
+          ...(city ? { city } : {}),
+          _t: Date.now(),
+        },
       })
-      .catch(() => setSeo(null));
+      .then((res) => {
+        if (res.data?.page) {
+          setSeo(res.data.page);
+        }
+      })
+      .catch(() => {
+        if (initialSeo) setSeo(initialSeo);
+      });
 
     api
       .get('/sections/listing-stats/', {
@@ -70,11 +59,12 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
           category: cat,
           ...(state ? { state } : {}),
           ...(city ? { city } : {}),
+          _t: Date.now(),
         },
       })
       .then((res) => setLiveStats(res.data))
       .catch(() => setLiveStats(null));
-  }, [pageKey, state, city]);
+  }, [pageKey, state, city, landingSlug, initialSeo]);
 
   const baseName =
     pageKey === 'boarding_school'
@@ -123,8 +113,10 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
   ].filter((s) => (s.body || '').trim().length > 0);
 
   const faqs =
-    Array.isArray(seo?.custom_faqs) && seo.custom_faqs.length > 0
-      ? seo.custom_faqs
+    Array.isArray(seo?.resolved_faqs) && seo.resolved_faqs.length > 0
+      ? seo.resolved_faqs
+      : Array.isArray(seo?.custom_faqs) && seo.custom_faqs.length > 0
+        ? seo.custom_faqs
       : [
           {
             question: `How many ${catTitle.toLowerCase()} are listed on AdmissionQuest?`,
@@ -216,7 +208,7 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
                       </td>
                       <td className="px-4 py-2.5 text-[#3b5478] border-r border-[#bdd2f0]">{[inst.city, inst.state].filter(Boolean).join(', ')}</td>
                       <td className="px-4 py-2.5 font-medium text-[#0f766e] border-r border-[#bdd2f0]">{inst.fee}</td>
-                      <td className="px-4 py-2.5 text-right font-semibold text-[#1d4ed8]">{inst.rating ?? 0} ★</td>
+                      <td className="px-4 py-2.5 text-right font-semibold text-[#1d4ed8]">{Number(inst.rating || 0) > 0 ? `${Number(inst.rating).toFixed(1)} ★` : 'No reviews yet'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -288,7 +280,7 @@ export const BelowListingSeoBlock: React.FC<{ pageKey: string; state?: string; c
                         </td>
                         <td className="px-4 py-2.5 text-[#3b5478] border-r border-[#bdd2f0]">{[inst.city, inst.state].filter(Boolean).join(', ')}</td>
                         <td className="px-4 py-2.5 font-medium text-[#0f766e] border-r border-[#bdd2f0]">{inst.fee}</td>
-                        <td className="px-4 py-2.5 text-right font-semibold text-[#1d4ed8]">{inst.rating ?? 0} ★</td>
+                        <td className="px-4 py-2.5 text-right font-semibold text-[#1d4ed8]">{Number(inst.rating || 0) > 0 ? `${Number(inst.rating).toFixed(1)} ★` : 'No reviews yet'}</td>
                       </tr>
                     ))}
                   </tbody>

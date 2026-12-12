@@ -86,6 +86,139 @@ class HomepageContentViewSet(viewsets.ModelViewSet):
         from django.forms.models import model_to_dict
         record_change_and_notify(self.request.user, 'site_settings', obj.pk, 'Homepage & Site Settings', 'create', None, model_to_dict(obj), notify_owners=True)
 
+    BELOW_FIELDS = (
+        'overview_text',
+        'why_popular_text',
+        'admission_process_text',
+        'how_to_choose_text',
+        'methodology_text',
+        'bottom_text',
+        'author_name',
+        'author_role',
+        'author_bio',
+    )
+
+    @action(detail=False, methods=['get'], url_path='resolve', permission_classes=[AllowAny], authentication_classes=[])
+    def resolve_page(self, request):
+        """Public: GET /api/sections/seo-pages/resolve/?slug=...&page_key=...&state=...&city=...
+        Merges Single landing page content over Category Shared (shared_<cat>) and Global Shared (shared_all).
+        """
+        _ensure_default_listing_seo()
+        raw_slug = (request.GET.get('slug') or request.GET.get('url') or '').strip().lower().strip('/')
+        page_key = (request.GET.get('page_key') or '').strip()
+        state = (request.GET.get('state') or '').strip()
+        city = (request.GET.get('city') or '').strip()
+
+        all_rows = list(ListingPageSEO.objects.all())
+        published = [r for r in all_rows if r.status != 'draft']
+
+        single = None
+        if raw_slug:
+            for r in published:
+                if (r.url_path or '').strip().lower().strip('/') == raw_slug or (r.page_key or '').strip().lower() == raw_slug:
+                    single = r
+                    break
+
+        cat = page_key or (single.institution_type if single and single.institution_type else '') or (single.page_key if single else '') or 'colleges'
+        if cat not in ('engineering', 'management', 'boarding_school', 'colleges'):
+            if single and single.institution_type in ('engineering', 'management', 'boarding_school'):
+                cat = single.institution_type
+            else:
+                cat = 'colleges'
+
+        if not single:
+            c_low = city.lower()
+            s_low = state.lower()
+            non_shared = [r for r in published if not (r.page_key or '').startswith('shared_')]
+            if c_low and s_low:
+                single = next(
+                    (r for r in non_shared
+                     if (r.city or '').strip().lower() == c_low
+                     and (r.state or '').strip().lower() == s_low
+                     and (r.institution_type == cat or r.page_key == page_key)),
+                    None,
+                )
+            if not single and c_low:
+                single = next(
+                    (r for r in non_shared
+                     if (r.city or '').strip().lower() == c_low
+                     and (r.institution_type == cat or r.page_key == page_key)),
+                    None,
+                )
+            if not single and s_low:
+                single = next(
+                    (r for r in non_shared
+                     if (r.state or '').strip().lower() == s_low
+                     and not (r.city or '').strip()
+                     and (r.institution_type == cat or r.page_key == page_key)),
+                    None,
+                )
+            if not single and page_key:
+                single = next((r for r in non_shared if r.page_key == page_key), None)
+
+        shared_cat_key = f'shared_{cat}'
+        shared_cat = next((r for r in all_rows if r.page_key == shared_cat_key), None)
+        shared_all = next((r for r in all_rows if r.page_key == 'shared_all'), None)
+
+        single_data = ListingPageSEOSerializer(single).data if single else None
+        shared_cat_data = ListingPageSEOSerializer(shared_cat).data if shared_cat else None
+        shared_all_data = ListingPageSEOSerializer(shared_all).data if shared_all else None
+
+        merged = dict(single_data) if single_data else {
+            'page_key': page_key or raw_slug or cat,
+            'url_path': f'/{raw_slug}' if raw_slug else '',
+            'institution_type': cat,
+            'city': city,
+            'state': state,
+            'status': 'published',
+        }
+        sources = {}
+        for fld in self.BELOW_FIELDS:
+            sv = str((single_data or {}).get(fld) or '').strip()
+            cv = str((shared_cat_data or {}).get(fld) or '').strip()
+            av = str((shared_all_data or {}).get(fld) or '').strip()
+            # Treat default boilerplate author only as fallback if shared/single specifies one
+            is_default_author = (
+                fld == 'author_name' and sv == 'AdmissionQuest Editorial Team'
+            ) or (
+                fld == 'author_role' and sv == 'Education Research Desk'
+            )
+            if sv and not is_default_author:
+                merged[fld] = sv
+                sources[fld] = 'single'
+            elif cv and not (fld == 'author_name' and cv == 'AdmissionQuest Editorial Team') and not (fld == 'author_role' and cv == 'Education Research Desk'):
+                merged[fld] = cv
+                sources[fld] = f'shared:{cat}'
+            elif av and not (fld == 'author_name' and av == 'AdmissionQuest Editorial Team') and not (fld == 'author_role' and av == 'Education Research Desk'):
+                merged[fld] = av
+                sources[fld] = 'shared:all'
+            else:
+                merged[fld] = sv or cv or av or ''
+                sources[fld] = 'default'
+
+        # Resolve linked shared FAQs alongside custom_faqs
+        resolved_faqs = []
+        for cf in (merged.get('custom_faqs') or []):
+            if isinstance(cf, dict) and cf.get('question') and cf.get('answer'):
+                resolved_faqs.append({'question': cf['question'], 'answer': cf['answer']})
+        faq_ids = merged.get('faq_ids') or []
+        if faq_ids:
+            for sf in HomepageFAQ.objects.filter(id__in=faq_ids):
+                resolved_faqs.append({'question': sf.question, 'answer': sf.answer})
+        merged['resolved_faqs'] = resolved_faqs
+        merged['below_sources'] = sources
+
+        resp = Response({
+            'page': merged,
+            'single': single_data,
+            'has_single': bool(single_data),
+            'shared_category': shared_cat_data,
+            'shared_all': shared_all_data,
+            'below_sources': sources,
+        })
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
     def perform_update(self, serializer):
         from django.forms.models import model_to_dict
         from accounts.change_history_views import record_change_and_notify
@@ -328,7 +461,7 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
             obj.fee_min = int(agg['fmin'] or 0)
             obj.fee_max = int(agg['fmax'] or 0)
             obj.avg_fee = int((obj.fee_min + obj.fee_max) / 2) if (obj.fee_min or obj.fee_max) else 0
-            obj.avg_rating = round(float(agg['r_avg'] or 4.3), 2)
+            obj.avg_rating = round(float(agg['r_avg'] or 0.0), 2)
         else:
             qs = College.objects.filter(status='published')
             if obj.institution_type in ('engineering', 'management') or obj.page_key in ('engineering', 'management'):
@@ -340,7 +473,7 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
                 qs = qs.filter(state__iexact=obj.state)
             agg = qs.aggregate(cnt=Count('id'), r_avg=Avg('rating'))
             obj.institution_count = agg['cnt'] or 0
-            obj.avg_rating = round(float(agg['r_avg'] or 4.4), 2)
+            obj.avg_rating = round(float(agg['r_avg'] or 0.0), 2)
         obj.manual_stats_override = False
         obj.save()
         return Response(ListingPageSEOSerializer(obj).data)
@@ -394,7 +527,7 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
                     'city': city,
                     'state': state,
                     'count': r['cnt'],
-                    'avg_rating': round(float(r['avg_r'] or 4.3), 2),
+                    'avg_rating': round(float(r['avg_r'] or 0.0), 2),
                     'url_path': f"/{pk}",
                     'live_href': f"{path_prefix}{city}",
                     'title_preview': f"Best {label} in {city}, {state} (2027-28) | AdmissionQuest",
@@ -420,7 +553,7 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
                 'city': city,
                 'state': state,
                 'count': r['cnt'],
-                'avg_rating': round(float(r['avg_r'] or 4.4), 2),
+                'avg_rating': round(float(r['avg_r'] or 0.0), 2),
                 'url_path': f"/{pk}",
                 'live_href': f"/boarding-schools?city={city}",
                 'title_preview': f"Best Boarding Schools in {city}, {state} (2027-28) | AdmissionQuest",
@@ -450,7 +583,7 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
                 state=state,
                 institution_type=inst_type,
                 institution_count=int(it.get('count') or 0),
-                avg_rating=float(it.get('avg_rating') or 4.3),
+                avg_rating=float(it.get('avg_rating') or 0.0),
                 seo_title=f"Best {label} in {city}, {state} (2027-28) — Fees & Admissions | AdmissionQuest",
                 seo_description=f"Compare verified {label} in {city}, {state}. Check annual fees, cutoffs, campus facilities, placements, and 2027-28 admission dates.",
                 h1=f"Top {label} in {city}, {state}",
@@ -1389,6 +1522,7 @@ class PhotoModerationQueueView(views.APIView):
 class DynamicListingStatsAPIView(views.APIView):
     """Returns live PostgreSQL counts, ownership/fee breakdowns & top 10 institutions for dynamic SEO listing sections."""
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         from colleges.models import College, BoardingSchool
@@ -1442,7 +1576,7 @@ class DynamicListingStatsAPIView(views.APIView):
                 'fee': f"₹{c.highest_package_lpa} LPA" if c.highest_package_lpa else (c.ownership or '—'),
                 'established': c.established_year or '—',
                 'board': ', '.join(c.accreditation or []) if isinstance(c.accreditation, list) else 'AICTE',
-                'rating': float(c.rating or 4.5),
+                'rating': float(c.rating or 0.0),
             }
             for c in qs.order_by('-rating', 'name')[:10]
         ]

@@ -14,8 +14,12 @@ import { DEFAULT_FEE_TIERS, fetchFeeTiers, type FeeTierOption } from '@/lib/feeT
 
 export const ListingClient: React.FC<{
   mode?: 'colleges' | 'boarding_school';
-  initialSeo?: { seo_title?: string; seo_description?: string } | null;
-}> = ({ mode = 'colleges', initialSeo }) => {
+  initialSeo?: any | null;
+  landingSlug?: string;
+  defaultSection?: string;
+  defaultState?: string;
+  defaultCity?: string;
+}> = ({ mode = 'colleges', initialSeo, landingSlug = '', defaultSection = '', defaultState = '', defaultCity = '' }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [items, setItems] = useState<(CollegeItem | BoardingSchoolItem)[]>([]);
@@ -47,10 +51,10 @@ export const ListingClient: React.FC<{
     fetchFeeTiers().then(setFeeTiers);
   }, []);
 
-  const section = mode === 'boarding_school' ? 'boarding_school' : searchParams.get('section') || '';
+  const section = mode === 'boarding_school' ? 'boarding_school' : (searchParams.get('section') || defaultSection || '');
   const search = searchParams.get('search') || '';
-  const state = searchParams.get('state') || '';
-  const city = searchParams.get('city') || '';
+  const state = searchParams.get('state') || defaultState || '';
+  const city = searchParams.get('city') || defaultCity || '';
   const ownership = searchParams.get('ownership') || '';
   const course = searchParams.get('course') || '';
   const specialty = searchParams.get('specialty') || '';
@@ -807,9 +811,11 @@ export const ListingClient: React.FC<{
       )}
 
       <BelowListingSeoBlock
-        pageKey={mode === 'boarding_school' ? 'boarding_school' : (searchParams.get('section') || 'colleges')}
+        pageKey={mode === 'boarding_school' ? 'boarding_school' : (section || 'colleges')}
         state={state}
         city={city}
+        landingSlug={landingSlug}
+        initialSeo={initialSeo}
       />
       <SiteFooter />
     </div>

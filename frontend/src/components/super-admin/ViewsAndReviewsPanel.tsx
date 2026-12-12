@@ -22,7 +22,18 @@ interface InstitutionRow {
   manual_reviews?: number | null;
   displayed_views?: number;
   displayed_reviews?: number;
+  featured_priority?: number;
+  show_on_homepage?: boolean;
+  show_badge?: boolean;
+  badge_label?: string;
   kind: 'college' | 'boarding_school';
+}
+
+interface FeaturedCfgEntry {
+  priority: number;
+  show_on_homepage: boolean;
+  show_badge: boolean;
+  badge_label: string;
 }
 
 interface OverrideEntry {
@@ -57,7 +68,7 @@ function emitSync(title?: string, body?: string) {
   if (title) {
     window.dispatchEvent(
       new CustomEvent('aq:notify', {
-        detail: { title, body: body || '', link: '/super-admin?tab=views-reviews' },
+        detail: { title, body: body || '', link: '/super-admin?tab=featured-views' },
       })
     );
   }
@@ -67,15 +78,22 @@ interface ViewsAndReviewsPanelProps {
   reviews?: any[];
   onRefresh?: () => Promise<void> | void;
   setMsg?: (msg: string) => void;
+  initialSection?: SectionTab;
 }
 
-export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsAndReviewsPanelProps = {}) {
-  const [section, setSection] = useState<SectionTab>('counts');
+export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg, initialSection = 'counts' }: ViewsAndReviewsPanelProps = {}) {
+  const [section, setSection] = useState<SectionTab>(initialSection);
+
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
   const [colleges, setColleges] = useState<InstitutionRow[]>([]);
   const [schools, setSchools] = useState<InstitutionRow[]>([]);
   const [featuredCollegeIds, setFeaturedCollegeIds] = useState<Set<number>>(new Set());
   const [featuredSchoolIds, setFeaturedSchoolIds] = useState<Set<number>>(new Set());
   const [overrides, setOverrides] = useState<Record<string, OverrideEntry>>({});
+  const [featuredCfg, setFeaturedCfg] = useState<Record<string, FeaturedCfgEntry>>({});
+  const [savingFeaturedCfg, setSavingFeaturedCfg] = useState(false);
 
   const [kindFilter, setKindFilter] = useState<'all' | 'college' | 'boarding_school'>('all');
   const [scope, setScope] = useState<'featured' | 'all' | 'non_featured'>('featured');
@@ -141,6 +159,19 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
         };
       }
       setOverrides(mapped);
+      const rawFc = (d.featured_config?.items || {}) as Record<string, any>;
+      const fcMapped: Record<string, FeaturedCfgEntry> = {};
+      for (const item of [...cols, ...schs]) {
+        const k = `${item.kind}:${item.id}`;
+        const raw = rawFc[k] || {};
+        fcMapped[k] = {
+          priority: Number(raw.priority ?? item.featured_priority ?? 100),
+          show_on_homepage: raw.show_on_homepage !== undefined ? Boolean(raw.show_on_homepage) : (item.show_on_homepage ?? true),
+          show_badge: raw.show_badge !== undefined ? Boolean(raw.show_badge) : (item.show_badge ?? true),
+          badge_label: String(raw.badge_label || item.badge_label || 'Featured'),
+        };
+      }
+      setFeaturedCfg(fcMapped);
     } catch (e: any) {
       setErr(e?.response?.data?.error || 'Could not load institutions and display counts.');
     } finally {
@@ -434,6 +465,45 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
     await persistSingle(item, ov);
   };
 
+  const updateFeaturedCfg = (key: string, patch: Partial<FeaturedCfgEntry>) => {
+    setFeaturedCfg((prev) => ({
+      ...prev,
+      [key]: {
+        priority: prev[key]?.priority ?? 100,
+        show_on_homepage: prev[key]?.show_on_homepage ?? true,
+        show_badge: prev[key]?.show_badge ?? true,
+        badge_label: prev[key]?.badge_label ?? 'Featured',
+        ...patch,
+      },
+    }));
+  };
+
+  const saveFeaturedConfig = async () => {
+    setSavingFeaturedCfg(true);
+    setMsg('');
+    setErr('');
+    try {
+      const payloadItems: Record<string, FeaturedCfgEntry> = {};
+      for (const item of [...colleges, ...schools]) {
+        const key = `${item.kind}:${item.id}`;
+        if (isFeatured(item) && featuredCfg[key]) {
+          payloadItems[key] = featuredCfg[key];
+        }
+      }
+      await api.post('/display-counts/', { action: 'save_featured_config', items: payloadItems });
+      const text = '✓ Saved Featured ordering, priority & visibility settings! Recorded in History & Revert.';
+      setMsg(text);
+      if (setParentMsg) setParentMsg(text);
+      emitSync('Featured Settings Updated', `Updated ordering & display settings for ${Object.keys(payloadItems).length} featured institutions.`);
+      await load();
+      if (onRefresh) await onRefresh();
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || e?.message || 'Failed to save featured settings.');
+    } finally {
+      setSavingFeaturedCfg(false);
+    }
+  };
+
   const saveAll = async () => {
     setSaving(true);
     setMsg('');
@@ -699,6 +769,16 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
               >
                 ↻ Refresh Live Counts
               </button>
+              {section === 'featured' && (
+                <button
+                  type="button"
+                  onClick={() => void saveFeaturedConfig()}
+                  disabled={savingFeaturedCfg}
+                  className="px-4 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {savingFeaturedCfg ? 'Saving...' : 'Save Featured Order & Visibility'}
+                </button>
+              )}
               {section === 'counts' && (
                 <button
                   type="button"
@@ -735,9 +815,9 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
                       </>
                     ) : (
                       <>
-                        <th className="px-3 py-2.5">Live Actual Views</th>
-                        <th className="px-3 py-2.5">Live Actual Reviews</th>
-                        <th className="px-3 py-2.5">Current Modes</th>
+                        <th className="px-3 py-2.5">Order &amp; Priority</th>
+                        <th className="px-3 py-2.5">Visibility &amp; Display Settings</th>
+                        <th className="px-3 py-2.5">Live Counts &amp; Modes</th>
                       </>
                     )}
                   </tr>
@@ -779,19 +859,76 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
 
                         {section === 'featured' ? (
                           <>
-                            <td className="px-3 py-2.5 font-mono font-semibold text-slate-800">
-                              {actualViews.toLocaleString('en-IN')}
+                            <td className="px-3 py-2.5">
+                              {feat ? (
+                                <div className="flex items-center gap-1">
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    max={9999}
+                                    value={featuredCfg[key]?.priority ?? 100}
+                                    onChange={(e) => updateFeaturedCfg(key, { priority: Math.max(1, Number(e.target.value) || 1) })}
+                                    className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono text-slate-900"
+                                    title="Lower number = higher priority"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => updateFeaturedCfg(key, { priority: Math.max(1, (featuredCfg[key]?.priority ?? 100) - 1) })}
+                                    className="px-1.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold cursor-pointer"
+                                    title="Move higher priority"
+                                  >↑</button>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateFeaturedCfg(key, { priority: (featuredCfg[key]?.priority ?? 100) + 1 })}
+                                    className="px-1.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold cursor-pointer"
+                                    title="Move lower priority"
+                                  >↓</button>
+                                </div>
+                              ) : (
+                                <span className="text-[11px] text-slate-400">Featured only</span>
+                              )}
                             </td>
-                            <td className="px-3 py-2.5 font-mono font-semibold text-slate-800">
-                              {actualReviews.toLocaleString('en-IN')}
+                            <td className="px-3 py-2.5">
+                              {feat ? (
+                                <div className="space-y-1.5 min-w-[200px]">
+                                  <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                                    <label className="inline-flex items-center gap-1 cursor-pointer font-medium text-slate-700">
+                                      <input
+                                        type="checkbox"
+                                        checked={featuredCfg[key]?.show_on_homepage ?? true}
+                                        onChange={(e) => updateFeaturedCfg(key, { show_on_homepage: e.target.checked })}
+                                      />
+                                      Homepage Visible
+                                    </label>
+                                    <label className="inline-flex items-center gap-1 cursor-pointer font-medium text-slate-700">
+                                      <input
+                                        type="checkbox"
+                                        checked={featuredCfg[key]?.show_badge ?? true}
+                                        onChange={(e) => updateFeaturedCfg(key, { show_badge: e.target.checked })}
+                                      />
+                                      Show Badge
+                                    </label>
+                                  </div>
+                                  <input
+                                    type="text"
+                                    maxLength={40}
+                                    value={featuredCfg[key]?.badge_label ?? 'Featured'}
+                                    onChange={(e) => updateFeaturedCfg(key, { badge_label: e.target.value })}
+                                    placeholder="Badge label (e.g. Featured)"
+                                    className="w-full rounded-lg border border-slate-300 px-2 py-1 text-[11px] text-slate-800"
+                                  />
+                                </div>
+                              ) : (
+                                <span className="text-[11px] text-slate-400">Mark Featured to manage visibility</span>
+                              )}
                             </td>
                             <td className="px-3 py-2.5">
                               <div className="flex flex-wrap gap-1">
                                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${vMode === 'manual' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}`}>
-                                  Views: {vMode.toUpperCase()} ({displayedViews.toLocaleString('en-IN')})
+                                  Views: {vMode.toUpperCase()} ({displayedViews.toLocaleString('en-IN')} / real {actualViews.toLocaleString('en-IN')})
                                 </span>
                                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${rMode === 'manual' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}`}>
-                                  Reviews: {rMode.toUpperCase()} ({displayedReviews.toLocaleString('en-IN')})
+                                  Reviews: {rMode.toUpperCase()} ({displayedReviews.toLocaleString('en-IN')} / real {actualReviews.toLocaleString('en-IN')})
                                 </span>
                               </div>
                             </td>

@@ -3,9 +3,13 @@ from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from .email_service import get_email_provider_status
 from .email_templates_service import (
     ensure_builtin_templates,
+    get_email_controls,
     html_to_plain_text,
+    is_template_enabled,
+    save_email_controls,
     send_templated_email,
 )
 from .models import AuditLog, EmailSendLog, EmailTemplate
@@ -18,15 +22,31 @@ class IsSuperAdminOrStaff(permissions.BasePermission):
 
 
 class EmailTemplateSerializer(serializers.ModelSerializer):
+    enabled = serializers.SerializerMethodField()
+    cc_super_admin = serializers.SerializerMethodField()
+
+    def _controls(self):
+        if 'email_controls' not in self.context:
+            self.context['email_controls'] = get_email_controls()
+        return self.context['email_controls']
+
+    def get_enabled(self, obj):
+        return is_template_enabled(obj, self._controls())
+
+    def get_cc_super_admin(self, obj):
+        t_ctrl = (self._controls().get('templates') or {}).get(obj.key)
+        return bool(t_ctrl.get('cc_super_admin')) if isinstance(t_ctrl, dict) else False
+
     class Meta:
         model = EmailTemplate
         fields = [
             'id', 'key', 'name', 'category', 'send_to', 'status',
             'subject', 'body_html', 'body_text', 'width',
             'version', 'versions', 'locked', 'allowed_roles',
+            'enabled', 'cc_super_admin',
             'created_at', 'updated_at',
         ]
-        read_only_fields = ['id', 'version', 'versions', 'locked', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'version', 'versions', 'locked', 'enabled', 'cc_super_admin', 'created_at', 'updated_at']
 
 
 class EmailSendLogSerializer(serializers.ModelSerializer):
@@ -100,6 +120,15 @@ class EmailTemplateViewSet(viewsets.ModelViewSet):
             body_text=body_text,
             updated_by=self.request.user,
         )
+        ctrl_patch = {}
+        if 'enabled' in self.request.data:
+            ctrl_patch['enabled'] = bool(self.request.data.get('enabled'))
+        if 'cc_super_admin' in self.request.data:
+            ctrl_patch['cc_super_admin'] = bool(self.request.data.get('cc_super_admin'))
+        if 'send_to' in self.request.data:
+            ctrl_patch['send_to'] = str(self.request.data.get('send_to') or obj.send_to)
+        if ctrl_patch:
+            save_email_controls({'templates': {obj.key: ctrl_patch}})
         AuditLog.objects.create(
             actor=self.request.user,
             action='update_email_template',
@@ -156,7 +185,41 @@ class EmailTemplateViewSet(viewsets.ModelViewSet):
         inst = self.get_object()
         inst.status = 'active'
         inst.save(update_fields=['status', 'updated_at'])
+        save_email_controls({'templates': {inst.key: {'enabled': True}}})
         return Response(EmailTemplateSerializer(inst).data)
+
+    @action(detail=True, methods=['post'], url_path='toggle')
+    def toggle(self, request, pk=None):
+        inst = self.get_object()
+        controls = get_email_controls()
+        currently_enabled = is_template_enabled(inst, controls)
+        next_enabled = bool(request.data.get('enabled')) if 'enabled' in request.data else (not currently_enabled)
+        if next_enabled and inst.status != 'active':
+            inst.status = 'active'
+            inst.save(update_fields=['status', 'updated_at'])
+        save_email_controls({'templates': {inst.key: {'enabled': next_enabled, 'send_to': inst.send_to}}})
+        AuditLog.objects.create(
+            actor=request.user,
+            action='toggle_email_template',
+            target_type='EmailTemplate',
+            target_id=str(inst.id),
+            details={'key': inst.key, 'enabled': next_enabled},
+        )
+        return Response(EmailTemplateSerializer(inst).data)
+
+    @action(detail=False, methods=['get', 'post'], url_path='controls')
+    def controls(self, request):
+        if request.method == 'POST':
+            updated = save_email_controls(request.data if isinstance(request.data, dict) else {})
+            AuditLog.objects.create(
+                actor=request.user,
+                action='update_email_controls',
+                target_type='EmailControls',
+                target_id='email_controls_v1',
+                details={'global_enabled': updated.get('global_enabled')},
+            )
+            return Response({'ok': True, 'controls': updated, 'provider_status': get_email_provider_status()})
+        return Response({'controls': get_email_controls(), 'provider_status': get_email_provider_status()})
 
     @action(detail=True, methods=['post'], url_path='test-send')
     def test_send(self, request, pk=None):
@@ -336,10 +399,11 @@ class EmailTemplateViewSet(viewsets.ModelViewSet):
                 override_body_html=request.data.get('body_html'),
                 override_width=request.data.get('width'),
             )
-            if res.get('sent') or res.get('mode') == 'dev_fallback':
+            if res.get('sent'):
                 sent_count += 1
             else:
                 failed_count += 1
+                last_err = res.get('error') or res.get('mode') or 'Delivery failed'
         AuditLog.objects.create(
             actor=request.user,
             action='bulk_send_email_campaign',
@@ -347,7 +411,13 @@ class EmailTemplateViewSet(viewsets.ModelViewSet):
             target_id=str(inst.id),
             details={'key': inst.key, 'matched': len(recs), 'sent': sent_count, 'failed': failed_count},
         )
-        return Response({'ok': True, 'matched': len(recs), 'sent': sent_count, 'failed': failed_count})
+        return Response({
+            'ok': sent_count > 0 or failed_count == 0,
+            'matched': len(recs),
+            'sent': sent_count,
+            'failed': failed_count,
+            'last_error': locals().get('last_err', ''),
+        })
 
 
 class EmailSendLogViewSet(viewsets.ReadOnlyModelViewSet):
@@ -367,3 +437,17 @@ class EmailSendLogViewSet(viewsets.ReadOnlyModelViewSet):
             from django.db.models import Q
             qs = qs.filter(Q(to_email__icontains=q) | Q(subject__icontains=q) | Q(template_name__icontains=q))
         return qs[:200]
+
+    @action(detail=True, methods=['post'], url_path='retry')
+    def retry(self, request, pk=None):
+        log_row = EmailSendLog.objects.filter(pk=pk).first()
+        if not log_row:
+            return Response({'error': 'Email log entry not found.'}, status=status.HTTP_404_NOT_FOUND)
+        res = send_templated_email(
+            key=log_row.template_key,
+            to_email=log_row.to_email,
+            context=log_row.context_preview if isinstance(log_row.context_preview, dict) else {},
+            sent_by=request.user,
+            is_test=bool(log_row.is_test),
+        )
+        return Response({'ok': bool(res.get('sent')), 'result': res, 'to_email': log_row.to_email})

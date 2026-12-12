@@ -561,11 +561,39 @@ class DashboardStatsView(views.APIView):
     permission_classes = [IsSuperUserOnly]
 
     def get(self, request):
+        colleges_total = College.objects.count()
+        schools_total = BoardingSchool.objects.count()
+        pub_colleges = College.objects.filter(status__iexact='published').count()
+        draft_colleges = College.objects.filter(status__iexact='draft').count()
+        arch_colleges = College.objects.filter(status__iexact='archived').count()
+        pub_schools = BoardingSchool.objects.filter(status__iexact='published').count()
+        draft_schools = BoardingSchool.objects.filter(status__iexact='draft').count()
+        arch_schools = BoardingSchool.objects.filter(status__iexact='archived').count()
+
+        # True featured sets (union of is_featured=True and FeaturedInstitution join table)
+        feat_col_ids = set(College.objects.filter(is_featured=True).values_list('id', flat=True))
+        feat_col_ids.update(FeaturedInstitution.objects.filter(college_id__isnull=False).values_list('college_id', flat=True))
+        feat_sch_ids = set(BoardingSchool.objects.filter(is_featured=True).values_list('id', flat=True))
+        feat_sch_ids.update(FeaturedInstitution.objects.filter(boarding_school_id__isnull=False).values_list('boarding_school_id', flat=True))
+
         stats = {
-            'colleges_count': College.objects.count(),
+            'colleges_count': colleges_total,
+            'published_colleges': pub_colleges,
+            'draft_colleges': draft_colleges,
+            'archived_colleges': arch_colleges,
+            'inactive_colleges': max(0, colleges_total - pub_colleges),
+            'featured_colleges': len(feat_col_ids),
+            'unfeatured_colleges': max(0, colleges_total - len(feat_col_ids)),
             'management_colleges': College.objects.filter(sections__contains=['management']).count(),
             'engineering_colleges': College.objects.filter(sections__contains=['engineering']).count(),
-            'boarding_schools_count': BoardingSchool.objects.count(),
+            'boarding_schools_count': schools_total,
+            'published_schools': pub_schools,
+            'draft_schools': draft_schools,
+            'archived_schools': arch_schools,
+            'inactive_schools': max(0, schools_total - pub_schools),
+            'featured_schools': len(feat_sch_ids),
+            'unfeatured_schools': max(0, schools_total - len(feat_sch_ids)),
+            'total_institutions': colleges_total + schools_total,
             'courses_count': CollegeCourse.objects.count(),
             'fees_count': CourseFee.objects.count() + BoardingSchoolFee.objects.count(),
             'placements_count': CollegePlacement.objects.count(),
@@ -575,7 +603,7 @@ class DashboardStatsView(views.APIView):
             'contacts_count': CollegeContact.objects.count() + BoardingSchoolContact.objects.count(),
             'gallery_count': CollegeImage.objects.count(),
             'leads_count': CounsellingLead.objects.count(),
-            'featured_count': FeaturedInstitution.objects.count(),
+            'featured_count': len(feat_col_ids) + len(feat_sch_ids),
             'recommended_count': RecommendedInstitution.objects.count(),
             'rankings_count': TransparentRanking.objects.count(),
             'exams_count': EntranceExamItem.objects.count(),
@@ -584,7 +612,9 @@ class DashboardStatsView(views.APIView):
             'faqs_count': HomepageFAQ.objects.count(),
             'testimonials_count': Testimonial.objects.count(),
         }
-        return Response(stats)
+        resp = Response(stats)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
 
 class ExportCollegesCSVView(views.APIView):

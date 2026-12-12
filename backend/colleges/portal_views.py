@@ -721,19 +721,22 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
             link='/owner/billing',
         )
         try:
-            from accounts.email_utils import send_brevo_email
+            from accounts.email_templates_service import send_templated_email
             from django.contrib.auth.models import User as AuthUser
             if request.user.email:
-                send_brevo_email(
+                send_templated_email(
+                    key='payment_receipt',
                     to_email=request.user.email,
-                    subject=f'AdmissionQuest Plan Activated: {plan.name} ({inv.invoice_number})',
-                    html_content=(
-                        f'<p>Your <strong>{plan.name}</strong> subscription is now active!</p>'
-                        f'<p>Amount Paid: <strong>₹{plan.price_inr}</strong><br/>'
-                        f'Transaction ID: <strong>{txn_id}</strong><br/>'
-                        f'Invoice: <strong>{inv.invoice_number}</strong><br/>'
-                        f'Valid Until: <strong>{sub.expires_at.strftime("%d %b %Y")}</strong></p>'
-                    ),
+                    context={
+                        'owner_name': owner.organization_name or request.user.get_full_name() or request.user.email,
+                        'plan_name': plan.name,
+                        'amount': f'₹{plan.price_inr}',
+                        'transaction_id': str(txn_id),
+                        'invoice_number': str(inv.invoice_number),
+                        'valid_until': sub.expires_at.strftime('%d %b %Y'),
+                        'profile_url': 'https://admissionquest.vercel.app/owner/billing',
+                    },
+                    sent_by=request.user,
                 )
             for admin_u in AuthUser.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
                 UserNotification.objects.create(
@@ -1169,6 +1172,10 @@ class DisplayCountsView(views.APIView):
             College.objects.order_by('-is_featured', 'name')
             .values('id', 'slug', 'name', 'city', 'state', 'rating', 'view_count', 'is_featured')
         )
+        fc_sec = HomepageSection.objects.filter(section_key='featured_schools_config').first()
+        featured_cfg = fc_sec.content if (fc_sec and isinstance(fc_sec.content, dict)) else {}
+        fc_items = featured_cfg.get('items') if isinstance(featured_cfg.get('items'), dict) else {}
+
         colleges = []
         for c in raw_colleges:
             cid = c['id']
@@ -1182,6 +1189,7 @@ class DisplayCountsView(views.APIView):
             raw_rm = str(ov.get('reviews_mode') or ('manual' if mr is not None else 'dynamic'))
             vm = 'manual' if (is_feat and raw_vm == 'manual' and mv is not None) else 'dynamic'
             rm = 'manual' if (is_feat and raw_rm == 'manual' and mr is not None) else 'dynamic'
+            fcfg = fc_items.get(f'college:{cid}') if isinstance(fc_items.get(f'college:{cid}'), dict) else {}
             colleges.append({
                 **c,
                 'is_featured': is_feat,
@@ -1195,6 +1203,10 @@ class DisplayCountsView(views.APIView):
                 'manual_reviews': int(mr) if mr is not None else None,
                 'displayed_views': int(mv) if vm == 'manual' else actual_views,
                 'displayed_reviews': int(mr) if rm == 'manual' else actual_reviews,
+                'featured_priority': int(fcfg.get('priority', 100)) if str(fcfg.get('priority', '')).lstrip('-').isdigit() else 100,
+                'show_on_homepage': bool(fcfg.get('show_on_homepage', True)),
+                'show_badge': bool(fcfg.get('show_badge', True)),
+                'badge_label': str(fcfg.get('badge_label') or 'Featured'),
             })
 
         raw_schools = list(
@@ -1214,6 +1226,7 @@ class DisplayCountsView(views.APIView):
             raw_rm = str(ov.get('reviews_mode') or ('manual' if mr is not None else 'dynamic'))
             vm = 'manual' if (is_feat and raw_vm == 'manual' and mv is not None) else 'dynamic'
             rm = 'manual' if (is_feat and raw_rm == 'manual' and mr is not None) else 'dynamic'
+            fcfg = fc_items.get(f'boarding_school:{sid}') if isinstance(fc_items.get(f'boarding_school:{sid}'), dict) else {}
             schools.append({
                 **s,
                 'is_featured': is_feat,
@@ -1227,10 +1240,18 @@ class DisplayCountsView(views.APIView):
                 'manual_reviews': int(mr) if mr is not None else None,
                 'displayed_views': int(mv) if vm == 'manual' else actual_views,
                 'displayed_reviews': int(mr) if rm == 'manual' else actual_reviews,
+                'featured_priority': int(fcfg.get('priority', 100)) if str(fcfg.get('priority', '')).lstrip('-').isdigit() else 100,
+                'show_on_homepage': bool(fcfg.get('show_on_homepage', True)),
+                'show_badge': bool(fcfg.get('show_badge', True)),
+                'badge_label': str(fcfg.get('badge_label') or 'Featured'),
             })
+
+        colleges.sort(key=lambda x: (0 if x['is_featured'] else 1, x.get('featured_priority', 100), (x.get('name') or '').lower()))
+        schools.sort(key=lambda x: (0 if x['is_featured'] else 1, x.get('featured_priority', 100), (x.get('name') or '').lower()))
 
         resp = Response({
             'overrides': overrides,
+            'featured_config': {'items': fc_items},
             'featured_college_ids': sorted(feat_cols),
             'featured_school_ids': sorted(feat_schs),
             'colleges': colleges,
@@ -1248,6 +1269,67 @@ class DisplayCountsView(views.APIView):
         from accounts.change_history_views import record_change_and_notify
 
         action_name = str(request.data.get('action') or 'toggle_featured').strip()
+
+        if action_name == 'save_featured_config':
+            fc_sec, _ = HomepageSection.objects.get_or_create(
+                section_key='featured_schools_config',
+                defaults={'title': 'Featured Schools Ordering & Display Settings', 'content': {'items': {}}},
+            )
+            before_cfg = dict(fc_sec.content) if isinstance(fc_sec.content, dict) else {'items': {}}
+            cur_items = dict(before_cfg.get('items') or {}) if isinstance(before_cfg.get('items'), dict) else {}
+
+            incoming_items = request.data.get('items')
+            if isinstance(incoming_items, dict):
+                for k, v in incoming_items.items():
+                    if not isinstance(v, dict):
+                        continue
+                    try:
+                        prio = max(1, min(9999, int(v.get('priority', 100))))
+                    except Exception:
+                        prio = 100
+                    badge = str(v.get('badge_label') or v.get('badge') or 'Featured').strip()[:40] or 'Featured'
+                    show_hp = bool(v.get('show_on_homepage', True))
+                    show_bd = bool(v.get('show_badge', True))
+                    cur_items[str(k)] = {
+                        'priority': prio,
+                        'show_on_homepage': show_hp,
+                        'show_badge': show_bd,
+                        'badge_label': badge,
+                    }
+                    # Sync FeaturedInstitution order/badge/visibility if present
+                    parts = str(k).split(':')
+                    if len(parts) == 2 and parts[1].isdigit():
+                        k_kind, k_id = parts[0], int(parts[1])
+                        if k_kind == 'boarding_school':
+                            FeaturedInstitution.objects.filter(boarding_school_id=k_id).update(
+                                order=prio, badge=badge if show_bd else '', is_active=show_hp
+                            )
+                        else:
+                            FeaturedInstitution.objects.filter(college_id=k_id).update(
+                                order=prio, badge=badge if show_bd else '', is_active=show_hp
+                            )
+
+            after_cfg = {'items': cur_items}
+            fc_sec.content = after_cfg
+            fc_sec.save()
+            cache.delete('aq_display_counts')
+            cache.delete('aq_homepage_aggregate')
+            record_change_and_notify(
+                request.user,
+                'featured_config',
+                'featured_schools_config',
+                f'Featured Ordering & Visibility Updated ({len(cur_items)} configured)',
+                'update',
+                before_cfg,
+                after_cfg,
+                notify_owners=False,
+                notify_admins=True,
+                admin_link='/super-admin?tab=featured-schools',
+            )
+            resp = Response({'ok': True, 'featured_config': after_cfg})
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
+
         kind = str(request.data.get('kind') or 'college').strip()
         inst_id = request.data.get('id')
         if not inst_id:

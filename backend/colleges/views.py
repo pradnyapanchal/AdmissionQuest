@@ -35,7 +35,7 @@ from .serializers import (
 class StandardPagination(PageNumberPagination):
     page_size = 20
     page_size_query_param = 'page_size'
-    max_page_size = 1000
+    max_page_size = 5000
 
 
 class BaseAdminOrReadViewSet(viewsets.ModelViewSet):
@@ -194,6 +194,11 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
         status_val = params.get('status')
         if status_val:
             qs = qs.filter(status__iexact=status_val)
+        feat_val = params.get('is_featured')
+        if feat_val in ('true', '1'):
+            qs = qs.filter(is_featured=True)
+        elif feat_val in ('false', '0'):
+            qs = qs.filter(is_featured=False)
 
         if params.get('is_verified') in ('true', '1'):
             qs = qs.filter(is_verified=True)
@@ -280,14 +285,25 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
         cache.set(cache_key, payload, 300)
         return Response(payload)
 
-    @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny])
+    @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny], authentication_classes=[])
     def record_view(self, request, *args, **kwargs):
-        from .serializers import _apply_aq_display_counts
+        from django.db.models import Value
+        from django.db.models.functions import Coalesce
+        from .serializers import _apply_aq_display_counts, clear_aq_request_display_cache
         obj = self.get_object()
-        College.objects.filter(pk=obj.pk).update(view_count=F('view_count') + 1)
+        # Coalesce handles NULL view_count safely; authentication_classes=[] prevents stale JWT 401s
+        College.objects.filter(pk=obj.pk).update(view_count=Coalesce(F('view_count'), Value(0)) + 1)
         obj.refresh_from_db(fields=['view_count'])
-        rep = _apply_aq_display_counts({'view_count': obj.view_count}, 'college', obj.pk)
-        return Response({'view_count': rep['view_count']})
+        clear_aq_request_display_cache()
+        actual_views = int(obj.view_count or 0)
+        rep = _apply_aq_display_counts({'view_count': actual_views}, 'college', obj.pk, instance=obj)
+        resp = Response({
+            'view_count': int(rep.get('view_count') or 0),
+            'actual_views': actual_views,
+            'views_mode': rep.get('views_mode', 'dynamic'),
+        })
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     @action(detail=False, methods=['post'], url_path='bulk-delete', permission_classes=[IsSuperUserOnly])
     def bulk_delete(self, request):
@@ -554,6 +570,16 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         ownership = params.get('ownership')
         if ownership:
             qs = qs.filter(ownership__iexact=ownership)
+        status_val = params.get('status')
+        if status_val:
+            qs = qs.filter(status__iexact=status_val)
+        feat_val = params.get('is_featured')
+        if feat_val in ('true', '1'):
+            qs = qs.filter(is_featured=True)
+        elif feat_val in ('false', '0'):
+            qs = qs.filter(is_featured=False)
+        if params.get('is_verified') in ('true', '1'):
+            qs = qs.filter(is_verified=True)
         from sections.fee_tiers import apply_budget_filter
         qs = apply_budget_filter(qs, params.get('budget'), 'annual_fee_min_inr')
         return qs
@@ -604,14 +630,25 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         cache.set(cache_key, payload, 300)
         return Response(payload)
 
-    @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny])
+    @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny], authentication_classes=[])
     def record_view(self, request, *args, **kwargs):
-        from .serializers import _apply_aq_display_counts
+        from django.db.models import Value
+        from django.db.models.functions import Coalesce
+        from .serializers import _apply_aq_display_counts, clear_aq_request_display_cache
         obj = self.get_object()
-        BoardingSchool.objects.filter(pk=obj.pk).update(view_count=F('view_count') + 1)
+        # Coalesce handles NULL view_count safely; authentication_classes=[] prevents stale JWT 401s
+        BoardingSchool.objects.filter(pk=obj.pk).update(view_count=Coalesce(F('view_count'), Value(0)) + 1)
         obj.refresh_from_db(fields=['view_count'])
-        rep = _apply_aq_display_counts({'view_count': obj.view_count}, 'boarding_school', obj.pk)
-        return Response({'view_count': rep['view_count']})
+        clear_aq_request_display_cache()
+        actual_views = int(obj.view_count or 0)
+        rep = _apply_aq_display_counts({'view_count': actual_views}, 'boarding_school', obj.pk, instance=obj)
+        resp = Response({
+            'view_count': int(rep.get('view_count') or 0),
+            'actual_views': actual_views,
+            'views_mode': rep.get('views_mode', 'dynamic'),
+        })
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     @action(detail=False, methods=['post'], url_path='bulk-delete', permission_classes=[IsSuperUserOnly])
     def bulk_delete(self, request):
