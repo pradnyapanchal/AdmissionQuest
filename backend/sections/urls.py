@@ -33,6 +33,20 @@ from .views import (
 )
 
 from .fee_tiers import FeeTierViewSet
+from .landing_cms_views import (
+    AQLandingCmsPagesView,
+    AQLandingCmsPageDetailView,
+    AQLandingCmsInstitutionsPickerView,
+    AQLandingCmsBlogsPickerView,
+    AQLandingCmsFilterPreviewView,
+    AQLandingCmsTemplatesView,
+    AQLandingCmsTemplateDetailView,
+    AQLandingCmsApplyTemplateView,
+    AQLandingCmsGroupsView,
+    AQLandingCmsGroupDetailView,
+    AQLandingCmsSharedView,
+    AQLandingCmsRestoreVersionView,
+)
 
 router = DefaultRouter()
 router.register(r'content', HomepageContentViewSet, basename='homepage-content')
@@ -68,5 +82,17 @@ urlpatterns = [
     path('photo-queue/', PhotoModerationQueueView.as_view(), name='sections_photo_queue'),
     path('listing-stats/', DynamicListingStatsAPIView.as_view(), name='sections_listing_stats'),
     path('about-stats/', AboutPageLiveStatsView.as_view(), name='sections_about_stats'),
+    path('landing-cms/pages/', AQLandingCmsPagesView.as_view(), name='aq_landing_cms_pages'),
+    path('landing-cms/pages/<str:page_key>/', AQLandingCmsPageDetailView.as_view(), name='aq_landing_cms_page_detail'),
+    path('landing-cms/institutions-picker/', AQLandingCmsInstitutionsPickerView.as_view(), name='aq_landing_cms_institutions_picker'),
+    path('landing-cms/blogs-picker/', AQLandingCmsBlogsPickerView.as_view(), name='aq_landing_cms_blogs_picker'),
+    path('landing-cms/filter-preview/', AQLandingCmsFilterPreviewView.as_view(), name='aq_landing_cms_filter_preview'),
+    path('landing-cms/templates/apply/', AQLandingCmsApplyTemplateView.as_view(), name='aq_landing_cms_templates_apply'),
+    path('landing-cms/templates/<str:tpl_id>/', AQLandingCmsTemplateDetailView.as_view(), name='aq_landing_cms_template_detail'),
+    path('landing-cms/templates/', AQLandingCmsTemplatesView.as_view(), name='aq_landing_cms_templates'),
+    path('landing-cms/groups/<str:group_id>/', AQLandingCmsGroupDetailView.as_view(), name='aq_landing_cms_group_detail'),
+    path('landing-cms/groups/', AQLandingCmsGroupsView.as_view(), name='aq_landing_cms_groups'),
+    path('landing-cms/shared/', AQLandingCmsSharedView.as_view(), name='aq_landing_cms_shared'),
+    path('landing-cms/restore-version/', AQLandingCmsRestoreVersionView.as_view(), name='aq_landing_cms_restore_version'),
     path('', include(router.urls)),
 ]

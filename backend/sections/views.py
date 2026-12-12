@@ -134,7 +134,7 @@ class HomepageContentViewSet(viewsets.ModelViewSet):
             if c_low and s_low:
                 single = next(
                     (r for r in non_shared
-                     if (r.city or '').strip().lower() == c_low
+                     if ((r.city or '').strip().lower() == c_low or ({(r.city or '').strip().lower(), c_low} <= {'bengaluru', 'bangalore'}))
                      and (r.state or '').strip().lower() == s_low
                      and (r.institution_type == cat or r.page_key == page_key)),
                     None,
@@ -142,7 +142,7 @@ class HomepageContentViewSet(viewsets.ModelViewSet):
             if not single and c_low:
                 single = next(
                     (r for r in non_shared
-                     if (r.city or '').strip().lower() == c_low
+                     if ((r.city or '').strip().lower() == c_low or ({(r.city or '').strip().lower(), c_low} <= {'bengaluru', 'bangalore'}))
                      and (r.institution_type == cat or r.page_key == page_key)),
                     None,
                 )
@@ -208,6 +208,14 @@ class HomepageContentViewSet(viewsets.ModelViewSet):
                 resolved_faqs.append({'question': sf.question, 'answer': sf.answer})
         merged['resolved_faqs'] = resolved_faqs
         merged['below_sources'] = sources
+        try:
+            from .landing_cms_views import resolve_cms_sections_for_listing_seo
+            cms_secs, cms_faqs = resolve_cms_sections_for_listing_seo(single, cat=cat, city=city, state=state)
+            merged['resolvedSections'] = cms_secs
+            if cms_faqs:
+                merged['resolvedFaqs'] = cms_faqs
+        except Exception:
+            merged['resolvedSections'] = []
 
         resp = Response({
             'page': merged,

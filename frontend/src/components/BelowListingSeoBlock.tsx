@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { LandingSectionsRenderer } from './LandingSectionsRenderer';
 
 export const BelowListingSeoBlock: React.FC<{
   pageKey: string;
@@ -82,6 +83,20 @@ export const BelowListingSeoBlock: React.FC<{
   const ownershipCounts: any[] = liveStats?.ownership_counts || [];
 
   if (!seo && !liveStats) return null;
+
+  if (Array.isArray(seo?.resolvedSections) && seo.resolvedSections.length > 0) {
+    const cmsFaqs =
+      Array.isArray(seo?.resolvedFaqs) && seo.resolvedFaqs.length > 0
+        ? seo.resolvedFaqs
+        : Array.isArray(seo?.resolved_faqs)
+          ? seo.resolved_faqs
+          : [];
+    return (
+      <section className="mx-auto mt-10 max-w-7xl px-4 pb-12 sm:px-6">
+        <LandingSectionsRenderer sections={seo.resolvedSections} faqs={cmsFaqs} />
+      </section>
+    );
+  }
 
   const sections = [
     {
