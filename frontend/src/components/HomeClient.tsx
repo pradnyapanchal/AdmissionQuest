@@ -691,7 +691,7 @@ export const HomeClient: React.FC<{
                       </div>
                     </div>
                     <span style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700 }}>
-                      {h.manual_rank ? `#${h.manual_rank}` : `★ ${h.rating || '4.5'}`}
+                      {h.manual_rank ? `#${h.manual_rank}` : Number(h.rating) > 0 ? `★ ${Number(h.rating).toFixed(1)}` : 'No reviews yet'}
                     </span>
                   </Link>
                 ))}

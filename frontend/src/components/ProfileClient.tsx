@@ -110,7 +110,7 @@ export const ProfileClient: React.FC<{
         localStorage.setItem(key, next.join(','));
       } catch {}
     }
-    const viewEp = kind === 'boarding_school' ? `/boarding-schools/${slug}/view/` : `/colleges/${slug}/view/`;
+    const viewEp = kind === 'boarding_school' ? `/boarding-schools/${slug}/view/?_t=${Date.now()}` : `/colleges/${slug}/view/?_t=${Date.now()}`;
     api
       .post(viewEp)
       .then((res) => {
@@ -893,9 +893,17 @@ export const ProfileClient: React.FC<{
                   <span>{viewCount.toLocaleString('en-IN')} views</span>
                 </span>
                 <span className="pf-views" title="Total reviews">
-                  <span>{Number(data.reviews_count ?? data.reviews_list?.length ?? 0).toLocaleString('en-IN')} reviews</span>
+                  <span>
+                    {Number(data.reviews_count ?? 0) > 0
+                      ? `${Number(data.reviews_count).toLocaleString('en-IN')} ${Number(data.reviews_count) === 1 ? 'review' : 'reviews'}`
+                      : 'No reviews yet'}
+                  </span>
                 </span>
-                {data.rating && <b>{Number(data.rating).toFixed(1)} ★</b>}
+                {Number(data.rating) > 0 ? (
+                  <b>{Number(data.rating).toFixed(1)} ★</b>
+                ) : (
+                  <span className="text-xs font-medium text-white/75">No rating yet</span>
+                )}
               </div>
             )}
             <p className="desc rv" style={{ '--i': 3 } as React.CSSProperties}>

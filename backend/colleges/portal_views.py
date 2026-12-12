@@ -154,9 +154,19 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
     def _sync_actual_reviews_and_notify(self, rv, action_name: str, before=None):
         from django.core.cache import cache
         from accounts.change_history_views import record_change_and_notify
+        from django.db.models import Avg, Count
+        from .serializers import clear_aq_request_display_cache
         if rv.boarding_school_id:
-            cnt = InstitutionReview.objects.filter(boarding_school_id=rv.boarding_school_id, status='approved').count()
-            BoardingSchool.objects.filter(id=rv.boarding_school_id).update(reviews_count=cnt)
+            agg = InstitutionReview.objects.filter(boarding_school_id=rv.boarding_school_id, status='approved').aggregate(c=Count('id'), avg=Avg('rating'))
+            cnt = int(agg.get('c') or 0)
+            avg_r = round(float(agg.get('avg') or 0.0), 1) if cnt > 0 else 0.0
+            BoardingSchool.objects.filter(id=rv.boarding_school_id).update(reviews_count=cnt, rating=avg_r)
+        if rv.college_id:
+            agg = InstitutionReview.objects.filter(college_id=rv.college_id, status='approved').aggregate(c=Count('id'), avg=Avg('rating'))
+            cnt = int(agg.get('c') or 0)
+            avg_r = round(float(agg.get('avg') or 0.0), 1) if cnt > 0 else 0.0
+            College.objects.filter(id=rv.college_id).update(rating=avg_r)
+        clear_aq_request_display_cache()
         cache.delete('aq_homepage_aggregate')
         inst = rv.college or rv.boarding_school
         inst_name = inst.name if inst else f'Institution #{rv.college_id or rv.boarding_school_id}'
@@ -233,14 +243,25 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
             'rating': instance.rating, 'title': instance.title, 'comment': instance.comment,
             'pros': instance.pros, 'cons': instance.cons, 'status': instance.status, 'owner_reply': instance.owner_reply,
         }
+        col_id = instance.college_id
         bs_id = instance.boarding_school_id
         rid = instance.id
         inst_obj = instance.college or instance.boarding_school
-        inst_name = inst_obj.name if inst_obj else f'Institution #{instance.college_id or bs_id}'
+        inst_name = inst_obj.name if inst_obj else f'Institution #{col_id or bs_id}'
         instance.delete()
+        from django.db.models import Avg, Count
+        from .serializers import clear_aq_request_display_cache
         if bs_id:
-            cnt = InstitutionReview.objects.filter(boarding_school_id=bs_id, status='approved').count()
-            BoardingSchool.objects.filter(id=bs_id).update(reviews_count=cnt)
+            agg = InstitutionReview.objects.filter(boarding_school_id=bs_id, status='approved').aggregate(c=Count('id'), avg=Avg('rating'))
+            cnt = int(agg.get('c') or 0)
+            avg_r = round(float(agg.get('avg') or 0.0), 1) if cnt > 0 else 0.0
+            BoardingSchool.objects.filter(id=bs_id).update(reviews_count=cnt, rating=avg_r)
+        if col_id:
+            agg = InstitutionReview.objects.filter(college_id=col_id, status='approved').aggregate(c=Count('id'), avg=Avg('rating'))
+            cnt = int(agg.get('c') or 0)
+            avg_r = round(float(agg.get('avg') or 0.0), 1) if cnt > 0 else 0.0
+            College.objects.filter(id=col_id).update(rating=avg_r)
+        clear_aq_request_display_cache()
         from django.core.cache import cache
         from accounts.change_history_views import record_change_and_notify
         cache.delete('aq_homepage_aggregate')
@@ -1186,7 +1207,7 @@ class DisplayCountsView(views.APIView):
             is_feat = bool(s.get('is_featured') or (sid in feat_schs))
             ov = overrides.get(f'boarding_school:{sid}') if isinstance(overrides.get(f'boarding_school:{sid}'), dict) else {}
             actual_views = int(s.get('view_count') or 0)
-            actual_reviews = max(int(s.get('reviews_count') or 0), int(sch_approved.get(sid, 0)))
+            actual_reviews = int(sch_approved.get(sid, 0))
             mv = ov.get('views')
             mr = ov.get('reviews_count')
             raw_vm = str(ov.get('views_mode') or ('manual' if mv is not None else 'dynamic'))
@@ -1328,9 +1349,12 @@ class DisplayCountsView(views.APIView):
             sec.content = overrides
             sec.save()
 
+        from .serializers import clear_aq_request_display_cache
+        from .models import InstitutionReview
         cache.delete('aq_display_counts')
         cache.delete('aq_featured_keys')
         cache.delete('aq_homepage_aggregate')
+        clear_aq_request_display_cache()
 
         after_snap = {
             'kind': kind,
@@ -1350,7 +1374,33 @@ class DisplayCountsView(views.APIView):
             notify_admins=True,
             admin_link='/super-admin?tab=views-reviews',
         )
-        resp = Response({'ok': True, 'kind': kind, 'id': obj.id, 'is_featured': featured, 'overrides': overrides})
+        if kind == 'boarding_school':
+            app_rev = InstitutionReview.objects.filter(boarding_school_id=obj.id, status='approved').count()
+        else:
+            app_rev = InstitutionReview.objects.filter(college_id=obj.id, status='approved').count()
+        actual_v = int(getattr(obj, 'view_count', 0) or 0)
+        actual_r = int(app_rev)
+        cur_ov = overrides.get(ov_key) if isinstance(overrides.get(ov_key), dict) else {}
+        eff_vm = 'manual' if (featured and cur_ov.get('views_mode') == 'manual' and cur_ov.get('views') is not None) else 'dynamic'
+        eff_rm = 'manual' if (featured and cur_ov.get('reviews_mode') == 'manual' and cur_ov.get('reviews_count') is not None) else 'dynamic'
+        resp = Response({
+            'ok': True,
+            'kind': kind,
+            'id': obj.id,
+            'is_featured': featured,
+            'overrides': overrides,
+            'item': {
+                'kind': kind,
+                'id': obj.id,
+                'is_featured': featured,
+                'actual_views': actual_v,
+                'actual_reviews': actual_r,
+                'views_mode': eff_vm,
+                'reviews_mode': eff_rm,
+                'displayed_views': int(cur_ov['views']) if eff_vm == 'manual' else actual_v,
+                'displayed_reviews': int(cur_ov['reviews_count']) if eff_rm == 'manual' else actual_r,
+            },
+        })
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
 

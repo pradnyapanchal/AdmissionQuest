@@ -157,9 +157,13 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             {chips.slice(0, 3).filter((c) => String(c || '').trim()).map((c, idx) => (
               <span key={idx}>{c}</span>
             ))}
-            {Number(rating) > 0 && (
+            {Number(rating) > 0 ? (
               <span style={{ background: 'rgba(216,179,106,0.18)', borderColor: 'rgba(216,179,106,0.45)', color: '#fde68a' }}>
                 ★ {Number(rating).toFixed(1)}
+              </span>
+            ) : (
+              <span style={{ background: 'rgba(148,163,184,0.14)', borderColor: 'rgba(148,163,184,0.32)', color: '#cbd5e1' }}>
+                No reviews yet
               </span>
             )}
           </div>

@@ -2507,7 +2507,7 @@ export const TopListsCuratedAdmin: React.FC = () => {
                           <div className="min-w-0">
                             <div className="font-bold text-slate-900 truncate">{inst.name}</div>
                             <div className="text-[10px] text-slate-500 truncate">
-                              {inst.city || 'India'} · {inst.fee_display || 'Verified'} · ★ {inst.rating || 4.5}
+                              {inst.city || 'India'} · {inst.fee_display || 'Verified'} · {Number(inst.rating) > 0 ? `★ ${Number(inst.rating).toFixed(1)}` : 'No reviews yet'}
                             </div>
                           </div>
                         </div>

@@ -178,7 +178,7 @@ export function InstitutionRankerAdmin() {
                   <td className="px-4 py-2.5 font-semibold text-slate-900">{item.name}</td>
                   <td className="px-4 py-2.5 text-slate-600">{[item.city, item.state].filter(Boolean).join(', ')}</td>
                   <td className="px-4 py-2.5 text-amber-600 font-semibold">
-                    <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {item.rating || 4.5}</span>
+                    <span className="inline-flex items-center gap-1">{Number(item.rating) > 0 ? <><Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {Number(item.rating).toFixed(1)}</> : <span className="text-xs text-slate-400">No reviews yet</span>}</span>
                   </td>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-1.5">

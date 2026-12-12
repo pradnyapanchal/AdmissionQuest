@@ -252,6 +252,7 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
 
   const setField = (item: InstitutionRow, field: 'views' | 'reviews_count', val: string) => {
     const key = `${item.kind}:${item.id}`;
+    const digitsOnly = val.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '');
     const modeField = field === 'views' ? 'views_mode' : 'reviews_mode';
     setOverrides((prev) => {
       const cur = prev[key] || { views: '', views_mode: 'dynamic', reviews_count: '', reviews_mode: 'dynamic' };
@@ -259,11 +260,93 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
         ...prev,
         [key]: {
           ...cur,
-          [field]: val,
-          [modeField]: val.trim() !== '' ? 'manual' : 'dynamic',
+          [field]: digitsOnly,
+          // Keep Manual Mode active while typing/clearing; only clicking Dynamic switches mode back
+          [modeField]: 'manual',
         },
       };
     });
+  };
+
+  const patchRowState = (
+    item: InstitutionRow,
+    updated?: {
+      is_featured?: boolean;
+      actual_views?: number;
+      actual_reviews?: number;
+      views_mode?: 'dynamic' | 'manual';
+      reviews_mode?: 'dynamic' | 'manual';
+      displayed_views?: number;
+      displayed_reviews?: number;
+    }
+  ) => {
+    if (!updated) return;
+    const applyPatch = (list: InstitutionRow[]) =>
+      list.map((row) =>
+        row.id === item.id
+          ? {
+              ...row,
+              is_featured: updated.is_featured ?? row.is_featured,
+              view_count: updated.actual_views ?? row.view_count,
+              reviews_count: updated.actual_reviews ?? row.reviews_count,
+              actual_views: updated.actual_views ?? row.actual_views,
+              actual_reviews: updated.actual_reviews ?? row.actual_reviews,
+              views_mode: updated.views_mode ?? row.views_mode,
+              reviews_mode: updated.reviews_mode ?? row.reviews_mode,
+              displayed_views: updated.displayed_views ?? row.displayed_views,
+              displayed_reviews: updated.displayed_reviews ?? row.displayed_reviews,
+            }
+          : row
+      );
+    if (item.kind === 'boarding_school') setSchools(applyPatch);
+    else setColleges(applyPatch);
+  };
+
+  const persistSingle = async (item: InstitutionRow, nextOv: OverrideEntry, reason?: string) => {
+    const key = `${item.kind}:${item.id}`;
+    setSavingKey(key);
+    setMsg('');
+    setErr('');
+    try {
+      const feat = isFeatured(item);
+      const payload: Record<string, any> = {
+        action: 'update_institution_counts',
+        kind: item.kind,
+        id: item.id,
+        views_mode: feat ? nextOv.views_mode : 'dynamic',
+        reviews_mode: feat ? nextOv.reviews_mode : 'dynamic',
+      };
+      if (nextOv.views.trim() !== '') payload.views = Math.max(0, Number(nextOv.views) || 0);
+      if (nextOv.reviews_count.trim() !== '') payload.reviews_count = Math.max(0, Number(nextOv.reviews_count) || 0);
+      const res = await api.post('/display-counts/', payload);
+      const updated = res.data?.item;
+      const savedEntry = res.data?.entry;
+      patchRowState(item, updated);
+      if (savedEntry) {
+        setOverrides((prev) => ({
+          ...prev,
+          [key]: {
+            views: savedEntry.views !== undefined && savedEntry.views !== null ? String(savedEntry.views) : '',
+            views_mode: savedEntry.views_mode === 'manual' ? 'manual' : 'dynamic',
+            reviews_count:
+              savedEntry.reviews_count !== undefined && savedEntry.reviews_count !== null
+                ? String(savedEntry.reviews_count)
+                : '',
+            reviews_mode: savedEntry.reviews_mode === 'manual' ? 'manual' : 'dynamic',
+          },
+        }));
+      }
+      const note =
+        reason ||
+        `Saved ${item.name} — Views: ${payload.views_mode.toUpperCase()}, Reviews: ${payload.reviews_mode.toUpperCase()}.`;
+      setMsg(note);
+      setParentMsg?.(note);
+      emitSync('Display Counts Updated', note);
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not save institution counts.');
+    } finally {
+      setSavingKey(null);
+    }
   };
 
   const setCountMode = (item: InstitutionRow, field: 'views_mode' | 'reviews_mode', nextMode: 'dynamic' | 'manual') => {
@@ -272,17 +355,22 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
       return;
     }
     const key = `${item.kind}:${item.id}`;
-    setOverrides((prev) => {
-      const cur = prev[key] || { views: '', views_mode: 'dynamic', reviews_count: '', reviews_mode: 'dynamic' };
-      const next: OverrideEntry = { ...cur, [field]: nextMode };
-      if (field === 'views_mode' && nextMode === 'manual' && cur.views === '') {
-        next.views = String(item.actual_views ?? item.view_count ?? 0);
-      }
-      if (field === 'reviews_mode' && nextMode === 'manual' && cur.reviews_count === '') {
-        next.reviews_count = String(item.actual_reviews ?? item.reviews_count ?? 0);
-      }
-      return { ...prev, [key]: next };
-    });
+    const cur = overrides[key] || { views: '', views_mode: 'dynamic', reviews_count: '', reviews_mode: 'dynamic' };
+    const next: OverrideEntry = { ...cur, [field]: nextMode };
+    if (field === 'views_mode' && nextMode === 'manual' && cur.views === '') {
+      const actual = item.actual_views ?? item.view_count ?? 0;
+      next.views = actual > 0 ? String(actual) : '';
+    }
+    if (field === 'reviews_mode' && nextMode === 'manual' && cur.reviews_count === '') {
+      const actual = item.actual_reviews ?? item.reviews_count ?? 0;
+      next.reviews_count = actual > 0 ? String(actual) : '';
+    }
+    setOverrides((prev) => ({ ...prev, [key]: next }));
+    // Switching back to Dynamic auto-saves immediately and pulls the latest real dynamic counts!
+    if (nextMode === 'dynamic') {
+      const label = field === 'views_mode' ? 'Views' : 'Reviews';
+      void persistSingle(item, next, `${item.name} ${label} switched back to live Dynamic count.`);
+    }
   };
 
   const toggleFeatured = async (item: InstitutionRow, nextState: boolean) => {
@@ -291,19 +379,47 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
     setMsg('');
     setErr('');
     try {
-      await api.post('/display-counts/', {
+      const res = await api.post('/display-counts/', {
         action: 'toggle_featured',
         kind: item.kind,
         id: item.id,
         is_featured: nextState,
       });
-      await load();
+      if (item.kind === 'boarding_school') {
+        setFeaturedSchoolIds((prev) => {
+          const next = new Set(prev);
+          if (nextState) next.add(item.id);
+          else next.delete(item.id);
+          return next;
+        });
+      } else {
+        setFeaturedCollegeIds((prev) => {
+          const next = new Set(prev);
+          if (nextState) next.add(item.id);
+          else next.delete(item.id);
+          return next;
+        });
+      }
+      patchRowState(
+        item,
+        res.data?.item || {
+          is_featured: nextState,
+          views_mode: nextState ? item.views_mode : 'dynamic',
+          reviews_mode: nextState ? item.reviews_mode : 'dynamic',
+        }
+      );
+      if (!nextState) {
+        setOverrides((prev) => {
+          const cur = prev[key];
+          if (!cur) return prev;
+          return { ...prev, [key]: { ...cur, views_mode: 'dynamic', reviews_mode: 'dynamic' } };
+        });
+      }
       const note = nextState
         ? `${item.name} marked as Featured — Manual Views & Reviews controls unlocked.`
         : `${item.name} removed from Featured — automatic Dynamic Views & Reviews restored.`;
       setMsg(note);
       setParentMsg?.(note);
-      void onRefresh?.();
       emitSync('Featured Status Updated', note);
     } catch (e: any) {
       setErr(e?.response?.data?.error || 'Could not update featured status.');
@@ -314,33 +430,8 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
 
   const saveSingle = async (item: InstitutionRow) => {
     const key = `${item.kind}:${item.id}`;
-    setSavingKey(key);
-    setMsg('');
-    setErr('');
-    try {
-      const feat = isFeatured(item);
-      const ov = overrides[key] || { views: '', views_mode: 'dynamic', reviews_count: '', reviews_mode: 'dynamic' };
-      const payload: Record<string, any> = {
-        action: 'update_institution_counts',
-        kind: item.kind,
-        id: item.id,
-        views_mode: feat ? ov.views_mode : 'dynamic',
-        reviews_mode: feat ? ov.reviews_mode : 'dynamic',
-      };
-      if (ov.views.trim() !== '') payload.views = Math.max(0, Number(ov.views) || 0);
-      if (ov.reviews_count.trim() !== '') payload.reviews_count = Math.max(0, Number(ov.reviews_count) || 0);
-      await api.post('/display-counts/', payload);
-      await load();
-      const note = `Saved ${item.name} — Views: ${payload.views_mode.toUpperCase()}, Reviews: ${payload.reviews_mode.toUpperCase()}.`;
-      setMsg(note);
-      setParentMsg?.(note);
-      void onRefresh?.();
-      emitSync('Display Counts Updated', note);
-    } catch (e: any) {
-      setErr(e?.response?.data?.error || 'Could not save institution counts.');
-    } finally {
-      setSavingKey(null);
-    }
+    const ov = overrides[key] || { views: '', views_mode: 'dynamic', reviews_count: '', reviews_mode: 'dynamic' };
+    await persistSingle(item, ov);
   };
 
   const saveAll = async () => {
@@ -361,14 +452,24 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
         if (v.reviews_count.trim() !== '' && !Number.isNaN(Number(v.reviews_count))) {
           entry.reviews_count = Math.max(0, Number(v.reviews_count));
         }
-        if (entry.views !== undefined || entry.reviews_count !== undefined) payload[k] = entry;
+        payload[k] = entry;
       }
-      await api.put('/display-counts/', { overrides: payload });
-      await load();
+      const res = await api.put('/display-counts/', { overrides: payload });
+      if (res.data?.overrides) {
+        const mapped: Record<string, OverrideEntry> = {};
+        for (const [k, v] of Object.entries(res.data.overrides as Record<string, any>)) {
+          mapped[k] = {
+            views: v?.views !== undefined && v?.views !== null ? String(v.views) : '',
+            views_mode: v?.views_mode === 'manual' ? 'manual' : 'dynamic',
+            reviews_count: v?.reviews_count !== undefined && v?.reviews_count !== null ? String(v.reviews_count) : '',
+            reviews_mode: v?.reviews_mode === 'manual' ? 'manual' : 'dynamic',
+          };
+        }
+        setOverrides(mapped);
+      }
       const note = 'Saved all Featured Views & Reviews display counts. Real dynamic analytics keep tracking in background.';
       setMsg(note);
       setParentMsg?.(note);
-      void onRefresh?.();
       emitSync('Display Counts Saved', note);
     } catch (e: any) {
       setErr(e?.response?.data?.error || 'Failed to save display counts.');
@@ -648,10 +749,10 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
                     const ov = overrides[key] || { views: '', views_mode: 'dynamic', reviews_count: '', reviews_mode: 'dynamic' };
                     const actualViews = item.actual_views ?? item.view_count ?? 0;
                     const actualReviews = item.actual_reviews ?? item.reviews_count ?? 0;
-                    const vMode: 'dynamic' | 'manual' = feat && ov.views_mode === 'manual' && ov.views !== '' ? 'manual' : 'dynamic';
-                    const rMode: 'dynamic' | 'manual' = feat && ov.reviews_mode === 'manual' && ov.reviews_count !== '' ? 'manual' : 'dynamic';
-                    const displayedViews = vMode === 'manual' ? Number(ov.views || 0) : actualViews;
-                    const displayedReviews = rMode === 'manual' ? Number(ov.reviews_count || 0) : actualReviews;
+                    const vMode: 'dynamic' | 'manual' = feat && ov.views_mode === 'manual' ? 'manual' : 'dynamic';
+                    const rMode: 'dynamic' | 'manual' = feat && ov.reviews_mode === 'manual' ? 'manual' : 'dynamic';
+                    const displayedViews = vMode === 'manual' ? (ov.views !== '' ? Number(ov.views) : actualViews) : actualViews;
+                    const displayedReviews = rMode === 'manual' ? (ov.reviews_count !== '' ? Number(ov.reviews_count) : actualReviews) : actualReviews;
 
                     return (
                       <tr key={key} className="hover:bg-slate-50/70 align-top">
@@ -728,12 +829,15 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
                                   </div>
                                   {ov.views_mode === 'manual' && (
                                     <input
-                                      type="number"
-                                      min={0}
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
                                       value={ov.views}
+                                      onFocus={(e) => e.currentTarget.select()}
                                       onChange={(e) => setField(item, 'views', e.target.value)}
-                                      placeholder={String(actualViews)}
-                                      className="w-24 px-2 py-1 rounded-lg border border-blue-300 bg-white text-xs font-mono"
+                                      placeholder="Enter count"
+                                      aria-label={`Manual views for ${item.name}`}
+                                      className="w-28 px-2.5 py-1 rounded-lg border border-blue-400 bg-white text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                                     />
                                   )}
                                 </div>
@@ -773,12 +877,15 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsA
                                   </div>
                                   {ov.reviews_mode === 'manual' && (
                                     <input
-                                      type="number"
-                                      min={0}
+                                      type="text"
+                                      inputMode="numeric"
+                                      pattern="[0-9]*"
                                       value={ov.reviews_count}
+                                      onFocus={(e) => e.currentTarget.select()}
                                       onChange={(e) => setField(item, 'reviews_count', e.target.value)}
-                                      placeholder={String(actualReviews)}
-                                      className="w-24 px-2 py-1 rounded-lg border border-blue-300 bg-white text-xs font-mono"
+                                      placeholder="Enter count"
+                                      aria-label={`Manual reviews for ${item.name}`}
+                                      className="w-28 px-2.5 py-1 rounded-lg border border-blue-400 bg-white text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                                     />
                                   )}
                                 </div>

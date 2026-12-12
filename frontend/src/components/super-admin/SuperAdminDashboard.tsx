@@ -354,7 +354,7 @@ export const SuperAdminDashboard: React.FC = () => {
     established_year: '',
     affiliation: '',
     accreditation: '',
-    rating: '4.5',
+    rating: '',
     boards: 'CBSE',
     boarding_type: 'Full Boarding',
     gender_type: 'Co-ed',

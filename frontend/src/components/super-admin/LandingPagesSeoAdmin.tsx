@@ -114,7 +114,7 @@ export const LandingPagesSeoAdmin: React.FC = () => {
         city: c.city || '',
         state: c.state || '',
         type: Array.isArray(c.sections) && c.sections.length ? c.sections[0] : 'engineering',
-        rating: c.rating || 4.5,
+        rating: Number(c.rating || 0),
       }));
       const bRows = (bRes.data?.results || []).map((s: any) => ({
         slug: s.slug,
@@ -122,7 +122,7 @@ export const LandingPagesSeoAdmin: React.FC = () => {
         city: s.city || '',
         state: s.state || '',
         type: 'boarding_school',
-        rating: s.rating || 4.5,
+        rating: Number(s.rating || 0),
       }));
       setCatalogInsts([...cRows, ...bRows]);
     } catch {}
@@ -349,7 +349,7 @@ export const LandingPagesSeoAdmin: React.FC = () => {
                       <td className="px-3 py-2.5">
                         <div className="font-bold text-emerald-700">{p.institution_count || 0} institutions</div>
                         <div className="text-[10px] text-slate-500">
-                          {p.avg_fee ? `Avg ₹${Number(p.avg_fee).toLocaleString('en-IN')}` : ''} ★ {p.avg_rating || 4.4}
+                          {p.avg_fee ? `Avg ₹${Number(p.avg_fee).toLocaleString('en-IN')}` : ''} {Number(p.avg_rating) > 0 ? `★ ${Number(p.avg_rating).toFixed(1)}` : 'No reviews yet'}
                         </div>
                       </td>
                       <td className="px-3 py-2.5">
@@ -737,7 +737,7 @@ export const LandingPagesSeoAdmin: React.FC = () => {
                                 <strong className="text-slate-800">{inst.name}</strong>
                                 <span className="text-[10px] text-slate-500">{[inst.city, inst.state].filter(Boolean).join(', ')}</span>
                               </span>
-                              <span className="text-[10px] font-semibold text-amber-600">★ {inst.rating}</span>
+                              <span className="text-[10px] font-semibold text-amber-600">{Number(inst.rating) > 0 ? `★ ${Number(inst.rating).toFixed(1)}` : 'No reviews yet'}</span>
                             </label>
                           );
                         })}

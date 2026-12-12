@@ -4,6 +4,9 @@ import { ProfileClient } from '@/components/ProfileClient';
 import { resolveRedirectPath } from '@/lib/api';
 import { buildHreflang, buildInstitutionJsonLd, buildProfileSEO, fetchInstitutionSEO, parseMetaRobots, parseProfileSlug, SITE_URL } from '@/lib/seo';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export async function generateMetadata({
   params,
 }: {

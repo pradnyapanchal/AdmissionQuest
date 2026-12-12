@@ -293,46 +293,57 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
         </p>
       </div>
 
-      {/* Rating Summary + Parameter Bars */}
-      <div
-        className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 p-4 rounded-2xl border border-[#bfdbfe]"
-        style={{ backgroundColor: '#eef4ff' }}
-      >
-        <div className="flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-[#bfdbfe] pb-3 md:pb-0 md:pr-4">
-          <div className="text-4xl font-extrabold text-[#0f1f3d]">{avgRating}</div>
-          <div className="flex items-center gap-0.5 my-1">
-            {[1, 2, 3, 4, 5].map((s) => (
-              <Star
-                key={s}
-                className={`w-4 h-4 ${s <= Math.round(avgRating) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
-              />
-            ))}
+      {/* Rating Summary + Parameter Bars (Strictly Genuine Reviews) */}
+      {reviews.length > 0 ? (
+        <div
+          className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 p-4 rounded-2xl border border-[#bfdbfe]"
+          style={{ backgroundColor: '#eef4ff' }}
+        >
+          <div className="flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-[#bfdbfe] pb-3 md:pb-0 md:pr-4">
+            <div className="text-4xl font-extrabold text-[#0f1f3d]">{avgRating.toFixed(1)}</div>
+            <div className="flex items-center gap-0.5 my-1">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <Star
+                  key={s}
+                  className={`w-4 h-4 ${s <= Math.round(avgRating) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
+                />
+              ))}
+            </div>
+            <div className="text-[11px] font-semibold text-slate-600">
+              Based on {reviews.length} genuine {reviews.length === 1 ? 'review' : 'reviews'}
+            </div>
           </div>
-          <div className="text-[11px] font-semibold text-slate-600">
-            Based on {reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-center">
+            {PARAM_KEYS.map(({ key, label }) => {
+              const val = paramAverages[key] ?? 0;
+              return (
+                <div key={key} className="space-y-1">
+                  <div className="flex justify-between text-xs font-semibold text-[#0f1f3d]">
+                    <span>{label}</span>
+                    <span>{val > 0 ? `${val.toFixed(1)} / 5` : '—'}</span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-white overflow-hidden border border-[#bfdbfe]">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#14b8a6] to-[#2563eb]"
+                      style={{ width: `${Math.min(100, (val / 5) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-center">
-          {PARAM_KEYS.map(({ key, label }) => {
-            const val = paramAverages[key] ?? 0;
-            return (
-              <div key={key} className="space-y-1">
-                <div className="flex justify-between text-xs font-semibold text-[#0f1f3d]">
-                  <span>{label}</span>
-                  <span>{val} / 5</span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-white overflow-hidden border border-[#bfdbfe]">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#14b8a6] to-[#2563eb]"
-                    style={{ width: `${Math.min(100, (val / 5) * 100)}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
+      ) : (
+        <div
+          className="p-5 rounded-2xl border border-[#bfdbfe] text-center space-y-1"
+          style={{ backgroundColor: '#eef4ff' }}
+        >
+          <div className="text-sm font-bold text-[#0f1f3d]">No reviews yet</div>
+          <p className="text-xs text-slate-600">
+            Be the first verified student or parent to rate &amp; review {institutionName}. Ratings appear automatically once reviews are published.
+          </p>
         </div>
-      </div>
+      )}
 
       {msg && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">{msg}</div>}
       {err && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">{err}</div>}

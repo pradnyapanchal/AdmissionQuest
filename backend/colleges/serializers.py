@@ -1,11 +1,56 @@
 from rest_framework import serializers
 
 
-def _get_aq_featured_keys():
-    from django.core.cache import cache
-    cached = cache.get('aq_featured_keys')
+import threading as _threading
+_aq_req_display_local = _threading.local()
+
+
+def clear_aq_request_display_cache():
+    """Clear per-request display-count and genuine-review memoization so every HTTP request reads live PostgreSQL state across all workers."""
+    for attr in ('featured_keys', 'display_counts', 'genuine_review_stats'):
+        if hasattr(_aq_req_display_local, attr):
+            delattr(_aq_req_display_local, attr)
+
+
+def _get_aq_genuine_review_stats():
+    """Return {'college:<id>': {'count': int, 'avg': float}, 'boarding_school:<id>': ...} from genuine approved InstitutionReview records only."""
+    cached = getattr(_aq_req_display_local, 'genuine_review_stats', None)
     if cached is not None:
-        return set(cached)
+        return cached
+    stats = {}
+    try:
+        from django.db.models import Avg, Count
+        from .models import InstitutionReview
+        for row in (
+            InstitutionReview.objects.filter(status='approved', college__isnull=False)
+            .values('college_id')
+            .annotate(c=Count('id'), avg=Avg('rating'))
+        ):
+            cnt = int(row['c'] or 0)
+            stats[f"college:{row['college_id']}"] = {
+                'count': cnt,
+                'avg': round(float(row['avg'] or 0.0), 1) if cnt > 0 else 0.0,
+            }
+        for row in (
+            InstitutionReview.objects.filter(status='approved', boarding_school__isnull=False)
+            .values('boarding_school_id')
+            .annotate(c=Count('id'), avg=Avg('rating'))
+        ):
+            cnt = int(row['c'] or 0)
+            stats[f"boarding_school:{row['boarding_school_id']}"] = {
+                'count': cnt,
+                'avg': round(float(row['avg'] or 0.0), 1) if cnt > 0 else 0.0,
+            }
+    except Exception:
+        stats = {}
+    _aq_req_display_local.genuine_review_stats = stats
+    return stats
+
+
+def _get_aq_featured_keys():
+    cached = getattr(_aq_req_display_local, 'featured_keys', None)
+    if cached is not None:
+        return cached
     keys = set()
     try:
         from sections.models import FeaturedInstitution
@@ -20,13 +65,12 @@ def _get_aq_featured_keys():
             keys.add(f'boarding_school:{sid}')
     except Exception:
         keys = set()
-    cache.set('aq_featured_keys', sorted(keys), 60)
+    _aq_req_display_local.featured_keys = keys
     return keys
 
 
 def _get_aq_display_counts():
-    from django.core.cache import cache
-    cached = cache.get('aq_display_counts')
+    cached = getattr(_aq_req_display_local, 'display_counts', None)
     if cached is not None:
         return cached
     try:
@@ -35,25 +79,21 @@ def _get_aq_display_counts():
         data = sec.content if sec and isinstance(sec.content, dict) else {}
     except Exception:
         data = {}
-    cache.set('aq_display_counts', data, 60)
+    _aq_req_display_local.display_counts = data
     return data
 
 
-def _apply_aq_display_counts(rep, kind: str, obj_id):
-    actual_views = int(rep.get('view_count') or rep.get('views') or 0)
-    if rep.get('reviews_count') is not None:
-        actual_reviews = int(rep.get('reviews_count') or 0)
-    else:
-        try:
-            from .models import InstitutionReview
-            if kind == 'college':
-                actual_reviews = InstitutionReview.objects.filter(college_id=obj_id, status='approved').count()
-            else:
-                actual_reviews = InstitutionReview.objects.filter(boarding_school_id=obj_id, status='approved').count()
-        except Exception:
-            actual_reviews = 0
+def _apply_aq_display_counts(rep, kind: str, obj_id, instance=None):
+    inst_views = getattr(instance, 'view_count', None) if instance is not None else None
+    actual_views = int(inst_views if inst_views is not None else (rep.get('view_count') or rep.get('views') or 0))
     key = f'{kind}:{obj_id}'
+    rev_stat = _get_aq_genuine_review_stats().get(key, {'count': 0, 'avg': 0.0})
+    actual_reviews = int(rev_stat['count'])
+    genuine_rating = float(rev_stat['avg']) if actual_reviews > 0 else 0.0
     is_feat = bool(rep.get('is_featured')) or (key in _get_aq_featured_keys())
+    # Ratings MUST always come strictly from genuine approved InstitutionReview records — never static/seeded defaults or manual counts
+    rep['rating'] = genuine_rating
+    rep['actual_rating'] = genuine_rating
     rep['is_featured'] = is_feat
     rep['actual_views'] = actual_views
     rep['actual_reviews_count'] = actual_reviews
@@ -207,7 +247,7 @@ class CollegeListSerializer(serializers.ModelSerializer):
             'sections', 'streams', 'established_year', 'affiliation',
             'accreditation', 'logo', 'logo_url', 'cover_image', 'cover_image_url',
             'highest_package_lpa', 'average_package_lpa', 'median_package_lpa',
-            'placement_percent', 'rating', 'is_verified', 'status', 'image_alt_text',
+            'placement_percent', 'rating', 'view_count', 'is_featured', 'is_verified', 'status', 'image_alt_text',
             'courses_count', 'scholarships_count', 'top_courses', 'best_rank',
             'min_fee_inr', 'exams', 'short_description', 'created_at', 'updated_at',
         ]
@@ -264,7 +304,7 @@ class CollegeListSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         rep = super().to_representation(instance)
-        return _apply_aq_display_counts(rep, 'college', instance.id)
+        return _apply_aq_display_counts(rep, 'college', instance.id, instance=instance)
 
 
 class CollegeDetailSerializer(serializers.ModelSerializer):
@@ -314,7 +354,7 @@ class CollegeDetailSerializer(serializers.ModelSerializer):
 # Boarding School Serializers
     def to_representation(self, instance):
         rep = super().to_representation(instance)
-        return _apply_aq_display_counts(rep, 'college', instance.id)
+        return _apply_aq_display_counts(rep, 'college', instance.id, instance=instance)
 
 
 class BoardingSchoolFeeSerializer(serializers.ModelSerializer):
@@ -364,7 +404,7 @@ class BoardingSchoolListSerializer(serializers.ModelSerializer):
             'gender_type', 'grades_offered', 'medium_of_instruction', 'ownership',
             'established_year', 'annual_fee_min_inr', 'annual_fee_max_inr',
             'logo', 'logo_url', 'cover_image', 'cover_image_url', 'image_alt_text',
-            'rating', 'is_verified', 'status', 'short_description', 'created_at', 'updated_at',
+            'rating', 'view_count', 'reviews_count', 'is_featured', 'is_verified', 'status', 'short_description', 'created_at', 'updated_at',
         ]
 
     def get_short_description(self, obj):
@@ -375,7 +415,7 @@ class BoardingSchoolListSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         rep = super().to_representation(instance)
-        return _apply_aq_display_counts(rep, 'boarding_school', instance.id)
+        return _apply_aq_display_counts(rep, 'boarding_school', instance.id, instance=instance)
 
 
 class BoardingSchoolDetailSerializer(serializers.ModelSerializer):
@@ -413,7 +453,7 @@ class BoardingSchoolDetailSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         rep = super().to_representation(instance)
-        return _apply_aq_display_counts(rep, 'boarding_school', instance.id)
+        return _apply_aq_display_counts(rep, 'boarding_school', instance.id, instance=instance)
 
 
 class CounsellingLeadSerializer(serializers.ModelSerializer):

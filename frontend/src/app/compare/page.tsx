@@ -206,7 +206,7 @@ export default function ComparePage() {
                     <div className="flex justify-between">
                       <span className="text-slate-400">Rating</span>
                       <span className="font-semibold flex items-center gap-1 text-amber-400">
-                        <Star className="w-4 h-4 fill-amber-400 text-amber-400" /> {c.rating || '4.5'}
+                        {Number(c.rating) > 0 ? <><Star className="w-4 h-4 fill-amber-400 text-amber-400" /> {Number(c.rating).toFixed(1)}</> : <span className="text-xs text-slate-400">No reviews yet</span>}
                       </span>
                     </div>
                     <div className="flex justify-between">
