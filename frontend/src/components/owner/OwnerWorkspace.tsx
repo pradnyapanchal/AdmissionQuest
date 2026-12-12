@@ -462,9 +462,16 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     );
   }
 
-  const activePaidSub = subs.find((s) => s.status === 'active' && Number(s.plan_price_inr ?? s.price_inr ?? 0) > 0);
-  const activePlanLabel = overview?.active_plan || activePaidSub?.plan_name || 'Free';
-  const isFreePlan = !activePaidSub && (activePlanLabel.toLowerCase().includes('free') || activePlanLabel.toLowerCase() === 'free');
+  const activePaidSub = subs.find((s) => {
+    const notExpired = !s.expires_at || new Date(s.expires_at).getTime() > Date.now();
+    return s.status === 'active' && notExpired && Number(s.plan_price_inr ?? s.price_inr ?? 0) > 0;
+  });
+  const serverFree = overview?.is_free_plan;
+  const activePlanLabel = overview?.plan_name || overview?.active_plan || activePaidSub?.plan_name || 'Free';
+  const isFreePlan =
+    typeof serverFree === 'boolean'
+      ? serverFree
+      : leadsUpgradeRequired || (!activePaidSub && (activePlanLabel.toLowerCase().includes('free') || activePlanLabel.toLowerCase() === 'free'));
 
   return (
     <div className="space-y-4">
@@ -506,13 +513,40 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {(section === 'overview' || section === 'analytics') && (
         <div className="space-y-4">
+          {/* Real-Time Analytics Header Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-xs">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[11px]">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                Real-Time Live Analytics
+              </span>
+              {overview?.generated_at && (
+                <span className="text-[11px] text-slate-500">
+                  Updated {new Date(overview.generated_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => loadSectionData()}
+                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-semibold text-slate-700 cursor-pointer"
+              >
+                ↻ Refresh Live
+              </button>
+              <Link href="/owner/analytics" className="text-[11px] font-bold text-blue-600 hover:underline">
+                Analytics View &rarr;
+              </Link>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {[
-              { label: 'Total Leads', val: leads.length || overview?.total_leads || 0, sub: isFreePlan ? 'Contacts Locked' : 'Full Access', color: 'text-blue-600', href: '/owner/leads' },
-              { label: 'New Leads', val: leads.filter((l) => l.stage === 'new').length, sub: 'Awaiting follow-up', color: 'text-cyan-600', href: '/owner/leads' },
-              { label: 'Applications', val: apps.length || overview?.total_applications || 0, sub: 'Student submissions', color: 'text-emerald-600', href: '/owner/admissions' },
+              { label: 'Total Leads', val: overview?.leads_count ?? leads.length, sub: isFreePlan ? 'Contacts Masked' : 'Full Access', color: 'text-blue-600', href: '/owner/leads' },
+              { label: 'New Leads', val: overview?.new_leads_count ?? leads.filter((l) => l.stage === 'new').length, sub: `${overview?.conversion_rate || '0.0%'} conversion`, color: 'text-cyan-600', href: '/owner/leads' },
+              { label: 'Applications', val: overview?.applications_count ?? apps.length, sub: `${overview?.visits_count ?? 0} campus visits`, color: 'text-emerald-600', href: '/owner/admissions' },
               { label: 'Pending Approvals', val: changeRequests.filter((c) => c.status === 'pending').length, sub: `${changeRequests.length} total requests`, color: 'text-amber-600', href: '/owner/approvals' },
-              { label: 'Reviews', val: reviews.length, sub: reviews.length ? `${(reviews.reduce((a, r) => a + Number(r.rating || 0), 0) / reviews.length).toFixed(1)} ★ avg` : 'No reviews yet', color: 'text-indigo-600', href: '/owner/reviews' },
+              { label: 'Reviews', val: overview?.reviews_count ?? reviews.length, sub: (overview?.reviews_count || reviews.length) ? `${overview?.avg_rating ?? (reviews.reduce((a, r) => a + Number(r.rating || 0), 0) / Math.max(1, reviews.length)).toFixed(1)} ★ avg` : 'No reviews yet', color: 'text-indigo-600', href: '/owner/reviews' },
               { label: 'Active Plan', val: activePlanLabel, sub: isFreePlan ? 'Upgrade to unlock' : 'Paid Active', color: isFreePlan ? 'text-amber-700' : 'text-violet-600', href: '/owner/subscription' },
             ].map((k) => (
               <Link key={k.label} href={k.href} className={`${cardCls} p-4 hover:border-blue-300 transition block`}>
@@ -522,6 +556,63 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
               </Link>
             ))}
           </div>
+
+          {/* Real-Time 7-Day Trend & Stage Funnel */}
+          {(Array.isArray(overview?.trends_7d) || overview?.stage_breakdown) && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className={`${cardCls} p-4`}>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-xs font-bold text-slate-900">7-Day Live Enquiries &amp; Applications</h3>
+                  <span className="text-[10px] text-slate-500">Live PostgreSQL timestamps</span>
+                </div>
+                <div className="grid grid-cols-7 gap-2 items-end h-28 pt-2">
+                  {(overview?.trends_7d || []).map((t: any) => {
+                    const maxVal = Math.max(1, ...(overview?.trends_7d || []).map((x: any) => Math.max(Number(x.leads || 0), Number(x.applications || 0))));
+                    const lH = Math.max(6, Math.round((Number(t.leads || 0) / maxVal) * 76));
+                    const aH = Math.max(4, Math.round((Number(t.applications || 0) / maxVal) * 76));
+                    return (
+                      <div key={t.date} className="flex flex-col items-center gap-1">
+                        <div className="flex items-end gap-1 h-20">
+                          <div style={{ height: `${lH}px` }} title={`${t.leads} leads`} className="w-2.5 rounded-t bg-blue-500" />
+                          <div style={{ height: `${aH}px` }} title={`${t.applications} applications`} className="w-2.5 rounded-t bg-emerald-500" />
+                        </div>
+                        <span className="text-[10px] text-slate-500">{t.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center gap-4 mt-2 text-[10px] text-slate-500">
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-blue-500" /> Leads</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-emerald-500" /> Applications</span>
+                </div>
+              </div>
+
+              <div className={`${cardCls} p-4`}>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-xs font-bold text-slate-900">Real-Time Lead Funnel Breakdown</h3>
+                  <span className="text-[11px] font-bold text-emerald-700">{overview?.conversion_rate || '0.0%'} Conversion</span>
+                </div>
+                <div className="space-y-2">
+                  {(['new', 'contacted', 'counselled', 'applied', 'enrolled', 'lost'] as const).map((st) => {
+                    const cnt = Number(overview?.stage_breakdown?.[st] ?? leads.filter((l) => l.stage === st).length);
+                    const total = Math.max(1, Number(overview?.leads_count ?? leads.length));
+                    const pct = Math.round((cnt / total) * 100);
+                    return (
+                      <div key={st} className="space-y-0.5">
+                        <div className="flex justify-between text-[11px]">
+                          <span className="capitalize font-semibold text-slate-700">{st}</span>
+                          <span className="font-bold text-slate-900">{cnt} ({pct}%)</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                          <div style={{ width: `${pct}%` }} className="h-full rounded-full bg-blue-600" />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
@@ -541,7 +632,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
             <div className={`${cardCls} p-4`}>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h2 className="text-xs font-bold text-slate-900">Recent Counselling Leads ({leads.length})</h2>
-                <DataActionsBar rows={leads} filename="owner_overview_leads" title="Owner Leads" onRefresh={loadSectionData} />
+                <DataActionsBar rows={leads} filename="owner_overview_leads" title="Owner Leads" onRefresh={loadSectionData} disableExport={isFreePlan} />
               </div>
               {leads.length === 0 ? (
                 <p className="text-xs text-slate-500 py-4 text-center">No counselling leads for your institution yet.</p>
@@ -551,7 +642,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                     <div className="min-w-0">
                       <div className="font-semibold text-slate-900 truncate">{l.name}</div>
                       <div className="text-[11px] text-slate-600 truncate">
-                        {l.contact_locked ? <span className="text-amber-700 font-medium">Subscribe to unlock phone &amp; email</span> : `${l.phone}${l.email ? ' · ' + l.email : ''}`}
+                        {(l.contact_locked || isFreePlan) ? <span className="font-mono text-amber-800 font-semibold">🔒 {l.phone || 'XXXXXXXXXX'} · {l.email || 'u******@***.com'}</span> : `${l.phone}${l.email ? ' · ' + l.email : ''}`}
                         {l.stream_interest ? ` · ${l.stream_interest}` : ''}
                       </div>
                     </div>
@@ -1056,17 +1147,38 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {(section === 'leads' || section === 'enquiries') && (
         <div className="space-y-4">
-          {(leadsUpgradeRequired || leads.some((l) => l.contact_locked)) && (
-            <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-amber-900">Subscription Required — Student Phone &amp; Email Locked</div>
-                <p className="text-[11px] text-amber-800 mt-0.5">
-                  You can see counselling lead names and preferences for your institution, but phone numbers and emails are hidden until you activate a subscription plan.
+          {(isFreePlan || leadsUpgradeRequired || leads.some((l) => l.contact_locked)) && (
+            <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50/70 to-blue-50/50 border border-amber-300 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
+              <div className="space-y-2 max-w-2xl">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-bold text-amber-900 uppercase">
+                  Free Plan Active · {leads.length} Student Lead{leads.length !== 1 ? 's' : ''}
+                </span>
+                <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+                  Unlock Full Student Lead Details!
+                </h3>
+                <p className="text-xs text-slate-700 leading-relaxed">
+                  You&apos;re currently using the Free Plan. You can view student enquiries, but student contact details such as phone numbers and email addresses are available with eligible paid plans.
                 </p>
+                <div className="pt-0.5">
+                  <p className="text-[11px] font-bold text-slate-900 mb-1">Upgrade your plan to:</p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-700">
+                    <li>✓ Access complete student contact information.</li>
+                    <li>✓ Connect directly with interested parents.</li>
+                    <li>✓ Follow up on admission enquiries.</li>
+                    <li>✓ Improve your chances of converting leads into admissions.</li>
+                    <li className="sm:col-span-2">✓ Unlock additional premium features.</li>
+                  </ul>
+                </div>
               </div>
-              <Link href="/owner/subscription" className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs">
-                Subscribe to Unlock →
-              </Link>
+              <div className="flex flex-col items-stretch sm:items-end gap-1.5 shrink-0">
+                <Link
+                  href="/owner/subscription"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-bold text-xs text-center shadow-xs"
+                >
+                  Upgrade Your Plan →
+                </Link>
+                <span className="text-[10px] text-slate-500 text-center sm:text-right">Unlocks automatically after payment</span>
+              </div>
             </div>
           )}
           <div className={`${cardCls} p-4`}>
@@ -1074,22 +1186,44 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
               <h2 className="text-xs font-bold text-slate-900">
                 {section === 'enquiries' ? `Counselling Enquiries (${leads.length})` : `Leads CRM (${leads.length})`}
               </h2>
-              <DataActionsBar rows={leads} filename="owner_leads" title="Leads CRM" onRefresh={loadSectionData} />
+              <DataActionsBar rows={leads} filename="owner_leads" title="Leads CRM" onRefresh={loadSectionData} disableExport={isFreePlan} />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="text-[11px] text-slate-500 border-b border-slate-200">
-                  <tr><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Phone</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Interest / City / Budget</th><th className="py-2 pr-3">Stage</th><th className="py-2 text-right">Action</th></tr>
+                  <tr><th className="py-2 pr-3">Student &amp; Date</th><th className="py-2 pr-3">Phone</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Class / Board / Location / Requirements</th><th className="py-2 pr-3">Stage</th><th className="py-2 text-right">Action</th></tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {leads.map((l) => (
+                  {leads.map((l) => {
+                    const locked = Boolean(l.contact_locked || l.is_masked || isFreePlan);
+                    return (
                     <tr key={l.id}>
-                      <td className="py-2 pr-3 font-semibold text-slate-900">{l.name}</td>
-                      <td className="py-2 pr-3 text-slate-700">
-                        {l.contact_locked ? <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-medium">Subscribe to unlock phone</span> : l.phone}
+                      <td className="py-2 pr-3">
+                        <div className="font-semibold text-slate-900">{l.name}</div>
+                        <div className="text-[10px] text-slate-400">
+                          {l.created_at ? new Date(l.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent'}
+                          {(l.college_name || l.boarding_school_name) ? ` · ${l.college_name || l.boarding_school_name}` : ''}
+                        </div>
                       </td>
                       <td className="py-2 pr-3 text-slate-700">
-                        {l.contact_locked ? <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-medium">Subscribe to unlock email</span> : (l.email || '—')}
+                        {locked ? (
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-mono text-[11px] font-bold">
+                              🔒 {l.phone || 'XXXXXXXXXX'}
+                            </span>
+                          </div>
+                        ) : (
+                          <a href={`tel:${l.phone}`} className="font-mono font-semibold text-blue-700 hover:underline">{l.phone}</a>
+                        )}
+                      </td>
+                      <td className="py-2 pr-3 text-slate-700">
+                        {locked ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-mono text-[11px] font-bold">
+                            🔒 {l.email || 'u******@***.com'}
+                          </span>
+                        ) : (
+                          l.email ? <a href={`mailto:${l.email}`} className="text-blue-700 hover:underline">{l.email}</a> : '—'
+                        )}
                       </td>
                       <td className="py-2 pr-3 text-slate-600">{[l.stream_interest, l.city_preference, l.budget_range, l.message].filter(Boolean).join(' · ') || '—'}</td>
                       <td className="py-2 pr-3">
@@ -1097,9 +1231,18 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                           {['new', 'contacted', 'counselled', 'applied', 'enrolled'].map((st) => <option key={st} value={st}>{st}</option>)}
                         </select>
                       </td>
-                      <td className="py-2 text-right"><button onClick={() => handleDeleteRow('/leads/', l.id, 'Lead')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Delete</button></td>
+                      <td className="py-2 text-right">
+                        {locked ? (
+                          <Link href="/owner/subscription" className="px-2 py-1 rounded bg-amber-100 text-amber-900 font-bold text-[10px] hover:bg-amber-200">
+                            Upgrade
+                          </Link>
+                        ) : (
+                          <button onClick={() => handleDeleteRow('/leads/', l.id, 'Lead')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Delete</button>
+                        )}
+                      </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1144,7 +1287,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                 <option value="name">Sort: Name A–Z</option>
                 <option value="status">Sort: Status</option>
               </select>
-              <DataActionsBar rows={apps} filename={`owner_${section}`} title={section} onRefresh={loadSectionData} />
+              <DataActionsBar rows={apps} filename={`owner_${section}`} title={section} onRefresh={loadSectionData} disableExport={isFreePlan} />
             </div>
           </div>
           {apps
@@ -1159,7 +1302,11 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
               <div key={a.id} className={`p-3 ${rowCls} flex flex-wrap items-center justify-between gap-2 text-xs`}>
                 <div className="text-slate-700">
                   <strong className="text-slate-900">{a.applicant_name}</strong> &rarr; {a.institution_name} ({a.course_or_grade})
-                  {a.phone && <span className="ml-2 text-[11px] text-slate-500">· {a.phone}</span>}
+                  {a.phone && (
+                    <span className={`ml-2 text-[11px] font-mono ${a.contact_locked || isFreePlan ? 'px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-bold' : 'text-slate-500'}`}>
+                      {a.contact_locked || isFreePlan ? `🔒 ${a.phone}` : `· ${a.phone}`}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <select value={a.status} onChange={async (e) => { await api.patch(`/applications/${a.id}/`, { status: e.target.value }); loadSectionData(); }} className="px-2 py-1 text-[11px] rounded bg-white border border-slate-300 text-slate-900">

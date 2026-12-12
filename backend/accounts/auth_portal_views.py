@@ -109,14 +109,24 @@ class PortalLoginView(TokenObtainPairView):
                 {'error': f'Too many failed sign-in attempts. Locked for ~{mins_left} minute(s).'},
                 status=status.HTTP_429_TOO_MANY_REQUESTS,
             )
+        raw_pw = data.get('password') or ''
+        portal_hint = (data.get('portal') or '').strip().lower()
         candidate_user = None
-        if '@' in ident:
-            candidate_user = User.objects.filter(Q(username=ident) | Q(email__iexact=ident)).first()
+        if ident:
+            candidates = list(
+                User.objects.filter(Q(username__iexact=ident) | Q(email__iexact=ident))
+                .select_related('profile', 'owner_account')
+                .order_by('-is_active', 'id')
+            )
+            if portal_hint == 'admin':
+                candidates.sort(key=lambda u: (not (u.is_superuser or u.is_staff), not u.is_active, u.id))
+            elif portal_hint == 'owner':
+                candidates.sort(key=lambda u: (not bool(getattr(u, 'owner_account', None)), not u.is_active, u.id))
+            # Match the account whose password actually verifies (handles duplicate emails cleanly)
+            candidate_user = next((u for u in candidates if raw_pw and u.check_password(raw_pw)), candidates[0] if candidates else None)
             if candidate_user:
                 data['username'] = candidate_user.username
-        elif ident:
-            candidate_user = User.objects.filter(username=ident).first()
-            if not data.get('username'):
+            elif not data.get('username'):
                 data['username'] = ident
         # Check unapproved Institution Owner BEFORE SimpleJWT active-user check so they see a clear approval message
         if candidate_user and not candidate_user.is_superuser and not candidate_user.is_staff:
@@ -176,6 +186,12 @@ class PortalLoginView(TokenObtainPairView):
                 return Response({'error': 'Invalid or expired 2FA code.'}, status=status.HTTP_400_BAD_REQUEST)
             otp_row.is_used = True
             otp_row.save(update_fields=['is_used'])
+        # Enforce admin portal restriction when signing into Super Admin login
+        if portal_hint == 'admin' and not (user.is_superuser or user.is_staff):
+            return Response(
+                {'error': 'Access restricted to Super Admin / authorized staff accounts only.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         # Block unapproved Institution Owners from logging in until Super Admin approves
         owner = getattr(user, 'owner_account', None)
         if owner and not user.is_superuser and not user.is_staff:
@@ -841,10 +857,17 @@ class CommandCenterStatsView(views.APIView):
             + OwnerChangeRequest.objects.filter(status='pending').count()
         )
 
-        return Response({
+        from colleges.models import InstitutionSubscription, InstitutionApplication, InstitutionReview
+        now = timezone.now()
+        active_paid_subs = InstitutionSubscription.objects.filter(
+            status='active',
+            plan__price_inr__gt=0,
+        ).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now)).count()
+        return _no_store({
             'date': target_date.strftime('%Y-%m-%d'),
             'date_label': target_date.strftime('%A, %d %B %Y'),
-            'is_today': target_date == timezone.now().astimezone(ist).date(),
+            'is_today': target_date == now.astimezone(ist).date(),
+            'generated_at': now.isoformat(),
             'kpis': {
                 'new_users': new_users_qs.count(),
                 'students': students_day,
@@ -854,6 +877,10 @@ class CommandCenterStatsView(views.APIView):
                 'rejections': rejections_day,
                 'enquiries': enquiries_day,
                 'audit_events': audit_qs.count(),
+                'total_leads': CounsellingLead.objects.filter(is_merged=False).count(),
+                'total_applications': InstitutionApplication.objects.count(),
+                'total_reviews': InstitutionReview.objects.count(),
+                'active_paid_subscriptions': active_paid_subs,
             },
             'trajectory': trajectory,
             'user_breakdown': {

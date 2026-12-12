@@ -70,6 +70,139 @@ class SavedInstitutionViewSet(viewsets.ModelViewSet):
         return Response({'error': 'Provide college or boarding_school id.'}, status=status.HTTP_400_BAD_REQUEST)
 
 
+
+import re as _re
+
+_AQ_EMAIL_RE = _re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
+_AQ_PHONE_RE = _re.compile(r'(?<!\d)(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3,5}\)?[\s.-]?)?\d{3,5}[\s.-]?\d{4,5}(?!\d)')
+
+
+def mask_phone(phone) -> str:
+    """Return masked placeholder like XXXXXX1234 without exposing full phone number."""
+    digits = _re.sub(r'\D', '', str(phone or ''))
+    if len(digits) >= 6:
+        return f'XXXXXX{digits[-4:]}'
+    return 'XXXXXXXXXX'
+
+
+def mask_email(email) -> str:
+    """Return masked placeholder like p******@gmail.com without exposing full email."""
+    raw = str(email or '').strip()
+    if not raw or '@' not in raw:
+        return 'u******@***.com'
+    local, domain = raw.split('@', 1)
+    first = local[0].lower() if local else 'u'
+    domain = domain.strip().lower() or 'email.com'
+    return f'{first}******@{domain}'
+
+
+def scrub_pii_text(text) -> str:
+    """Preserve counselling/form details while masking any embedded phone or email."""
+    raw = str(text or '')
+    if not raw:
+        return ''
+    cleaned = _AQ_EMAIL_RE.sub(lambda m: mask_email(m.group(0)), raw)
+    def _mask_match(m):
+        digits = _re.sub(r'\D', '', m.group(0))
+        if len(digits) >= 7:
+            return mask_phone(digits)
+        return m.group(0)
+    return _AQ_PHONE_RE.sub(_mask_match, cleaned)
+
+
+def resolve_owner_for_user(u):
+    if not u or not getattr(u, 'is_authenticated', False):
+        return None
+    owner = getattr(u, 'owner_account', None)
+    if owner:
+        return owner
+    from accounts.models import TeamMember
+    tm = TeamMember.objects.select_related('owner').filter(user=u, scope='owner', is_active=True).first()
+    return tm.owner if tm else None
+
+
+def get_owner_plan_access(u) -> dict:
+    """Strict dynamic server-side check of active, unexpired paid subscription."""
+    if not u or not getattr(u, 'is_authenticated', False):
+        return {'is_owner': False, 'is_free': False, 'is_paid': False, 'plan_tier': 'guest', 'plan_name': '', 'plan_expires_at': None, 'subscription': None}
+    if u.is_superuser or u.is_staff:
+        return {'is_owner': False, 'is_free': False, 'is_paid': True, 'plan_tier': 'admin', 'plan_name': 'Super Admin', 'plan_expires_at': None, 'subscription': None}
+    owner = resolve_owner_for_user(u)
+    if not owner:
+        return {'is_owner': False, 'is_free': False, 'is_paid': False, 'plan_tier': 'student', 'plan_name': '', 'plan_expires_at': None, 'subscription': None}
+    now = timezone.now()
+    # Immediately expire any past-due active subscriptions in real time
+    InstitutionSubscription.objects.filter(
+        owner=owner,
+        status='active',
+        expires_at__isnull=False,
+        expires_at__lte=now,
+    ).update(status='expired')
+    active_paid = (
+        InstitutionSubscription.objects.filter(
+            owner=owner,
+            status='active',
+            plan__price_inr__gt=0,
+        )
+        .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
+        .select_related('plan')
+        .order_by('-expires_at', '-id')
+        .first()
+    )
+    if active_paid:
+        return {
+            'is_owner': True,
+            'is_free': False,
+            'is_paid': True,
+            'plan_tier': 'paid',
+            'plan_name': active_paid.plan.name if active_paid.plan else 'Paid Plan',
+            'plan_expires_at': active_paid.expires_at.isoformat() if active_paid.expires_at else None,
+            'subscription': active_paid,
+        }
+    return {
+        'is_owner': True,
+        'is_free': True,
+        'is_paid': False,
+        'plan_tier': 'free',
+        'plan_name': 'Free Plan',
+        'plan_expires_at': None,
+        'subscription': None,
+    }
+
+
+def mask_contact_row(item: dict) -> dict:
+    """Mask phone/email as XXXXXX1234 and p******@gmail.com and scrub PII from notes/events."""
+    row = dict(item)
+    for k in ('phone', 'parent_phone', 'student_phone', 'mobile'):
+        if k in row:
+            row[k] = mask_phone(row.get(k))
+    for k in ('email', 'parent_email', 'student_email'):
+        if k in row:
+            row[k] = mask_email(row.get(k))
+    for k in ('message', 'notes', 'counselling_notes', 'statement_of_purpose'):
+        if k in row and isinstance(row.get(k), str):
+            row[k] = scrub_pii_text(row.get(k))
+    if isinstance(row.get('events'), list):
+        safe_events = []
+        for ev in row['events']:
+            ev_d = dict(ev) if isinstance(ev, dict) else ev
+            if isinstance(ev_d, dict) and isinstance(ev_d.get('message'), str):
+                ev_d['message'] = scrub_pii_text(ev_d['message'])
+            safe_events.append(ev_d)
+        row['events'] = safe_events
+    row['contact_locked'] = True
+    row['is_masked'] = True
+    row['plan_tier'] = 'free'
+    row['upgrade_required'] = True
+    return row
+
+
+def _no_store_resp(data, status_code=status.HTTP_200_OK):
+    resp = Response(data, status=status_code)
+    resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return resp
+
+
 class CampusVisitViewSet(viewsets.ModelViewSet):
     serializer_class = CampusVisitSerializer
     permission_classes = [IsAuthenticated]
@@ -86,6 +219,36 @@ class CampusVisitViewSet(viewsets.ModelViewSet):
             owned_sch_ids = list(owner.registrations.filter(status='approved', boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
             return qs.filter(Q(user=u) | Q(college_id__in=owned_col_ids) | Q(boarding_school_id__in=owned_sch_ids))
         return qs.filter(user=u)
+
+    def list(self, request, *args, **kwargs):
+        access = get_owner_plan_access(request.user)
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        items = page if page is not None else queryset
+        data = self.get_serializer(items, many=True).data
+        if access['is_free']:
+            data = [mask_contact_row(r) if r.get('user') != request.user.id else r for r in data]
+        if page is not None:
+            resp = self.get_paginated_response(data)
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
+        return _no_store_resp(data)
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        data = self.get_serializer(instance).data
+        access = get_owner_plan_access(request.user)
+        if access['is_free'] and instance.user_id != request.user.id:
+            data = mask_contact_row(data)
+        return _no_store_resp(data)
+
+    def update(self, request, *args, **kwargs):
+        resp = super().update(request, *args, **kwargs)
+        access = get_owner_plan_access(request.user)
+        if access['is_free'] and isinstance(resp.data, dict) and resp.data.get('user') != request.user.id:
+            resp.data = mask_contact_row(resp.data)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
@@ -107,6 +270,39 @@ class InstitutionApplicationViewSet(viewsets.ModelViewSet):
             owned_sch_ids = list(owner.registrations.filter(status='approved', boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
             return qs.filter(Q(user=u) | Q(college_id__in=owned_col_ids) | Q(boarding_school_id__in=owned_sch_ids))
         return qs.filter(user=u)
+
+    def list(self, request, *args, **kwargs):
+        access = get_owner_plan_access(request.user)
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        items = page if page is not None else queryset
+        data = self.get_serializer(items, many=True).data
+        if access['is_free']:
+            data = [mask_contact_row(r) if r.get('user') != request.user.id else r for r in data]
+        if page is not None:
+            resp = self.get_paginated_response(data)
+            if isinstance(resp.data, dict):
+                resp.data['plan_tier'] = access['plan_tier']
+                resp.data['upgrade_required'] = access['is_free']
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
+        return _no_store_resp(data)
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        data = self.get_serializer(instance).data
+        access = get_owner_plan_access(request.user)
+        if access['is_free'] and instance.user_id != request.user.id:
+            data = mask_contact_row(data)
+        return _no_store_resp(data)
+
+    def update(self, request, *args, **kwargs):
+        resp = super().update(request, *args, **kwargs)
+        access = get_owner_plan_access(request.user)
+        if access['is_free'] and isinstance(resp.data, dict) and resp.data.get('user') != request.user.id:
+            resp.data = mask_contact_row(resp.data)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     def perform_create(self, serializer):
         app = serializer.save(user=self.request.user)
@@ -386,58 +582,78 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         if owner:
             owned_col_ids = list(owner.registrations.filter(status='approved', college__isnull=False).values_list('college_id', flat=True))
             owned_sch_ids = list(owner.registrations.filter(status='approved', boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
-            if not owned_col_ids and not owned_sch_ids:
-                return qs.none()
-            return qs.filter(Q(college_id__in=owned_col_ids) | Q(boarding_school_id__in=owned_sch_ids))
+            owner_qs = qs.filter(Q(assigned_owner=owner) | Q(college_id__in=owned_col_ids) | Q(boarding_school_id__in=owned_sch_ids))
+            s = (self.request.query_params.get('search') or '').strip()
+            if s:
+                if self._is_free_owner(u):
+                    # Prevent search-oracle inference of hidden phone/email on Free Plan
+                    owner_qs = owner_qs.filter(
+                        Q(name__icontains=s)
+                        | Q(stream_interest__icontains=s)
+                        | Q(city_preference__icontains=s)
+                    )
+                else:
+                    owner_qs = owner_qs.filter(
+                        Q(name__icontains=s)
+                        | Q(phone__icontains=s)
+                        | Q(email__icontains=s)
+                        | Q(city_preference__icontains=s)
+                    )
+            return owner_qs
         return qs.filter(user=u)
 
     def _resolve_owner(self, u):
-        owner = getattr(u, 'owner_account', None)
-        if owner:
-            return owner
-        from accounts.models import TeamMember
-        tm = TeamMember.objects.select_related('owner').filter(user=u, scope='owner', is_active=True).first()
-        return tm.owner if tm else None
+        return resolve_owner_for_user(u)
 
     def _is_free_owner(self, u):
-        if u.is_superuser or u.is_staff:
-            return False
-        owner = self._resolve_owner(u)
-        if not owner:
-            return False
-        has_paid = InstitutionSubscription.objects.filter(
-            owner=owner,
-            status='active',
-            expires_at__gt=timezone.now(),
-            plan__price_inr__gt=0,
-        ).exists()
-        return not has_paid
+        return get_owner_plan_access(u)['is_free']
 
     def _mask_lead(self, item):
-        row = dict(item)
-        row['phone'] = 'Subscribe to unlock phone'
-        row['email'] = 'Subscribe to unlock email'
-        row['contact_locked'] = True
-        return row
+        return mask_contact_row(item)
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
         data = self.get_serializer(instance).data
-        if self._is_free_owner(request.user):
+        access = get_owner_plan_access(request.user)
+        if access['is_free']:
             data = self._mask_lead(data)
-        return Response(data)
+        else:
+            data = dict(data)
+            data['contact_locked'] = False
+            data['is_masked'] = False
+            data['plan_tier'] = access['plan_tier']
+            data['upgrade_required'] = False
+        return _no_store_resp(data)
+
+    def update(self, request, *args, **kwargs):
+        resp = super().update(request, *args, **kwargs)
+        access = get_owner_plan_access(request.user)
+        if access['is_free'] and isinstance(resp.data, dict):
+            resp.data = self._mask_lead(resp.data)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     def list(self, request, *args, **kwargs):
+        access = get_owner_plan_access(request.user)
+        is_free_owner = access['is_free']
+
+        if is_free_owner and (request.query_params.get('export') or request.query_params.get('format') == 'csv'):
+            return _no_store_resp(
+                {'error': 'Lead export is available exclusively on Paid Plans. Upgrade your plan to export student contact details.'},
+                status.HTTP_403_FORBIDDEN,
+            )
+
         queryset = self.filter_queryset(self.get_queryset())
-        is_free_owner = self._is_free_owner(request.user)
 
         if is_free_owner:
             queryset = queryset.order_by('-created_at')[:100]
             serializer = self.get_serializer(queryset, many=True)
             rows = [self._mask_lead(item) for item in serializer.data]
-            return Response({
+            return _no_store_resp({
                 'count': len(rows),
                 'plan_tier': 'free',
+                'plan_name': access['plan_name'],
+                'plan_expires_at': access['plan_expires_at'],
                 'upgrade_required': True,
                 'results': rows,
             })
@@ -445,9 +661,25 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
+            rows = [{**dict(r), 'contact_locked': False, 'is_masked': False, 'plan_tier': access['plan_tier'], 'upgrade_required': False} for r in serializer.data]
+            resp = self.get_paginated_response(rows)
+            if isinstance(resp.data, dict):
+                resp.data['plan_tier'] = access['plan_tier']
+                resp.data['plan_name'] = access['plan_name']
+                resp.data['plan_expires_at'] = access['plan_expires_at']
+                resp.data['upgrade_required'] = False
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
         serializer = self.get_serializer(queryset, many=True)
-        return Response(serializer.data)
+        rows = [{**dict(r), 'contact_locked': False, 'is_masked': False, 'plan_tier': access['plan_tier'], 'upgrade_required': False} for r in serializer.data]
+        return _no_store_resp({
+            'count': len(rows),
+            'plan_tier': access['plan_tier'],
+            'plan_name': access['plan_name'],
+            'plan_expires_at': access['plan_expires_at'],
+            'upgrade_required': False,
+            'results': rows,
+        })
 
     def perform_create(self, serializer):
         u = self.request.user if self.request.user.is_authenticated else None
@@ -871,8 +1103,41 @@ class OwnerOverviewAPIView(views.APIView):
             effective_status = 'rejected'
         else:
             effective_status = 'pending'
-        active_sub = owner.subscriptions.filter(status='active').select_related('plan').first()
-        return Response({
+        from django.db.models import Avg
+        access = get_owner_plan_access(request.user)
+        active_sub = access['subscription']
+
+        leads_qs = CounsellingLead.objects.filter(is_merged=False).filter(
+            Q(assigned_owner=owner) | Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids)
+        )
+        apps_qs = InstitutionApplication.objects.filter(Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids))
+        visits_qs = CampusVisit.objects.filter(Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids))
+        reviews_qs = InstitutionReview.objects.filter(Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids))
+
+        leads_count = leads_qs.count()
+        apps_count = apps_qs.count()
+        visits_count = visits_qs.count()
+        reviews_count = reviews_qs.count()
+        avg_rating = round(float(reviews_qs.aggregate(Avg('rating'))['rating__avg'] or 0.0), 1)
+
+        stages = ['new', 'contacted', 'counselled', 'applied', 'enrolled', 'lost']
+        stage_breakdown = {st: leads_qs.filter(stage=st).count() for st in stages}
+        converted = stage_breakdown.get('applied', 0) + stage_breakdown.get('enrolled', 0) + apps_count
+        conversion_rate = f'{min(100.0, (converted / leads_count) * 100):.1f}%' if leads_count > 0 else '0.0%'
+
+        today = timezone.localdate()
+        trends_7d = []
+        for offset in range(6, -1, -1):
+            d = today - timedelta(days=offset)
+            trends_7d.append({
+                'date': d.strftime('%Y-%m-%d'),
+                'label': d.strftime('%d %b'),
+                'leads': leads_qs.filter(created_at__date=d).count(),
+                'applications': apps_qs.filter(created_at__date=d).count(),
+                'visits': visits_qs.filter(created_at__date=d).count(),
+            })
+
+        return _no_store_resp({
             'owner': {
                 'id': owner.id,
                 'organization_name': owner.organization_name,
@@ -881,10 +1146,23 @@ class OwnerOverviewAPIView(views.APIView):
             },
             'registrations_count': regs.count(),
             'approved_count': len(col_ids) + len(sch_ids),
-            'leads_count': CounsellingLead.objects.filter(Q(assigned_owner=owner) | Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids)).count(),
-            'applications_count': InstitutionApplication.objects.filter(Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids)).count(),
-            'visits_count': CampusVisit.objects.filter(Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids)).count(),
-            'reviews_count': InstitutionReview.objects.filter(Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids)).count(),
+            'leads_count': leads_count,
+            'total_leads': leads_count,
+            'new_leads_count': stage_breakdown['new'],
+            'applications_count': apps_count,
+            'total_applications': apps_count,
+            'visits_count': visits_count,
+            'reviews_count': reviews_count,
+            'avg_rating': avg_rating,
+            'conversion_rate': conversion_rate,
+            'stage_breakdown': stage_breakdown,
+            'trends_7d': trends_7d,
+            'is_paid_plan': access['is_paid'],
+            'is_free_plan': access['is_free'],
+            'plan_tier': access['plan_tier'],
+            'plan_name': access['plan_name'],
+            'plan_expires_at': access['plan_expires_at'],
+            'generated_at': timezone.now().isoformat(),
             'active_subscription': InstitutionSubscriptionSerializer(active_sub).data if active_sub else None,
         })
 

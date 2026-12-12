@@ -35,7 +35,9 @@ export const CommandCenterOverview: React.FC<CommandCenterOverviewProps> = ({
 
   useEffect(() => {
     loadCommandCenter();
-  }, [loadCommandCenter]);
+    const timer = setInterval(() => loadCommandCenter(date || undefined), 30000);
+    return () => clearInterval(timer);
+  }, [loadCommandCenter, date]);
 
   const shiftDay = (delta: number) => {
     const base = data?.date || date || new Date().toISOString().slice(0, 10);
@@ -111,9 +113,16 @@ export const CommandCenterOverview: React.FC<CommandCenterOverviewProps> = ({
             <span className="text-xs font-bold text-slate-900">{data?.date_label || 'Loading date...'}</span>
             {data?.is_today && (
               <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-700">
-                ● Today (Live)
+                ● Today (Live){data?.generated_at ? ` · ${new Date(data.generated_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : ''}
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => loadCommandCenter(date || undefined)}
+              className="px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[10px] font-semibold text-slate-700 cursor-pointer"
+            >
+              ↻ Refresh Live
+            </button>
           </div>
           <div className="text-[11px] text-slate-500">All statistics, charts, and audit logs below are strictly filtered for this 24-hour IST window.</div>
         </div>

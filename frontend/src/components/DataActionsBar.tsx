@@ -11,6 +11,8 @@ interface DataActionsBarProps {
   onDeleteAll?: () => void;
   deleteAllLabel?: string;
   dark?: boolean;
+  disableExport?: boolean;
+  upgradeHref?: string;
 }
 
 export const DataActionsBar: React.FC<DataActionsBarProps> = ({
@@ -21,6 +23,8 @@ export const DataActionsBar: React.FC<DataActionsBarProps> = ({
   onDeleteAll,
   deleteAllLabel = 'Clear All',
   dark = false,
+  disableExport = false,
+  upgradeHref = '/owner/subscription',
 }) => {
   const formats: { key: ExportFormat; label: string }[] = [
     { key: 'excel', label: 'Excel' },
@@ -44,16 +48,26 @@ export const DataActionsBar: React.FC<DataActionsBarProps> = ({
           Refresh
         </button>
       )}
-      {formats.map((f) => (
-        <button
-          key={f.key}
-          type="button"
-          onClick={() => exportRows(rows, filename, f.key, title)}
-          className={btnCls}
+      {disableExport ? (
+        <a
+          href={upgradeHref}
+          title="Upgrade to a Paid Plan to export student leads"
+          className="px-2.5 py-1 rounded text-[10px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition"
         >
-          {f.label}
-        </button>
-      ))}
+          🔒 Export Locked (Upgrade Plan)
+        </a>
+      ) : (
+        formats.map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            onClick={() => exportRows(rows, filename, f.key, title)}
+            className={btnCls}
+          >
+            {f.label}
+          </button>
+        ))
+      )}
       {onDeleteAll && rows.length > 0 && (
         <button
           type="button"

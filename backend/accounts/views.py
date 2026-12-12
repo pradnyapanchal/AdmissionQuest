@@ -548,6 +548,28 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
 class CustomLoginView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
 
+    def post(self, request, *args, **kwargs):
+        from django.contrib.auth.models import User as AuthUser
+        from django.db.models import Q
+        data = dict(request.data)
+        for k, v in list(data.items()):
+            if isinstance(v, list) and len(v) == 1:
+                data[k] = v[0]
+        ident = (data.get('username') or data.get('email') or '').strip()
+        raw_pw = data.get('password') or ''
+        if ident:
+            candidates = list(
+                AuthUser.objects.filter(Q(username__iexact=ident) | Q(email__iexact=ident))
+                .order_by('-is_superuser', '-is_staff', '-is_active', 'id')
+            )
+            matched = next((u for u in candidates if u.check_password(raw_pw)), candidates[0] if candidates else None)
+            data['username'] = matched.username if matched else ident
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        resp = Response(serializer.validated_data, status=status.HTTP_200_OK)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
 
 class MeView(views.APIView):
     permission_classes = [IsAuthenticated]
