@@ -43,6 +43,8 @@ def _serialize_user_bundle(user):
         'city': prof.city if prof else '',
         'state': prof.state if prof else '',
         'target_category': prof.target_category if prof else 'engineering',
+        'is_verified': bool(prof.is_verified) if prof else False,
+        'student_profile': (prof.appearance_prefs or {}).get('student_profile', {}) if prof else {},
         'owner_id': owner.id if owner else (team_rec.owner_id if team_rec else None),
         'organization_name': owner.organization_name if owner else '',
         'team_member_id': team_rec.id if team_rec else None,

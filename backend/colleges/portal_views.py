@@ -37,6 +37,12 @@ class SavedInstitutionViewSet(viewsets.ModelViewSet):
         return SavedInstitution.objects.filter(user=self.request.user).select_related('college', 'boarding_school')
 
     def perform_create(self, serializer):
+        col = serializer.validated_data.get('college')
+        sch = serializer.validated_data.get('boarding_school')
+        if col and SavedInstitution.objects.filter(user=self.request.user, college=col).exists():
+            return
+        if sch and SavedInstitution.objects.filter(user=self.request.user, boarding_school=sch).exists():
+            return
         serializer.save(user=self.request.user)
 
     @action(detail=False, methods=['post'], url_path='toggle')
@@ -626,7 +632,53 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         return _no_store_resp(data)
 
     def update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        u = request.user
+        is_privileged = bool(u.is_superuser or u.is_staff or self._resolve_owner(u))
+        if not is_privileged:
+            return _no_store_resp({'error': 'Only institution owners or administrators can update enquiry status.'}, status.HTTP_403_FORBIDDEN)
+        prev_stage = instance.stage
+        prev_notes = instance.notes or ''
         resp = super().update(request, *args, **kwargs)
+        instance.refresh_from_db()
+        if instance.stage != prev_stage or ((instance.notes or '') != prev_notes and instance.notes):
+            inst_name = (
+                instance.college.name if instance.college else
+                (instance.boarding_school.name if instance.boarding_school else (instance.stream_interest or 'AdmissionQuest'))
+            )
+            stage_pretty = str(instance.stage or 'updated').replace('_', ' ').title()
+            try:
+                LeadEvent.objects.create(
+                    lead=instance,
+                    actor=u,
+                    event_type='stage_change' if instance.stage != prev_stage else 'note',
+                    message=instance.notes if (instance.notes and instance.notes != prev_notes) else f'Status updated to {stage_pretty}',
+                )
+                target_student = instance.user or (User.objects.filter(email__iexact=instance.email).first() if instance.email else None)
+                if target_student:
+                    UserNotification.objects.create(
+                        user=target_student,
+                        title=f'Enquiry Update ({inst_name}): {stage_pretty}',
+                        body=(instance.notes or f'Your enquiry status is now {stage_pretty}.')[:300],
+                        link='/account/enquiries',
+                    )
+                if instance.email:
+                    from accounts.email_templates_service import send_templated_email
+                    send_templated_email(
+                        key='enquiry_status_update',
+                        to_email=instance.email,
+                        to_name=instance.name,
+                        context={
+                            'student_name': instance.name,
+                            'college_name': inst_name,
+                            'school_name': inst_name,
+                            'status': stage_pretty,
+                            'response_note': instance.notes or f'Status updated to {stage_pretty}',
+                            'profile_url': 'https://admission-quest.vercel.app/account/enquiries',
+                        },
+                    )
+            except Exception as _upd_err:
+                print(f'[CRMLeadViewSet update notify/email note]: {_upd_err}')
         access = get_owner_plan_access(request.user)
         if access['is_free'] and isinstance(resp.data, dict):
             resp.data = self._mask_lead(resp.data)
@@ -691,6 +743,13 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         # 1. Lead timeline event & in-app notifications (isolated so errors never block email delivery)
         try:
             LeadEvent.objects.create(lead=lead, actor=u, event_type='created', message=f'Lead created via {lead.source}')
+            if u and not (u.is_superuser or u.is_staff):
+                UserNotification.objects.create(
+                    user=u,
+                    title=f'Enquiry Submitted: {inst_name}',
+                    body=f'Your enquiry for {inst_name} has been received. Track status updates in My Enquiries.',
+                    link='/account/enquiries',
+                )
             for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
                 UserNotification.objects.create(
                     user=admin_u,
@@ -1829,3 +1888,247 @@ class DisplayCountsView(views.APIView):
         resp = Response({'overrides': cleaned})
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
+
+
+class AllImportantDatesAPIView(views.APIView):
+    """Segregated important dates & deadlines across ALL colleges & boarding schools (plus student's saved/visit dates)."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        from .models import CollegeImportantDate, CollegeEntranceExam, BoardingSchoolFee
+
+        user = request.user if getattr(request.user, 'is_authenticated', False) else None
+        saved_col_ids = set()
+        saved_sch_ids = set()
+        if user:
+            saved_col_ids = set(SavedInstitution.objects.filter(user=user, college__isnull=False).values_list('college_id', flat=True))
+            saved_sch_ids = set(SavedInstitution.objects.filter(user=user, boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
+
+        def _classify_cat(text: str):
+            t = (text or '').lower()
+            if any(k in t for k in ('deadline', 'last date', 'closing', 'apply by', 'registration end', 'form')):
+                return ('application_deadline', 'Application Deadline')
+            if any(k in t for k in ('exam', 'test', 'jee', 'cat', 'xat', 'cmat', 'gate', 'aptitude', 'interaction', 'interview')):
+                return ('entrance_exam', 'Entrance Exam & Interaction')
+            if any(k in t for k in ('counselling', 'counseling', 'seat allotment', 'choice filling')):
+                return ('counselling', 'Counselling & Allotment')
+            if any(k in t for k in ('result', 'merit', 'cutoff', 'cut-off', 'rank')):
+                return ('result', 'Result & Merit List')
+            if any(k in t for k in ('scholarship', 'fee', 'financial aid')):
+                return ('scholarship', 'Scholarship & Fee Date')
+            return ('admissions_open', 'Admissions & Schedule')
+
+        dates = []
+        seen = set()
+        inst_options = {}
+        cities_set = set()
+
+        def _add(item):
+            key = (item['institution_name'].lower(), item['category'], item['title'].lower(), item['date_text'].lower())
+            if key in seen:
+                return
+            seen.add(key)
+            dates.append(item)
+            inst_key = f"{item['institution_type']}:{item['institution_id'] or item['institution_name']}"
+            if inst_key not in inst_options:
+                inst_options[inst_key] = {
+                    'key': inst_key,
+                    'id': item['institution_id'],
+                    'name': item['institution_name'],
+                    'slug': item['institution_slug'],
+                    'type': item['institution_type'],
+                    'section': item['section'],
+                    'city': item['city'],
+                    'is_saved': item['is_saved'],
+                }
+            if item['city']:
+                cities_set.add(item['city'])
+
+        # 1. CollegeImportantDate records (real DB dates)
+        for row in CollegeImportantDate.objects.select_related('college').filter(college__status='published')[:400]:
+            c = row.college
+            if not c:
+                continue
+            cat_key, cat_label = _classify_cat(row.event_name)
+            st_raw = (row.status or 'upcoming').lower()
+            st = 'past' if 'past' in st_raw or 'closed' in st_raw else ('urgent' if 'urgent' in st_raw or 'closing' in st_raw or 'ongoing' in st_raw else 'upcoming')
+            sec = 'management' if 'manage' in (c.stream or '').lower() or 'mba' in (c.stream or '').lower() else 'engineering'
+            _add({
+                'id': f'cid-{row.id}',
+                'institution_id': c.id,
+                'institution_name': c.name,
+                'institution_slug': c.slug or str(c.id),
+                'institution_type': 'college',
+                'section': sec,
+                'city': c.city or '',
+                'state': c.state or '',
+                'category': cat_key,
+                'category_label': cat_label,
+                'title': row.event_name or 'Important Admission Date',
+                'date_text': row.date_text or 'Check schedule',
+                'status': st,
+                'description': f'{c.name} ({c.city or "India"}) — {row.event_name}',
+                'is_saved': c.id in saved_col_ids,
+                'is_personal': False,
+            })
+
+        # 2. CollegeEntranceExam records
+        for ex in CollegeEntranceExam.objects.select_related('college').filter(college__status='published')[:200]:
+            c = ex.college
+            if not c or not ex.exam_name:
+                continue
+            sec = 'management' if 'manage' in (c.stream or '').lower() or 'mba' in (c.stream or '').lower() else 'engineering'
+            _add({
+                'id': f'cex-{ex.id}',
+                'institution_id': c.id,
+                'institution_name': c.name,
+                'institution_slug': c.slug or str(c.id),
+                'institution_type': 'college',
+                'section': sec,
+                'city': c.city or '',
+                'state': c.state or '',
+                'category': 'entrance_exam',
+                'category_label': 'Entrance Exam & Interaction',
+                'title': f'{ex.exam_name} Entrance Exam',
+                'date_text': 'Session 2026-27 Cycle',
+                'status': 'upcoming',
+                'description': f'Accepted entrance exam for admission at {c.name}.',
+                'is_saved': c.id in saved_col_ids,
+                'is_personal': False,
+            })
+
+        # 3. BoardingSchool deadlines, urgent_dates, and fee apply_by dates
+        for bs in BoardingSchool.objects.filter(status='published').prefetch_related('fees')[:250]:
+            is_saved = bs.id in saved_sch_ids
+            if bs.deadline_date:
+                _add({
+                    'id': f'bs-dl-{bs.id}',
+                    'institution_id': bs.id,
+                    'institution_name': bs.name,
+                    'institution_slug': bs.slug or str(bs.id),
+                    'institution_type': 'boarding_school',
+                    'section': 'boarding_school',
+                    'city': bs.city or '',
+                    'state': bs.state or '',
+                    'category': 'application_deadline',
+                    'category_label': 'Application Deadline',
+                    'title': 'Admission Application Deadline',
+                    'date_text': bs.deadline_date,
+                    'status': 'urgent',
+                    'description': f'Official admission deadline for {bs.name} ({bs.board or "Boarding School"}).',
+                    'is_saved': is_saved,
+                    'is_personal': False,
+                })
+            for idx, uitem in enumerate(bs.urgent_dates or []):
+                if isinstance(uitem, dict):
+                    t_label = uitem.get('title') or uitem.get('event') or 'Important School Date'
+                    d_label = uitem.get('date') or uitem.get('date_text') or 'Upcoming'
+                else:
+                    t_label = str(uitem)
+                    d_label = 'Upcoming'
+                cat_key, cat_label = _classify_cat(t_label)
+                _add({
+                    'id': f'bs-urg-{bs.id}-{idx}',
+                    'institution_id': bs.id,
+                    'institution_name': bs.name,
+                    'institution_slug': bs.slug or str(bs.id),
+                    'institution_type': 'boarding_school',
+                    'section': 'boarding_school',
+                    'city': bs.city or '',
+                    'state': bs.state or '',
+                    'category': cat_key,
+                    'category_label': cat_label,
+                    'title': t_label,
+                    'date_text': d_label,
+                    'status': 'urgent',
+                    'description': f'{bs.name} ({bs.city or "India"})',
+                    'is_saved': is_saved,
+                    'is_personal': False,
+                })
+            for bf in bs.fees.all():
+                if bf.apply_by and bf.apply_by.strip():
+                    _add({
+                        'id': f'bs-fee-{bf.id}',
+                        'institution_id': bs.id,
+                        'institution_name': bs.name,
+                        'institution_slug': bs.slug or str(bs.id),
+                        'institution_type': 'boarding_school',
+                        'section': 'boarding_school',
+                        'city': bs.city or '',
+                        'state': bs.state or '',
+                        'category': 'application_deadline',
+                        'category_label': 'Application Deadline',
+                        'title': f'Apply By ({bf.class_name})',
+                        'date_text': bf.apply_by.strip(),
+                        'status': 'upcoming',
+                        'description': f'Admission window for {bf.class_name} at {bs.name}.',
+                        'is_saved': is_saved,
+                        'is_personal': False,
+                    })
+            if bs.admissions_open:
+                _add({
+                    'id': f'bs-open-{bs.id}',
+                    'institution_id': bs.id,
+                    'institution_name': bs.name,
+                    'institution_slug': bs.slug or str(bs.id),
+                    'institution_type': 'boarding_school',
+                    'section': 'boarding_school',
+                    'city': bs.city or '',
+                    'state': bs.state or '',
+                    'category': 'admissions_open',
+                    'category_label': 'Admissions & Schedule',
+                    'title': 'Admissions Open — Session 2026-27',
+                    'date_text': 'Open Now',
+                    'status': 'open',
+                    'description': f'Accepting enquiries and applications for {bs.grades_offered or "all grades"} ({bs.board or "Boarding School"}).',
+                    'is_saved': is_saved,
+                    'is_personal': False,
+                })
+
+        # 4. Authenticated student's own campus visits
+        if user:
+            for v in CampusVisit.objects.filter(user=user).select_related('college', 'boarding_school'):
+                inst = v.college or v.boarding_school
+                if not inst:
+                    continue
+                is_col = bool(v.college_id)
+                _add({
+                    'id': f'visit-{v.id}',
+                    'institution_id': inst.id,
+                    'institution_name': inst.name,
+                    'institution_slug': inst.slug or str(inst.id),
+                    'institution_type': 'college' if is_col else 'boarding_school',
+                    'section': 'boarding_school' if not is_col else 'engineering',
+                    'city': inst.city or '',
+                    'state': inst.state or '',
+                    'category': 'campus_visit',
+                    'category_label': 'My Campus Visits',
+                    'title': f'Scheduled Campus Visit ({v.status.title()})',
+                    'date_text': v.visit_date.strftime('%d %b %Y') if v.visit_date else 'Scheduled',
+                    'status': 'urgent',
+                    'description': v.notes or f'Campus visit at {inst.name}',
+                    'is_saved': (inst.id in saved_col_ids) if is_col else (inst.id in saved_sch_ids),
+                    'is_personal': True,
+                })
+
+        cat_counts = {}
+        for d in dates:
+            cat_counts[d['category']] = cat_counts.get(d['category'], 0) + 1
+
+        rank_map = {'urgent': 0, 'upcoming': 1, 'open': 2, 'past': 3}
+        dates.sort(key=lambda d: (0 if d['is_personal'] else 1, 0 if d['is_saved'] else 1, rank_map.get(d['status'], 2), d['institution_name'].lower()))
+
+        return _no_store_resp({
+            'total': len(dates),
+            'dates': dates[:350],
+            'categories': [
+                {'key': 'application_deadline', 'label': 'Application Deadlines', 'count': cat_counts.get('application_deadline', 0)},
+                {'key': 'entrance_exam', 'label': 'Entrance Exams & Tests', 'count': cat_counts.get('entrance_exam', 0)},
+                {'key': 'counselling', 'label': 'Counselling & Allotment', 'count': cat_counts.get('counselling', 0)},
+                {'key': 'result', 'label': 'Results & Merit Lists', 'count': cat_counts.get('result', 0)},
+                {'key': 'admissions_open', 'label': 'Admissions Open', 'count': cat_counts.get('admissions_open', 0)},
+                {'key': 'campus_visit', 'label': 'My Campus Visits', 'count': cat_counts.get('campus_visit', 0)},
+            ],
+            'institutions': sorted(inst_options.values(), key=lambda x: x['name'].lower())[:250],
+            'cities': sorted(cities_set),
+        })

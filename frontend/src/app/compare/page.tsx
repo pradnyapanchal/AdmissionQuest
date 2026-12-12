@@ -1,245 +1,350 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { GitCompare, MapPin, Star, IndianRupee, Lock, LogIn } from 'lucide-react';
-import { api, getStoredUser, setAuthSession } from '@/lib/api';
 import { PublicPageShell } from '@/components/PublicPageShell';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
-import { ImageCaptchaField } from '@/components/ImageCaptchaField';
+import { FavouriteAuthModal } from '@/components/FavouriteAuthModal';
+import { api, getStoredUser } from '@/lib/api';
+import { GitCompare, Heart, IndianRupee, MapPin, Search, Star } from 'lucide-react';
 
 interface CompareItem {
-  id: number | string;
+  key: string;
+  id: number;
+  slug: string;
+  kind: 'college' | 'boarding_school';
+  section: string;
   name: string;
-  slug?: string;
-  city?: string;
-  state?: string;
-  stream?: string;
-  rating?: number | string;
-  fees_display?: string;
+  city: string;
+  state: string;
+  rating: number;
+  fees_display: string;
+  badge: string;
   avg_package?: string;
-  board?: string;
+  grades_offered?: string;
+  admissions_open?: boolean;
 }
+
+const LOCAL_COMPARE_KEY = 'aq_guest_compare_keys_v1';
 
 export default function ComparePage() {
   const [user, setUser] = useState<any>(null);
-  const [authChecked, setAuthChecked] = useState(false);
-  const [colleges, setColleges] = useState<CompareItem[]>([]);
-  const [selectedIds, setSelectedIds] = useState<Array<string | number>>([]);
-  const [loading, setLoading] = useState(false);
-
-  // Inline Login State for guests
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
-  const [captchaToken, setCaptchaToken] = useState('');
-  const [captchaCode, setCaptchaCode] = useState('');
-  const [loginErr, setLoginErr] = useState('');
-  const [loginBusy, setLoginBusy] = useState(false);
+  const [items, setItems] = useState<CompareItem[]>([]);
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
+  const [savedKeys, setSavedKeys] = useState<Record<string, boolean>>({});
+  const [sectionTab, setSectionTab] = useState<'all' | 'engineering' | 'management' | 'boarding_school'>('all');
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [favModalInst, setFavModalInst] = useState<string | null>(null);
 
   useEffect(() => {
     const u = getStoredUser();
     setUser(u);
-    setAuthChecked(true);
-    if (u) loadData();
+
+    Promise.all([
+      api.get('/colleges/?page_size=120').catch(() => ({ data: [] })),
+      api.get('/boarding-schools/?page_size=120').catch(() => ({ data: [] })),
+      u ? api.get('/saved/').catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
+    ])
+      .then(([cRes, sRes, svRes]) => {
+        const cols: CompareItem[] = (Array.isArray(cRes.data) ? cRes.data : cRes.data?.results || []).map((c: any) => ({
+          key: `college:${c.id}`,
+          id: Number(c.id),
+          slug: c.slug || String(c.id),
+          kind: 'college',
+          section: (c.stream || '').toLowerCase().includes('manage') || (c.stream || '').toLowerCase().includes('mba') ? 'management' : 'engineering',
+          name: c.name,
+          city: c.city || '',
+          state: c.state || '',
+          rating: Number(c.rating || 0),
+          fees_display: c.fees_display || 'On Request',
+          badge: c.stream || 'College',
+          avg_package: c.avg_package || '',
+          admissions_open: true,
+        }));
+        const schs: CompareItem[] = (Array.isArray(sRes.data) ? sRes.data : sRes.data?.results || []).map((s: any) => ({
+          key: `boarding_school:${s.id}`,
+          id: Number(s.id),
+          slug: s.slug || String(s.id),
+          kind: 'boarding_school',
+          section: 'boarding_school',
+          name: s.name,
+          city: s.city || '',
+          state: s.state || '',
+          rating: Number(s.rating || 0),
+          fees_display: s.annual_fee_min_inr ? `₹${Number(s.annual_fee_min_inr).toLocaleString('en-IN')}/yr` : 'On Request',
+          badge: s.board || 'Boarding School',
+          grades_offered: s.grades_offered || 'Classes 1 - 12',
+          admissions_open: Boolean(s.admissions_open ?? true),
+        }));
+        const all = [...cols, ...schs];
+        setItems(all);
+
+        // Saved favourites map (authenticated only)
+        const savedRows = Array.isArray(svRes.data) ? svRes.data : svRes.data?.results || [];
+        const svMap: Record<string, boolean> = {};
+        const preFromAccount: string[] = [];
+        savedRows.forEach((r: any) => {
+          const k = r.college ? `college:${r.college}` : r.boarding_school ? `boarding_school:${r.boarding_school}` : '';
+          if (k) {
+            svMap[k] = true;
+            if (r.in_compare) preFromAccount.push(k);
+          }
+        });
+        setSavedKeys(svMap);
+
+        // Load guest/local compare selection without requiring login
+        let initial: string[] = [];
+        try {
+          const local = JSON.parse(localStorage.getItem(LOCAL_COMPARE_KEY) || '[]');
+          if (Array.isArray(local)) initial = local.filter((k) => all.some((it) => it.key === k));
+        } catch {}
+
+        if (preFromAccount.length >= 1) {
+          setSelectedKeys(preFromAccount.slice(0, 4));
+        } else if (initial.length >= 1) {
+          setSelectedKeys(initial.slice(0, 4));
+        } else if (all.length >= 2) {
+          setSelectedKeys([all[0].key, all[1].key]);
+        }
+      })
+      .finally(() => setLoading(false));
   }, []);
 
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [colRes, savedRes] = await Promise.allSettled([
-        api.get('/colleges/?limit=24'),
-        api.get('/saved/'),
-      ]);
-      const list =
-        colRes.status === 'fulfilled'
-          ? Array.isArray(colRes.value.data)
-            ? colRes.value.data
-            : colRes.value.data?.results || []
-          : [];
-      setColleges(list);
-      const savedList =
-        savedRes.status === 'fulfilled'
-          ? Array.isArray(savedRes.value.data)
-            ? savedRes.value.data
-            : savedRes.value.data?.results || []
-          : [];
-      const preSelected = savedList
-        .filter((s: any) => s.in_compare && s.college)
-        .map((s: any) => s.college);
-      if (preSelected.length > 0) {
-        setSelectedIds(preSelected.slice(0, 3));
-      } else if (list.length >= 2) {
-        setSelectedIds([list[0].id, list[1].id]);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginErr('');
-    setLoginBusy(true);
-    try {
-      const res = await api.post('/auth/portal-login/', {
-        email: identifier.trim(),
-        username: identifier.trim(),
-        password,
-        captcha_token: captchaToken,
-        captcha_code: captchaCode,
-      });
-      setAuthSession(res.data);
-      setUser(res.data?.user || getStoredUser());
-      loadData();
-    } catch (err: any) {
-      setLoginErr(err?.response?.data?.error || 'Invalid credentials or security code.');
-    } finally {
-      setLoginBusy(false);
-    }
-  };
-
-  const toggleSelect = async (id: string | number) => {
-    const exists = selectedIds.includes(id);
+  const toggleSelect = (item: CompareItem) => {
+    const exists = selectedKeys.includes(item.key);
     const next = exists
-      ? selectedIds.filter((x) => x !== id)
-      : selectedIds.length >= 3
-      ? [...selectedIds.slice(1), id]
-      : [...selectedIds, id];
-    setSelectedIds(next);
+      ? selectedKeys.filter((k) => k !== item.key)
+      : selectedKeys.length >= 4
+      ? [...selectedKeys.slice(1), item.key]
+      : [...selectedKeys, item.key];
+    setSelectedKeys(next);
     try {
-      await api.post('/saved/toggle/', { college: id, in_compare: !exists });
+      localStorage.setItem(LOCAL_COMPARE_KEY, JSON.stringify(next));
     } catch {}
   };
 
-  const compared = colleges.filter((c) => selectedIds.includes(c.id));
+  const handleToggleFavourite = async (item: CompareItem) => {
+    const activeUser = getStoredUser();
+    if (!activeUser) {
+      setFavModalInst(item.name);
+      return;
+    }
+    try {
+      const payload = item.kind === 'college' ? { college: item.id } : { boarding_school: item.id };
+      const res = await api.post('/saved/toggle/', payload);
+      setSavedKeys((prev) => ({ ...prev, [item.key]: Boolean(res.data?.saved) }));
+    } catch {
+      setFavModalInst(item.name);
+    }
+  };
+
+  const visibleOptions = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items
+      .filter((it) => {
+        if (sectionTab !== 'all' && it.section !== sectionTab) return false;
+        if (q && !`${it.name} ${it.city} ${it.state} ${it.badge}`.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .slice(0, 24);
+  }, [items, sectionTab, search]);
+
+  const compared = useMemo(
+    () => selectedKeys.map((k) => items.find((i) => i.key === k)).filter(Boolean) as CompareItem[],
+    [items, selectedKeys]
+  );
 
   return (
     <PublicPageShell
-      title="Compare Institutions Side-by-Side"
-      subtitle="Evaluate Engineering Colleges, Management B-Schools, and Boarding Schools — synced directly with your Student Portal."
-      badge="Decision Tool"
+      title="Compare Colleges & Boarding Schools Side-by-Side"
+      subtitle="Free instant comparison for everyone — no login required. Evaluate fees, boards, placements, ratings, and locations."
+      badge="Open Decision Tool"
     >
-      {!authChecked || loading ? (
-        <PortalLoadingLogo inline label="Loading Comparison Workspace..." />
-      ) : !user ? (
-        <div className="max-w-md mx-auto bg-[#08193d] border border-blue-400/25 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-4">
-          <div className="flex items-center gap-2 text-[#7db4ff] text-xs font-bold uppercase tracking-wider">
-            <Lock className="w-4 h-4" /> Login Required to Compare
-          </div>
-          <h2 className="text-xl font-extrabold text-white">Sign in to Compare &amp; Save Shortlists</h2>
-          <p className="text-xs text-slate-300">
-            Your compared institutions are automatically saved to your personal <b className="text-white">/account/compare</b> dashboard.
-          </p>
-          {loginErr && <div className="p-2.5 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-200 text-xs">{loginErr}</div>}
-          <form onSubmit={handleLogin} className="space-y-3">
-            <input
-              required
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="Email or username"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
-            />
-            <input
-              required
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
-            />
-            <ImageCaptchaField token={captchaToken} code={captchaCode} onTokenChange={setCaptchaToken} onCodeChange={setCaptchaCode} />
-            <button
-              type="submit"
-              disabled={loginBusy}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <LogIn className="w-4 h-4" /> {loginBusy ? 'Signing in...' : 'Sign In & Open Compare'}
-            </button>
-          </form>
-          <div className="text-center text-xs text-slate-300 pt-2 border-t border-white/10">
-            New to AdmissionQuest?{' '}
-            <Link href="/register" className="text-[#7db4ff] font-bold hover:underline">Create Account</Link>
-          </div>
-        </div>
+      {loading ? (
+        <PortalLoadingLogo inline label="Loading Institutions for Comparison..." />
       ) : (
-        <>
-          <div className="bg-[#08193d] rounded-2xl border border-blue-400/25 p-6 shadow-lg mb-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                <GitCompare className="w-4 h-4 text-[#7db4ff]" /> Select up to 3 institutions (auto-saved to your panel)
+        <div className="space-y-6">
+          {/* Selector Box — works 100% for Guest visitors without login */}
+          <div className="bg-[#08193d] rounded-2xl border border-blue-400/25 p-5 sm:p-6 shadow-lg space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                <GitCompare className="w-4 h-4 text-[#7db4ff]" /> Select up to 4 Institutions to Compare ({compared.length}/4)
               </h2>
-              <Link href="/account/compare" className="text-xs font-bold text-[#7db4ff] hover:underline">
-                Open My Saved Comparisons &rarr;
-              </Link>
+              {user ? (
+                <Link href="/account/saved" className="text-xs font-bold text-[#7db4ff] hover:underline">
+                  View My Saved Favourites &rarr;
+                </Link>
+              ) : (
+                <span className="text-[11px] text-cyan-300 font-medium">
+                  Guest Mode Active · Log in anytime to save favourites
+                </span>
+              )}
             </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {([
+                ['all', 'All Institutions'],
+                ['engineering', 'Engineering'],
+                ['management', 'Management'],
+                ['boarding_school', 'Boarding Schools'],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setSectionTab(key)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    sectionTab === key
+                      ? 'bg-blue-600 text-white border-blue-400'
+                      : 'bg-[#04112c] text-slate-300 border-blue-400/20 hover:border-cyan-400/50'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+              <div className="relative flex-1 min-w-48">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Filter by school, college, city, or board..."
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                />
+              </div>
+            </div>
+
             <div className="flex flex-wrap gap-2">
-              {colleges.slice(0, 12).map((c) => {
-                const active = selectedIds.includes(c.id);
+              {visibleOptions.map((c) => {
+                const active = selectedKeys.includes(c.key);
                 return (
                   <button
-                    key={c.id}
+                    key={c.key}
                     type="button"
-                    onClick={() => toggleSelect(c.id)}
+                    onClick={() => toggleSelect(c)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                       active
                         ? 'bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white border-cyan-300/40'
                         : 'bg-[#04112c] text-slate-200 border-blue-400/25 hover:border-[#7db4ff]'
                     }`}
                   >
-                    {c.name}
+                    {active ? '✓ ' : '+ '}{c.name}
                   </button>
                 );
               })}
             </div>
           </div>
 
+          {/* Side-by-Side Comparison Grid */}
           {compared.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {compared.map((c) => (
-                <div key={c.id} className="bg-[#08193d] rounded-2xl border border-blue-400/25 p-6 shadow-lg flex flex-col gap-3">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-cyan-300">{c.stream || c.board || 'Institution'}</div>
-                  <h3 className="text-lg font-bold text-white">{c.name}</h3>
-                  <div className="text-sm text-slate-300 flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-[#7db4ff]" /> {[c.city, c.state].filter(Boolean).join(', ') || 'India'}
-                  </div>
-                  <div className="border-t border-blue-400/20 pt-3 space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Rating</span>
-                      <span className="font-semibold flex items-center gap-1 text-amber-400">
-                        {Number(c.rating) > 0 ? <><Star className="w-4 h-4 fill-amber-400 text-amber-400" /> {Number(c.rating).toFixed(1)}</> : <span className="text-xs text-slate-400">No reviews yet</span>}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Annual / Program Fee</span>
-                      <span className="font-semibold flex items-center gap-0.5 text-white">
-                        <IndianRupee className="w-3.5 h-3.5" /> {c.fees_display || 'On Request'}
-                      </span>
-                    </div>
-                    {c.avg_package && (
-                      <div className="flex justify-between">
-                        <span className="text-slate-400">Avg Package</span>
-                        <span className="font-semibold text-emerald-400">{c.avg_package}</span>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {compared.map((c) => {
+                const profileHref = c.kind === 'college' ? `/college/${c.slug}` : `/boarding-school/${c.slug}`;
+                const enquireHref = `/enquire?type=${c.kind}&slug=${encodeURIComponent(c.slug)}&id=${c.id}`;
+                const isFav = Boolean(savedKeys[c.key]);
+                return (
+                  <div key={c.key} className="bg-[#08193d] rounded-2xl border border-blue-400/25 p-5 shadow-lg flex flex-col gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">{c.badge}</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFavourite(c)}
+                          title={user ? (isFav ? 'Remove from Favourites' : 'Save to Favourites') : 'Log in to save to favourites'}
+                          className={`p-1.5 rounded-lg border transition cursor-pointer ${
+                            isFav
+                              ? 'bg-rose-500/20 border-rose-400/40 text-rose-300'
+                              : 'bg-slate-950/80 border-slate-700 text-slate-300 hover:text-rose-300'
+                          }`}
+                        >
+                          <Heart className={`w-3.5 h-3.5 ${isFav ? 'fill-rose-400' : ''}`} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleSelect(c)}
+                          className="px-2 py-1 rounded-lg bg-slate-950/80 border border-slate-700 text-[10px] text-slate-300 hover:text-white cursor-pointer"
+                        >
+                          ✕
+                        </button>
                       </div>
-                    )}
+                    </div>
+
+                    <h3 className="text-base font-bold text-white leading-snug">{c.name}</h3>
+                    <div className="text-xs text-slate-300 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#7db4ff]" />
+                      {[c.city, c.state].filter(Boolean).join(', ') || 'India'}
+                    </div>
+
+                    <div className="border-t border-blue-400/20 pt-3 space-y-2 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Verified Rating</span>
+                        <span className="font-semibold flex items-center gap-1 text-amber-400">
+                          {c.rating > 0 ? (
+                            <>
+                              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {c.rating.toFixed(1)}
+                            </>
+                          ) : (
+                            <span className="text-slate-400">No reviews yet</span>
+                          )}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Annual / Program Fee</span>
+                        <span className="font-semibold flex items-center gap-0.5 text-white">
+                          <IndianRupee className="w-3 h-3" /> {c.fees_display}
+                        </span>
+                      </div>
+                      {c.avg_package && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Avg Package</span>
+                          <span className="font-semibold text-emerald-400">{c.avg_package}</span>
+                        </div>
+                      )}
+                      {c.grades_offered && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-400">Classes Offered</span>
+                          <span className="font-semibold text-slate-200">{c.grades_offered}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Admissions</span>
+                        <span className="font-semibold text-emerald-300">
+                          {c.admissions_open ? 'Open' : 'Check Schedule'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 mt-auto flex flex-col gap-2">
+                      <Link
+                        href={enquireHref}
+                        className="block text-center w-full py-2 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold"
+                      >
+                        Enquire Now &rarr;
+                      </Link>
+                      <Link
+                        href={profileHref}
+                        className="block text-center w-full py-2 rounded-xl border border-blue-400/30 bg-slate-950/60 text-slate-200 hover:text-white text-xs font-semibold"
+                      >
+                        View Full Profile
+                      </Link>
+                    </div>
                   </div>
-                  <div className="pt-3 mt-auto">
-                    <Link
-                      href={`/college/${c.slug || c.id}`}
-                      className="block text-center w-full py-2.5 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-sm font-bold"
-                    >
-                      View Full Profile
-                    </Link>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
-            <div className="bg-[#08193d] rounded-2xl border border-blue-400/25 p-10 text-center text-slate-300">
-              Select institutions above to compare side-by-side.
+            <div className="bg-[#08193d] rounded-2xl border border-blue-400/25 p-10 text-center text-slate-300 text-sm">
+              Select 2 or more institutions above to compare side-by-side.
             </div>
           )}
-        </>
+        </div>
       )}
+
+      <FavouriteAuthModal
+        open={Boolean(favModalInst)}
+        onClose={() => setFavModalInst(null)}
+        institutionName={favModalInst || undefined}
+      />
     </PublicPageShell>
   );
 }

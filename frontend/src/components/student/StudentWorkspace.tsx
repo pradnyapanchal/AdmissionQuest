@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getStoredUser, PortalUser, setAuthSession } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
+import { ImportantDatesPanel } from '@/components/student/ImportantDatesPanel';
 import { pushPanelNotification } from '@/components/NotificationBell';
 
 export type StudentSection =
@@ -44,7 +45,24 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
   const [ticketForm, setTicketForm] = useState({ subject: '', category: 'enquiry', message: '' });
   const [applyForm, setApplyForm] = useState({ institution_name: '', course_or_grade: '', applicant_name: '', applicant_phone: '' });
   const [reviewForm, setReviewForm] = useState({ title: '', rating: 5, comment: '' });
-  const [profileForm, setProfileForm] = useState({ name: '', phone: '', city: '', state: '', target_category: 'engineering' });
+  const [profileForm, setProfileForm] = useState({
+    name: '',
+    phone: '',
+    city: '',
+    state: '',
+    target_category: 'engineering',
+    current_school: '',
+    current_class: '',
+    current_board: '',
+    academic_score: '',
+    preferred_class: '',
+    preferred_board: '',
+    preferred_location: '',
+    admission_requirements: '',
+    comm_email: true,
+    comm_sms: true,
+    comm_whatsapp: true,
+  });
   const [themeAccent, setThemeAccent] = useState('aq-navy-royal');
   const [children, setChildren] = useState<any[]>([]);
   const [eligibility, setEligibility] = useState<any[]>([]);
@@ -92,12 +110,24 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
     const u = getStoredUser();
     setUser(u);
     if (u) {
+      const sp = u.student_profile || {};
       setProfileForm({
         name: u.name || '',
         phone: u.phone || '',
         city: u.city || '',
         state: u.state || '',
         target_category: u.target_category || 'engineering',
+        current_school: sp.current_school || '',
+        current_class: sp.current_class || '',
+        current_board: sp.current_board || '',
+        academic_score: sp.academic_score || '',
+        preferred_class: sp.preferred_class || '',
+        preferred_board: sp.preferred_board || '',
+        preferred_location: sp.preferred_location || u.city || '',
+        admission_requirements: sp.admission_requirements || '',
+        comm_email: sp.comm_email !== undefined ? Boolean(sp.comm_email) : true,
+        comm_sms: sp.comm_sms !== undefined ? Boolean(sp.comm_sms) : true,
+        comm_whatsapp: sp.comm_whatsapp !== undefined ? Boolean(sp.comm_whatsapp) : true,
       });
       setApplyForm((prev) => ({
         ...prev,
@@ -167,29 +197,80 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
 
       {section === 'overview' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {[
-              { label: 'Saved Shortlist', val: saved.length, color: 'text-cyan-400' },
-              { label: 'Applications', val: apps.length, color: 'text-emerald-400' },
-              { label: 'Enquiries & Leads', val: leads.length, color: 'text-amber-400' },
-              { label: 'Enquiry Tickets', val: tickets.length, color: 'text-violet-400' },
+              { label: 'Enquiries Submitted', val: leads.filter((l) => l.college || l.boarding_school || l.source === 'enquiry_page').length || leads.length, color: 'text-amber-400', href: '/account/enquiries' },
+              { label: 'Counselling Requests', val: leads.length, color: 'text-violet-400', href: '/account/counselling' },
+              { label: 'Saved Favourites', val: saved.length, color: 'text-cyan-400', href: '/account/saved' },
+              { label: 'Applications', val: apps.length, color: 'text-emerald-400', href: '/account/applications' },
+              { label: 'Unread Alerts', val: notifications.filter((n) => !n.is_read).length, color: 'text-rose-400', href: '/account/notifications' },
             ].map((k) => (
-              <div key={k.label} className="bg-[#071633] border border-blue-400/20 rounded-xl p-4">
+              <Link key={k.label} href={k.href} className="bg-[#071633] border border-blue-400/20 hover:border-cyan-400/50 rounded-xl p-4 transition block">
                 <div className="text-[11px] text-slate-400">{k.label}</div>
                 <div className={`text-xl font-bold mt-1 ${k.color}`}>{k.val}</div>
-              </div>
+              </Link>
             ))}
           </div>
+
           <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4">
             <h2 className="text-xs font-bold text-white mb-2">Quick Actions</h2>
             <div className="flex flex-wrap gap-2 text-[11px]">
+              <Link href="/enquire" className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white font-bold">+ Submit School / College Enquiry</Link>
               <Link href="/colleges?section=engineering" className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Engineering Colleges</Link>
               <Link href="/colleges?section=management" className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Management Colleges</Link>
               <Link href="/boarding-schools" className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Boarding Schools</Link>
+              <Link href="/compare" className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-semibold">Compare Institutions</Link>
               <Link href="/account/apply" className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">+ Apply Now</Link>
-              <Link href="/account/support" className="px-3 py-1.5 rounded-lg bg-cyan-600 text-white font-semibold">Send Ticket to Super Admin</Link>
             </div>
           </div>
+
+          {/* Recent Enquiry Activity & Notifications */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold text-white">Recent Enquiry Activity &amp; Status Updates</h2>
+                <Link href="/account/enquiries" className="text-[11px] text-cyan-300 hover:underline font-semibold">View All &rarr;</Link>
+              </div>
+              {leads.length === 0 ? (
+                <p className="text-xs text-slate-400">
+                  No enquiries submitted yet. <Link href="/enquire" className="text-cyan-300 underline">Submit an enquiry now &rarr;</Link>
+                </p>
+              ) : (
+                leads.slice(0, 4).map((l) => (
+                  <div key={l.id} className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-white truncate">{l.college_name || l.boarding_school_name || l.stream_interest || 'Counselling Request'}</div>
+                      <div className="text-[10px] text-slate-400">{l.created_at ? new Date(l.created_at).toLocaleDateString() : ''} · {l.city_preference || 'India'}</div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] bg-blue-500/20 text-blue-300 uppercase shrink-0">{l.stage === 'new' ? 'Submitted' : l.stage}</span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-bold text-white">Notifications &amp; Admission Alerts</h2>
+                <Link href="/account/notifications" className="text-[11px] text-cyan-300 hover:underline font-semibold">All Alerts &rarr;</Link>
+              </div>
+              {notifications.length === 0 ? (
+                <p className="text-xs text-slate-400">All caught up! Updates on your enquiries and counselling requests appear here.</p>
+              ) : (
+                notifications.slice(0, 4).map((n) => (
+                  <Link key={n.id} href={n.link || '/account/notifications'} className="block p-2.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500/40 text-xs">
+                    <div className="font-semibold text-white flex items-center justify-between gap-2">
+                      <span className="truncate">{n.title}</span>
+                      {!n.is_read && <span className="w-2 h-2 rounded-full bg-cyan-400 shrink-0" />}
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">{n.body}</p>
+                  </Link>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Live Segregated Important Dates from ALL Schools & Colleges */}
+          <ImportantDatesPanel compact maxItems={6} />
         </div>
       )}
 
@@ -246,17 +327,31 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
                           </div>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        <Link
+                          href={`/enquire?type=${item.institution_kind || (item.boarding_school ? 'boarding_school' : 'college')}&slug=${encodeURIComponent(item.institution_slug || '')}&id=${item.college || item.boarding_school || ''}`}
+                          className="px-2.5 py-1 rounded text-[10px] font-bold bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white"
+                        >
+                          Enquire &rarr;
+                        </Link>
+                        {item.institution_slug && (
+                          <Link
+                            href={(item.institution_kind === 'boarding_school' || item.boarding_school) ? `/boarding-school/${item.institution_slug}` : `/college/${item.institution_slug}`}
+                            className="px-2 py-1 rounded text-[10px] bg-slate-800 text-slate-200 hover:text-white"
+                          >
+                            View
+                          </Link>
+                        )}
                         <button
                           onClick={async () => {
                             await api.patch(`/saved/${item.id}/`, { in_compare: !item.in_compare });
                             loadAll();
                           }}
-                          className="px-2 py-1 rounded text-[10px] bg-slate-800 text-cyan-300"
+                          className="px-2 py-1 rounded text-[10px] bg-slate-800 text-cyan-300 cursor-pointer"
                         >
                           {item.in_compare ? 'In Compare' : '+ Compare'}
                         </button>
-                        <button onClick={() => handleDelete('/saved/', item.id, 'Saved Item')} className="px-2 py-1 rounded text-[10px] bg-rose-600/20 text-rose-300">
+                        <button onClick={() => handleDelete('/saved/', item.id, 'Saved Item')} className="px-2 py-1 rounded text-[10px] bg-rose-600/20 text-rose-300 cursor-pointer">
                           Remove
                         </button>
                       </div>
@@ -375,47 +470,127 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
       )}
 
       {(section === 'counselling' || section === 'enquiries') && (
-        <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-3">
+        <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xs font-bold text-white">Counselling &amp; Enquiries ({leads.length})</h2>
-            <div className="flex items-center gap-2">
-              <DataActionsBar rows={leads} filename="student_enquiries" title="Counselling & Enquiries" onRefresh={loadAll} dark />
-              <Link href="/counselling" className="px-3 py-1 rounded bg-blue-600 text-white text-[11px] font-semibold">+ Book Counselling</Link>
+            <div>
+              <h2 className="text-sm font-bold text-white">
+                {section === 'enquiries' ? `My Enquiries — Lead Tracking (${leads.length})` : `Counselling Requests & Updates (${leads.length})`}
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                Track submission date, live status updates, and official responses from schools &amp; counsellors.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <DataActionsBar rows={leads} filename={`student_${section}`} title={section} onRefresh={loadAll} dark />
+              <Link href="/enquire" className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white text-[11px] font-bold">+ Submit School Enquiry</Link>
+              <Link href="/counselling" className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-semibold">+ Book Counselling</Link>
             </div>
           </div>
-          {leads.map((l) => (
-            <div key={l.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
-              <div>
-                <div className="font-semibold text-white">{l.stream_interest}</div>
-                <div className="text-[11px] text-slate-400">{l.city_preference || 'Any City'} &bull; {l.message || 'Enquiry'}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full text-[10px] bg-blue-500/20 text-blue-300 uppercase">{l.stage}</span>
-                <button onClick={() => handleDelete('/leads/', l.id, 'Enquiry')} className="px-2 py-0.5 rounded bg-rose-600/20 text-rose-300 text-[10px]">Delete</button>
-              </div>
+          {leads.length === 0 ? (
+            <div className="p-8 rounded-xl bg-slate-950 border border-slate-800 text-center space-y-2">
+              <p className="text-xs text-slate-300 font-semibold">No {section === 'enquiries' ? 'enquiries' : 'counselling requests'} submitted yet.</p>
+              <Link href={section === 'enquiries' ? '/enquire' : '/counselling'} className="inline-block px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold">
+                {section === 'enquiries' ? 'Submit Your First Enquiry →' : 'Request Free Counselling →'}
+              </Link>
             </div>
-          ))}
+          ) : (
+            <div className="space-y-3">
+              {leads.map((l) => {
+                const instName = l.college_name || l.boarding_school_name || l.stream_interest || 'General Counselling';
+                const instHref = l.boarding_school_slug
+                  ? `/boarding-school/${l.boarding_school_slug}`
+                  : l.college_slug
+                  ? `/college/${l.college_slug}`
+                  : null;
+                const stageKey = String(l.stage || 'new').toLowerCase();
+                const stageSteps = [
+                  { k: 'new', label: 'Submitted' },
+                  { k: 'contacted', label: 'Contacted' },
+                  { k: 'counselled', label: 'In Progress' },
+                  { k: 'applied', label: 'Applied' },
+                  { k: 'enrolled', label: 'Resolved' },
+                ];
+                const stepIdx =
+                  stageKey === 'enrolled' || stageKey === 'resolved' ? 4 :
+                  stageKey === 'applied' ? 3 :
+                  stageKey === 'counselled' || stageKey === 'in_progress' || stageKey === 'qualified' ? 2 :
+                  stageKey === 'contacted' ? 1 : 0;
+                const statusLabel =
+                  stageKey === 'new' ? 'Submitted' :
+                  stageKey === 'contacted' ? 'Contacted' :
+                  stageKey === 'counselled' || stageKey === 'in_progress' ? 'In Progress' :
+                  stageKey === 'enrolled' || stageKey === 'resolved' ? 'Resolved' :
+                  stageKey.replace('_', ' ');
+                return (
+                  <div key={l.id} className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-xs">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-white text-sm">{instName}</span>
+                          {instHref && (
+                            <Link href={instHref} className="text-[11px] text-cyan-300 hover:underline">
+                              View Profile &rarr;
+                            </Link>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-400 mt-0.5">
+                          Submitted {l.created_at ? new Date(l.created_at).toLocaleString() : 'Recently'} &bull; {l.stream_interest} &bull; {l.city_preference || 'India'}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 border border-blue-400/30 text-blue-200 uppercase">
+                          {statusLabel}
+                        </span>
+                        <button onClick={() => handleDelete('/leads/', l.id, 'Enquiry')} className="px-2 py-0.5 rounded bg-rose-600/20 text-rose-300 text-[10px] cursor-pointer">
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 5-Stage Visual Progress */}
+                    <div className="grid grid-cols-5 gap-1.5 text-center">
+                      {stageSteps.map((st, idx) => (
+                        <div key={st.k} className="space-y-1">
+                          <div className={`h-1.5 rounded-full ${idx <= stepIdx ? 'bg-cyan-400' : 'bg-slate-800'}`} />
+                          <div className={`text-[9px] font-semibold ${idx <= stepIdx ? 'text-cyan-200' : 'text-slate-500'}`}>{st.label}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {l.message && (
+                      <div className="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] text-slate-300">
+                        <span className="font-bold text-slate-200">Your Enquiry: </span>
+                        {l.message}
+                      </div>
+                    )}
+
+                    {l.notes && (
+                      <div className="p-2.5 rounded-lg bg-blue-950/60 border border-blue-500/30 text-[11px] text-blue-100">
+                        <span className="font-bold text-cyan-300">School / Counsellor Response: </span>
+                        {l.notes}
+                      </div>
+                    )}
+
+                    {Array.isArray(l.events) && l.events.length > 0 && (
+                      <div className="border-t border-slate-800/80 pt-2 space-y-1">
+                        <div className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Activity Timeline ({l.events.length})</div>
+                        {l.events.slice(0, 4).map((ev: any) => (
+                          <div key={ev.id} className="text-[11px] text-slate-300 flex items-center justify-between gap-2">
+                            <span>• {ev.message || ev.event_type}</span>
+                            <span className="text-[10px] text-slate-500 shrink-0">{ev.created_at ? new Date(ev.created_at).toLocaleDateString() : ''}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      {section === 'calendar' && (
-        <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2">
-          <h2 className="text-xs font-bold text-white">Upcoming Admission Deadlines</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            {[
-              { exam: 'JEE Main 2026', date: 'January & April Cycles', cat: 'Engineering' },
-              { exam: 'CAT / XAT / CMAT', date: 'Nov 2026 – Feb 2027', cat: 'Management' },
-              { exam: 'Boarding School Admissions', date: 'Rolling / Oct – Mar', cat: 'Boarding Schools' },
-            ].map((d) => (
-              <div key={d.exam} className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-                <div className="text-[10px] text-cyan-300 uppercase font-semibold">{d.cat}</div>
-                <div className="font-bold text-white mt-0.5">{d.exam}</div>
-                <div className="text-[11px] text-slate-400 mt-1">{d.date}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {section === 'calendar' && <ImportantDatesPanel />}
 
       {section === 'reviews' && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -502,23 +677,47 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
 
       {section === 'profile' && (
         <div className="space-y-4">
-          <form onSubmit={handleSaveProfile} className="max-w-lg bg-[#071633] border border-blue-400/20 rounded-xl p-5 space-y-3">
-            <h2 className="text-xs font-bold text-white">Account Profile</h2>
-            <input type="text" value={profileForm.name} onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })} placeholder="Full Name" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-            <div className="grid grid-cols-2 gap-3">
-              <input type="text" value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} placeholder="Phone" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+          <form onSubmit={handleSaveProfile} className="max-w-2xl bg-[#071633] border border-blue-400/20 rounded-xl p-5 space-y-4">
+            <div>
+              <h2 className="text-sm font-bold text-white">Student Profile, Academics &amp; Preferences</h2>
+              <p className="text-[11px] text-slate-400">All updates are saved permanently to your account and auto-fill enquiries.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input type="text" value={profileForm.name} onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })} placeholder="Full Name" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} placeholder="Mobile Number" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={profileForm.city} onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })} placeholder="City" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={profileForm.state} onChange={(e) => setProfileForm({ ...profileForm, state: e.target.value })} placeholder="State" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
               <select value={profileForm.target_category} onChange={(e) => setProfileForm({ ...profileForm, target_category: e.target.value })} className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white">
                 <option value="engineering">Engineering Colleges</option>
                 <option value="management">Management Colleges</option>
                 <option value="boarding_school">Boarding Schools</option>
               </select>
+              <input type="text" value={profileForm.current_school} onChange={(e) => setProfileForm({ ...profileForm, current_school: e.target.value })} placeholder="Current School / College" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={profileForm.current_class} onChange={(e) => setProfileForm({ ...profileForm, current_class: e.target.value })} placeholder="Current Class / Qualification (e.g. Class 12)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={profileForm.current_board} onChange={(e) => setProfileForm({ ...profileForm, current_board: e.target.value })} placeholder="Current Board / University (e.g. CBSE)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={profileForm.academic_score} onChange={(e) => setProfileForm({ ...profileForm, academic_score: e.target.value })} placeholder="Score / Percentage / Exam Percentile" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={profileForm.preferred_class} onChange={(e) => setProfileForm({ ...profileForm, preferred_class: e.target.value })} placeholder="Preferred Class / Course (e.g. B.Tech / Class 9)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={profileForm.preferred_board} onChange={(e) => setProfileForm({ ...profileForm, preferred_board: e.target.value })} placeholder="Preferred Board / Stream" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+              <input type="text" value={profileForm.preferred_location} onChange={(e) => setProfileForm({ ...profileForm, preferred_location: e.target.value })} placeholder="Preferred Location(s)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <input type="text" value={profileForm.city} onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })} placeholder="City" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
-              <input type="text" value={profileForm.state} onChange={(e) => setProfileForm({ ...profileForm, state: e.target.value })} placeholder="State" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+            <textarea rows={2} value={profileForm.admission_requirements} onChange={(e) => setProfileForm({ ...profileForm, admission_requirements: e.target.value })} placeholder="Admission requirements, hostel/scholarship preferences, target session..." className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+            <div className="space-y-1.5 pt-2 border-t border-slate-800 text-xs text-slate-300">
+              <div className="text-[11px] font-bold text-white">Communication Preferences</div>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={profileForm.comm_email} onChange={(e) => setProfileForm({ ...profileForm, comm_email: e.target.checked })} />
+                <span>Email notifications for enquiries, school responses &amp; admission deadlines</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={profileForm.comm_sms} onChange={(e) => setProfileForm({ ...profileForm, comm_sms: e.target.checked })} />
+                <span>SMS / phone call updates from verified admissions officers</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={profileForm.comm_whatsapp} onChange={(e) => setProfileForm({ ...profileForm, comm_whatsapp: e.target.checked })} />
+                <span>WhatsApp deadline alerts &amp; counselling reminders</span>
+              </label>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">Save Changes</button>
+            <div className="flex flex-wrap gap-2 pt-2">
+              <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">Save All Profile Changes</button>
               <button
                 type="button"
                 onClick={async () => {

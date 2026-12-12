@@ -30,6 +30,7 @@ from .portal_views import (
     OwnerOverviewAPIView,
     SalesReportView,
     InstitutionPlanLifecycleView,
+    AllImportantDatesAPIView,
 )
 from .gateway_views import PaymentGatewayViewSet
 from .smart_search import (
@@ -127,5 +128,6 @@ urlpatterns = [
     path('billing/coupons/', SubscriptionCouponView.as_view(), name='sub_coupons'),
     path('billing/payments/<int:pk>/refund/', PaymentRefundView.as_view(), name='payment_refund'),
     path('display-counts/', DisplayCountsView.as_view(), name='display_counts'),
+    path('all-important-dates/', AllImportantDatesAPIView.as_view(), name='all_important_dates'),
     path('', include(router.urls)),
 ]

@@ -31,6 +31,8 @@ class EnhancedLeadSerializer(serializers.ModelSerializer):
     events = LeadEventSerializer(many=True, read_only=True)
     college_name = serializers.CharField(source='college.name', read_only=True, default='')
     boarding_school_name = serializers.CharField(source='boarding_school.name', read_only=True, default='')
+    college_slug = serializers.CharField(source='college.slug', read_only=True, default='')
+    boarding_school_slug = serializers.CharField(source='boarding_school.slug', read_only=True, default='')
     assigned_staff_name = serializers.CharField(source='assigned_staff.name', read_only=True, default='')
 
     def to_internal_value(self, data):

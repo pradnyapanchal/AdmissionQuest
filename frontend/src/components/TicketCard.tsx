@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, getStoredUser } from '@/lib/api';
+import { FavouriteAuthModal } from '@/components/FavouriteAuthModal';
 
 export interface TicketCardProps {
   id: number;
@@ -38,6 +39,7 @@ export interface TicketCardProps {
 
 export const TicketCard: React.FC<TicketCardProps> = ({
   id,
+  slug,
   name,
   city,
   state,
@@ -66,19 +68,22 @@ export const TicketCard: React.FC<TicketCardProps> = ({
 }) => {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
+  const [showFavAuth, setShowFavAuth] = useState(false);
+
+  const isBoardingCard = href.startsWith('/boarding-school/');
+  const enquireHref = `/enquire?type=${isBoardingCard ? 'boarding_school' : 'college'}&slug=${encodeURIComponent(slug || String(id))}&id=${id}`;
 
   const handleToggleLike = async () => {
     const user = getStoredUser();
     if (!user) {
-      router.push('/login');
+      setShowFavAuth(true);
       return;
     }
-    const isBoarding = href.startsWith('/boarding-school/');
     try {
-      const res = await api.post('/saved/toggle/', isBoarding ? { boarding_school: id } : { college: id });
+      const res = await api.post('/saved/toggle/', isBoardingCard ? { boarding_school: id } : { college: id });
       setSaved(Boolean(res.data?.saved));
     } catch {
-      setSaved((v) => !v);
+      setShowFavAuth(true);
     }
   };
   const shownChips = new Set(chips.slice(0, 3).map((c) => String(c).trim().toLowerCase()));
@@ -193,12 +198,18 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             <Link href={href} className="v">
               {feeText || 'View profile →'}
             </Link>
-            <Link href={href} className="btn">
-              Explore
-            </Link>
+            <div className="flex items-center gap-1.5">
+              <Link href={enquireHref} className="btn" style={{ background: 'linear-gradient(90deg,#14b8a6,#2563eb)' }}>
+                Enquire
+              </Link>
+              <Link href={href} className="btn">
+                Explore
+              </Link>
+            </div>
           </div>
         </div>
       </div>
+      <FavouriteAuthModal open={showFavAuth} onClose={() => setShowFavAuth(false)} institutionName={name} />
     </div>
   );
 };

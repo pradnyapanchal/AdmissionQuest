@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, BarChart3, BookOpen, Briefcase, Check, ChevronLeft, ChevronRight, Eye, Globe, Home, IndianRupee, Landmark, Mail, MapPin, Phone, Star, Trophy, X } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, getStoredUser } from '@/lib/api';
+import { FavouriteAuthModal } from '@/components/FavouriteAuthModal';
 import { TicketCard } from './TicketCard';
 import { SiteFooter } from './SiteFooter';
 import { ProfileReviewsSection } from './ProfileReviewsSection';
@@ -63,6 +64,7 @@ export const ProfileClient: React.FC<{
   const [openProfileFaq, setOpenProfileFaq] = useState<number | string | null>(null);
   const [showAllSpecialties, setShowAllSpecialties] = useState(false);
   const [shortlisted, setShortlisted] = useState(false);
+  const [showFavAuth, setShowFavAuth] = useState(false);
   const [viewCount, setViewCount] = useState<number>(initialData?.view_count ?? 0);
   const [similarItems, setSimilarItems] = useState<any[]>([]);
   const [recommendedItems, setRecommendedItems] = useState<any[]>([]);
@@ -674,24 +676,41 @@ export const ProfileClient: React.FC<{
   };
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('aq_shortlisted_slugs') || '[]');
-      if (Array.isArray(saved) && saved.includes(slug)) setShortlisted(true);
-    } catch {}
-  }, [slug]);
+    const u = getStoredUser();
+    if (!u || !initialData?.id) {
+      setShortlisted(false);
+      return;
+    }
+    api
+      .get('/saved/')
+      .then((res) => {
+        const rows = Array.isArray(res.data) ? res.data : res.data?.results || [];
+        const match = rows.find((r: any) =>
+          mode === 'boarding_school'
+            ? Number(r.boarding_school) === Number(initialData.id)
+            : Number(r.college) === Number(initialData.id)
+        );
+        setShortlisted(Boolean(match));
+      })
+      .catch(() => setShortlisted(false));
+  }, [slug, mode, initialData?.id]);
 
-  const toggleShortlist = () => {
-    setShortlisted((prev) => {
-      const next = !prev;
-      try {
-        const saved = JSON.parse(localStorage.getItem('aq_shortlisted_slugs') || '[]');
-        const set = new Set<string>(Array.isArray(saved) ? saved : []);
-        if (next) set.add(slug);
-        else set.delete(slug);
-        localStorage.setItem('aq_shortlisted_slugs', JSON.stringify(Array.from(set)));
-      } catch {}
-      return next;
-    });
+  const toggleShortlist = async () => {
+    const u = getStoredUser();
+    if (!u) {
+      setShowFavAuth(true);
+      return;
+    }
+    try {
+      const payload =
+        mode === 'boarding_school'
+          ? { boarding_school: initialData?.id }
+          : { college: initialData?.id };
+      const res = await api.post('/saved/toggle/', payload);
+      setShortlisted(Boolean(res.data?.saved));
+    } catch {
+      setShowFavAuth(true);
+    }
   };
 
   const fitRibbon = useCallback(() => {
@@ -943,6 +962,13 @@ export const ProfileClient: React.FC<{
                 </svg>
                 {shortlisted ? 'Shortlisted' : 'Shortlist'}
               </button>
+              <Link
+                href={`/enquire?type=${mode === 'boarding_school' ? 'boarding_school' : 'college'}&slug=${encodeURIComponent(slug)}&id=${initialData?.id || ''}`}
+                className="b b-dl"
+                style={{ background: 'linear-gradient(90deg,#14b8a6,#2563eb)', color: '#fff', borderColor: 'transparent' }}
+              >
+                Enquire Now &rarr;
+              </Link>
               {Boolean(brochureUrl) && (
                 <button
                   type="button"
@@ -2800,7 +2826,9 @@ export const ProfileClient: React.FC<{
                         <option value="BBA / B.Com">BBA / B.Com</option>
                         <option value="B.Sc / M.Sc">B.Sc / M.Sc</option>
                         <option value="Other">Other</option>
-                      </>
+                      
+      <FavouriteAuthModal open={showFavAuth} onClose={() => setShowFavAuth(false)} institutionName={name} />
+</>
                     )}
                   </select>
                 </div>

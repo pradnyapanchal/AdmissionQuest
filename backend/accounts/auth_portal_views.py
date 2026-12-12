@@ -271,6 +271,16 @@ class RegisterView(views.APIView):
             otp.save(update_fields=['is_used'])
         if User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).exists():
             return Response({'error': 'An account with this email already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+        phone_digits = re.sub(r'\D', '', phone)
+        if len(phone_digits) >= 7:
+            tail10 = phone_digits[-10:]
+            for ex_phone in UserProfile.objects.exclude(phone='').values_list('phone', flat=True):
+                ex_d = re.sub(r'\D', '', str(ex_phone or ''))
+                if len(ex_d) >= 7 and ex_d[-10:] == tail10:
+                    return Response(
+                        {'error': 'An account with this mobile number already exists. Please sign in or reset your password.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
 
         parts = full_name.split(' ', 1)
         user = User.objects.create_user(
@@ -382,19 +392,55 @@ class ForgotPasswordView(views.APIView):
 class PortalProfileUpdateView(views.APIView):
     permission_classes = [IsAuthenticated]
 
+    def get(self, request):
+        return _no_store(_serialize_user_bundle(request.user))
+
     def patch(self, request):
         u = request.user
         prof, _ = UserProfile.objects.get_or_create(user=u)
+        if 'name' in request.data and 'first_name' not in request.data:
+            parts = str(request.data.get('name') or '').strip().split(' ', 1)
+            u.first_name = parts[0] if parts else ''
+            u.last_name = parts[1] if len(parts) > 1 else ''
         if 'first_name' in request.data:
             u.first_name = str(request.data['first_name']).strip()
         if 'last_name' in request.data:
             u.last_name = str(request.data['last_name']).strip()
         u.save(update_fields=['first_name', 'last_name'])
-        for fld in ('phone', 'city', 'state', 'target_category'):
+
+        if 'phone' in request.data:
+            new_phone = str(request.data['phone'] or '').strip()
+            new_d = re.sub(r'\D', '', new_phone)
+            if len(new_d) >= 7:
+                tail10 = new_d[-10:]
+                for other_p in UserProfile.objects.exclude(user=u).exclude(phone='').values_list('phone', flat=True):
+                    ex_d = re.sub(r'\D', '', str(other_p or ''))
+                    if len(ex_d) >= 7 and ex_d[-10:] == tail10:
+                        return Response(
+                            {'error': 'This mobile number is already linked to another account.'},
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
+            prof.phone = new_phone
+        for fld in ('city', 'state', 'target_category'):
             if fld in request.data:
                 setattr(prof, fld, str(request.data[fld]).strip())
+
+        # Persist extended student academic, preference & communication details in appearance_prefs
+        ap = dict(prof.appearance_prefs or {})
+        sp = dict(ap.get('student_profile') or {})
+        for skey in (
+            'current_school', 'current_class', 'current_board', 'academic_score',
+            'preferred_class', 'preferred_board', 'preferred_location', 'admission_requirements',
+        ):
+            if skey in request.data:
+                sp[skey] = str(request.data.get(skey) or '').strip()
+        for bkey in ('comm_email', 'comm_sms', 'comm_whatsapp'):
+            if bkey in request.data:
+                sp[bkey] = bool(request.data.get(bkey))
+        ap['student_profile'] = sp
+        prof.appearance_prefs = ap
         prof.save()
-        return Response(_serialize_user_bundle(u))
+        return _no_store(_serialize_user_bundle(u))
 
 
 class UserManagementViewSet(viewsets.ModelViewSet):
