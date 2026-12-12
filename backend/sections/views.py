@@ -116,6 +116,59 @@ class FeaturedInstitutionViewSet(viewsets.ModelViewSet):
             qs = qs.filter(section=section)
         return qs
 
+    def _sync_institution_featured(self, obj, active_flag: bool, action_name: str):
+        from accounts.change_history_views import record_change_and_notify
+        kind = 'boarding_school' if obj.boarding_school_id else 'college'
+        inst = obj.boarding_school if obj.boarding_school_id else obj.college
+        if not inst:
+            return
+        before_feat = bool(inst.is_featured)
+        inst.is_featured = active_flag
+        inst.save(update_fields=['is_featured'])
+        ov_key = f'{kind}:{inst.id}'
+        before_ov = None
+        if not active_flag:
+            sec = HomepageSection.objects.filter(section_key='display_counts').first()
+            if sec and isinstance(sec.content, dict) and isinstance(sec.content.get(ov_key), dict):
+                before_ov = dict(sec.content[ov_key])
+                updated = dict(sec.content)
+                entry = dict(updated[ov_key])
+                entry['views_mode'] = 'dynamic'
+                entry['reviews_mode'] = 'dynamic'
+                updated[ov_key] = entry
+                sec.content = updated
+                sec.save()
+        cache.delete('aq_display_counts')
+        cache.delete('aq_featured_keys')
+        cache.delete('aq_homepage_aggregate')
+        try:
+            record_change_and_notify(
+                self.request.user,
+                'featured_institution',
+                ov_key,
+                f'{inst.name} ({"Featured" if active_flag else "Unfeatured"})',
+                action_name,
+                before_data={'kind': kind, 'id': inst.id, 'is_featured': before_feat, 'override': before_ov},
+                after_data={'kind': kind, 'id': inst.id, 'is_featured': active_flag},
+                notify_owners=True,
+                notify_admins=True,
+                admin_link='/super-admin?tab=views-reviews',
+            )
+        except Exception:
+            pass
+
+    def perform_create(self, serializer):
+        obj = serializer.save()
+        self._sync_institution_featured(obj, bool(obj.is_active), 'create')
+
+    def perform_update(self, serializer):
+        obj = serializer.save()
+        self._sync_institution_featured(obj, bool(obj.is_active), 'update')
+
+    def perform_destroy(self, instance):
+        self._sync_institution_featured(instance, False, 'delete')
+        instance.delete()
+
 
 class RecommendedInstitutionViewSet(viewsets.ModelViewSet):
     queryset = RecommendedInstitution.objects.select_related('college', 'boarding_school').all()
@@ -484,6 +537,96 @@ class TopRankingListViewSet(viewsets.ModelViewSet):
             qs = qs.filter(category=cat)
         return qs
 
+    def list(self, request, *args, **kwargs):
+        resp = super().list(request, *args, **kwargs)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
+    def perform_create(self, serializer):
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        obj = serializer.save()
+        cache.delete('aq_homepage_aggregate')
+        record_change_and_notify(
+            self.request.user, 'top_ranking_list', obj.pk, obj.title or obj.slug,
+            'create', None, model_to_dict(obj), notify_owners=True, notify_admins=True,
+            admin_link='/super-admin?tab=top-lists',
+        )
+
+    def perform_update(self, serializer):
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        before = model_to_dict(serializer.instance)
+        obj = serializer.save()
+        cache.delete('aq_homepage_aggregate')
+        record_change_and_notify(
+            self.request.user, 'top_ranking_list', obj.pk, obj.title or obj.slug,
+            'update', before, model_to_dict(obj), notify_owners=True, notify_admins=True,
+            admin_link='/super-admin?tab=top-lists',
+        )
+
+    def perform_destroy(self, instance):
+        from django.forms.models import model_to_dict
+        from accounts.change_history_views import record_change_and_notify
+        before = model_to_dict(instance)
+        pk, label = instance.pk, instance.title or instance.slug
+        instance.delete()
+        cache.delete('aq_homepage_aggregate')
+        record_change_and_notify(
+            self.request.user, 'top_ranking_list', pk, label,
+            'delete', before, None, notify_owners=True, notify_admins=True,
+            admin_link='/super-admin?tab=top-lists',
+        )
+
+
+class RankingSystemConfigView(views.APIView):
+    """GET (public, no-store) / PUT|POST|PATCH (Super Admin) PostgreSQL Ranking System configuration."""
+    permission_classes = [IsSuperAdminOrReadOnly]
+
+    def get(self, request):
+        sec = HomepageSection.objects.filter(section_key='ranking_system_config').first()
+        data = sec.content if sec and isinstance(sec.content, dict) else {}
+        resp = Response(data)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
+    def put(self, request):
+        from accounts.change_history_views import record_change_and_notify
+        body = request.data if isinstance(request.data, dict) else {}
+        sec, _ = HomepageSection.objects.get_or_create(
+            section_key='ranking_system_config',
+            defaults={'title': 'Top 20 Ranking System Config', 'content': {}},
+        )
+        before = dict(sec.content) if isinstance(sec.content, dict) else {}
+        merged = dict(before)
+        for key in ('pages', 'blocks', 'authors', 'formula', 'session', 'featured_banners'):
+            if key in body:
+                merged[key] = body[key]
+        sec.content = merged
+        sec.save()
+        cache.delete('aq_homepage_aggregate')
+        record_change_and_notify(
+            request.user,
+            'ranking_system',
+            'ranking_system_config',
+            'Top 20 Ranking System Configuration',
+            'update',
+            before,
+            merged,
+            notify_owners=True,
+            notify_admins=True,
+            admin_link='/super-admin?tab=top-lists',
+        )
+        resp = Response({**merged, 'saved': True})
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
+    def post(self, request):
+        return self.put(request)
+
+    def patch(self, request):
+        return self.put(request)
+
 
 class EditorialContentViewSet(viewsets.ModelViewSet):
     queryset = EditorialContent.objects.all()
@@ -659,6 +802,11 @@ class HomepageAggregateView(views.APIView):
             'popular_courses': list(courses_agg),
             'top_packages': top_packages,
             'scholarships': scholarships_list,
+            'ranking_system': (
+                HomepageSection.objects.filter(section_key='ranking_system_config')
+                .values_list('content', flat=True).first()
+                or {}
+            ),
         }
         cache.set('aq_homepage_aggregate', payload, 60)
         resp = Response(payload)

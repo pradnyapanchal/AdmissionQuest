@@ -730,6 +730,11 @@ class UserNotificationViewSet(viewsets.ModelViewSet):
                 pass
         return super().get_queryset().filter(user=u)
 
+    def list(self, request, *args, **kwargs):
+        resp = super().list(request, *args, **kwargs)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
     @action(detail=False, methods=['post'], url_path='mark-all-read')
     def mark_all_read(self, request):
         UserNotification.objects.filter(user=request.user, is_read=False).update(is_read=True)

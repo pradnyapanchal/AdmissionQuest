@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Star, ThumbsUp, ShieldCheck, X, LogIn } from 'lucide-react';
-import { api, getStoredUser, setAuthSession } from '@/lib/api';
+import { api, getAnyActiveUser, setAuthSession } from '@/lib/api';
 import { ImageCaptchaField } from './ImageCaptchaField';
 import { PortalLoadingLogo } from './PortalLoadingLogo';
 
@@ -65,7 +65,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
 
   // Inline Register / Login Popup Modal when guest or non-student interacts with review box
   const [loginModalOpen, setLoginModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState<'register' | 'login'>('register');
+  const [modalMode, setModalMode] = useState<'register' | 'login'>('login');
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [regName, setRegName] = useState('');
@@ -95,17 +95,26 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
   };
 
   useEffect(() => {
-    setUser(getStoredUser());
+    const syncUser = () => setUser(getAnyActiveUser());
+    syncUser();
     if (institutionId) loadReviews();
+    window.addEventListener('aq:auth-changed', syncUser);
+    window.addEventListener('focus', syncUser);
+    return () => {
+      window.removeEventListener('aq:auth-changed', syncUser);
+      window.removeEventListener('focus', syncUser);
+    };
   }, [kind, institutionId]);
 
-  const isStudentUser = Boolean(user && (!user.role || user.role === 'student'));
+  const isLoggedIn = Boolean(user);
 
   const requireLogin = () => {
-    if (!isStudentUser) {
+    const active = user || getAnyActiveUser();
+    if (!active) {
       setLoginModalOpen(true);
       return false;
     }
+    if (!user) setUser(active);
     return true;
   };
 
@@ -146,7 +155,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
         captcha_code: regOtpSent ? '' : captchaCode,
       });
       setAuthSession(res.data);
-      setUser(res.data?.user || getStoredUser());
+      setUser(res.data?.user || getAnyActiveUser());
       setLoginModalOpen(false);
       loadReviews();
     } catch (error: any) {
@@ -169,7 +178,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
         captcha_code: captchaCode,
       });
       setAuthSession(res.data);
-      setUser(res.data?.user || getStoredUser());
+      setUser(res.data?.user || getAnyActiveUser());
       setLoginModalOpen(false);
       setLoginPassword('');
       setCaptchaCode('');
@@ -226,14 +235,38 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
         comment: comment.trim(),
         pros: combinedPros,
       });
-      setMsg('Review submitted! It is now queued for Super Admin moderation.');
+      setMsg(
+        user?.role === 'admin'
+          ? 'Review published successfully!'
+          : 'Review submitted! It is now queued for Super Admin moderation.'
+      );
       setTitle('');
       setComment('');
       setPros('');
       setFacilitiesNote('');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('aq:history-updated'));
+        window.dispatchEvent(
+          new CustomEvent('aq:notify', {
+            detail: { title: `New Review Submitted: ${institutionName}`, body: title.trim() || comment.trim().slice(0, 80) },
+          })
+        );
+      }
       loadReviews();
     } catch (e: any) {
-      setErr(e?.response?.data?.detail || e?.response?.data?.error || 'Could not submit review.');
+      if (e?.response?.status === 401) {
+        setLoginModalOpen(true);
+        setErr('Your session expired. Please sign in to submit your review.');
+      } else {
+        const d = e?.response?.data;
+        const firstFieldErr =
+          d && typeof d === 'object'
+            ? Object.values(d)
+                .flat()
+                .find((v) => typeof v === 'string')
+            : '';
+        setErr(d?.detail || d?.error || (firstFieldErr as string) || 'Could not submit review.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -308,14 +341,14 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
       <form
         onSubmit={handleSubmit}
         onClick={() => {
-          if (!isStudentUser) setLoginModalOpen(true);
+          if (!isLoggedIn) setLoginModalOpen(true);
         }}
         className="p-5 rounded-2xl border border-[#bfdbfe] bg-white space-y-4 shadow-sm"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[#0f1f3d]">Write Your Review for {institutionName}</h3>
           <span className="text-[11px] text-slate-500">
-            {isStudentUser ? `Signed in as ${user.name || user.email}` : 'Register or sign in as a Student/Parent to post a review'}
+            {isLoggedIn ? `Signed in as ${user.name || user.email}` : 'Sign in or register to post a review (only logged-in users can post reviews)'}
           </span>
         </div>
 
@@ -372,7 +405,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
-            readOnly={!isStudentUser}
+            readOnly={!isLoggedIn}
             onFocus={() => requireLogin()}
             value={pros}
             onChange={(e) => setPros(e.target.value)}
@@ -380,7 +413,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
             className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 text-xs text-slate-900 bg-emerald-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
           />
           <input
-            readOnly={!isStudentUser}
+            readOnly={!isLoggedIn}
             onFocus={() => requireLogin()}
             value={facilitiesNote}
             onChange={(e) => setFacilitiesNote(e.target.value)}
@@ -391,7 +424,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
 
         <textarea
           required
-          readOnly={!isStudentUser}
+          readOnly={!isLoggedIn}
           onFocus={() => requireLogin()}
           rows={3}
           value={comment}

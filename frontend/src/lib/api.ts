@@ -81,10 +81,37 @@ export function getAccessToken(): string | null {
   return null;
 }
 
+export function getAnyAccessToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  const scoped = getAccessToken();
+  if (scoped) return scoped;
+  return (
+    localStorage.getItem('aq_access_token') ||
+    localStorage.getItem('aq_owner_access_token') ||
+    localStorage.getItem('aq_admin_access_token') ||
+    sessionStorage.getItem(IMP_ACCESS_KEY) ||
+    null
+  );
+}
+
+export function getAnyActiveUser(): PortalUser | null {
+  if (typeof window === 'undefined') return null;
+  const scoped = getStoredUser();
+  if (scoped) return scoped;
+  for (const key of ['aq_user', 'aq_owner_user', 'aq_admin_user']) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) return JSON.parse(raw) as PortalUser;
+    } catch {}
+  }
+  return null;
+}
+
 api.interceptors.request.use((config) => {
   const url = config.url || '';
   if (typeof window !== 'undefined') {
-    const token = getAccessToken();
+    const isReviewCall = url.startsWith('/reviews');
+    const token = getAccessToken() || (isReviewCall ? getAnyAccessToken() : null);
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
       const isPublicAuth = /\/auth\/(captcha|portal-login|login|register|send-otp|verify-otp|forgot-password)\//.test(url);
@@ -269,6 +296,7 @@ export function setAuthSession(payload: { access: string; refresh?: string; user
   if (payload.refresh) localStorage.setItem(keys.refresh, payload.refresh);
   if (payload.user) localStorage.setItem(keys.user, JSON.stringify(payload.user));
   if (payload.session_key) localStorage.setItem(keys.sessionKey, payload.session_key);
+  window.dispatchEvent(new CustomEvent('aq:auth-changed'));
 }
 
 export function clearAuthSession() {
@@ -295,6 +323,7 @@ export function clearAuthSession() {
       localStorage.removeItem('aq_user');
     }
   } catch {}
+  window.dispatchEvent(new CustomEvent('aq:auth-changed'));
 }
 
 export async function resolveRedirectPath(path: string): Promise<{ found: boolean; new_path?: string; status_code?: number }> {

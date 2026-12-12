@@ -151,13 +151,114 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
             return qs.filter(Q(status='approved') | Q(user=u))
         return qs.filter(status='approved')
 
+    def _sync_actual_reviews_and_notify(self, rv, action_name: str, before=None):
+        from django.core.cache import cache
+        from accounts.change_history_views import record_change_and_notify
+        if rv.boarding_school_id:
+            cnt = InstitutionReview.objects.filter(boarding_school_id=rv.boarding_school_id, status='approved').count()
+            BoardingSchool.objects.filter(id=rv.boarding_school_id).update(reviews_count=cnt)
+        cache.delete('aq_homepage_aggregate')
+        inst = rv.college or rv.boarding_school
+        inst_name = inst.name if inst else f'Institution #{rv.college_id or rv.boarding_school_id}'
+        owner_ids = []
+        if rv.college_id:
+            owner_ids = list(InstitutionOwner.objects.filter(colleges__id=rv.college_id, user__isnull=False).values_list('user_id', flat=True))
+        elif rv.boarding_school_id:
+            owner_ids = list(InstitutionOwner.objects.filter(boarding_schools__id=rv.boarding_school_id, user__isnull=False).values_list('user_id', flat=True))
+        after = {
+            'college_id': rv.college_id,
+            'boarding_school_id': rv.boarding_school_id,
+            'reviewer_name': rv.reviewer_name,
+            'reviewer_role': rv.reviewer_role,
+            'rating': rv.rating,
+            'title': rv.title,
+            'comment': rv.comment,
+            'pros': rv.pros,
+            'cons': rv.cons,
+            'status': rv.status,
+            'owner_reply': rv.owner_reply,
+        }
+        try:
+            record_change_and_notify(
+                self.request.user,
+                'review',
+                rv.id,
+                f'Review for {inst_name} ({rv.status})',
+                action_name,
+                before_data=before,
+                after_data=None if action_name == 'delete' else after,
+                notify_owners=True,
+                notify_admins=True,
+                owner_user_ids=owner_ids or None,
+                admin_link='/super-admin?tab=reviews',
+            )
+        except Exception:
+            pass
+
     def perform_create(self, serializer):
         u = self.request.user
+        fallback_name = (
+            (self.request.data.get('reviewer_name') or '').strip()
+            or f'{getattr(u, "first_name", "")} {getattr(u, "last_name", "")}'.strip()
+            or getattr(u, 'username', '')
+            or getattr(u, 'email', '')
+            or 'Verified User'
+        )
         if u.is_superuser or u.is_staff:
             st = (self.request.data.get('status') or 'approved').strip()
-            serializer.save(user=u, status=st, is_verified_student=True)
+            rv = serializer.save(user=u, reviewer_name=fallback_name, status=st, is_verified_student=True)
         else:
-            serializer.save(user=u, status='pending', is_verified_student=True)
+            rv = serializer.save(user=u, reviewer_name=fallback_name, status='pending', is_verified_student=True)
+        self._sync_actual_reviews_and_notify(
+            rv,
+            'create',
+            before={'college_id': rv.college_id, 'boarding_school_id': rv.boarding_school_id},
+        )
+
+    def perform_update(self, serializer):
+        inst = serializer.instance
+        before = {
+            'college_id': inst.college_id, 'boarding_school_id': inst.boarding_school_id,
+            'reviewer_name': inst.reviewer_name, 'reviewer_role': inst.reviewer_role,
+            'rating': inst.rating, 'title': inst.title, 'comment': inst.comment,
+            'pros': inst.pros, 'cons': inst.cons, 'status': inst.status, 'owner_reply': inst.owner_reply,
+        }
+        rv = serializer.save()
+        self._sync_actual_reviews_and_notify(rv, 'update', before=before)
+
+    def perform_destroy(self, instance):
+        before = {
+            'college_id': instance.college_id, 'boarding_school_id': instance.boarding_school_id,
+            'reviewer_name': instance.reviewer_name, 'reviewer_role': instance.reviewer_role,
+            'rating': instance.rating, 'title': instance.title, 'comment': instance.comment,
+            'pros': instance.pros, 'cons': instance.cons, 'status': instance.status, 'owner_reply': instance.owner_reply,
+        }
+        bs_id = instance.boarding_school_id
+        rid = instance.id
+        inst_obj = instance.college or instance.boarding_school
+        inst_name = inst_obj.name if inst_obj else f'Institution #{instance.college_id or bs_id}'
+        instance.delete()
+        if bs_id:
+            cnt = InstitutionReview.objects.filter(boarding_school_id=bs_id, status='approved').count()
+            BoardingSchool.objects.filter(id=bs_id).update(reviews_count=cnt)
+        from django.core.cache import cache
+        from accounts.change_history_views import record_change_and_notify
+        cache.delete('aq_homepage_aggregate')
+        try:
+            record_change_and_notify(
+                self.request.user,
+                'review',
+                rid,
+                f'Deleted Review for {inst_name}',
+                'delete',
+                before_data=before,
+                after_data=None,
+                notify_owners=True,
+                notify_admins=True,
+                admin_link='/super-admin?tab=reviews',
+            )
+        except Exception:
+            pass
 
     @action(detail=True, methods=['post'], url_path='helpful')
     def helpful(self, request, pk=None):
@@ -169,15 +270,19 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'], url_path='approve')
     def approve(self, request, pk=None):
         rv = self.get_object()
+        before = {'college_id': rv.college_id, 'boarding_school_id': rv.boarding_school_id, 'status': rv.status}
         rv.status = 'approved'
         rv.save(update_fields=['status'])
+        self._sync_actual_reviews_and_notify(rv, 'update', before=before)
         return Response({'status': 'approved'})
 
     @action(detail=True, methods=['post'], url_path='reject')
     def reject(self, request, pk=None):
         rv = self.get_object()
+        before = {'college_id': rv.college_id, 'boarding_school_id': rv.boarding_school_id, 'status': rv.status}
         rv.status = 'rejected'
         rv.save(update_fields=['status'])
+        self._sync_actual_reviews_and_notify(rv, 'update', before=before)
         return Response({'status': 'rejected'})
 
     @action(detail=True, methods=['post'], url_path='reply', permission_classes=[IsOwnerOrAdmin])
@@ -1007,39 +1112,196 @@ class InstitutionPlanLifecycleView(views.APIView):
 class DisplayCountsView(views.APIView):
     permission_classes = [IsSuperUserOnly]
 
-    def get(self, request):
-        from sections.models import HomepageSection, FeaturedInstitution
-        sec = HomepageSection.objects.filter(section_key='display_counts').first()
-        overrides = sec.content if sec and isinstance(sec.content, dict) else {}
+    def _get_featured_sets(self):
+        from sections.models import FeaturedInstitution
         feat_cols = set(FeaturedInstitution.objects.filter(is_active=True, college__isnull=False).values_list('college_id', flat=True))
         feat_cols.update(College.objects.filter(is_featured=True).values_list('id', flat=True))
         feat_schs = set(FeaturedInstitution.objects.filter(is_active=True, boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
         feat_schs.update(BoardingSchool.objects.filter(is_featured=True).values_list('id', flat=True))
-        colleges = list(College.objects.order_by('-is_featured', 'name').values('id', 'name', 'city', 'state', 'rating', 'view_count', 'is_featured')[:500])
-        schools = list(BoardingSchool.objects.order_by('-is_featured', 'name').values('id', 'name', 'city', 'state', 'rating', 'view_count', 'reviews_count', 'is_featured')[:500])
-        return Response({
+        return feat_cols, feat_schs
+
+    def get(self, request):
+        from django.db.models import Count
+        from sections.models import HomepageSection
+        sec = HomepageSection.objects.filter(section_key='display_counts').first()
+        overrides = sec.content if sec and isinstance(sec.content, dict) else {}
+        feat_cols, feat_schs = self._get_featured_sets()
+
+        col_approved = dict(
+            InstitutionReview.objects.filter(college__isnull=False, status='approved')
+            .values('college_id').annotate(c=Count('id')).values_list('college_id', 'c')
+        )
+        col_total = dict(
+            InstitutionReview.objects.filter(college__isnull=False)
+            .values('college_id').annotate(c=Count('id')).values_list('college_id', 'c')
+        )
+        sch_approved = dict(
+            InstitutionReview.objects.filter(boarding_school__isnull=False, status='approved')
+            .values('boarding_school_id').annotate(c=Count('id')).values_list('boarding_school_id', 'c')
+        )
+        sch_total = dict(
+            InstitutionReview.objects.filter(boarding_school__isnull=False)
+            .values('boarding_school_id').annotate(c=Count('id')).values_list('boarding_school_id', 'c')
+        )
+
+        raw_colleges = list(
+            College.objects.order_by('-is_featured', 'name')
+            .values('id', 'slug', 'name', 'city', 'state', 'rating', 'view_count', 'is_featured')
+        )
+        colleges = []
+        for c in raw_colleges:
+            cid = c['id']
+            is_feat = bool(c.get('is_featured') or (cid in feat_cols))
+            ov = overrides.get(f'college:{cid}') if isinstance(overrides.get(f'college:{cid}'), dict) else {}
+            actual_views = int(c.get('view_count') or 0)
+            actual_reviews = int(col_approved.get(cid, 0))
+            mv = ov.get('views')
+            mr = ov.get('reviews_count')
+            raw_vm = str(ov.get('views_mode') or ('manual' if mv is not None else 'dynamic'))
+            raw_rm = str(ov.get('reviews_mode') or ('manual' if mr is not None else 'dynamic'))
+            vm = 'manual' if (is_feat and raw_vm == 'manual' and mv is not None) else 'dynamic'
+            rm = 'manual' if (is_feat and raw_rm == 'manual' and mr is not None) else 'dynamic'
+            colleges.append({
+                **c,
+                'is_featured': is_feat,
+                'reviews_count': actual_reviews,
+                'actual_views': actual_views,
+                'actual_reviews': actual_reviews,
+                'total_review_records': int(col_total.get(cid, 0)),
+                'views_mode': vm,
+                'reviews_mode': rm,
+                'manual_views': int(mv) if mv is not None else None,
+                'manual_reviews': int(mr) if mr is not None else None,
+                'displayed_views': int(mv) if vm == 'manual' else actual_views,
+                'displayed_reviews': int(mr) if rm == 'manual' else actual_reviews,
+            })
+
+        raw_schools = list(
+            BoardingSchool.objects.order_by('-is_featured', 'name')
+            .values('id', 'slug', 'name', 'city', 'state', 'rating', 'view_count', 'reviews_count', 'is_featured')
+        )
+        schools = []
+        for s in raw_schools:
+            sid = s['id']
+            is_feat = bool(s.get('is_featured') or (sid in feat_schs))
+            ov = overrides.get(f'boarding_school:{sid}') if isinstance(overrides.get(f'boarding_school:{sid}'), dict) else {}
+            actual_views = int(s.get('view_count') or 0)
+            actual_reviews = max(int(s.get('reviews_count') or 0), int(sch_approved.get(sid, 0)))
+            mv = ov.get('views')
+            mr = ov.get('reviews_count')
+            raw_vm = str(ov.get('views_mode') or ('manual' if mv is not None else 'dynamic'))
+            raw_rm = str(ov.get('reviews_mode') or ('manual' if mr is not None else 'dynamic'))
+            vm = 'manual' if (is_feat and raw_vm == 'manual' and mv is not None) else 'dynamic'
+            rm = 'manual' if (is_feat and raw_rm == 'manual' and mr is not None) else 'dynamic'
+            schools.append({
+                **s,
+                'is_featured': is_feat,
+                'reviews_count': actual_reviews,
+                'actual_views': actual_views,
+                'actual_reviews': actual_reviews,
+                'total_review_records': int(sch_total.get(sid, 0)),
+                'views_mode': vm,
+                'reviews_mode': rm,
+                'manual_views': int(mv) if mv is not None else None,
+                'manual_reviews': int(mr) if mr is not None else None,
+                'displayed_views': int(mv) if vm == 'manual' else actual_views,
+                'displayed_reviews': int(mr) if rm == 'manual' else actual_reviews,
+            })
+
+        resp = Response({
             'overrides': overrides,
             'featured_college_ids': sorted(feat_cols),
             'featured_school_ids': sorted(feat_schs),
             'colleges': colleges,
             'schools': schools,
+            'total_colleges': len(colleges),
+            'total_schools': len(schools),
         })
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     def post(self, request):
-        """Toggle Featured / Unfeatured status for any college or boarding school."""
+        """Toggle Featured status OR update single-institution manual/dynamic counts with strict Featured-only enforcement."""
         from django.core.cache import cache
-        from sections.models import FeaturedInstitution
+        from sections.models import FeaturedInstitution, HomepageSection
+        from accounts.change_history_views import record_change_and_notify
+
+        action_name = str(request.data.get('action') or 'toggle_featured').strip()
         kind = str(request.data.get('kind') or 'college').strip()
         inst_id = request.data.get('id')
-        featured = bool(request.data.get('is_featured'))
         if not inst_id:
             return Response({'error': 'id is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        obj = (
+            BoardingSchool.objects.filter(id=inst_id).first()
+            if kind == 'boarding_school'
+            else College.objects.filter(id=inst_id).first()
+        )
+        if not obj:
+            return Response({'error': f'{kind} not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        sec, _ = HomepageSection.objects.get_or_create(
+            section_key='display_counts',
+            defaults={'title': 'Display Counts', 'content': {}},
+        )
+        overrides = dict(sec.content) if isinstance(sec.content, dict) else {}
+        ov_key = f'{kind}:{obj.id}'
+
+        if action_name == 'update_institution_counts':
+            feat_cols, feat_schs = self._get_featured_sets()
+            is_feat = (obj.id in feat_schs) if kind == 'boarding_school' else (obj.id in feat_cols)
+            req_vm = str(request.data.get('views_mode') or 'dynamic').strip().lower()
+            req_rm = str(request.data.get('reviews_mode') or 'dynamic').strip().lower()
+            if req_vm not in ('dynamic', 'manual') or req_rm not in ('dynamic', 'manual'):
+                return Response({'error': 'views_mode and reviews_mode must be dynamic or manual'}, status=status.HTTP_400_BAD_REQUEST)
+            if not is_feat and (req_vm == 'manual' or req_rm == 'manual'):
+                return Response(
+                    {'error': 'Manual count controls are exclusively available for Featured institutions.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            entry = dict(overrides.get(ov_key)) if isinstance(overrides.get(ov_key), dict) else {}
+            if request.data.get('views') is not None and str(request.data.get('views')).strip() != '':
+                entry['views'] = max(0, int(request.data['views']))
+            if request.data.get('reviews_count') is not None and str(request.data.get('reviews_count')).strip() != '':
+                entry['reviews_count'] = max(0, int(request.data['reviews_count']))
+            if req_vm == 'manual' and entry.get('views') is None:
+                entry['views'] = int(getattr(obj, 'view_count', 0) or 0)
+            if req_rm == 'manual' and entry.get('reviews_count') is None:
+                entry['reviews_count'] = int(getattr(obj, 'reviews_count', 0) or 0)
+            entry['views_mode'] = req_vm if is_feat else 'dynamic'
+            entry['reviews_mode'] = req_rm if is_feat else 'dynamic'
+            before_ov = dict(overrides)
+            overrides[ov_key] = entry
+            sec.content = overrides
+            sec.save()
+            cache.delete('aq_display_counts')
+            cache.delete('aq_homepage_aggregate')
+            record_change_and_notify(
+                request.user,
+                'display_counts',
+                ov_key,
+                f'Display Counts: {obj.name} (Views: {entry["views_mode"]}, Reviews: {entry["reviews_mode"]})',
+                'update',
+                before_ov,
+                overrides,
+                notify_owners=True,
+                notify_admins=True,
+                admin_link='/super-admin?tab=views-reviews',
+            )
+            resp = Response({'ok': True, 'key': ov_key, 'entry': entry, 'overrides': overrides})
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
+
+        featured = bool(request.data.get('is_featured'))
+        before_snap = {
+            'kind': kind,
+            'id': obj.id,
+            'is_featured': bool(obj.is_featured),
+            'override': dict(overrides[ov_key]) if isinstance(overrides.get(ov_key), dict) else None,
+        }
+        obj.is_featured = featured
+        obj.save(update_fields=['is_featured'])
         if kind == 'boarding_school':
-            obj = BoardingSchool.objects.filter(id=inst_id).first()
-            if not obj:
-                return Response({'error': 'Boarding school not found'}, status=status.HTTP_404_NOT_FOUND)
-            obj.is_featured = featured
-            obj.save(update_fields=['is_featured'])
             if featured:
                 FeaturedInstitution.objects.get_or_create(
                     boarding_school=obj,
@@ -1048,33 +1310,60 @@ class DisplayCountsView(views.APIView):
             else:
                 FeaturedInstitution.objects.filter(boarding_school=obj).delete()
         else:
-            obj = College.objects.filter(id=inst_id).first()
-            if not obj:
-                return Response({'error': 'College not found'}, status=status.HTTP_404_NOT_FOUND)
-            obj.is_featured = featured
-            obj.save(update_fields=['is_featured'])
             if featured:
-                sec = (obj.sections or ['engineering'])[0]
+                sec_name = (obj.sections or ['engineering'])[0]
                 FeaturedInstitution.objects.get_or_create(
                     college=obj,
-                    defaults={'section': sec if sec in ('engineering', 'management', 'boarding_school') else 'engineering', 'badge': 'Featured', 'is_active': True},
+                    defaults={'section': sec_name if sec_name in ('engineering', 'management', 'boarding_school') else 'engineering', 'badge': 'Featured', 'is_active': True},
                 )
             else:
                 FeaturedInstitution.objects.filter(college=obj).delete()
+
+        # When an institution loses Featured status, immediately restore dynamic counting
+        if not featured and ov_key in overrides and isinstance(overrides[ov_key], dict):
+            entry = dict(overrides[ov_key])
+            entry['views_mode'] = 'dynamic'
+            entry['reviews_mode'] = 'dynamic'
+            overrides[ov_key] = entry
+            sec.content = overrides
+            sec.save()
+
         cache.delete('aq_display_counts')
-        return Response({'ok': True, 'kind': kind, 'id': obj.id, 'is_featured': featured})
+        cache.delete('aq_featured_keys')
+        cache.delete('aq_homepage_aggregate')
+
+        after_snap = {
+            'kind': kind,
+            'id': obj.id,
+            'is_featured': featured,
+            'override': overrides.get(ov_key),
+        }
+        record_change_and_notify(
+            request.user,
+            'featured_institution',
+            ov_key,
+            f'{obj.name} ({"Featured" if featured else "Unfeatured"})',
+            'update',
+            before_snap,
+            after_snap,
+            notify_owners=True,
+            notify_admins=True,
+            admin_link='/super-admin?tab=views-reviews',
+        )
+        resp = Response({'ok': True, 'kind': kind, 'id': obj.id, 'is_featured': featured, 'overrides': overrides})
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
 
     def put(self, request):
         from django.core.cache import cache
-        from sections.models import HomepageSection, FeaturedInstitution
+        from sections.models import HomepageSection
         from accounts.change_history_views import record_change_and_notify
+
         ov = request.data.get('overrides')
         if not isinstance(ov, dict):
             return Response({'error': 'overrides object required'}, status=status.HTTP_400_BAD_REQUEST)
-        feat_cols = set(FeaturedInstitution.objects.filter(is_active=True, college__isnull=False).values_list('college_id', flat=True))
-        feat_cols.update(College.objects.filter(is_featured=True).values_list('id', flat=True))
-        feat_schs = set(FeaturedInstitution.objects.filter(is_active=True, boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
-        feat_schs.update(BoardingSchool.objects.filter(is_featured=True).values_list('id', flat=True))
+        strict_mode = bool(request.data.get('strict', False))
+        feat_cols, feat_schs = self._get_featured_sets()
         feat_keys = {f'college:{i}' for i in feat_cols} | {f'boarding_school:{i}' for i in feat_schs}
 
         cleaned = {}
@@ -1088,15 +1377,38 @@ class DisplayCountsView(views.APIView):
                     entry['reviews_count'] = max(0, int(v['reviews_count']))
                 vm = str(v.get('views_mode') or ('manual' if 'views' in entry else 'dynamic'))
                 rm = str(v.get('reviews_mode') or ('manual' if 'reviews_count' in entry else 'dynamic'))
-                # Enforce Featured-only for manipulated (manual) mode
+                if strict_mode and not is_feat and (vm == 'manual' or rm == 'manual'):
+                    return Response(
+                        {'error': f'Institution {k} is not Featured; manual counts are only allowed for Featured institutions.'},
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
                 entry['views_mode'] = 'manual' if (vm == 'manual' and is_feat and 'views' in entry) else 'dynamic'
                 entry['reviews_mode'] = 'manual' if (rm == 'manual' and is_feat and 'reviews_count' in entry) else 'dynamic'
                 if 'views' in entry or 'reviews_count' in entry:
                     cleaned[str(k)] = entry
-        sec, _ = HomepageSection.objects.get_or_create(section_key='display_counts', defaults={'title': 'Display Counts', 'content': {}})
+
+        sec, _ = HomepageSection.objects.get_or_create(
+            section_key='display_counts',
+            defaults={'title': 'Display Counts', 'content': {}},
+        )
         before_ov = dict(sec.content) if isinstance(sec.content, dict) else {}
         sec.content = cleaned
         sec.save()
         cache.delete('aq_display_counts')
-        record_change_and_notify(request.user, 'display_counts', 'display_counts', 'Views & Reviews Display Counts', 'update', before_ov, cleaned)
-        return Response({'overrides': cleaned})
+        cache.delete('aq_featured_keys')
+        cache.delete('aq_homepage_aggregate')
+        record_change_and_notify(
+            request.user,
+            'display_counts',
+            'display_counts',
+            'Views & Reviews Display Counts',
+            'update',
+            before_ov,
+            cleaned,
+            notify_owners=True,
+            notify_admins=True,
+            admin_link='/super-admin?tab=views-reviews',
+        )
+        resp = Response({'overrides': cleaned})
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp

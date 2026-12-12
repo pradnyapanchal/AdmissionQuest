@@ -3,6 +3,9 @@ import type { Metadata } from 'next';
 import { ListingClient } from '@/components/ListingClient';
 import { buildHreflang, buildListingSEO, fetchListingSEO, parseMetaRobots, SITE_URL } from '@/lib/seo';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export async function generateMetadata({
   searchParams,
 }: {

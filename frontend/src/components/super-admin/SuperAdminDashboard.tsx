@@ -1201,6 +1201,7 @@ export const SuperAdminDashboard: React.FC = () => {
 
         <div className={tab === 'history-revert' ? 'space-y-4' : 'hidden'}>
           <ChangeHistoryRevertPanel
+            active={tab === 'history-revert'}
             title="Recent & Complete Change History (View & Revert)"
             onReverted={() => loadAll()}
           />

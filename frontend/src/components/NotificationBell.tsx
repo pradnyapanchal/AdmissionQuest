@@ -104,7 +104,7 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
     }
     setHasToken(true);
     try {
-      const res = await api.get('/auth/notifications/');
+      const res = await api.get(`/auth/notifications/?_t=${Date.now()}`);
       const list: NotificationItem[] = Array.isArray(res.data)
         ? res.data
         : res.data?.results || [];
@@ -153,9 +153,14 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
       setItems((prev) => [localItem, ...prev].slice(0, 40));
       triggerBell();
     };
+    const onSync = () => {
+      void fetchNotifications();
+    };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
     window.addEventListener('aq:notify', onInstant);
+    window.addEventListener('aq:history-updated', onSync);
+    window.addEventListener('aq:auth-changed', onSync);
     fetchNotifications();
     const timer = setInterval(fetchNotifications, 3000);
     window.addEventListener('focus', fetchNotifications);
@@ -165,6 +170,8 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
       window.removeEventListener('aq:notify', onInstant);
+      window.removeEventListener('aq:history-updated', onSync);
+      window.removeEventListener('aq:auth-changed', onSync);
     };
   }, [fetchNotifications, triggerBell]);
 
@@ -265,12 +272,12 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
           </div>
 
           <div className="overflow-y-auto divide-y divide-slate-100 flex-1">
-            {unreadItems.length === 0 ? (
+            {items.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">
-                No new unread notifications. View past notifications in the Notification History sidebar tab.
+                No notifications yet. Changes across panels appear here automatically.
               </div>
             ) : (
-              unreadItems.slice(0, 25).map((n) => (
+              [...unreadItems, ...items.filter((n) => n.is_read)].slice(0, 30).map((n) => (
                 <div
                   key={n.id}
                   onClick={() => handleOpenNotification(n)}

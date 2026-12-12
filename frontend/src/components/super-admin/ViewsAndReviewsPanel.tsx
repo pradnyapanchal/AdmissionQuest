@@ -1,579 +1,1143 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
-import { DataActionsBar } from '../DataActionsBar';
 
-interface InstRow {
-  kind: 'college' | 'boarding_school';
+interface InstitutionRow {
   id: number;
+  slug?: string;
   name: string;
   city: string;
   state: string;
   rating?: number;
   view_count?: number;
   reviews_count?: number;
+  actual_views?: number;
+  actual_reviews?: number;
+  total_review_records?: number;
   is_featured?: boolean;
-}
-
-interface OverrideRow {
-  views?: string;
   views_mode?: 'dynamic' | 'manual';
-  reviews_count?: string;
   reviews_mode?: 'dynamic' | 'manual';
+  manual_views?: number | null;
+  manual_reviews?: number | null;
+  displayed_views?: number;
+  displayed_reviews?: number;
+  kind: 'college' | 'boarding_school';
 }
 
-export const ViewsAndReviewsPanel: React.FC<{
-  reviews: any[];
-  onRefresh: () => void;
-  setMsg: (m: string) => void;
-}> = ({ reviews, onRefresh, setMsg }) => {
-  const [mode, setMode] = useState<'reviews' | 'counts'>('reviews');
+interface OverrideEntry {
+  views: string;
+  views_mode: 'dynamic' | 'manual';
+  reviews_count: string;
+  reviews_mode: 'dynamic' | 'manual';
+}
 
-  // 8.1 Display counts state
-  const [institutions, setInstitutions] = useState<InstRow[]>([]);
-  const [featuredKeys, setFeaturedKeys] = useState<Set<string>>(new Set());
-  const [overrides, setOverrides] = useState<Record<string, OverrideRow>>({});
-  const [tickedKeys, setTickedKeys] = useState<Set<string>>(new Set());
-  const [countFilterMode, setCountFilterMode] = useState<'featured' | 'all'>('featured');
-  const [countSearch, setCountSearch] = useState('');
-  const [savingCounts, setSavingCounts] = useState(false);
-  const [togglingFeatKey, setTogglingFeatKey] = useState<string | null>(null);
+interface ReviewItem {
+  id: number;
+  college?: number | null;
+  boarding_school?: number | null;
+  institution_name?: string;
+  reviewer_name: string;
+  reviewer_role?: string;
+  rating: number;
+  title?: string;
+  comment: string;
+  pros?: string;
+  cons?: string;
+  status: 'approved' | 'pending' | 'rejected';
+  created_at?: string;
+}
 
-  // 8.2 Reviews filter & modal state
-  const [rvSearch, setRvSearch] = useState('');
-  const [rvSchoolFilter, setRvSchoolFilter] = useState('');
-  const [rvRatingFilter, setRvRatingFilter] = useState<number>(0);
-  const [rvSourceFilter, setRvSourceFilter] = useState<'' | 'admin' | 'user'>('');
-  const [rvDateFilter, setRvDateFilter] = useState('');
-  const [modal, setModal] = useState<{
-    open: boolean;
-    editingId?: number;
-    kind: 'college' | 'boarding_school';
-    instId: string;
-    reviewer_name: string;
-    rating: number;
-    title: string;
-    comment: string;
-    date: string;
-    status: 'approved' | 'rejected';
-    source: 'admin' | 'user';
-  } | null>(null);
+type SectionTab = 'featured' | 'counts' | 'reviews';
+const PAGE_SIZE = 50;
 
-  const loadCounts = async () => {
+function emitSync(title?: string, body?: string) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('aq:history-updated'));
+  if (title) {
+    window.dispatchEvent(
+      new CustomEvent('aq:notify', {
+        detail: { title, body: body || '', link: '/super-admin?tab=views-reviews' },
+      })
+    );
+  }
+}
+
+interface ViewsAndReviewsPanelProps {
+  reviews?: any[];
+  onRefresh?: () => Promise<void> | void;
+  setMsg?: (msg: string) => void;
+}
+
+export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg }: ViewsAndReviewsPanelProps = {}) {
+  const [section, setSection] = useState<SectionTab>('counts');
+  const [colleges, setColleges] = useState<InstitutionRow[]>([]);
+  const [schools, setSchools] = useState<InstitutionRow[]>([]);
+  const [featuredCollegeIds, setFeaturedCollegeIds] = useState<Set<number>>(new Set());
+  const [featuredSchoolIds, setFeaturedSchoolIds] = useState<Set<number>>(new Set());
+  const [overrides, setOverrides] = useState<Record<string, OverrideEntry>>({});
+
+  const [kindFilter, setKindFilter] = useState<'all' | 'college' | 'boarding_school'>('all');
+  const [scope, setScope] = useState<'featured' | 'all' | 'non_featured'>('featured');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [showAllRows, setShowAllRows] = useState(false);
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [savingKey, setSavingKey] = useState<string | null>(null);
+  const [togglingKey, setTogglingKey] = useState<string | null>(null);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  // Section 3: Separate Review Content Management state
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewFilterKey, setReviewFilterKey] = useState('');
+  const [reviewStatusFilter, setReviewStatusFilter] = useState('all');
+  const [reviewSearch, setReviewSearch] = useState('');
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [editingReviewId, setEditingReviewId] = useState<number | null>(null);
+  const [rvBusy, setRvBusy] = useState(false);
+  const [rvForm, setRvForm] = useState({
+    targetKey: '',
+    reviewer_name: '',
+    reviewer_role: 'Student',
+    rating: '5',
+    title: '',
+    comment: '',
+    pros: '',
+    status: 'approved' as 'approved' | 'pending' | 'rejected',
+  });
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setErr('');
     try {
-      const res = await api.get('/colleges/display-counts/');
+      const res = await api.get(`/display-counts/?_t=${Date.now()}`);
       const d = res.data || {};
-      const cols: InstRow[] = (d.colleges || []).map((c: any) => ({ ...c, kind: 'college' as const }));
-      const schs: InstRow[] = (d.schools || []).map((s: any) => ({ ...s, kind: 'boarding_school' as const }));
-      setInstitutions([...cols, ...schs]);
-
-      const feat = new Set<string>([
-        ...(d.featured_college_ids || []).map((id: number) => `college:${id}`),
-        ...(d.featured_school_ids || []).map((id: number) => `boarding_school:${id}`),
-      ]);
-      setFeaturedKeys(feat);
-
-      const ovMap: Record<string, OverrideRow> = {};
-      const sel = new Set<string>();
-      for (const [k, v] of Object.entries(d.overrides || {})) {
-        const val = v as any;
-        ovMap[k] = {
-          views: val.views !== undefined ? String(val.views) : '',
-          views_mode: val.views_mode === 'dynamic' ? 'dynamic' : val.views !== undefined ? 'manual' : 'dynamic',
-          reviews_count: val.reviews_count !== undefined ? String(val.reviews_count) : '',
-          reviews_mode: val.reviews_mode === 'dynamic' ? 'dynamic' : val.reviews_count !== undefined ? 'manual' : 'dynamic',
-        };
-        sel.add(k);
-      }
-      setOverrides(ovMap);
-      setTickedKeys(sel);
-    } catch {}
-  };
-
-  const toggleFeatured = async (inst: InstRow) => {
-    const key = `${inst.kind}:${inst.id}`;
-    const nextFeat = !featuredKeys.has(key);
-    setTogglingFeatKey(key);
-    try {
-      await api.post('/colleges/display-counts/', { kind: inst.kind, id: inst.id, is_featured: nextFeat });
-      setFeaturedKeys((prev) => {
-        const next = new Set(prev);
-        if (nextFeat) next.add(key);
-        else next.delete(key);
-        return next;
+      const cols: InstitutionRow[] = (d.colleges || []).map((c: any) => ({ ...c, kind: 'college' as const }));
+      const schs: InstitutionRow[] = (d.schools || []).map((s: any) => ({ ...s, kind: 'boarding_school' as const }));
+      setColleges(cols);
+      setSchools(schs);
+      const fc = new Set<number>(d.featured_college_ids || []);
+      cols.forEach((c) => {
+        if (c.is_featured) fc.add(c.id);
       });
-      setMsg(`${inst.name} marked as ${nextFeat ? 'Featured ★' : 'Standard (Unfeatured)'}.`);
-    } catch {
-      setMsg('Could not update featured status.');
-    } finally {
-      setTogglingFeatKey(null);
-    }
-  };
+      const fs = new Set<number>(d.featured_school_ids || []);
+      schs.forEach((s) => {
+        if (s.is_featured) fs.add(s.id);
+      });
+      setFeaturedCollegeIds(fc);
+      setFeaturedSchoolIds(fs);
 
-  useEffect(() => {
-    loadCounts();
+      const mapped: Record<string, OverrideEntry> = {};
+      for (const [k, v] of Object.entries((d.overrides || {}) as Record<string, any>)) {
+        mapped[k] = {
+          views: v?.views !== undefined && v?.views !== null ? String(v.views) : '',
+          views_mode: v?.views_mode === 'manual' ? 'manual' : 'dynamic',
+          reviews_count: v?.reviews_count !== undefined && v?.reviews_count !== null ? String(v.reviews_count) : '',
+          reviews_mode: v?.reviews_mode === 'manual' ? 'manual' : 'dynamic',
+        };
+      }
+      setOverrides(mapped);
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not load institutions and display counts.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const visibleInstitutions = useMemo(() => {
-    const q = countSearch.trim().toLowerCase();
-    return institutions.filter((inst) => {
-      const key = `${inst.kind}:${inst.id}`;
-      if (countFilterMode === 'featured' && !featuredKeys.has(key) && !tickedKeys.has(key)) return false;
-      if (q && !`${inst.name} ${inst.city} ${inst.state}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [institutions, featuredKeys, tickedKeys, countFilterMode, countSearch]);
-
-  const handleSaveCounts = async () => {
-    setSavingCounts(true);
+  const loadReviews = useCallback(async () => {
+    setReviewsLoading(true);
     try {
-      const payload: Record<string, { views?: number; views_mode?: 'dynamic' | 'manual'; reviews_count?: number; reviews_mode?: 'dynamic' | 'manual' }> = {};
-      Object.entries(overrides).forEach(([key, ov]) => {
-        if (!ov) return;
-        const isFeat = featuredKeys.has(key);
-        const row: { views?: number; views_mode?: 'dynamic' | 'manual'; reviews_count?: number; reviews_mode?: 'dynamic' | 'manual' } = {};
-        if (ov.views !== undefined && ov.views.trim() !== '') row.views = Number(ov.views);
-        if (ov.reviews_count !== undefined && ov.reviews_count.trim() !== '') row.reviews_count = Number(ov.reviews_count);
-        row.views_mode = isFeat && ov.views_mode === 'manual' && row.views !== undefined ? 'manual' : 'dynamic';
-        row.reviews_mode = isFeat && ov.reviews_mode === 'manual' && row.reviews_count !== undefined ? 'manual' : 'dynamic';
-        if (row.views !== undefined || row.reviews_count !== undefined) payload[key] = row;
-      });
-      await api.put('/colleges/display-counts/', { overrides: payload });
-      setMsg('Saved! Real dynamic views keep counting in the background; Manipulated counts apply to Featured institutions only.');
+      const params: Record<string, string> = { page_size: '100', _t: String(Date.now()) };
+      if (reviewFilterKey) {
+        const [k, id] = reviewFilterKey.split(':');
+        if (k === 'college') params.college = id;
+        if (k === 'boarding_school') params.boarding_school = id;
+      }
+      const res = await api.get('/reviews/', { params });
+      const list: ReviewItem[] = Array.isArray(res.data) ? res.data : res.data?.results || [];
+      setReviews(list);
     } catch {
-      setMsg('Could not save display counts.');
+      setReviews([]);
     } finally {
-      setSavingCounts(false);
+      setReviewsLoading(false);
+    }
+  }, [reviewFilterKey]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    if (section === 'reviews') {
+      void loadReviews();
+    }
+  }, [section, loadReviews]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [kindFilter, scope, search, section]);
+
+  const allItems = useMemo(() => [...colleges, ...schools], [colleges, schools]);
+
+  const isFeatured = useCallback(
+    (item: InstitutionRow) =>
+      item.kind === 'boarding_school'
+        ? Boolean(item.is_featured || featuredSchoolIds.has(item.id))
+        : Boolean(item.is_featured || featuredCollegeIds.has(item.id)),
+    [featuredCollegeIds, featuredSchoolIds]
+  );
+
+  const stats = useMemo(() => {
+    let featured = 0;
+    let manualViews = 0;
+    let manualReviews = 0;
+    allItems.forEach((item) => {
+      const feat = isFeatured(item);
+      if (feat) {
+        featured += 1;
+        const ov = overrides[`${item.kind}:${item.id}`];
+        if (ov?.views_mode === 'manual' && ov.views !== '') manualViews += 1;
+        if (ov?.reviews_mode === 'manual' && ov.reviews_count !== '') manualReviews += 1;
+      }
+    });
+    return {
+      total: allItems.length,
+      colleges: colleges.length,
+      schools: schools.length,
+      featured,
+      nonFeatured: allItems.length - featured,
+      manualViews,
+      manualReviews,
+    };
+  }, [allItems, colleges.length, schools.length, isFeatured, overrides]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return allItems.filter((item) => {
+      if (kindFilter !== 'all' && item.kind !== kindFilter) return false;
+      const feat = isFeatured(item);
+      if (scope === 'featured' && !feat) return false;
+      if (scope === 'non_featured' && feat) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        (item.city || '').toLowerCase().includes(q) ||
+        (item.state || '').toLowerCase().includes(q) ||
+        String(item.id) === q
+      );
+    });
+  }, [allItems, kindFilter, scope, search, isFeatured]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const visibleRows = showAllRows ? filtered : filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const filteredReviews = useMemo(() => {
+    const q = reviewSearch.trim().toLowerCase();
+    return reviews.filter((r) => {
+      if (reviewStatusFilter !== 'all' && r.status !== reviewStatusFilter) return false;
+      if (!q) return true;
+      return (
+        (r.reviewer_name || '').toLowerCase().includes(q) ||
+        (r.institution_name || '').toLowerCase().includes(q) ||
+        (r.title || '').toLowerCase().includes(q) ||
+        (r.comment || '').toLowerCase().includes(q)
+      );
+    });
+  }, [reviews, reviewStatusFilter, reviewSearch]);
+
+  const setField = (item: InstitutionRow, field: 'views' | 'reviews_count', val: string) => {
+    const key = `${item.kind}:${item.id}`;
+    const modeField = field === 'views' ? 'views_mode' : 'reviews_mode';
+    setOverrides((prev) => {
+      const cur = prev[key] || { views: '', views_mode: 'dynamic', reviews_count: '', reviews_mode: 'dynamic' };
+      return {
+        ...prev,
+        [key]: {
+          ...cur,
+          [field]: val,
+          [modeField]: val.trim() !== '' ? 'manual' : 'dynamic',
+        },
+      };
+    });
+  };
+
+  const setCountMode = (item: InstitutionRow, field: 'views_mode' | 'reviews_mode', nextMode: 'dynamic' | 'manual') => {
+    if (nextMode === 'manual' && !isFeatured(item)) {
+      setErr('Manual count controls are exclusively available for Featured institutions.');
+      return;
+    }
+    const key = `${item.kind}:${item.id}`;
+    setOverrides((prev) => {
+      const cur = prev[key] || { views: '', views_mode: 'dynamic', reviews_count: '', reviews_mode: 'dynamic' };
+      const next: OverrideEntry = { ...cur, [field]: nextMode };
+      if (field === 'views_mode' && nextMode === 'manual' && cur.views === '') {
+        next.views = String(item.actual_views ?? item.view_count ?? 0);
+      }
+      if (field === 'reviews_mode' && nextMode === 'manual' && cur.reviews_count === '') {
+        next.reviews_count = String(item.actual_reviews ?? item.reviews_count ?? 0);
+      }
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const toggleFeatured = async (item: InstitutionRow, nextState: boolean) => {
+    const key = `${item.kind}:${item.id}`;
+    setTogglingKey(key);
+    setMsg('');
+    setErr('');
+    try {
+      await api.post('/display-counts/', {
+        action: 'toggle_featured',
+        kind: item.kind,
+        id: item.id,
+        is_featured: nextState,
+      });
+      await load();
+      const note = nextState
+        ? `${item.name} marked as Featured — Manual Views & Reviews controls unlocked.`
+        : `${item.name} removed from Featured — automatic Dynamic Views & Reviews restored.`;
+      setMsg(note);
+      setParentMsg?.(note);
+      void onRefresh?.();
+      emitSync('Featured Status Updated', note);
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not update featured status.');
+    } finally {
+      setTogglingKey(null);
     }
   };
 
-  const getInstName = (r: any) => r.institution_name || r.college_name || r.boarding_school_name || (r.college ? `College #${r.college}` : r.boarding_school ? `School #${r.boarding_school}` : 'Institution');
-  const getSource = (r: any): 'admin' | 'user' =>
-    String(r.reviewer_role || '').toLowerCase().includes('admin') ? 'admin' : 'user';
+  const saveSingle = async (item: InstitutionRow) => {
+    const key = `${item.kind}:${item.id}`;
+    setSavingKey(key);
+    setMsg('');
+    setErr('');
+    try {
+      const feat = isFeatured(item);
+      const ov = overrides[key] || { views: '', views_mode: 'dynamic', reviews_count: '', reviews_mode: 'dynamic' };
+      const payload: Record<string, any> = {
+        action: 'update_institution_counts',
+        kind: item.kind,
+        id: item.id,
+        views_mode: feat ? ov.views_mode : 'dynamic',
+        reviews_mode: feat ? ov.reviews_mode : 'dynamic',
+      };
+      if (ov.views.trim() !== '') payload.views = Math.max(0, Number(ov.views) || 0);
+      if (ov.reviews_count.trim() !== '') payload.reviews_count = Math.max(0, Number(ov.reviews_count) || 0);
+      await api.post('/display-counts/', payload);
+      await load();
+      const note = `Saved ${item.name} — Views: ${payload.views_mode.toUpperCase()}, Reviews: ${payload.reviews_mode.toUpperCase()}.`;
+      setMsg(note);
+      setParentMsg?.(note);
+      void onRefresh?.();
+      emitSync('Display Counts Updated', note);
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not save institution counts.');
+    } finally {
+      setSavingKey(null);
+    }
+  };
 
-  const filteredReviews = useMemo(() => {
-    const q = rvSearch.trim().toLowerCase();
-    return reviews.filter((r) => {
-      const name = getInstName(r);
-      if (q && !`${name} ${r.reviewer_name || ''} ${r.title || ''} ${r.comment || ''}`.toLowerCase().includes(q)) return false;
-      if (rvSchoolFilter && name !== rvSchoolFilter) return false;
-      if (rvRatingFilter > 0 && Math.round(Number(r.rating || 0)) !== rvRatingFilter) return false;
-      if (rvSourceFilter && getSource(r) !== rvSourceFilter) return false;
-      if (rvDateFilter && String(r.created_at || '').slice(0, 10) !== rvDateFilter) return false;
-      return true;
-    });
-  }, [reviews, rvSearch, rvSchoolFilter, rvRatingFilter, rvSourceFilter, rvDateFilter]);
+  const saveAll = async () => {
+    setSaving(true);
+    setMsg('');
+    setErr('');
+    try {
+      const payload: Record<string, any> = {};
+      for (const [k, v] of Object.entries(overrides)) {
+        const [kind, rawId] = k.split(':');
+        const idNum = Number(rawId);
+        const feat = kind === 'boarding_school' ? featuredSchoolIds.has(idNum) : featuredCollegeIds.has(idNum);
+        const entry: Record<string, any> = {
+          views_mode: feat && v.views_mode === 'manual' && v.views.trim() !== '' ? 'manual' : 'dynamic',
+          reviews_mode: feat && v.reviews_mode === 'manual' && v.reviews_count.trim() !== '' ? 'manual' : 'dynamic',
+        };
+        if (v.views.trim() !== '' && !Number.isNaN(Number(v.views))) entry.views = Math.max(0, Number(v.views));
+        if (v.reviews_count.trim() !== '' && !Number.isNaN(Number(v.reviews_count))) {
+          entry.reviews_count = Math.max(0, Number(v.reviews_count));
+        }
+        if (entry.views !== undefined || entry.reviews_count !== undefined) payload[k] = entry;
+      }
+      await api.put('/display-counts/', { overrides: payload });
+      await load();
+      const note = 'Saved all Featured Views & Reviews display counts. Real dynamic analytics keep tracking in background.';
+      setMsg(note);
+      setParentMsg?.(note);
+      void onRefresh?.();
+      emitSync('Display Counts Saved', note);
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Failed to save display counts.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
-  const distinctSchools = useMemo(() => Array.from(new Set(reviews.map(getInstName).filter(Boolean))).sort(), [reviews]);
+  const handleSaveReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRvBusy(true);
+    setMsg('');
+    setErr('');
+    try {
+      const payload: Record<string, any> = {
+        reviewer_name: rvForm.reviewer_name.trim() || 'Verified Student',
+        reviewer_role: rvForm.reviewer_role,
+        rating: Math.max(1, Math.min(5, Number(rvForm.rating) || 5)),
+        title: rvForm.title.trim(),
+        comment: rvForm.comment.trim(),
+        pros: rvForm.pros.trim(),
+        status: rvForm.status,
+      };
+      if (editingReviewId) {
+        await api.patch(`/reviews/${editingReviewId}/`, payload);
+        setMsg(`Review #${editingReviewId} updated (actual dynamic review count synced).`);
+        emitSync('Review Updated', `Updated review #${editingReviewId}.`);
+      } else {
+        if (!rvForm.targetKey) {
+          setErr('Please select a College or Boarding School.');
+          setRvBusy(false);
+          return;
+        }
+        const [kind, idStr] = rvForm.targetKey.split(':');
+        payload[kind === 'boarding_school' ? 'boarding_school' : 'college'] = Number(idStr);
+        await api.post('/reviews/', payload);
+        setMsg('New review record added (actual dynamic review count updated automatically).');
+        emitSync('Review Added', `Added review by ${payload.reviewer_name}.`);
+      }
+      setShowReviewForm(false);
+      setEditingReviewId(null);
+      setRvForm({
+        targetKey: reviewFilterKey || '',
+        reviewer_name: '',
+        reviewer_role: 'Student',
+        rating: '5',
+        title: '',
+        comment: '',
+        pros: '',
+        status: 'approved',
+      });
+      await Promise.all([loadReviews(), load()]);
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || e?.response?.data?.detail || 'Could not save review record.');
+    } finally {
+      setRvBusy(false);
+    }
+  };
+
+  const handleReviewAction = async (rv: ReviewItem, action: 'approve' | 'reject' | 'delete') => {
+    if (action === 'delete' && !confirm(`Delete review by "${rv.reviewer_name}" permanently?`)) return;
+    try {
+      if (action === 'delete') {
+        await api.delete(`/reviews/${rv.id}/`);
+        setMsg(`Deleted review #${rv.id}.`);
+        emitSync('Review Deleted', `Deleted review #${rv.id}.`);
+      } else {
+        await api.post(`/reviews/${rv.id}/${action}/`);
+        setMsg(`Review #${rv.id} ${action === 'approve' ? 'approved' : 'rejected'}.`);
+        emitSync('Review Moderation', `Review #${rv.id} ${action}d.`);
+      }
+      await Promise.all([loadReviews(), load()]);
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not update review.');
+    }
+  };
 
   return (
     <div className="space-y-4">
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+              Featured Institutions — Manual &amp; Dynamic Views, Reviews &amp; Content Center
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              All {stats.total} colleges &amp; boarding schools record actual dynamic views and reviews continuously in the background. Manual count overrides are unlocked <b>exclusively for Featured institutions</b>.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">
+              Total DB: {stats.total} ({stats.colleges} Colleges · {stats.schools} Schools)
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-semibold">
+              Featured: {stats.featured}
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 font-semibold">
+              Manual Views: {stats.manualViews}
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-semibold">
+              Manual Reviews: {stats.manualReviews}
+            </span>
+          </div>
+        </div>
+
+        {/* Segregated 3-Section Tabs */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button
             type="button"
-            onClick={() => setMode('reviews')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${mode === 'reviews' ? 'bg-[#0f1e3d] text-white' : 'bg-slate-100 text-slate-700'}`}
+            onClick={() => {
+              setSection('featured');
+              setScope('all');
+            }}
+            className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+              section === 'featured'
+                ? 'border-amber-500 bg-amber-50 text-amber-950 shadow-xs'
+                : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100'
+            }`}
           >
-            Reviews Management ({reviews.length})
+            <div className="text-xs font-bold">1. Featured Institutions Placement</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              Toggle Featured status across all {stats.total} Colleges &amp; Boarding Schools
+            </div>
           </button>
+
           <button
             type="button"
-            onClick={() => setMode('counts')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${mode === 'counts' ? 'bg-[#0f1e3d] text-white' : 'bg-slate-100 text-slate-700'}`}
+            onClick={() => setSection('counts')}
+            className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+              section === 'counts'
+                ? 'border-blue-600 bg-blue-50 text-blue-950 shadow-xs'
+                : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100'
+            }`}
           >
-            Views &amp; Review Counts
+            <div className="text-xs font-bold">2. Manual vs. Dynamic Views &amp; Reviews Counts</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              Featured-only manual counts with live actual dynamic counts shown separately
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSection('reviews')}
+            className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+              section === 'reviews'
+                ? 'border-emerald-600 bg-emerald-50 text-emerald-950 shadow-xs'
+                : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <div className="text-xs font-bold">3. Separate Review Content Management</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              View, add, edit, approve, reject &amp; delete actual review records independently
+            </div>
           </button>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              setModal({
-                open: true,
-                kind: 'college',
-                instId: String(institutions.find((i) => i.kind === 'college')?.id || ''),
-                reviewer_name: '',
-                rating: 5,
-                title: '',
-                comment: '',
-                date: new Date().toISOString().slice(0, 10),
-                status: 'approved',
-                source: 'admin',
-              })
-            }
-            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
-          >
-            + Add Review
-          </button>
-          <DataActionsBar rows={filteredReviews} filename="reviews" title="Views & Reviews" onRefresh={onRefresh} />
-        </div>
+
+        {msg && (
+          <div className="px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+            {msg}
+          </div>
+        )}
+        {err && (
+          <div className="px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+            {err}
+          </div>
+        )}
       </div>
 
-      {mode === 'counts' && (
-        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+      {/* SECTION 1 & 2 */}
+      {(section === 'featured' || section === 'counts') && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Views &amp; Review Counts (Featured / Selected Institutions)</h3>
-              <p className="text-xs text-slate-500">Tick institutions to override display views &amp; review counts. Unchecked institutions use real database counts.</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-xl border border-slate-200 p-0.5 bg-slate-50">
+                <button
+                  type="button"
+                  onClick={() => setScope('featured')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    scope === 'featured' ? 'bg-amber-500 text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Featured Only ({stats.featured})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScope('all')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    scope === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  All DB ({stats.total})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScope('non_featured')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                    scope === 'non_featured' ? 'bg-slate-700 text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Non-Featured ({stats.nonFeatured})
+                </button>
+              </div>
+
+              <select
+                value={kindFilter}
+                onChange={(e) => setKindFilter(e.target.value as 'all' | 'college' | 'boarding_school')}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white font-semibold"
+              >
+                <option value="all">Colleges + Boarding Schools</option>
+                <option value="college">Colleges Only ({stats.colleges})</option>
+                <option value="boarding_school">Boarding Schools Only ({stats.schools})</option>
+              </select>
+
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by name, city, state, or ID..."
+                className="w-60 sm:w-72 px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white"
+              />
             </div>
-            <button
-              type="button"
-              disabled={savingCounts}
-              onClick={handleSaveCounts}
-              className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-            >
-              {savingCounts ? 'Saving...' : 'Save Display Counts'}
-            </button>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                ↻ Refresh Live Counts
+              </button>
+              {section === 'counts' && (
+                <button
+                  type="button"
+                  onClick={() => void saveAll()}
+                  disabled={saving}
+                  className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : 'Save All Display Counts'}
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => setCountFilterMode('featured')} className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${countFilterMode === 'featured' ? 'bg-[#0f1e3d] text-white' : 'border border-slate-200'}`}>
-              Featured Institutions
-            </button>
-            <button type="button" onClick={() => setCountFilterMode('all')} className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${countFilterMode === 'all' ? 'bg-[#0f1e3d] text-white' : 'border border-slate-200'}`}>
-              All Institutions (Search &amp; Tick)
-            </button>
-            <input
-              value={countSearch}
-              onChange={(e) => setCountSearch(e.target.value)}
-              placeholder="Search institution or city..."
-              className="flex-1 min-w-[180px] border border-slate-300 rounded-lg px-3 py-1 text-xs"
-            />
+
+          <div className="rounded-xl border border-blue-200 bg-blue-50/60 px-3.5 py-2 text-xs text-blue-950">
+            {section === 'featured'
+              ? 'Removing Featured status immediately restores live Dynamic Views & Reviews counting on the public website and locks manual controls.'
+              : 'Manual review display counts never alter, duplicate, or delete actual review records. Switching back to Dynamic automatically shows the latest genuine count.'}
           </div>
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                <tr>
-                  <th className="px-3 py-2">Institution &amp; Featured Status</th>
-                  <th className="px-3 py-2">Views Mode &amp; Count</th>
-                  <th className="px-3 py-2">Reviews Mode &amp; Count</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {visibleInstitutions.slice(0, 100).map((inst) => {
-                  const key = `${inst.kind}:${inst.id}`;
-                  const isFeat = featuredKeys.has(key);
-                  const ov = overrides[key] || {};
-                  const viewsMode = isFeat && ov.views_mode === 'manual' ? 'manual' : 'dynamic';
-                  const reviewsMode = isFeat && ov.reviews_mode === 'manual' ? 'manual' : 'dynamic';
-                  return (
-                    <tr key={key} className={isFeat ? 'bg-amber-50/25' : 'hover:bg-slate-50'}>
-                      <td className="px-3 py-2.5 align-top">
-                        <div className="font-semibold text-slate-900">{inst.name}</div>
-                        <div className="text-[11px] text-slate-500">{inst.city}, {inst.state} · {inst.kind === 'college' ? 'College' : 'Boarding School'}</div>
-                        <div className="mt-1.5 flex items-center gap-2">
+
+          {loading ? (
+            <div className="py-12 text-center text-xs text-slate-500">Loading entire database...</div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 text-slate-600 text-left">
+                  <tr>
+                    <th className="px-3 py-2.5">Institution</th>
+                    <th className="px-3 py-2.5">Featured Status</th>
+                    {section === 'counts' ? (
+                      <>
+                        <th className="px-3 py-2.5">Views (Active / Actual vs Manual)</th>
+                        <th className="px-3 py-2.5">Reviews (Active / Actual vs Manual)</th>
+                        <th className="px-3 py-2.5 text-right">Action</th>
+                      </>
+                    ) : (
+                      <>
+                        <th className="px-3 py-2.5">Live Actual Views</th>
+                        <th className="px-3 py-2.5">Live Actual Reviews</th>
+                        <th className="px-3 py-2.5">Current Modes</th>
+                      </>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {visibleRows.map((item) => {
+                    const key = `${item.kind}:${item.id}`;
+                    const feat = isFeatured(item);
+                    const ov = overrides[key] || { views: '', views_mode: 'dynamic', reviews_count: '', reviews_mode: 'dynamic' };
+                    const actualViews = item.actual_views ?? item.view_count ?? 0;
+                    const actualReviews = item.actual_reviews ?? item.reviews_count ?? 0;
+                    const vMode: 'dynamic' | 'manual' = feat && ov.views_mode === 'manual' && ov.views !== '' ? 'manual' : 'dynamic';
+                    const rMode: 'dynamic' | 'manual' = feat && ov.reviews_mode === 'manual' && ov.reviews_count !== '' ? 'manual' : 'dynamic';
+                    const displayedViews = vMode === 'manual' ? Number(ov.views || 0) : actualViews;
+                    const displayedReviews = rMode === 'manual' ? Number(ov.reviews_count || 0) : actualReviews;
+
+                    return (
+                      <tr key={key} className="hover:bg-slate-50/70 align-top">
+                        <td className="px-3 py-2.5">
+                          <div className="font-semibold text-slate-900">{item.name}</div>
+                          <div className="text-[11px] text-slate-500">
+                            {item.kind === 'boarding_school' ? 'Boarding School' : 'College'} #{item.id} · {item.city}, {item.state}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5">
                           <button
                             type="button"
-                            disabled={togglingFeatKey === key}
-                            onClick={() => toggleFeatured(inst)}
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold border cursor-pointer ${
-                              isFeat
-                                ? 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200'
-                                : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                            disabled={togglingKey === key}
+                            onClick={() => void toggleFeatured(item, !feat)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition disabled:opacity-50 ${
+                              feat
+                                ? 'bg-amber-500 text-white hover:bg-amber-600'
+                                : 'bg-slate-100 text-slate-700 hover:bg-amber-100 hover:text-amber-900 border border-slate-200'
                             }`}
                           >
-                            {isFeat ? '★ Featured (Click to Unfeature)' : '☆ Standard (Make Featured)'}
+                            {togglingKey === key ? 'Updating...' : feat ? '★ Featured (Click to Remove)' : '☆ Mark Featured'}
                           </button>
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5 align-top space-y-1.5">
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], views_mode: 'dynamic' } }))}
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
-                              viewsMode === 'dynamic'
-                                ? 'bg-emerald-600 text-white border-emerald-600'
-                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                            }`}
-                          >
-                            Real Dynamic ({Number(inst.view_count ?? 0).toLocaleString('en-IN')})
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!isFeat}
-                            title={!isFeat ? 'Mark institution as Featured first to set manipulated views' : 'Use manual display count while real dynamic views keep counting in background'}
-                            onClick={() => {
-                              setTickedKeys((prev) => new Set(prev).add(key));
-                              setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], views_mode: 'manual', views: prev[key]?.views ?? String(inst.view_count ?? 0) } }));
-                            }}
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                              !isFeat
-                                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                                : viewsMode === 'manual'
-                                  ? 'bg-blue-600 text-white border-blue-600 cursor-pointer'
-                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 cursor-pointer'
-                            }`}
-                          >
-                            Manipulated (Manual)
-                          </button>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="number"
-                            min={0}
-                            disabled={!isFeat}
-                            value={ov.views ?? ''}
-                            onChange={(e) => {
-                              setTickedKeys((prev) => new Set(prev).add(key));
-                              setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], views: e.target.value, views_mode: 'manual' } }));
-                            }}
-                            placeholder={isFeat ? 'Manual views...' : 'Featured only'}
-                            className="w-28 border border-slate-300 rounded px-2 py-1 text-xs disabled:bg-slate-100 disabled:text-slate-400"
-                          />
-                          <span className="text-[10px] text-slate-500">
-                            {viewsMode === 'dynamic' && ov.views ? `Prev manual: ${Number(ov.views).toLocaleString('en-IN')}` : `Live DB: ${Number(inst.view_count ?? 0).toLocaleString('en-IN')}`}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5 align-top space-y-1.5">
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], reviews_mode: 'dynamic' } }))}
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer ${
-                              reviewsMode === 'dynamic'
-                                ? 'bg-emerald-600 text-white border-emerald-600'
-                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                            }`}
-                          >
-                            Real Dynamic ({Number(inst.reviews_count ?? 0).toLocaleString('en-IN')})
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!isFeat}
-                            title={!isFeat ? 'Mark institution as Featured first to set manipulated reviews count' : 'Use manual display count while real reviews keep counting in background'}
-                            onClick={() => {
-                              setTickedKeys((prev) => new Set(prev).add(key));
-                              setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], reviews_mode: 'manual', reviews_count: prev[key]?.reviews_count ?? String(inst.reviews_count ?? 0) } }));
-                            }}
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                              !isFeat
-                                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                                : reviewsMode === 'manual'
-                                  ? 'bg-blue-600 text-white border-blue-600 cursor-pointer'
-                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 cursor-pointer'
-                            }`}
-                          >
-                            Manipulated (Manual)
-                          </button>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="number"
-                            min={0}
-                            disabled={!isFeat}
-                            value={ov.reviews_count ?? ''}
-                            onChange={(e) => {
-                              setTickedKeys((prev) => new Set(prev).add(key));
-                              setOverrides((prev) => ({ ...prev, [key]: { ...prev[key], reviews_count: e.target.value, reviews_mode: 'manual' } }));
-                            }}
-                            placeholder={isFeat ? 'Manual reviews...' : 'Featured only'}
-                            className="w-28 border border-slate-300 rounded px-2 py-1 text-xs disabled:bg-slate-100 disabled:text-slate-400"
-                          />
-                          <span className="text-[10px] text-slate-500">
-                            {reviewsMode === 'dynamic' && ov.reviews_count ? `Prev manual: ${Number(ov.reviews_count).toLocaleString('en-IN')}` : `Live DB: ${Number(inst.reviews_count ?? 0).toLocaleString('en-IN')}`}
-                          </span>
-                        </div>
+                        </td>
+
+                        {section === 'featured' ? (
+                          <>
+                            <td className="px-3 py-2.5 font-mono font-semibold text-slate-800">
+                              {actualViews.toLocaleString('en-IN')}
+                            </td>
+                            <td className="px-3 py-2.5 font-mono font-semibold text-slate-800">
+                              {actualReviews.toLocaleString('en-IN')}
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <div className="flex flex-wrap gap-1">
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${vMode === 'manual' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                                  Views: {vMode.toUpperCase()} ({displayedViews.toLocaleString('en-IN')})
+                                </span>
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${rMode === 'manual' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                                  Reviews: {rMode.toUpperCase()} ({displayedReviews.toLocaleString('en-IN')})
+                                </span>
+                              </div>
+                            </td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="px-3 py-2.5 space-y-1.5 min-w-[230px]">
+                              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                <span className={`px-1.5 py-0.5 rounded font-bold ${vMode === 'manual' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                                  Active: {vMode.toUpperCase()} ({displayedViews.toLocaleString('en-IN')})
+                                </span>
+                                <span className="text-slate-500 font-mono">Actual: {actualViews.toLocaleString('en-IN')}</span>
+                              </div>
+                              {feat ? (
+                                <div className="flex items-center gap-1.5">
+                                  <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                                    <button
+                                      type="button"
+                                      onClick={() => setCountMode(item, 'views_mode', 'dynamic')}
+                                      className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                                        ov.views_mode !== 'manual' ? 'bg-emerald-600 text-white' : 'text-slate-600'
+                                      }`}
+                                    >
+                                      Dynamic
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setCountMode(item, 'views_mode', 'manual')}
+                                      className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                                        ov.views_mode === 'manual' ? 'bg-blue-600 text-white' : 'text-slate-600'
+                                      }`}
+                                    >
+                                      Manual
+                                    </button>
+                                  </div>
+                                  {ov.views_mode === 'manual' && (
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      value={ov.views}
+                                      onChange={(e) => setField(item, 'views', e.target.value)}
+                                      placeholder={String(actualViews)}
+                                      className="w-24 px-2 py-1 rounded-lg border border-blue-300 bg-white text-xs font-mono"
+                                    />
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="text-[11px] text-slate-400 italic">Locked to Dynamic (Featured only)</div>
+                              )}
+                            </td>
+
+                            <td className="px-3 py-2.5 space-y-1.5 min-w-[230px]">
+                              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                <span className={`px-1.5 py-0.5 rounded font-bold ${rMode === 'manual' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                                  Active: {rMode.toUpperCase()} ({displayedReviews.toLocaleString('en-IN')})
+                                </span>
+                                <span className="text-slate-500 font-mono">Actual: {actualReviews.toLocaleString('en-IN')}</span>
+                              </div>
+                              {feat ? (
+                                <div className="flex items-center gap-1.5">
+                                  <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                                    <button
+                                      type="button"
+                                      onClick={() => setCountMode(item, 'reviews_mode', 'dynamic')}
+                                      className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                                        ov.reviews_mode !== 'manual' ? 'bg-emerald-600 text-white' : 'text-slate-600'
+                                      }`}
+                                    >
+                                      Dynamic
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setCountMode(item, 'reviews_mode', 'manual')}
+                                      className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                                        ov.reviews_mode === 'manual' ? 'bg-blue-600 text-white' : 'text-slate-600'
+                                      }`}
+                                    >
+                                      Manual
+                                    </button>
+                                  </div>
+                                  {ov.reviews_mode === 'manual' && (
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      value={ov.reviews_count}
+                                      onChange={(e) => setField(item, 'reviews_count', e.target.value)}
+                                      placeholder={String(actualReviews)}
+                                      className="w-24 px-2 py-1 rounded-lg border border-blue-300 bg-white text-xs font-mono"
+                                    />
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="text-[11px] text-slate-400 italic">Locked to Dynamic (Featured only)</div>
+                              )}
+                            </td>
+
+                            <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                              {feat ? (
+                                <button
+                                  type="button"
+                                  disabled={savingKey === key}
+                                  onClick={() => void saveSingle(item)}
+                                  className="px-3 py-1 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  {savingKey === key ? 'Saving...' : 'Save'}
+                                </button>
+                              ) : (
+                                <span className="text-[11px] text-slate-400">Dynamic</span>
+                              )}
+                            </td>
+                          </>
+                        )}
+                      </tr>
+                    );
+                  })}
+                  {visibleRows.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                        No institutions matched this filter. Switch to <b>All DB ({stats.total})</b> to browse every institution.
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-      {mode === 'reviews' && (
-        <div className="space-y-3">
-          <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-2">
-            <input value={rvSearch} onChange={(e) => setRvSearch(e.target.value)} placeholder="Search reviewer, title, text..." className="flex-1 min-w-[180px] border border-slate-300 rounded-lg px-3 py-1.5 text-xs" />
-            <select value={rvSchoolFilter} onChange={(e) => setRvSchoolFilter(e.target.value)} className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
-              <option value="">All Schools / Colleges</option>
-              {distinctSchools.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <select value={rvRatingFilter} onChange={(e) => setRvRatingFilter(Number(e.target.value))} className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
-              <option value={0}>All Ratings</option>
-              {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} Stars</option>)}
-            </select>
-            <select value={rvSourceFilter} onChange={(e) => setRvSourceFilter(e.target.value as '' | 'admin' | 'user')} className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
-              <option value="">All Sources</option>
-              <option value="admin">Admin-added</option>
-              <option value="user">User submitted</option>
-            </select>
-            <input type="date" value={rvDateFilter} onChange={(e) => setRvDateFilter(e.target.value)} className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
-          </div>
-
-          {filteredReviews.map((r) => {
-            const src = getSource(r);
-            return (
-              <div key={r.id} className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-1 min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-slate-900 text-xs">{getInstName(r)}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${src === 'admin' ? 'bg-purple-100 text-purple-800' : 'bg-blue-50 text-blue-700'}`}>
-                      {src === 'admin' ? 'Admin-added' : 'User submitted'}
+          {filtered.length > PAGE_SIZE && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <span className="text-slate-500">
+                Showing {showAllRows ? filtered.length : visibleRows.length} of {filtered.length} matching institutions
+              </span>
+              <div className="flex items-center gap-2">
+                {!showAllRows && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 disabled:opacity-40 cursor-pointer"
+                    >
+                      Prev
+                    </button>
+                    <span className="font-semibold text-slate-700">
+                      Page {safePage} / {totalPages}
                     </span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${r.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}`}>
-                      {r.status === 'approved' ? 'Published' : r.status === 'rejected' ? 'Hidden' : r.status}
-                    </span>
-                    <span className="text-[11px] text-amber-600 font-bold">{r.rating} ★</span>
-                    <span className="text-[11px] text-slate-400">{r.created_at ? new Date(r.created_at).toLocaleDateString('en-IN') : ''}</span>
-                  </div>
-                  <div className="font-semibold text-xs text-slate-800">{r.title || 'Review'} — <span className="font-normal text-slate-500">by {r.reviewer_name}</span></div>
-                  <div className="text-xs text-slate-600">{r.comment}</div>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setModal({
-                        open: true,
-                        editingId: r.id,
-                        kind: r.boarding_school ? 'boarding_school' : 'college',
-                        instId: String(r.boarding_school || r.college || ''),
-                        reviewer_name: r.reviewer_name || '',
-                        rating: Number(r.rating || 5),
-                        title: r.title || '',
-                        comment: r.comment || '',
-                        date: r.created_at ? String(r.created_at).slice(0, 10) : new Date().toISOString().slice(0, 10),
-                        status: r.status === 'rejected' ? 'rejected' : 'approved',
-                        source: src,
-                      })
-                    }
-                    className="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-semibold cursor-pointer"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const next = r.status === 'approved' ? 'rejected' : 'approved';
-                      await api.post(`/reviews/${r.id}/${next === 'approved' ? 'approve' : 'reject'}/`);
-                      setMsg(`Review #${r.id} ${next === 'approved' ? 'published' : 'hidden'}.`);
-                      onRefresh();
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold cursor-pointer"
-                  >
-                    {r.status === 'approved' ? 'Hide' : 'Publish'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (!confirm('Delete this review?')) return;
-                      await api.delete(`/reviews/${r.id}/`);
-                      setMsg(`Review #${r.id} deleted.`);
-                      onRefresh();
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold cursor-pointer"
-                  >
-                    Delete
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 disabled:opacity-40 cursor-pointer"
+                    >
+                      Next
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowAllRows((v) => !v)}
+                  className="px-2.5 py-1 rounded-lg border border-blue-200 text-blue-700 font-semibold cursor-pointer"
+                >
+                  {showAllRows ? 'Paginate (50/page)' : `Show All (${filtered.length})`}
+                </button>
               </div>
-            );
-          })}
+            </div>
+          )}
         </div>
       )}
 
-      {modal?.open && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setModal(null)}>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const roleLabel = modal.source === 'admin' ? 'Admin-added' : 'Verified User';
-              if (modal.editingId) {
-                await api.patch(`/reviews/${modal.editingId}/`, {
-                  reviewer_name: modal.reviewer_name,
-                  reviewer_role: roleLabel,
-                  rating: modal.rating,
-                  title: modal.title,
-                  comment: modal.comment,
-                  status: modal.status,
-                });
-                setMsg('Review updated.');
-              } else {
-                await api.post('/reviews/', {
-                  [modal.kind === 'boarding_school' ? 'boarding_school' : 'college']: Number(modal.instId),
-                  reviewer_name: modal.reviewer_name,
-                  reviewer_role: roleLabel,
-                  rating: modal.rating,
-                  title: modal.title,
-                  comment: modal.comment,
-                  status: modal.status,
-                });
-                setMsg('Review added.');
-              }
-              setModal(null);
-              onRefresh();
-            }}
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl text-xs"
-          >
-            <h3 className="text-base font-bold text-slate-900">{modal.editingId ? 'Edit Review' : 'Add Review'}</h3>
-            {!modal.editingId && (
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Type</label>
-                  <select value={modal.kind} onChange={(e) => setModal({ ...modal, kind: e.target.value as 'college' | 'boarding_school', instId: '' })} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
-                    <option value="college">College</option>
-                    <option value="boarding_school">Boarding School</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Institution</label>
-                  <select required value={modal.instId} onChange={(e) => setModal({ ...modal, instId: e.target.value })} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
-                    <option value="">Select...</option>
-                    {institutions.filter((i) => i.kind === modal.kind).map((i) => (
-                      <option key={i.id} value={i.id}>{i.name} ({i.city})</option>
+      {/* SECTION 3: Separate Review Content Management */}
+      {section === 'reviews' && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Actual Review Records Manager (Decoupled from Display Counts)</h3>
+              <p className="text-xs text-slate-500">
+                Add, edit, approve, reject, or delete real student &amp; parent reviews. Display-count changes never modify these records.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void loadReviews()}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                ↻ Refresh
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingReviewId(null);
+                  setRvForm({
+                    targetKey: reviewFilterKey || (allItems[0] ? `${allItems[0].kind}:${allItems[0].id}` : ''),
+                    reviewer_name: '',
+                    reviewer_role: 'Student',
+                    rating: '5',
+                    title: '',
+                    comment: '',
+                    pros: '',
+                    status: 'approved',
+                  });
+                  setShowReviewForm(true);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+              >
+                + Add Review
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <select
+              value={reviewFilterKey}
+              onChange={(e) => setReviewFilterKey(e.target.value)}
+              className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white max-w-xs"
+            >
+              <option value="">All Institutions ({allItems.length})</option>
+              {allItems.map((item) => (
+                <option key={`${item.kind}:${item.id}`} value={`${item.kind}:${item.id}`}>
+                  [{item.kind === 'boarding_school' ? 'School' : 'College'}] {item.name} ({item.city})
+                </option>
+              ))}
+            </select>
+            <select
+              value={reviewStatusFilter}
+              onChange={(e) => setReviewStatusFilter(e.target.value)}
+              className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white"
+            >
+              <option value="all">All Statuses</option>
+              <option value="approved">Approved</option>
+              <option value="pending">Pending</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <input
+              value={reviewSearch}
+              onChange={(e) => setReviewSearch(e.target.value)}
+              placeholder="Search reviewer, institution, comment..."
+              className="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white"
+            />
+          </div>
+
+          {showReviewForm && (
+            <form onSubmit={handleSaveReview} className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-emerald-950">
+                  {editingReviewId ? `Edit Review #${editingReviewId}` : 'Add New Review'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowReviewForm(false);
+                    setEditingReviewId(null);
+                  }}
+                  className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {!editingReviewId && (
+                  <select
+                    required
+                    value={rvForm.targetKey}
+                    onChange={(e) => setRvForm((p) => ({ ...p, targetKey: e.target.value }))}
+                    className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                  >
+                    <option value="">Select institution...</option>
+                    {allItems.map((item) => (
+                      <option key={`${item.kind}:${item.id}`} value={`${item.kind}:${item.id}`}>
+                        [{item.kind === 'boarding_school' ? 'School' : 'College'}] {item.name}
+                      </option>
                     ))}
                   </select>
-                </div>
-              </div>
-            )}
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Reviewer Name</label>
-                <input required value={modal.reviewer_name} onChange={(e) => setModal({ ...modal, reviewer_name: e.target.value })} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
-              </div>
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Rating (1–5)</label>
-                <select value={modal.rating} onChange={(e) => setModal({ ...modal, rating: Number(e.target.value) })} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
-                  {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} Stars</option>)}
+                )}
+                <input
+                  required
+                  value={rvForm.reviewer_name}
+                  onChange={(e) => setRvForm((p) => ({ ...p, reviewer_name: e.target.value }))}
+                  placeholder="Reviewer Name"
+                  className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                />
+                <select
+                  value={rvForm.reviewer_role}
+                  onChange={(e) => setRvForm((p) => ({ ...p, reviewer_role: e.target.value }))}
+                  className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                >
+                  <option value="Current Student">Current Student</option>
+                  <option value="Alumni">Alumni</option>
+                  <option value="Parent">Parent</option>
+                </select>
+                <input
+                  type="number"
+                  min={1}
+                  max={5}
+                  step={0.5}
+                  required
+                  value={rvForm.rating}
+                  onChange={(e) => setRvForm((p) => ({ ...p, rating: e.target.value }))}
+                  className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                />
+                <input
+                  value={rvForm.title}
+                  onChange={(e) => setRvForm((p) => ({ ...p, title: e.target.value }))}
+                  placeholder="Headline"
+                  className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                />
+                <select
+                  value={rvForm.status}
+                  onChange={(e) => setRvForm((p) => ({ ...p, status: e.target.value as 'approved' | 'pending' | 'rejected' }))}
+                  className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                >
+                  <option value="approved">Approved</option>
+                  <option value="pending">Pending</option>
+                  <option value="rejected">Rejected</option>
                 </select>
               </div>
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Status</label>
-                <select value={modal.status} onChange={(e) => setModal({ ...modal, status: e.target.value as 'approved' | 'rejected' })} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
-                  <option value="approved">Published</option>
-                  <option value="rejected">Hidden</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Source</label>
-                <select value={modal.source} onChange={(e) => setModal({ ...modal, source: e.target.value as 'admin' | 'user' })} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5">
-                  <option value="admin">Admin-added</option>
-                  <option value="user">User submitted</option>
-                </select>
-              </div>
+              <input
+                value={rvForm.pros}
+                onChange={(e) => setRvForm((p) => ({ ...p, pros: e.target.value }))}
+                placeholder="Likes / Highlights (optional)"
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+              />
+              <textarea
+                required
+                rows={3}
+                value={rvForm.comment}
+                onChange={(e) => setRvForm((p) => ({ ...p, comment: e.target.value }))}
+                placeholder="Review comment..."
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+              />
+              <button
+                type="submit"
+                disabled={rvBusy}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {rvBusy ? 'Saving...' : editingReviewId ? 'Update Review' : 'Save Review'}
+              </button>
+            </form>
+          )}
+
+          {reviewsLoading ? (
+            <div className="py-10 text-center text-xs text-slate-500">Loading review records...</div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 text-slate-600 text-left">
+                  <tr>
+                    <th className="px-3 py-2.5">Institution &amp; Reviewer</th>
+                    <th className="px-3 py-2.5">Rating</th>
+                    <th className="px-3 py-2.5">Review Content</th>
+                    <th className="px-3 py-2.5">Status</th>
+                    <th className="px-3 py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredReviews.map((rv) => (
+                    <tr key={rv.id} className="hover:bg-slate-50/60 align-top">
+                      <td className="px-3 py-2.5">
+                        <div className="font-semibold text-slate-900">{rv.institution_name || 'Institution'}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {rv.reviewer_name} · {rv.reviewer_role || 'Student'}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 font-bold text-amber-600 whitespace-nowrap">★ {rv.rating}</td>
+                      <td className="px-3 py-2.5 max-w-md">
+                        {rv.title && <div className="font-semibold text-slate-800">{rv.title}</div>}
+                        <div className="text-slate-600 line-clamp-2">{rv.comment}</div>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            rv.status === 'approved'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : rv.status === 'pending'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-rose-100 text-rose-800'
+                          }`}
+                        >
+                          {rv.status}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right whitespace-nowrap space-x-1.5">
+                        {rv.status !== 'approved' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleReviewAction(rv, 'approve')}
+                            className="px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold cursor-pointer"
+                          >
+                            Approve
+                          </button>
+                        )}
+                        {rv.status !== 'rejected' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleReviewAction(rv, 'reject')}
+                            className="px-2 py-1 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold cursor-pointer"
+                          >
+                            Hide
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingReviewId(rv.id);
+                            setRvForm({
+                              targetKey: rv.boarding_school
+                                ? `boarding_school:${rv.boarding_school}`
+                                : rv.college
+                                  ? `college:${rv.college}`
+                                  : '',
+                              reviewer_name: rv.reviewer_name || '',
+                              reviewer_role: rv.reviewer_role || 'Student',
+                              rating: String(rv.rating || 5),
+                              title: rv.title || '',
+                              comment: rv.comment || '',
+                              pros: rv.pros || '',
+                              status: rv.status,
+                            });
+                            setShowReviewForm(true);
+                          }}
+                          className="px-2 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleReviewAction(rv, 'delete')}
+                          className="px-2 py-1 rounded bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredReviews.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                        No review records found for this filter.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Title</label>
-              <input value={modal.title} onChange={(e) => setModal({ ...modal, title: e.target.value })} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Review Text</label>
-              <textarea required rows={3} value={modal.comment} onChange={(e) => setModal({ ...modal, comment: e.target.value })} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setModal(null)} className="px-4 py-1.5 rounded-lg border border-slate-200 font-semibold cursor-pointer">Cancel</button>
-              <button type="submit" className="px-4 py-1.5 rounded-lg bg-[#0f1e3d] text-white font-bold cursor-pointer">Save Review</button>
-            </div>
-          </form>
+          )}
         </div>
       )}
     </div>
   );
-};
+}

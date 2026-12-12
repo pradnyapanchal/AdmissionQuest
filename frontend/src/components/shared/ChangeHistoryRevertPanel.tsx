@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { History, RotateCcw, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { DataActionsBar } from '../DataActionsBar';
@@ -9,10 +9,11 @@ interface Props {
   entityType?: string;
   title?: string;
   compact?: boolean;
+  active?: boolean;
   onReverted?: () => void;
 }
 
-export function ChangeHistoryRevertPanel({ entityType = '', title = 'Global Change History & Revert', compact = false, onReverted }: Props) {
+export function ChangeHistoryRevertPanel({ entityType = '', title = 'Global Change History & Revert', compact = false, active = true, onReverted }: Props) {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState(entityType);
@@ -22,10 +23,10 @@ export function ChangeHistoryRevertPanel({ entityType = '', title = 'Global Chan
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string, string> = {};
+      const params: Record<string, string> = { _t: String(Date.now()) };
       if (filterType) params.entity_type = filterType;
       if (search.trim()) params.search = search.trim();
       const res = await api.get('/auth/change-history/', { params });
@@ -35,11 +36,30 @@ export function ChangeHistoryRevertPanel({ entityType = '', title = 'Global Chan
     } finally {
       setLoading(false);
     }
-  };
+  }, [filterType, search]);
 
   useEffect(() => {
-    load();
-  }, [filterType]);
+    if (active) {
+      void load();
+    }
+  }, [active, load]);
+
+  useEffect(() => {
+    const onRefresh = () => void load();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && active) void load();
+    };
+    const timer = setInterval(onVisible, 15000);
+    window.addEventListener('aq:history-updated', onRefresh);
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('aq:history-updated', onRefresh);
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [active, load]);
 
   const handleRevert = async (item: any) => {
     if (!confirm(`Revert "${item.entity_label}" (${item.entity_type}) back to its previous state?`)) return;
@@ -49,6 +69,14 @@ export function ChangeHistoryRevertPanel({ entityType = '', title = 'Global Chan
     try {
       await api.post(`/auth/change-history/${item.id}/revert/`, {});
       setMsg(`Reverted "${item.entity_label}" successfully.`);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('aq:history-updated'));
+        window.dispatchEvent(
+          new CustomEvent('aq:notify', {
+            detail: { title: 'Change Reverted', body: `Reverted "${item.entity_label}".`, link: '/super-admin?tab=history-revert' },
+          })
+        );
+      }
       await load();
       onReverted?.();
     } catch (e: any) {
@@ -100,7 +128,15 @@ export function ChangeHistoryRevertPanel({ entityType = '', title = 'Global Chan
             className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium bg-white"
           >
             <option value="">All Modules</option>
-            <option value="blog">Blogs & Scheduler</option>
+            <option value="featured_institution">Featured Institutions</option>
+            <option value="display_counts">Views &amp; Reviews Display Counts</option>
+            <option value="review">Reviews</option>
+            <option value="top_ranking_list">Top Ranking Lists</option>
+            <option value="ranking_system">Top 20 Ranking System</option>
+            <option value="college">Colleges</option>
+            <option value="boarding_school">Boarding Schools</option>
+            <option value="listing_seo">Listing Page SEO</option>
+            <option value="blog">Blogs &amp; Scheduler</option>
             <option value="redirect">URL Redirects</option>
             <option value="site_settings">Homepage & Site Settings</option>
             <option value="category_contact">Category Contacts</option>
