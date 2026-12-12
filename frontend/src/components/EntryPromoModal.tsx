@@ -134,7 +134,7 @@ export function EntryPromoModal() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#0B1C3D] to-[#2563EB] text-white text-xs font-bold shadow-xl hover:scale-105 transition-transform"
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#0B1C3D] to-[#2563EB] text-white text-xs font-bold shadow-xl transform-gpu will-change-transform transition-transform duration-150 ease-out hover:scale-105 active:scale-95 cursor-pointer"
         >
           <Sparkles className="w-4 h-4 text-cyan-300" /> Free Counselling &amp; Register
         </button>

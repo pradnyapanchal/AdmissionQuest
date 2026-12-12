@@ -9,7 +9,8 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from accounts.models import AuditLog, InstitutionOwner, TeamMember, UserNotification
+from django.contrib.auth.models import User
+from accounts.models import AuditLog, InstitutionOwner, InstitutionRegistration, TeamMember, UserNotification
 from accounts.permissions import HasSectionPermission, IsOwnerOrAdmin, IsSuperUserOnly, user_has_section
 from .models import (
     College, BoardingSchool,
@@ -451,12 +452,13 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         u = self.request.user if self.request.user.is_authenticated else None
         lead = serializer.save(user=u)
+        inst_name = (
+            lead.college.name if lead.college else
+            (lead.boarding_school.name if lead.boarding_school else (lead.stream_interest or 'AdmissionQuest'))
+        )
+        # 1. Lead timeline event & in-app notifications (isolated so errors never block email delivery)
         try:
             LeadEvent.objects.create(lead=lead, actor=u, event_type='created', message=f'Lead created via {lead.source}')
-            inst_name = (
-                lead.college.name if lead.college else
-                (lead.boarding_school.name if lead.boarding_school else 'AdmissionQuest')
-            )
             for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
                 UserNotification.objects.create(
                     user=admin_u,
@@ -482,7 +484,12 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                     body=f'New counselling enquiry for {inst_name}. View in Leads CRM.',
                     link='/owner/leads',
                 )
-            if getattr(lead, 'email', ''):
+        except Exception as exc:
+            print(f'[CRMLeadViewSet notify error] lead_id={lead.id}: {exc}')
+
+        # 2. Transactional confirmation email (always runs independently of notifications)
+        if getattr(lead, 'email', ''):
+            try:
                 from django.utils import timezone as dj_tz
                 from accounts.email_templates_service import send_templated_email
                 tpl_key = (
@@ -500,12 +507,12 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                         'counselor_name': 'AdmissionQuest Counseling Team',
                         'session_date': dj_tz.localdate().strftime('%d %b %Y'),
                         'session_time': 'Within 24 hours',
-                        'meeting_link': 'https://admissionquest.vercel.app',
+                        'meeting_link': 'https://admissionquest.vercel.app/counselling',
                         'profile_url': 'https://admissionquest.vercel.app',
                     },
                 )
-        except Exception:
-            pass
+            except Exception as exc:
+                print(f'[CRMLeadViewSet email error] lead_id={lead.id}: {exc}')
 
     @action(detail=True, methods=['post'], url_path='add-event')
     def add_event(self, request, pk=None):

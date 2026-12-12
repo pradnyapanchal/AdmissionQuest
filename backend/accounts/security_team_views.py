@@ -20,7 +20,7 @@ from .models import (
     EmailOTP,
     ImageCaptchaChallenge,
     InstitutionOwner,
-    OwnerChangeRequest,
+    OwnerChangeRequest, InstitutionRegistration,
     PermissionRequest,
     StaffRole,
     TeamMember,

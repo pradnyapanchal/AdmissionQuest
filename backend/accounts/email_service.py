@@ -21,19 +21,29 @@ def _strip_html(raw: str) -> str:
 
 
 def _provider_config() -> Dict[str, Any]:
-    brevo_key = (os.environ.get('BREVO_API_KEY') or '').strip()
+    brevo_key = (
+        os.environ.get('BREVO_API_KEY')
+        or os.environ.get('BRAVO_API_KEY')
+        or os.environ.get('BRAVO_KEY')
+        or ''
+    ).strip()
     resend_key = (os.environ.get('RESEND_API_KEY') or '').strip()
     smtp_host = (os.environ.get('SMTP_HOST') or os.environ.get('EMAIL_HOST') or '').strip()
     smtp_port = int(os.environ.get('SMTP_PORT') or os.environ.get('EMAIL_PORT') or '587')
     smtp_user = (os.environ.get('SMTP_USER') or os.environ.get('EMAIL_HOST_USER') or '').strip()
-    smtp_pass = (
+    smtp_pass_raw = (
         os.environ.get('SMTP_PASS')
         or os.environ.get('SMTP_PASSWORD')
         or os.environ.get('EMAIL_HOST_PASSWORD')
         or ''
-    ).replace(' ', '').strip()
+    ).strip()
+    if not brevo_key and smtp_pass_raw.startswith('xkeysib-'):
+        brevo_key = smtp_pass_raw
+    smtp_pass = smtp_pass_raw.replace(' ', '').strip()
+
     sender_email = (
         os.environ.get('BREVO_SENDER_EMAIL')
+        or os.environ.get('MAIL_FROM')
         or os.environ.get('MAIL_FROM_EMAIL')
         or os.environ.get('DEFAULT_FROM_EMAIL')
         or smtp_user
@@ -94,10 +104,10 @@ def send_email(
     reply_to: str = '',
 ) -> Dict[str, Any]:
     """
-    Send a transactional email through the configured provider in priority order:
+    Send a transactional email through all configured providers with automatic fallback:
     1) Brevo API (BREVO_API_KEY)
     2) Resend API (RESEND_API_KEY)
-    3) SMTP (SMTP_HOST/SMTP_USER/SMTP_PASS or EMAIL_HOST/EMAIL_HOST_USER/EMAIL_HOST_PASSWORD)
+    3) SMTP (SMTP_HOST/SMTP_USER/SMTP_PASS or EMAIL_HOST/EMAIL_HOST_USER/EMAIL_HOST_PASSWORD, trying configured port then 465/587)
     Returns detailed {sent, mode, provider, status, error}. Never fakes success if unconfigured.
     """
     recipient = (to_email or '').strip()
@@ -112,9 +122,12 @@ def send_email(
     cfg = _provider_config()
     text_body = (plain_text or '').strip() or _strip_html(html_content)
     rep = (reply_to or cfg['reply_to'] or '').strip()
+    errors = []
+    attempted_provider = 'none'
 
     # 1. Brevo API
     if cfg['brevo_key']:
+        attempted_provider = 'brevo'
         payload: Dict[str, Any] = {
             'sender': {'name': cfg['sender_name'], 'email': cfg['sender_email']},
             'to': [{'email': recipient, 'name': (to_name or recipient).strip()}],
@@ -147,14 +160,15 @@ def send_email(
                 detail = str(exc)
             err_msg = f'Brevo HTTP {exc.code}: {detail}'
             print(f'[EMAIL_BREVO_ERROR] To={recipient} | {err_msg}')
-            return {'sent': False, 'mode': 'failed', 'provider': 'brevo', 'status': exc.code, 'error': err_msg}
+            errors.append(err_msg)
         except Exception as exc:
             err_msg = f'Brevo error: {exc}'
             print(f'[EMAIL_BREVO_ERROR] To={recipient} | {err_msg}')
-            return {'sent': False, 'mode': 'failed', 'provider': 'brevo', 'error': err_msg}
+            errors.append(err_msg)
 
     # 2. Resend API
     if cfg['resend_key']:
+        attempted_provider = 'resend'
         from_header = f"{cfg['sender_name']} <{cfg['sender_email']}>"
         payload = {
             'from': from_header,
@@ -188,43 +202,53 @@ def send_email(
                 detail = str(exc)
             err_msg = f'Resend HTTP {exc.code}: {detail}'
             print(f'[EMAIL_RESEND_ERROR] To={recipient} | {err_msg}')
-            return {'sent': False, 'mode': 'failed', 'provider': 'resend', 'status': exc.code, 'error': err_msg}
+            errors.append(err_msg)
         except Exception as exc:
             err_msg = f'Resend error: {exc}'
             print(f'[EMAIL_RESEND_ERROR] To={recipient} | {err_msg}')
-            return {'sent': False, 'mode': 'failed', 'provider': 'resend', 'error': err_msg}
+            errors.append(err_msg)
 
-    # 3. SMTP via Django EmailMultiAlternatives
+    # 3. SMTP via Django EmailMultiAlternatives (try configured port, then fallback 587 <-> 465)
     if cfg['smtp_host'] and cfg['smtp_user'] and cfg['smtp_pass']:
-        try:
-            from django.core.mail import EmailMultiAlternatives, get_connection
-            port = int(cfg['smtp_port'])
-            conn = get_connection(
-                'django.core.mail.backends.smtp.EmailBackend',
-                host=cfg['smtp_host'],
-                port=port,
-                username=cfg['smtp_user'],
-                password=cfg['smtp_pass'],
-                use_ssl=(port == 465),
-                use_tls=(port != 465),
-                timeout=15,
-            )
-            from_header = f"{cfg['sender_name']} <{cfg['sender_email']}>"
-            msg = EmailMultiAlternatives(
-                subject=subject,
-                body=text_body,
-                from_email=from_header,
-                to=[recipient],
-                reply_to=[rep] if rep and _is_valid_email(rep) else None,
-                connection=conn,
-            )
-            msg.attach_alternative(html_content, 'text/html')
-            msg.send(fail_silently=False)
-            return {'sent': True, 'mode': 'smtp', 'provider': 'smtp', 'status': 250, 'error': ''}
-        except Exception as exc:
-            err_msg = f'SMTP error ({cfg["smtp_host"]}:{cfg["smtp_port"]}): {exc}'
-            print(f'[EMAIL_SMTP_ERROR] To={recipient} | {err_msg}')
-            return {'sent': False, 'mode': 'failed', 'provider': 'smtp', 'error': err_msg}
+        attempted_provider = 'smtp'
+        primary_port = int(cfg['smtp_port'])
+        ports_to_try = [primary_port]
+        if primary_port == 587:
+            ports_to_try.append(465)
+        elif primary_port == 465:
+            ports_to_try.append(587)
+        from django.core.mail import EmailMultiAlternatives, get_connection
+        for port in ports_to_try:
+            try:
+                conn = get_connection(
+                    'django.core.mail.backends.smtp.EmailBackend',
+                    host=cfg['smtp_host'],
+                    port=port,
+                    username=cfg['smtp_user'],
+                    password=cfg['smtp_pass'],
+                    use_ssl=(port == 465),
+                    use_tls=(port != 465),
+                    timeout=15,
+                )
+                from_header = f"{cfg['sender_name']} <{cfg['sender_email']}>"
+                msg = EmailMultiAlternatives(
+                    subject=subject,
+                    body=text_body,
+                    from_email=from_header,
+                    to=[recipient],
+                    reply_to=[rep] if rep and _is_valid_email(rep) else None,
+                    connection=conn,
+                )
+                msg.attach_alternative(html_content, 'text/html')
+                msg.send(fail_silently=False)
+                return {'sent': True, 'mode': 'smtp', 'provider': 'smtp', 'status': 250, 'error': ''}
+            except Exception as exc:
+                err_msg = f'SMTP error ({cfg["smtp_host"]}:{port}): {exc}'
+                print(f'[EMAIL_SMTP_ERROR] To={recipient} | {err_msg}')
+                errors.append(err_msg)
+
+    if errors:
+        return {'sent': False, 'mode': 'failed', 'provider': attempted_provider, 'error': ' | '.join(errors)}
 
     # No provider configured
     err_msg = 'No email provider configured (set BREVO_API_KEY, RESEND_API_KEY, or SMTP_HOST/SMTP_USER/SMTP_PASS).'

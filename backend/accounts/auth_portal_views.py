@@ -17,7 +17,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .models import (
     UserProfile, InstitutionOwner, InstitutionRegistration,
     SupportTicket, BroadcastMessage, UserNotification, AuditLog,
-    EmailOTP, UserSession, OwnerChangeRequest, LoginAttempt,
+    EmailOTP, UserSession, OwnerChangeRequest, TeamMember, LoginAttempt,
 )
 from .email_service import send_brevo_email
 from .email_templates_service import send_templated_email

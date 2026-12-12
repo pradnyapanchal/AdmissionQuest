@@ -3012,14 +3012,23 @@ export const ProfileClient: React.FC<{
       <SiteFooter />
 
       {/* FLOATING HOME BUTTON */}
-      <Link
-        href="/"
-        aria-label="Go to Homepage"
-        title="Go to Homepage"
-        className="fixed bottom-5 right-5 z-50 w-11 h-11 rounded-full bg-[#0f1f3d] border border-[#3d7bff]/70 text-white shadow-[0_6px_20px_rgba(13,25,48,0.65)] hover:bg-[#3d7bff] hover:scale-105 transition flex items-center justify-center"
-      >
-        <Home className="w-5 h-5" />
-      </Link>
+      <div className="group fixed bottom-5 right-5 z-50 flex items-center transform-gpu">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-full mr-2.5 whitespace-nowrap rounded-full bg-[#0f1f3d] border border-[#3d7bff]/40 px-3 py-1 text-[11px] font-semibold text-white shadow-md opacity-0 translate-x-1.5 transform-gpu transition-[opacity,transform] duration-150 ease-out group-hover:opacity-100 group-hover:translate-x-0"
+        >
+          Home
+        </span>
+        <Link
+          href="/"
+          prefetch={true}
+          aria-label="Go to Homepage"
+          title="Go to Homepage"
+          className="w-11 h-11 rounded-full bg-[#0f1f3d] border border-[#3d7bff]/70 text-white shadow-[0_6px_20px_rgba(13,25,48,0.65)] hover:bg-[#2563eb] transform-gpu will-change-transform transition-transform duration-150 ease-out hover:scale-105 active:scale-95 flex items-center justify-center"
+        >
+          <Home className="w-5 h-5" />
+        </Link>
+      </div>
     </div>
   );
 };

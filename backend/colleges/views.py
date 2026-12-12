@@ -754,8 +754,13 @@ class CounsellingLeadViewSet(viewsets.ModelViewSet):
             try:
                 from django.utils import timezone as dj_tz
                 from accounts.email_templates_service import send_templated_email
+                tpl_key = (
+                    'counseling_booked'
+                    if (getattr(lead, 'college_id', None) or getattr(lead, 'boarding_school_id', None))
+                    else 'homepage_counseling_success'
+                )
                 send_templated_email(
-                    key='counseling_booked',
+                    key=tpl_key,
                     to_email=lead.email,
                     to_name=lead.name,
                     context={
@@ -764,9 +769,9 @@ class CounsellingLeadViewSet(viewsets.ModelViewSet):
                         'counselor_name': 'AdmissionQuest Counseling Team',
                         'session_date': dj_tz.localdate().strftime('%d %b %Y'),
                         'session_time': 'Within 24 hours',
-                        'meeting_link': 'https://admissionquest.vercel.app',
+                        'meeting_link': 'https://admissionquest.vercel.app/counselling',
                         'profile_url': 'https://admissionquest.vercel.app',
                     },
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                print(f'[CounsellingLeadViewSet email error] lead_id={lead.id}: {exc}')
