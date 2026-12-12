@@ -472,27 +472,38 @@ export const SuperAdminDashboard: React.FC = () => {
       if (instStatusFilter) bParams.set('status', instStatusFilter);
       if (instFeaturedFilter) bParams.set('is_featured', instFeaturedFilter);
 
+      const safeGet = (url: string) =>
+        api.get(url).catch((e: any) => {
+          if (e?.response?.status === 401 || e?.response?.status === 403) throw e;
+          return { data: null };
+        });
       const [sRes, hpRes, cRes, fRes, bRes, lRes, seoRes] = await Promise.all([
-        api.get(`/auth/dashboard-stats/?_t=${ts}`),
-        api.get(`/sections/homepage/?_t=${ts}`),
-        api.get(`/colleges/?${cParams.toString()}`),
-        api.get('/colleges/?has_warnings=true&page_size=50'),
-        api.get(`/boarding-schools/?${bParams.toString()}`),
-        api.get('/leads/?page_size=100'),
-        api.get('/sections/seo-pages/'),
+        safeGet(`/auth/dashboard-stats/?_t=${ts}`),
+        safeGet(`/sections/homepage/?_t=${ts}`),
+        safeGet(`/colleges/?${cParams.toString()}`),
+        safeGet('/colleges/?has_warnings=true&page_size=50'),
+        safeGet(`/boarding-schools/?${bParams.toString()}`),
+        safeGet('/leads/?page_size=100'),
+        safeGet('/sections/seo-pages/'),
       ]);
-      setStats(sRes.data);
-      setCms(hpRes.data?.content || { site_config: {} });
-      setFeatured(hpRes.data?.featured || []);
-      setRecommended(hpRes.data?.recommended || []);
-      setRankings(hpRes.data?.rankings || []);
-      setColleges(cRes.data?.results || cRes.data || []);
-      setInstTotal(cRes.data?.count ?? (cRes.data?.results || cRes.data || []).length);
-      setFlaggedColleges(fRes.data?.results || fRes.data || []);
-      setSchools(bRes.data?.results || bRes.data || []);
-      setSchoolsTotal(bRes.data?.count ?? (bRes.data?.results || bRes.data || []).length);
-      setLeads(lRes.data?.results || lRes.data || []);
-      setSeoPages(seoRes.data?.results || seoRes.data || []);
+      if (sRes.data) setStats(sRes.data);
+      if (hpRes.data) {
+        setCms(hpRes.data?.content || { site_config: {} });
+        setFeatured(hpRes.data?.featured || []);
+        setRecommended(hpRes.data?.recommended || []);
+        setRankings(hpRes.data?.rankings || []);
+      }
+      if (cRes.data) {
+        setColleges(cRes.data?.results || cRes.data || []);
+        setInstTotal(cRes.data?.count ?? (cRes.data?.results || cRes.data || []).length);
+      }
+      if (fRes.data) setFlaggedColleges(fRes.data?.results || fRes.data || []);
+      if (bRes.data) {
+        setSchools(bRes.data?.results || bRes.data || []);
+        setSchoolsTotal(bRes.data?.count ?? (bRes.data?.results || bRes.data || []).length);
+      }
+      if (lRes.data) setLeads(lRes.data?.results || lRes.data || []);
+      if (seoRes.data) setSeoPages(seoRes.data?.results || seoRes.data || []);
     } catch (err: any) {
       if (err.response?.status === 401 || err.response?.status === 403) {
         router.push('/super-admin/login');

@@ -429,3 +429,126 @@ class FeeTier(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class _HomepageSectionQuery:
+    """QuerySet-like wrapper for HomepageSection key-value records stored in EditorialContent (kind='sys_kv')."""
+
+    def __init__(self, section_key=None):
+        self._section_key = section_key
+
+    def _to_slug(self, key: str) -> str:
+        clean = ''.join(ch if (ch.isalnum() or ch in '-_') else '-' for ch in str(key or '').strip().lower())
+        return f'__sys_kv_{clean[:150]}'
+
+    def _load_obj(self):
+        if not self._section_key:
+            return None
+        slug = self._to_slug(self._section_key)
+        row = EditorialContent.objects.filter(slug=slug, kind='sys_kv').first()
+        if not row:
+            return None
+        return HomepageSection._from_editorial(self._section_key, row)
+
+    def first(self):
+        return self._load_obj()
+
+    def values_list(self, field, flat=False):
+        obj = self._load_obj()
+        val = getattr(obj, field, None) if obj is not None else None
+        results = [val] if obj is not None else []
+        class _VL:
+            def __init__(self, items):
+                self._items = items
+            def first(self):
+                return self._items[0] if self._items else None
+            def __iter__(self):
+                return iter(self._items)
+        return _VL(results)
+
+
+class _HomepageSectionManager:
+    def _to_slug(self, key: str) -> str:
+        clean = ''.join(ch if (ch.isalnum() or ch in '-_') else '-' for ch in str(key or '').strip().lower())
+        return f'__sys_kv_{clean[:150]}'
+
+    def filter(self, section_key=None, **kwargs):
+        return _HomepageSectionQuery(section_key=section_key)
+
+    def get_or_create(self, section_key, defaults=None):
+        import json as _json
+        defaults = defaults or {}
+        slug = self._to_slug(section_key)
+        title = str(defaults.get('title') or section_key)[:255]
+        default_content = defaults.get('content', {})
+        row, created = EditorialContent.objects.get_or_create(
+            slug=slug,
+            defaults={
+                'kind': 'sys_kv',
+                'title': title,
+                'body': _json.dumps(default_content),
+                'is_published': False,
+            },
+        )
+        return HomepageSection._from_editorial(section_key, row), created
+
+    def update_or_create(self, section_key, defaults=None):
+        import json as _json
+        defaults = defaults or {}
+        slug = self._to_slug(section_key)
+        title = str(defaults.get('title') or section_key)[:255]
+        content = defaults.get('content', {})
+        row, created = EditorialContent.objects.update_or_create(
+            slug=slug,
+            defaults={
+                'kind': 'sys_kv',
+                'title': title,
+                'body': _json.dumps(content),
+                'is_published': False,
+            },
+        )
+        return HomepageSection._from_editorial(section_key, row), created
+
+
+class HomepageSection:
+    """
+    Zero-migration PostgreSQL key-value store compatible with HomepageSection.objects.* calls.
+    Persists JSON payloads inside the existing sections_editorial_content table (kind='sys_kv', is_published=False).
+    """
+    objects = _HomepageSectionManager()
+
+    def __init__(self, section_key: str, title: str = '', content=None, _row=None):
+        self.section_key = section_key
+        self.title = title or section_key
+        self.content = content if content is not None else {}
+        self._row = _row
+
+    @classmethod
+    def _from_editorial(cls, section_key: str, row):
+        import json as _json
+        try:
+            parsed = _json.loads(row.body) if row.body else {}
+        except Exception:
+            parsed = {}
+        return cls(section_key=section_key, title=row.title, content=parsed, _row=row)
+
+    def save(self, *args, **kwargs):
+        import json as _json
+        slug = self.objects._to_slug(self.section_key)
+        payload = _json.dumps(self.content if self.content is not None else {})
+        if self._row is not None:
+            self._row.title = str(self.title or self.section_key)[:255]
+            self._row.body = payload
+            self._row.kind = 'sys_kv'
+            self._row.is_published = False
+            self._row.save(update_fields=['title', 'body', 'kind', 'is_published', 'updated_at'])
+        else:
+            self._row, _ = EditorialContent.objects.update_or_create(
+                slug=slug,
+                defaults={
+                    'kind': 'sys_kv',
+                    'title': str(self.title or self.section_key)[:255],
+                    'body': payload,
+                    'is_published': False,
+                },
+            )

@@ -24,6 +24,7 @@ from .models import (
     LandingPageVersion,
     TopRankingList,
     EditorialContent,
+    HomepageSection,
 )
 from .serializers import (
     HomepageContentSerializer,
@@ -243,7 +244,7 @@ class FeaturedInstitutionViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminOrReadOnly]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = super().get_queryset().exclude(kind='sys_kv')
         section = self.request.query_params.get('section')
         if section:
             qs = qs.filter(section=section)

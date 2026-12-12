@@ -223,7 +223,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
     try {
       const [tplRes, logRes, ctrlRes] = await Promise.all([
         api.get('/auth/email-templates/'),
-        api.get('/auth/email-logs/'),
+        api.get('/auth/email-logs/').catch(() => ({ data: [] })),
         api.get('/auth/email-templates/controls/').catch(() => ({ data: null })),
       ]);
       const list: EmailTemplateItem[] = Array.isArray(tplRes.data) ? tplRes.data : tplRes.data?.results || [];
@@ -242,8 +242,9 @@ export const EmailTemplatesAdmin: React.FC = () => {
         const found = list.find((t) => t.id === targetId) || list[0];
         if (found) selectTemplate(found);
       }
-    } catch {
-      setNotice({ ok: false, msg: 'Failed to load email templates.' });
+    } catch (err: any) {
+      const detail = err?.response?.data?.detail || err?.response?.data?.error || err?.message || '';
+      setNotice({ ok: false, msg: detail ? `Failed to load email templates: ${detail}` : 'Failed to load email templates.' });
     } finally {
       setLoading(false);
     }
