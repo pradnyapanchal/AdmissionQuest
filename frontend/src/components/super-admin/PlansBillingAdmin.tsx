@@ -289,7 +289,9 @@ export const PlansBillingAdmin: React.FC = () => {
               />
               <input
                 type="number"
-                placeholder="Max Leads"
+                min={-1}
+                placeholder="Max Leads (-1 = Unlimited)"
+                title="Lead allowance per plan (-1 for Unlimited)"
                 value={form.max_leads}
                 onChange={(e) => setForm({ ...form, max_leads: Number(e.target.value) })}
                 className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
@@ -338,7 +340,7 @@ export const PlansBillingAdmin: React.FC = () => {
                       <div className="text-[10px] font-normal text-slate-400">{p.slug}</div>
                     </td>
                     <td className="px-3 py-2.5">&#8377;{p.price_inr}/{p.billing_cycle}</td>
-                    <td className="px-3 py-2.5 text-slate-600">{p.max_listings} listings &bull; {p.max_leads} leads</td>
+                    <td className="px-3 py-2.5 text-slate-600">{p.max_listings} listings &bull; {Number(p.max_leads) < 0 ? 'Unlimited' : p.max_leads} leads</td>
                     <td className="px-3 py-2.5">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>
                         {p.is_active ? 'Active' : 'Inactive'}
@@ -677,6 +679,7 @@ export const PlansBillingAdmin: React.FC = () => {
                   <th className="px-3 py-2">Organization / Institution</th>
                   <th className="px-3 py-2">Owner Email</th>
                   <th className="px-3 py-2">Current Plan</th>
+                  <th className="px-3 py-2">Lead Usage</th>
                   <th className="px-3 py-2">Status</th>
                   <th className="px-3 py-2">Expiry Date</th>
                   <th className="px-3 py-2 text-right">Action</th>
@@ -690,6 +693,25 @@ export const PlansBillingAdmin: React.FC = () => {
                       <td className="px-3 py-2 font-bold text-slate-900">{u.organization_name}</td>
                       <td className="px-3 py-2 text-slate-600">{u.email}</td>
                       <td className="px-3 py-2 font-semibold text-blue-700">{u.plan_name}</td>
+                      <td className="px-3 py-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-slate-800">
+                            {u.unlimited
+                              ? `${u.leads_used ?? 0} / Unlimited`
+                              : `${u.leads_used ?? 0} / ${u.lead_limit ?? 0}`}
+                          </span>
+                          {!u.unlimited && (
+                            <span className="text-[10px] text-slate-500">
+                              ({u.leads_remaining ?? 0} left)
+                            </span>
+                          )}
+                          {u.over_limit && (
+                            <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold uppercase">
+                              Over Limit
+                            </span>
+                          )}
+                        </div>
+                      </td>
                       <td className="px-3 py-2">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                           u.plan_status === 'active' ? 'bg-emerald-50 text-emerald-700' : u.plan_status === 'expired' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'

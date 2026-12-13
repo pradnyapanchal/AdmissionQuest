@@ -991,7 +991,7 @@ export const ProfileClient: React.FC<{
                 Compare
               </Link>
               <Link
-                href={`/institution/register?claim=1&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
+                href={`/institution/register?claim=1&id=${encodeURIComponent(String(data.id || ''))}&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
                 className="b b-cp"
                 title="Authorized representative? Claim & manage this institution profile"
               >

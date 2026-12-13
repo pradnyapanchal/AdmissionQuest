@@ -81,6 +81,19 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   const [permRequests, setPermRequests] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [ownerNotifs, setOwnerNotifs] = useState<any[]>([]);
+  const [fieldApprovals, setFieldApprovals] = useState<any[]>([]);
+  const [fieldCounts, setFieldCounts] = useState<{ pending: number; approved: number; rejected: number; revision_requested: number; all: number }>({
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    revision_requested: 0,
+    all: 0,
+  });
+  const [faFilter, setFaFilter] = useState<'all' | 'pending' | 'approved' | 'rejected' | 'revision_requested'>('all');
+  const [resubmitTarget, setResubmitTarget] = useState<{ id: number; field_label: string; value: string } | null>(null);
+  const [resubmitBusy, setResubmitBusy] = useState(false);
+  const [leadEntitlement, setLeadEntitlement] = useState<any>(null);
+  const [unlockingLeadId, setUnlockingLeadId] = useState<number | null>(null);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [checkingOutId, setCheckingOutId] = useState<number | null>(null);
@@ -159,65 +172,76 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   async function loadSectionData() {
     try {
       const tasks: Promise<any>[] = [
-        api.get('/owner/overview/').then((r) => setOverview(r.data)).catch(() => null),
-      ];
-      tasks.push(
-        api.get('/subscriptions/').then((r) => setSubs(pick(r.data))).catch(() => null),
-        api.get('/auth/registrations/').then(async (r) => {
-          const regs = pick(r.data);
-          setRegistrations(regs);
-          const approved = regs.find((x: any) => x.status === 'approved') || regs[0];
-          if (approved) {
-            const kind: 'college' | 'boarding_school' = approved.kind === 'boarding_school' || approved.section === 'boarding_school' ? 'boarding_school' : 'college';
-            setMyInstKind(kind);
-            try {
-              let detail: any = null;
-              if (kind === 'boarding_school' && approved.boarding_school) {
-                const d = await api.get(`/boarding-schools/${approved.boarding_school}/`);
-                detail = d.data;
-              } else if (kind === 'college' && approved.college) {
-                const d = await api.get(`/colleges/${approved.college}/`);
-                detail = d.data;
-              } else if (approved.institution_name) {
-                const ep = kind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
-                const sRes = await api.get(`${ep}?search=${encodeURIComponent(approved.institution_name)}&page_size=1`);
-                const first = pick(sRes.data)[0];
-                if (first?.id) {
-                  const d = await api.get(`${ep}${first.id}/`);
-                  detail = d.data;
-                }
-              }
-              if (detail) {
-                setMyInstDetail(detail);
-                if (preFilledInstId !== detail.id) {
-                  setPreFilledInstId(detail.id);
-                  const galleryList = (detail.images || [])
-                    .filter((im: any) => im.kind !== 'logo' && im.kind !== 'cover')
-                    .map((im: any) => im.url || im.image)
-                    .filter(Boolean);
-                  setChangeForm((prev) => ({
-                    ...prev,
-                    logo_url: prev.logo_url || detail.logo_url || '',
-                    cover_image_url: prev.cover_image_url || detail.cover_image_url || '',
-                    gallery_urls: prev.gallery_urls || galleryList.join('\n'),
-                    website: prev.website || detail.website || '',
-                    phone: prev.phone || detail.phone || '',
-                    email: prev.email || detail.email || '',
-                    address: prev.address || detail.address || '',
-                    description: prev.description || detail.description || detail.about || '',
-                    annual_fee_min_inr: prev.annual_fee_min_inr || (detail.annual_fee_min_inr ? String(detail.annual_fee_min_inr) : ''),
-                    annual_fee_max_inr: prev.annual_fee_max_inr || (detail.annual_fee_max_inr ? String(detail.annual_fee_max_inr) : ''),
-                    highest_package_lpa: prev.highest_package_lpa || (detail.highest_package_lpa != null ? String(detail.highest_package_lpa) : ''),
-                    average_package_lpa: prev.average_package_lpa || (detail.average_package_lpa != null ? String(detail.average_package_lpa) : ''),
-                    placement_percent: prev.placement_percent || (detail.placement_percent != null ? String(detail.placement_percent) : ''),
-                  }));
-                }
-              }
-            } catch {}
+        api.get('/owner/overview/').then((r) => {
+          setOverview(r.data);
+          if (r.data?.lead_entitlement) {
+            setLeadEntitlement(r.data.lead_entitlement);
           }
-          setInstLoading(false);
-        }).catch(() => setInstLoading(false))
-      );
+        }).catch(() => null),
+      ];
+
+      const needsInstitutionDetail = ['institutions', 'new_school', 'profile', 'media', 'results', 'announcements', 'approvals'].includes(section);
+      if (needsInstitutionDetail) {
+        tasks.push(
+          api.get('/auth/registrations/').then(async (r) => {
+            const regs = pick(r.data);
+            setRegistrations(regs);
+            const approved = regs.find((x: any) => x.status === 'approved') || regs[0];
+            if (approved && !['approvals'].includes(section)) {
+              const kind: 'college' | 'boarding_school' = approved.kind === 'boarding_school' || approved.section === 'boarding_school' ? 'boarding_school' : 'college';
+              setMyInstKind(kind);
+              try {
+                let detail: any = null;
+                if (kind === 'boarding_school' && approved.boarding_school) {
+                  const d = await api.get(`/boarding-schools/${approved.boarding_school}/`);
+                  detail = d.data;
+                } else if (kind === 'college' && approved.college) {
+                  const d = await api.get(`/colleges/${approved.college}/`);
+                  detail = d.data;
+                } else if (approved.institution_name) {
+                  const ep = kind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
+                  const sRes = await api.get(`${ep}?search=${encodeURIComponent(approved.institution_name)}&page_size=1`);
+                  const first = pick(sRes.data)[0];
+                  if (first?.id) {
+                    const d = await api.get(`${ep}${first.id}/`);
+                    detail = d.data;
+                  }
+                }
+                if (detail) {
+                  setMyInstDetail(detail);
+                  if (preFilledInstId !== detail.id) {
+                    setPreFilledInstId(detail.id);
+                    const galleryList = (detail.images || [])
+                      .filter((im: any) => im.kind !== 'logo' && im.kind !== 'cover')
+                      .map((im: any) => im.url || im.image)
+                      .filter(Boolean);
+                    setChangeForm((prev) => ({
+                      ...prev,
+                      logo_url: prev.logo_url || detail.logo_url || '',
+                      cover_image_url: prev.cover_image_url || detail.cover_image_url || '',
+                      gallery_urls: prev.gallery_urls || galleryList.join('\n'),
+                      website: prev.website || detail.website || '',
+                      phone: prev.phone || detail.phone || '',
+                      email: prev.email || detail.email || '',
+                      address: prev.address || detail.address || '',
+                      description: prev.description || detail.description || detail.about || '',
+                      annual_fee_min_inr: prev.annual_fee_min_inr || (detail.annual_fee_min_inr ? String(detail.annual_fee_min_inr) : ''),
+                      annual_fee_max_inr: prev.annual_fee_max_inr || (detail.annual_fee_max_inr ? String(detail.annual_fee_max_inr) : ''),
+                      highest_package_lpa: prev.highest_package_lpa || (detail.highest_package_lpa != null ? String(detail.highest_package_lpa) : ''),
+                      average_package_lpa: prev.average_package_lpa || (detail.average_package_lpa != null ? String(detail.average_package_lpa) : ''),
+                      placement_percent: prev.placement_percent || (detail.placement_percent != null ? String(detail.placement_percent) : ''),
+                    }));
+                  }
+                }
+              } catch {}
+            }
+            setInstLoading(false);
+          }).catch(() => setInstLoading(false))
+        );
+      } else {
+        setInstLoading(false);
+      }
+
       if (section === 'my_profile') {
         tasks.push(
           api.get('/auth/me/').then((r) => {
@@ -233,41 +257,61 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
           }).catch(() => null)
         );
       }
-      if (section === 'approvals' || section === 'profile' || section === 'media' || section === 'results' || section === 'announcements' || section === 'overview' || section === 'analytics')
-        tasks.push(api.get('/auth/owner-changes/').then((r) => setChangeRequests(pick(r.data))));
+      if (section === 'approvals' || section === 'profile' || section === 'media' || section === 'results' || section === 'announcements')
+        tasks.push(api.get('/auth/owner-changes/').then((r) => setChangeRequests(pick(r.data))).catch(() => null));
       if (section === 'approvals') {
+        tasks.push(
+          api.get('/auth/field-approvals/').then((r) => {
+            setFieldApprovals(pick(r.data));
+            if (r.data?.counts) {
+              setFieldCounts({
+                pending: Number(r.data.counts.pending || 0),
+                approved: Number(r.data.counts.approved || 0),
+                rejected: Number(r.data.counts.rejected || 0),
+                revision_requested: Number(r.data.counts.revision_requested || 0),
+                all: Number(r.data.counts.all || 0),
+              });
+            }
+          }).catch(() => null)
+        );
         tasks.push(api.get('/auth/audit-logs/').then((r) => setAuditLogs(pick(r.data))).catch(() => null));
         tasks.push(api.get('/auth/notifications/').then((r) => setOwnerNotifs(pick(r.data))).catch(() => null));
       }
-      if (section === 'leads' || section === 'enquiries' || section === 'overview' || section === 'analytics')
+      if (section === 'leads' || section === 'enquiries' || section === 'analytics')
         tasks.push(
           api.get('/leads/').then((r) => {
             setLeads(pick(r.data));
             setLeadsUpgradeRequired(Boolean(r.data?.upgrade_required));
-          })
+            if (r.data?.entitlement) {
+              setLeadEntitlement(r.data.entitlement);
+            }
+          }).catch(() => null)
         );
       if (section === 'enquiries')
-        tasks.push(api.get('/auth/tickets/').then((r) => setTickets(pick(r.data))));
-      if (section === 'admissions' || section === 'selection' || section === 'overview' || section === 'analytics')
-        tasks.push(api.get('/applications/').then((r) => setApps(pick(r.data))));
-      if (section === 'reviews' || section === 'overview' || section === 'analytics')
-        tasks.push(api.get('/reviews/').then((r) => setReviews(pick(r.data))));
+        tasks.push(api.get('/auth/tickets/').then((r) => setTickets(pick(r.data))).catch(() => null));
+      if (section === 'admissions' || section === 'selection' || section === 'analytics')
+        tasks.push(api.get('/applications/').then((r) => setApps(pick(r.data))).catch(() => null));
+      if (section === 'reviews' || section === 'analytics')
+        tasks.push(api.get('/reviews/').then((r) => setReviews(pick(r.data))).catch(() => null));
       if (section === 'subscription' || section === 'checkout') {
-        tasks.push(api.get('/plans/', { params: { active_only: 'true' } }).then((r) => setPlans(pick(r.data))));
-        tasks.push(api.get('/subscriptions/').then((r) => setSubs(pick(r.data))));
+        tasks.push(api.get('/plans/', { params: { active_only: 'true' } }).then((r) => setPlans(pick(r.data))).catch(() => null));
+        tasks.push(api.get('/subscriptions/').then((r) => setSubs(pick(r.data))).catch(() => null));
       }
       if (section === 'billing')
-        tasks.push(api.get('/invoices/').then((r) => setInvoices(pick(r.data))));
+        tasks.push(api.get('/invoices/').then((r) => setInvoices(pick(r.data))).catch(() => null));
       if (section === 'team') {
-        tasks.push(api.get('/auth/team-members/', { params: { scope: 'owner' } }).then((r) => setTeam(pick(r.data))));
-        tasks.push(api.get('/auth/permission-requests/').then((r) => setPermRequests(pick(r.data))));
+        tasks.push(api.get('/auth/team-members/', { params: { scope: 'owner' } }).then((r) => setTeam(pick(r.data))).catch(() => null));
+        tasks.push(api.get('/auth/permission-requests/').then((r) => setPermRequests(pick(r.data))).catch(() => null));
       }
       if (section === 'notifications') {
-        const nr = await api.get(`/auth/notifications/?_t=${Date.now()}`);
-        setOwnerNotes(Array.isArray(nr.data) ? nr.data : nr.data?.results || []);
+        tasks.push(
+          api.get(`/auth/notifications/?_t=${Date.now()}`).then((nr) => {
+            setOwnerNotes(Array.isArray(nr.data) ? nr.data : nr.data?.results || []);
+          }).catch(() => null)
+        );
       }
       if (section === 'support')
-        tasks.push(api.get('/auth/tickets/').then((r) => setTickets(pick(r.data))));
+        tasks.push(api.get('/auth/tickets/').then((r) => setTickets(pick(r.data))).catch(() => null));
       await Promise.all(tasks);
     } catch { /* ignore */ }
   }
@@ -279,11 +323,9 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       if (rawCfg) setThemeCfg((prev) => ({ ...prev, ...JSON.parse(rawCfg) }));
     } catch {}
     loadSectionData();
-    const id = setInterval(loadSectionData, 12000);
-    window.addEventListener('focus', loadSectionData);
+    const id = setInterval(loadSectionData, 45000);
     return () => {
       clearInterval(id);
-      window.removeEventListener('focus', loadSectionData);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section]);
@@ -345,14 +387,19 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     }
 
     try {
-      await api.post('/auth/owner-changes/', {
+      const res = await api.post('/auth/owner-changes/', {
         target_type: targetType,
         action: 'update',
         title: changeForm.title || `${myInstDetail?.name ? myInstDetail.name + ' — ' : ''}${targetType} update request`,
         payload,
       });
+      if (res.data?.changed_count === 0) {
+        setMsg(res.data?.message || 'No changes detected against your currently approved profile. Only modified fields are submitted for approval.');
+        return;
+      }
       setChangeForm((prev) => ({ ...prev, title: '', details: '' }));
-      setMsg('Submitted for Super Admin approval! Changes will NOT go live until Super Admin approves.');
+      const countText = typeof res.data?.changed_count === 'number' ? `${res.data.changed_count} changed field(s)` : 'Your modified fields';
+      setMsg(`${countText} submitted for Super Admin approval! Unchanged fields were skipped, and updates go live once approved.`);
       loadSectionData();
     } catch (error: any) {
       setErr(error?.response?.data?.detail || error?.response?.data?.error || 'Could not submit change request.');
@@ -413,14 +460,60 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   async function handleTestCheckout(planId: number) {
     setCheckingOutId(planId);
     setMsg('');
+    setErr('');
     try {
       const res = await api.post('/subscriptions/test-checkout/', { plan_id: planId });
-      setMsg(`Test Payment Successful! Plan "${res.data?.plan}" activated. Invoice: ${res.data?.invoice_number}`);
+      setMsg(`Plan "${res.data?.plan}" activated!${res.data?.invoice_number ? ` Invoice: ${res.data.invoice_number}` : ''}`);
       loadSectionData();
     } catch (error: any) {
-      setErr(error?.response?.data?.error || 'Checkout failed.');
+      setErr(
+        error?.response?.data?.error ||
+          error?.response?.data?.detail ||
+          'Paid plan activation requires verified payment completion or Super Admin assignment.'
+      );
     } finally {
       setCheckingOutId(null);
+    }
+  }
+
+  async function handleUnlockLead(leadId: number) {
+    setUnlockingLeadId(leadId);
+    setErr('');
+    setMsg('');
+    try {
+      const res = await api.post(`/leads/${leadId}/unlock/`);
+      const unlocked = res.data?.lead || res.data;
+      if (unlocked?.id) {
+        setLeads((prev) => prev.map((item) => (item.id === unlocked.id ? { ...item, ...unlocked, contact_locked: false, is_masked: false } : item)));
+      }
+      if (res.data?.entitlement) {
+        setLeadEntitlement(res.data.entitlement);
+      }
+      setMsg('Student contact details unlocked!');
+    } catch (error: any) {
+      setErr(error?.response?.data?.error || error?.response?.data?.detail || 'Lead limit reached. Upgrade your plan to unlock more student contacts.');
+    } finally {
+      setUnlockingLeadId(null);
+    }
+  }
+
+  async function handleResubmitField(e: React.FormEvent) {
+    e.preventDefault();
+    if (!resubmitTarget) return;
+    setResubmitBusy(true);
+    setErr('');
+    setMsg('');
+    try {
+      await api.post(`/auth/field-approvals/${resubmitTarget.id}/resubmit/`, {
+        submitted_value: resubmitTarget.value,
+      });
+      setMsg(`Resubmitted "${resubmitTarget.field_label}" for Super Admin approval (new revision created).`);
+      setResubmitTarget(null);
+      loadSectionData();
+    } catch (error: any) {
+      setErr(error?.response?.data?.error || error?.response?.data?.detail || 'Could not resubmit field.');
+    } finally {
+      setResubmitBusy(false);
     }
   }
 
@@ -1053,9 +1146,164 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {section === 'approvals' && (
         <div className="space-y-4">
+          {/* Field-Level Approval Status & Revision History */}
           <div className={`${cardCls} p-4 space-y-3`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xs font-bold text-slate-900">All Super Admin Approvals &amp; Rejections ({changeRequests.length + registrations.length})</h2>
+              <div>
+                <h2 className="text-xs font-bold text-slate-900">
+                  Field-Level Approval Status &amp; History ({fieldCounts.all || fieldApprovals.length})
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Only fields you modified are submitted for review. Rejected or revision-requested fields can be edited and resubmitted below.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {[
+                  { id: 'all', label: `All (${fieldCounts.all})` },
+                  { id: 'pending', label: `Pending (${fieldCounts.pending})` },
+                  { id: 'approved', label: `Approved (${fieldCounts.approved})` },
+                  { id: 'revision_requested', label: `Revision (${fieldCounts.revision_requested})` },
+                  { id: 'rejected', label: `Rejected (${fieldCounts.rejected})` },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setFaFilter(t.id as any)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer ${
+                      faFilter === t.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {fieldApprovals.filter((f) => faFilter === 'all' || f.status === faFilter).length === 0 ? (
+              <p className="text-xs text-slate-500 py-4 text-center">No field-level approval records in this tab yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
+                    <tr>
+                      <th className="px-3 py-2">Field</th>
+                      <th className="px-3 py-2">Previous Approved</th>
+                      <th className="px-3 py-2">Submitted Value</th>
+                      <th className="px-3 py-2">Status &amp; Remarks</th>
+                      <th className="px-3 py-2 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {fieldApprovals
+                      .filter((f) => faFilter === 'all' || f.status === faFilter)
+                      .map((rec) => {
+                        const formatVal = (v: any) =>
+                          v === null || v === undefined || v === ''
+                            ? '—'
+                            : Array.isArray(v)
+                            ? v.join(', ')
+                            : typeof v === 'object'
+                            ? JSON.stringify(v)
+                            : String(v);
+                        const canResubmit = rec.status === 'rejected' || rec.status === 'revision_requested';
+                        return (
+                          <tr key={rec.id} className="hover:bg-slate-50/70">
+                            <td className="px-3 py-2 align-top">
+                              <div className="font-bold text-slate-900">{rec.field_label || rec.field_name}</div>
+                              <div className="text-[10px] text-slate-400">
+                                {rec.institution_name} · Rev #{rec.revision_number || 1}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 align-top text-slate-500 max-w-[200px] break-words">
+                              {formatVal(rec.previous_value)}
+                            </td>
+                            <td className="px-3 py-2 align-top text-slate-900 font-medium max-w-[200px] break-words">
+                              {formatVal(rec.submitted_value)}
+                            </td>
+                            <td className="px-3 py-2 align-top">
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                  rec.status === 'approved'
+                                    ? 'bg-emerald-100 text-emerald-700'
+                                    : rec.status === 'rejected'
+                                    ? 'bg-rose-100 text-rose-700'
+                                    : rec.status === 'revision_requested'
+                                    ? 'bg-indigo-100 text-indigo-700'
+                                    : 'bg-amber-100 text-amber-800'
+                                }`}
+                              >
+                                {String(rec.status || 'pending').replace(/_/g, ' ')}
+                              </span>
+                              {rec.admin_remarks && (
+                                <div className="text-[11px] text-rose-700 mt-1">Admin Remarks: {rec.admin_remarks}</div>
+                              )}
+                              {rec.reviewed_at && (
+                                <div className="text-[10px] text-slate-400 mt-0.5">
+                                  Reviewed: {new Date(rec.reviewed_at).toLocaleString()}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-3 py-2 align-top text-right">
+                              {canResubmit ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setResubmitTarget({
+                                      id: rec.id,
+                                      field_label: rec.field_label || rec.field_name,
+                                      value: formatVal(rec.submitted_value) === '—' ? '' : formatVal(rec.submitted_value),
+                                    })
+                                  }
+                                  className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold cursor-pointer"
+                                >
+                                  Edit &amp; Resubmit
+                                </button>
+                              ) : (
+                                <span className="text-[10px] text-slate-400">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {resubmitTarget && (
+              <form onSubmit={handleResubmitField} className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-blue-900">
+                    Resubmit Field: {resubmitTarget.field_label}
+                  </span>
+                  <button type="button" onClick={() => setResubmitTarget(null)} className="text-[11px] text-slate-600 hover:underline cursor-pointer">
+                    Cancel
+                  </button>
+                </div>
+                <textarea
+                  rows={2}
+                  required
+                  value={resubmitTarget.value}
+                  onChange={(e) => setResubmitTarget({ ...resubmitTarget, value: e.target.value })}
+                  placeholder={`Enter updated value for ${resubmitTarget.field_label}...`}
+                  className={inputCls}
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={resubmitBusy}
+                    className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {resubmitBusy ? 'Submitting...' : 'Submit New Revision'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+
+          <div className={`${cardCls} p-4 space-y-3`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xs font-bold text-slate-900">Registrations &amp; Submission Batches ({changeRequests.length + registrations.length})</h2>
               <DataActionsBar rows={[...changeRequests, ...registrations]} filename="owner_approvals" title="Owner Approvals" onRefresh={loadSectionData} />
             </div>
             {changeRequests.length === 0 && registrations.length === 0 ? (
@@ -1152,42 +1400,104 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
         </div>
       )}
 
-      {(section === 'leads' || section === 'enquiries') && (
+      {(section === 'leads' || section === 'enquiries') && (() => {
+        const ent = leadEntitlement || overview?.lead_entitlement || null;
+        const planName = ent?.plan_name || activePlanLabel;
+        const unlimited = Boolean(ent?.unlimited);
+        const maxLeads = Number(ent?.max_leads ?? 0);
+        const leadsUsed = Number(ent?.leads_used ?? 0);
+        const leadsRemaining = unlimited ? null : Number(ent?.leads_remaining ?? Math.max(0, maxLeads - leadsUsed));
+        const pctUsed = !unlimited && maxLeads > 0 ? Math.min(100, Math.round((leadsUsed / maxLeads) * 100)) : 0;
+        const limitReached = !unlimited && (leadsRemaining ?? 0) <= 0;
+
+        return (
         <div className="space-y-4">
-          {(isFreePlan || leadsUpgradeRequired || leads.some((l) => l.contact_locked)) && (
-            <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50/70 to-blue-50/50 border border-amber-300 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
-              <div className="space-y-2 max-w-2xl">
+          {/* Owner Lead Usage Dashboard */}
+          <div className={`${cardCls} p-4 space-y-3`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-wide">Plan Lead Allowance &amp; Usage</h2>
+                <p className="text-[11px] text-slate-500">
+                  Current Plan: <strong className="text-slate-800">{planName}</strong>
+                  {ent?.starts_at ? ` · Start: ${String(ent.starts_at).slice(0, 10)}` : ''}
+                  {ent?.expires_at ? ` · Expiry: ${String(ent.expires_at).slice(0, 10)}` : ''}
+                </p>
+              </div>
+              {(isFreePlan || limitReached || (!unlimited && (leadsRemaining ?? 0) <= 3)) && (
+                <Link
+                  href="/owner/subscription"
+                  className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-bold text-xs shadow-xs"
+                >
+                  Upgrade Your Plan &rarr;
+                </Link>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] uppercase font-bold text-slate-400">Plan Allowance</div>
+                <div className="text-base font-extrabold text-slate-900 mt-0.5">{unlimited ? 'Unlimited' : `${maxLeads} Leads`}</div>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[10px] uppercase font-bold text-slate-400">Leads Received</div>
+                <div className="text-base font-extrabold text-slate-900 mt-0.5">{ent?.total_leads ?? leads.length}</div>
+              </div>
+              <div className="p-2.5 rounded-xl bg-blue-50/70 border border-blue-200">
+                <div className="text-[10px] uppercase font-bold text-blue-600">Leads Unlocked</div>
+                <div className="text-base font-extrabold text-blue-900 mt-0.5">{leadsUsed}</div>
+              </div>
+              <div className={`p-2.5 rounded-xl border ${limitReached ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50/70 border-emerald-200'}`}>
+                <div className={`text-[10px] uppercase font-bold ${limitReached ? 'text-rose-600' : 'text-emerald-700'}`}>Remaining</div>
+                <div className={`text-base font-extrabold mt-0.5 ${limitReached ? 'text-rose-800' : 'text-emerald-900'}`}>
+                  {unlimited ? '∞' : leadsRemaining}
+                </div>
+              </div>
+            </div>
+
+            {!unlimited && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-semibold">
+                  <span className={limitReached ? 'text-rose-700' : 'text-slate-700'}>
+                    {leadsUsed} / {maxLeads} Leads Used
+                  </span>
+                  <span className="text-slate-500">{pctUsed}%</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${limitReached ? 'bg-rose-600' : pctUsed >= 80 ? 'bg-amber-500' : 'bg-blue-600'}`}
+                    style={{ width: `${pctUsed}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {(isFreePlan || leadsUpgradeRequired || limitReached) && (
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50/70 to-blue-50/50 border border-amber-300 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
+              <div className="space-y-1.5 max-w-2xl">
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-bold text-amber-900 uppercase">
-                  Free Plan Active · {leads.length} Student Lead{leads.length !== 1 ? 's' : ''}
+                  {isFreePlan ? 'Free Plan Active' : 'Lead Limit Reached'} · {leads.length} Student Lead{leads.length !== 1 ? 's' : ''}
                 </span>
-                <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
-                  Unlock Full Student Lead Details!
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  {isFreePlan ? 'Upgrade to Unlock Student Contact Details' : 'Your Plan Lead Allowance Has Been Used'}
                 </h3>
                 <p className="text-xs text-slate-700 leading-relaxed">
-                  You&apos;re currently using the Free Plan. You can view student enquiries, but student contact details such as phone numbers and email addresses are available with eligible paid plans.
+                  {isFreePlan
+                    ? 'Upgrade to an eligible paid plan to unlock full parent phone numbers, email addresses, and CSV exports.'
+                    : `You have unlocked all ${maxLeads} student leads included in your ${planName} plan. Upgrade your plan to unlock additional student leads.`}
                 </p>
-                <div className="pt-0.5">
-                  <p className="text-[11px] font-bold text-slate-900 mb-1">Upgrade your plan to:</p>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-700">
-                    <li>✓ Access complete student contact information.</li>
-                    <li>✓ Connect directly with interested parents.</li>
-                    <li>✓ Follow up on admission enquiries.</li>
-                    <li>✓ Improve your chances of converting leads into admissions.</li>
-                    <li className="sm:col-span-2">✓ Unlock additional premium features.</li>
-                  </ul>
-                </div>
               </div>
               <div className="flex flex-col items-stretch sm:items-end gap-1.5 shrink-0">
                 <Link
                   href="/owner/subscription"
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-bold text-xs text-center shadow-xs"
                 >
-                  Upgrade Your Plan →
+                  Upgrade Your Plan &rarr;
                 </Link>
-                <span className="text-[10px] text-slate-500 text-center sm:text-right">Unlocks automatically after payment</span>
               </div>
             </div>
           )}
+
           <div className={`${cardCls} p-4`}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 className="text-xs font-bold text-slate-900">
@@ -1202,7 +1512,8 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {leads.map((l) => {
-                    const locked = Boolean(l.contact_locked || l.is_masked || isFreePlan);
+                    const locked = Boolean(l.contact_locked || l.is_masked);
+                    const canUnlock = Boolean(locked && l.can_unlock);
                     return (
                     <tr key={l.id}>
                       <td className="py-2 pr-3">
@@ -1214,11 +1525,9 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                       </td>
                       <td className="py-2 pr-3 text-slate-700">
                         {locked ? (
-                          <div className="space-y-0.5">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-mono text-[11px] font-bold">
-                              🔒 {l.phone || 'XXXXXXXXXX'}
-                            </span>
-                          </div>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-mono text-[11px] font-bold">
+                            🔒 {l.phone || 'XXXXXXXXXX'}
+                          </span>
                         ) : (
                           <a href={`tel:${l.phone}`} className="font-mono font-semibold text-blue-700 hover:underline">{l.phone}</a>
                         )}
@@ -1238,11 +1547,22 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                           {['new', 'contacted', 'counselled', 'applied', 'enrolled'].map((st) => <option key={st} value={st}>{st}</option>)}
                         </select>
                       </td>
-                      <td className="py-2 text-right">
+                      <td className="py-2 text-right whitespace-nowrap">
                         {locked ? (
-                          <Link href="/owner/subscription" className="px-2 py-1 rounded bg-amber-100 text-amber-900 font-bold text-[10px] hover:bg-amber-200">
-                            Upgrade
-                          </Link>
+                          canUnlock ? (
+                            <button
+                              type="button"
+                              disabled={unlockingLeadId === l.id}
+                              onClick={() => handleUnlockLead(l.id)}
+                              className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] cursor-pointer disabled:opacity-50"
+                            >
+                              {unlockingLeadId === l.id ? 'Unlocking...' : 'Unlock Contact'}
+                            </button>
+                          ) : (
+                            <Link href="/owner/subscription" className="px-2 py-1 rounded bg-amber-100 text-amber-900 font-bold text-[10px] hover:bg-amber-200">
+                              Upgrade Plan
+                            </Link>
+                          )
                         ) : (
                           <button onClick={() => handleDeleteRow('/leads/', l.id, 'Lead')} className="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] cursor-pointer">Delete</button>
                         )}
@@ -1276,7 +1596,8 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {(section === 'admissions' || section === 'selection') && (
         <div className={`${cardCls} p-4 space-y-3`}>
@@ -1345,12 +1666,14 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {(section === 'subscription' || section === 'checkout') && (
         <div className="space-y-4">
-          <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-900">
-            <strong>Testing Payment Mode Active:</strong> Activate any plan in sandbox mode to generate instant invoices and unlock full student phone &amp; email leads.
+          <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900">
+            <strong>Verified Subscription Activation:</strong> Each plan unlocks its configured student lead allowance automatically upon verified payment completion or Super Admin assignment.
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {plans.map((p) => {
               const isCurrent = subs.some((s) => s.status === 'active' && (s.plan === p.id || s.plan_name === p.name));
+              const isFreeTier = Number(p.price_inr || 0) <= 0;
+              const leadQuotaLabel = Number(p.max_leads) < 0 ? 'Unlimited Student Leads' : `${Number(p.max_leads || 0)} Student Leads Included`;
               return (
                 <div key={p.id} className={`${cardCls} p-5 flex flex-col justify-between ${isCurrent ? 'ring-2 ring-emerald-500 border-emerald-400' : ''}`}>
                   <div>
@@ -1359,6 +1682,9 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                       {isCurrent && <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase">Active Plan</span>}
                     </div>
                     <div className="text-2xl font-extrabold text-slate-900 mt-2">&#8377;{Number(p.price_inr).toLocaleString('en-IN')}<span className="text-[11px] font-normal text-slate-500">/{p.billing_cycle}</span></div>
+                    <div className="mt-2 inline-flex items-center px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-[11px] font-bold">
+                      {leadQuotaLabel}
+                    </div>
                     <ul className="mt-3 space-y-1 text-[11px] text-slate-600">{(p.features || []).map((f: string, idx: number) => <li key={idx}>&#10003; {f}</li>)}</ul>
                   </div>
                   <button
@@ -1366,7 +1692,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                     disabled={checkingOutId === p.id || isCurrent}
                     className={`mt-4 w-full py-2 rounded-lg text-white text-xs font-semibold ${isCurrent ? 'bg-emerald-600 opacity-80 cursor-default' : 'bg-gradient-to-r from-blue-600 to-cyan-600 cursor-pointer'}`}
                   >
-                    {isCurrent ? 'Currently Active ✓' : checkingOutId === p.id ? 'Processing...' : 'Activate with Test Payment'}
+                    {isCurrent ? 'Currently Active ✓' : checkingOutId === p.id ? 'Processing...' : isFreeTier ? 'Activate Free Plan' : 'Subscribe & Upgrade'}
                   </button>
                 </div>
               );

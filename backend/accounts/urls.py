@@ -51,6 +51,11 @@ from .category_contact_views import (
     admin_settings_contacts,
 )
 from .change_history_views import ChangeHistoryListView, ChangeSnapshotRevertView
+from .field_approvals import (
+    FieldApprovalListView,
+    FieldApprovalDecideView,
+    FieldApprovalResubmitView,
+)
 
 router = DefaultRouter()
 router.register(r'users', UserManagementViewSet, basename='admin-user')
@@ -101,5 +106,8 @@ urlpatterns = [
     path('admin/settings/contacts/', admin_settings_contacts, name='admin_settings_contacts'),
     path('change-history/', ChangeHistoryListView.as_view(), name='change_history_list'),
     path('change-history/<int:pk>/revert/', ChangeSnapshotRevertView.as_view(), name='change_history_revert'),
+    path('field-approvals/', FieldApprovalListView.as_view(), name='field_approval_list'),
+    path('field-approvals/decide/', FieldApprovalDecideView.as_view(), name='field_approval_decide'),
+    path('field-approvals/<int:pk>/resubmit/', FieldApprovalResubmitView.as_view(), name='field_approval_resubmit'),
     path('', include(router.urls)),
 ]

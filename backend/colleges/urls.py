@@ -28,6 +28,7 @@ from .portal_views import (
     InvoiceRecordViewSet,
     RefundRecordViewSet,
     OwnerOverviewAPIView,
+    ClaimInfoAPIView,
     SalesReportView,
     InstitutionPlanLifecycleView,
     AllImportantDatesAPIView,
@@ -104,6 +105,7 @@ router.register(r'payment-gateways', PaymentGatewayViewSet, basename='payment-ga
 
 urlpatterns = [
     path('owner/overview/', OwnerOverviewAPIView.as_view(), name='owner_overview'),
+    path('claim-info/', ClaimInfoAPIView.as_view(), name='claim_info'),
     path('sales-report/', SalesReportView.as_view(), name='sales_report'),
     path('institution-plans/', InstitutionPlanLifecycleView.as_view(), name='institution_plans'),
     path('search/', SmartSearchAPIView.as_view(), name='smart_search'),

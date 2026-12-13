@@ -11,6 +11,7 @@ class College(models.Model):
     slug = models.SlugField(max_length=500, unique=True, blank=True, null=True, db_index=True)
     country = models.CharField(max_length=64, default='India', blank=True)
     state = models.CharField(max_length=100, db_index=True)
+    district = models.CharField(max_length=120, blank=True, default='')
     city = models.CharField(max_length=100, db_index=True)
     locality = models.TextField(blank=True, null=True)
     address = models.TextField(blank=True, null=True)
@@ -370,6 +371,7 @@ class BoardingSchool(models.Model):
     section = models.CharField(max_length=32, default='boarding_school')
     country = models.CharField(max_length=64, default='India', blank=True)
     state = models.CharField(max_length=100, db_index=True)
+    district = models.CharField(max_length=120, blank=True, default='')
     city = models.CharField(max_length=100, db_index=True)
     locality = models.TextField(blank=True, null=True)
     address = models.TextField(blank=True, null=True)
@@ -583,6 +585,11 @@ class CounsellingLead(models.Model):
     class Meta:
         db_table = 'counselling_leads'
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['college', 'created_at']),
+            models.Index(fields=['boarding_school', 'created_at']),
+            models.Index(fields=['assigned_owner', 'stage']),
+        ]
 
     def __str__(self):
         return f"Lead: {self.name} ({self.phone})"
@@ -796,6 +803,34 @@ class InstitutionSubscription(models.Model):
     class Meta:
         db_table = 'institution_subscriptions'
         ordering = ['-started_at']
+        indexes = [
+            models.Index(fields=['owner', 'status', 'expires_at']),
+        ]
+
+
+class OwnerLeadAccess(models.Model):
+    """Per-subscription unique lead unlock ledger preventing duplicate counting and concurrent over-limit access."""
+
+    owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.CASCADE, related_name='lead_accesses')
+    subscription = models.ForeignKey(InstitutionSubscription, on_delete=models.CASCADE, null=True, blank=True, related_name='lead_accesses')
+    lead = models.ForeignKey(CounsellingLead, on_delete=models.CASCADE, related_name='owner_accesses')
+    unique_lead_key = models.CharField(max_length=180, db_index=True)
+    accessed_by = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = 'owner_lead_accesses'
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['owner', 'subscription', 'unique_lead_key'],
+                name='uniq_aq_owner_sub_lead_key',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['owner', 'subscription']),
+            models.Index(fields=['owner', 'lead']),
+        ]
 
 
 class PaymentRecord(models.Model):

@@ -61,6 +61,7 @@ class InstitutionRegistration(models.Model):
         ('pending', 'Pending'),
         ('approved', 'Approved'),
         ('rejected', 'Rejected'),
+        ('info_requested', 'Additional Information Requested'),
     ]
     owner = models.ForeignKey(InstitutionOwner, on_delete=models.CASCADE, related_name='registrations')
     kind = models.CharField(max_length=32, choices=KIND_CHOICES, default='college')
@@ -69,10 +70,17 @@ class InstitutionRegistration(models.Model):
     boarding_school = models.ForeignKey('colleges.BoardingSchool', on_delete=models.SET_NULL, null=True, blank=True, related_name='owner_claims')
     institution_name = models.CharField(max_length=255)
     city = models.CharField(max_length=120, blank=True, default='')
+    district = models.CharField(max_length=120, blank=True, default='')
     state = models.CharField(max_length=120, blank=True, default='')
+    locality = models.CharField(max_length=255, blank=True, default='')
+    address = models.TextField(blank=True, default='')
+    pincode = models.CharField(max_length=20, blank=True, default='')
     website = models.CharField(max_length=500, blank=True, default='')
     contact_email = models.CharField(max_length=255, blank=True, default='')
     contact_phone = models.CharField(max_length=32, blank=True, default='')
+    designation = models.CharField(max_length=120, blank=True, default='')
+    proof_documents = models.JSONField(default=list, blank=True)
+    is_claim = models.BooleanField(default=False, db_index=True)
     notes = models.TextField(blank=True, default='')
     status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='pending', db_index=True)
     rejection_reason = models.TextField(blank=True, default='')
@@ -83,6 +91,10 @@ class InstitutionRegistration(models.Model):
     class Meta:
         db_table = 'accounts_institution_registration'
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status', 'created_at']),
+            models.Index(fields=['owner', 'status']),
+        ]
 
 
 class SupportTicket(models.Model):
@@ -128,12 +140,18 @@ class UserNotification(models.Model):
     title = models.CharField(max_length=255)
     body = models.TextField(blank=True, default='')
     link = models.CharField(max_length=500, blank=True, default='')
+    dedup_key = models.CharField(max_length=180, blank=True, default='', db_index=True)
+    meta = models.JSONField(default=dict, blank=True)
     is_read = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = 'accounts_notification'
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'is_read', 'created_at']),
+            models.Index(fields=['user', 'dedup_key']),
+        ]
 
 
 class AuditLog(models.Model):
@@ -424,5 +442,51 @@ class ChangeSnapshot(models.Model):
     class Meta:
         db_table = 'accounts_change_snapshot'
         ordering = ['-created_at']
+
+
+class FieldApprovalRecord(models.Model):
+    """Individual field-level change approval record with permanent revision history."""
+
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+        ('revision_requested', 'Revision Requested'),
+    ]
+    KIND_CHOICES = [
+        ('college', 'College'),
+        ('boarding_school', 'Boarding School'),
+    ]
+
+    owner = models.ForeignKey(InstitutionOwner, on_delete=models.CASCADE, related_name='field_approvals')
+    college = models.ForeignKey('colleges.College', on_delete=models.CASCADE, null=True, blank=True, related_name='field_approvals')
+    boarding_school = models.ForeignKey('colleges.BoardingSchool', on_delete=models.CASCADE, null=True, blank=True, related_name='field_approvals')
+    change_request = models.ForeignKey(OwnerChangeRequest, on_delete=models.SET_NULL, null=True, blank=True, related_name='field_records')
+    institution_kind = models.CharField(max_length=32, choices=KIND_CHOICES, default='boarding_school', db_index=True)
+    institution_name = models.CharField(max_length=255, blank=True, default='')
+    city = models.CharField(max_length=120, blank=True, default='')
+    batch_id = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    field_name = models.CharField(max_length=120, db_index=True)
+    field_label = models.CharField(max_length=160)
+    previous_value = models.JSONField(null=True, blank=True)
+    submitted_value = models.JSONField(null=True, blank=True)
+    revision_number = models.PositiveIntegerField(default=1)
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='pending', db_index=True)
+    admin_remarks = models.TextField(blank=True, default='')
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviewed_field_approvals')
+    submitted_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True, db_index=True)
+
+    class Meta:
+        db_table = 'accounts_field_approval'
+        ordering = ['-submitted_at', '-id']
+        indexes = [
+            models.Index(fields=['status', 'submitted_at']),
+            models.Index(fields=['owner', 'status']),
+            models.Index(fields=['college', 'status']),
+            models.Index(fields=['boarding_school', 'status']),
+            models.Index(fields=['batch_id', 'status']),
+        ]
+
 
 

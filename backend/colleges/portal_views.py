@@ -16,7 +16,7 @@ from .models import (
     College, BoardingSchool,
     CounsellingLead, BDMLead, LeadEvent, LeadStageConfig, LeadTemplate,
     SavedInstitution, CampusVisit, InstitutionApplication, InstitutionReview,
-    SubscriptionPlan, InstitutionSubscription, PaymentRecord, InvoiceRecord, RefundRecord,
+    SubscriptionPlan, InstitutionSubscription, OwnerLeadAccess, PaymentRecord, InvoiceRecord, RefundRecord,
 )
 from .portal_serializers import (
     EnhancedLeadSerializer, BDMLeadSerializer, LeadStageConfigSerializer, LeadTemplateSerializer,
@@ -127,23 +127,44 @@ def resolve_owner_for_user(u):
     return tm.owner if tm else None
 
 
+def build_unique_lead_key(lead: CounsellingLead) -> str:
+    """Normalize a student lead identity so duplicate submissions from the same student count once."""
+    digits = _re.sub(r'\D', '', str(getattr(lead, 'phone', '') or ''))
+    if len(digits) >= 7:
+        return f'p:{digits[-10:]}'
+    email = str(getattr(lead, 'email', '') or '').strip().lower()
+    if email:
+        return f'e:{email}'
+    return f'id:{lead.id}'
+
+
 def get_owner_plan_access(u) -> dict:
-    """Strict dynamic server-side check of active, unexpired paid subscription."""
+    """Strict dynamic server-side check of active, unexpired subscription and lead allowance."""
+    empty = {
+        'is_owner': False, 'is_free': False, 'is_paid': False, 'plan_tier': 'guest',
+        'plan_name': '', 'plan_started_at': None, 'plan_expires_at': None, 'subscription': None,
+        'lead_limit': None, 'leads_used': 0, 'leads_remaining': None, 'unlimited': False,
+        'over_limit': False, 'upgrade_required': False,
+    }
     if not u or not getattr(u, 'is_authenticated', False):
-        return {'is_owner': False, 'is_free': False, 'is_paid': False, 'plan_tier': 'guest', 'plan_name': '', 'plan_expires_at': None, 'subscription': None}
+        return empty
     if u.is_superuser or u.is_staff:
-        return {'is_owner': False, 'is_free': False, 'is_paid': True, 'plan_tier': 'admin', 'plan_name': 'Super Admin', 'plan_expires_at': None, 'subscription': None}
+        return {
+            **empty,
+            'is_paid': True, 'plan_tier': 'admin', 'plan_name': 'Super Admin',
+            'lead_limit': -1, 'unlimited': True,
+        }
     owner = resolve_owner_for_user(u)
     if not owner:
-        return {'is_owner': False, 'is_free': False, 'is_paid': False, 'plan_tier': 'student', 'plan_name': '', 'plan_expires_at': None, 'subscription': None}
+        return {**empty, 'plan_tier': 'student'}
     now = timezone.now()
-    # Immediately expire any past-due active subscriptions in real time
     InstitutionSubscription.objects.filter(
         owner=owner,
         status='active',
         expires_at__isnull=False,
         expires_at__lte=now,
     ).update(status='expired')
+
     active_paid = (
         InstitutionSubscription.objects.filter(
             owner=owner,
@@ -155,25 +176,155 @@ def get_owner_plan_access(u) -> dict:
         .order_by('-expires_at', '-id')
         .first()
     )
-    if active_paid:
+
+    if active_paid and active_paid.plan:
+        raw_limit = int(active_paid.plan.max_leads)
+        unlimited = raw_limit < 0
+        used = OwnerLeadAccess.objects.filter(owner=owner, subscription=active_paid).count()
+        remaining = None if unlimited else max(0, raw_limit - used)
+        over_limit = False if unlimited else (used >= raw_limit)
         return {
             'is_owner': True,
             'is_free': False,
             'is_paid': True,
             'plan_tier': 'paid',
-            'plan_name': active_paid.plan.name if active_paid.plan else 'Paid Plan',
+            'plan_name': active_paid.plan.name,
+            'plan_started_at': active_paid.started_at.isoformat() if active_paid.started_at else None,
             'plan_expires_at': active_paid.expires_at.isoformat() if active_paid.expires_at else None,
             'subscription': active_paid,
+            'lead_limit': None if unlimited else raw_limit,
+            'leads_used': used,
+            'leads_remaining': remaining,
+            'unlimited': unlimited,
+            'over_limit': over_limit,
+            'upgrade_required': over_limit,
         }
+
+    # Free tier: honor configured Free plan max_leads if an active Free plan exists (default 0)
+    free_plan = SubscriptionPlan.objects.filter(is_active=True, price_inr__lte=0).order_by('order', 'id').first()
+    free_limit = max(0, int(free_plan.max_leads)) if (free_plan and free_plan.max_leads is not None and int(free_plan.max_leads) >= 0) else 0
+    free_used = OwnerLeadAccess.objects.filter(owner=owner, subscription__isnull=True).count()
+    free_remaining = max(0, free_limit - free_used)
     return {
         'is_owner': True,
         'is_free': True,
         'is_paid': False,
         'plan_tier': 'free',
-        'plan_name': 'Free Plan',
+        'plan_name': free_plan.name if free_plan else 'Free Plan',
+        'plan_started_at': None,
         'plan_expires_at': None,
         'subscription': None,
+        'lead_limit': free_limit,
+        'leads_used': free_used,
+        'leads_remaining': free_remaining,
+        'unlimited': False,
+        'over_limit': free_used >= free_limit,
+        'upgrade_required': free_used >= free_limit,
     }
+
+
+def unlock_lead_for_owner(owner: InstitutionOwner, lead: CounsellingLead, actor=None) -> dict:
+    """Atomically unlock a unique student lead within the owner's configured plan allowance."""
+    if not owner:
+        return {'unlocked': False, 'error': 'Owner account required.'}
+    lead_key = build_unique_lead_key(lead)
+    now = timezone.now()
+
+    with transaction.atomic():
+        # Lock owner row to serialize concurrent unlock attempts and prevent limit bypass
+        locked_owner = InstitutionOwner.objects.select_for_update().get(pk=owner.pk)
+        InstitutionSubscription.objects.filter(
+            owner=locked_owner,
+            status='active',
+            expires_at__isnull=False,
+            expires_at__lte=now,
+        ).update(status='expired')
+
+        active_paid = (
+            InstitutionSubscription.objects.select_for_update()
+            .filter(owner=locked_owner, status='active', plan__price_inr__gt=0)
+            .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
+            .select_related('plan')
+            .order_by('-expires_at', '-id')
+            .first()
+        )
+        if active_paid and active_paid.plan:
+            raw_limit = int(active_paid.plan.max_leads)
+            unlimited = raw_limit < 0
+            existing = OwnerLeadAccess.objects.filter(
+                owner=locked_owner, subscription=active_paid, unique_lead_key=lead_key
+            ).first()
+            if existing:
+                used = OwnerLeadAccess.objects.filter(owner=locked_owner, subscription=active_paid).count()
+                return {
+                    'unlocked': True, 'already_unlocked': True,
+                    'lead_limit': None if unlimited else raw_limit,
+                    'leads_used': used,
+                    'leads_remaining': None if unlimited else max(0, raw_limit - used),
+                    'unlimited': unlimited,
+                }
+            used = OwnerLeadAccess.objects.filter(owner=locked_owner, subscription=active_paid).count()
+            if not unlimited and used >= raw_limit:
+                return {
+                    'unlocked': False,
+                    'limit_reached': True,
+                    'lead_limit': raw_limit,
+                    'leads_used': used,
+                    'leads_remaining': 0,
+                    'error': f'Lead allowance reached ({used}/{raw_limit} leads used on {active_paid.plan.name}). Upgrade your plan to unlock more student contacts.',
+                }
+            OwnerLeadAccess.objects.create(
+                owner=locked_owner,
+                subscription=active_paid,
+                lead=lead,
+                unique_lead_key=lead_key,
+                accessed_by=actor,
+            )
+            new_used = used + 1
+            return {
+                'unlocked': True, 'already_unlocked': False,
+                'lead_limit': None if unlimited else raw_limit,
+                'leads_used': new_used,
+                'leads_remaining': None if unlimited else max(0, raw_limit - new_used),
+                'unlimited': unlimited,
+            }
+
+        # Free plan enforcement
+        free_plan = SubscriptionPlan.objects.filter(is_active=True, price_inr__lte=0).order_by('order', 'id').first()
+        free_limit = max(0, int(free_plan.max_leads)) if (free_plan and free_plan.max_leads is not None and int(free_plan.max_leads) >= 0) else 0
+        existing = OwnerLeadAccess.objects.filter(
+            owner=locked_owner, subscription__isnull=True, unique_lead_key=lead_key
+        ).first()
+        if existing:
+            used = OwnerLeadAccess.objects.filter(owner=locked_owner, subscription__isnull=True).count()
+            return {
+                'unlocked': True, 'already_unlocked': True,
+                'lead_limit': free_limit, 'leads_used': used,
+                'leads_remaining': max(0, free_limit - used), 'unlimited': False,
+            }
+        used = OwnerLeadAccess.objects.filter(owner=locked_owner, subscription__isnull=True).count()
+        if used >= free_limit:
+            return {
+                'unlocked': False,
+                'limit_reached': True,
+                'lead_limit': free_limit,
+                'leads_used': used,
+                'leads_remaining': 0,
+                'error': 'Your Free Plan lead limit has been reached. Upgrade your plan to unlock full student contact details.',
+            }
+        OwnerLeadAccess.objects.create(
+            owner=locked_owner,
+            subscription=None,
+            lead=lead,
+            unique_lead_key=lead_key,
+            accessed_by=actor,
+        )
+        new_used = used + 1
+        return {
+            'unlocked': True, 'already_unlocked': False,
+            'lead_limit': free_limit, 'leads_used': new_used,
+            'leads_remaining': max(0, free_limit - new_used), 'unlimited': False,
+        }
 
 
 def mask_contact_row(item: dict) -> dict:
@@ -635,19 +786,85 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
     def _mask_lead(self, item):
         return mask_contact_row(item)
 
+    def _unlocked_keys_for_owner(self, owner, access: dict) -> set[str]:
+        if not owner or access.get('unlimited'):
+            return set()
+        sub = access.get('subscription')
+        qs = OwnerLeadAccess.objects.filter(owner=owner)
+        qs = qs.filter(subscription=sub) if sub else qs.filter(subscription__isnull=True)
+        return set(qs.values_list('unique_lead_key', flat=True))
+
+    def _apply_entitlement_mask(self, instance: CounsellingLead, row: dict, access: dict, unlocked_keys: set[str]) -> dict:
+        if not access.get('is_owner') or access.get('unlimited'):
+            out = dict(row)
+            out['contact_locked'] = False
+            out['is_masked'] = False
+            out['plan_tier'] = access['plan_tier']
+            out['upgrade_required'] = False
+            return out
+        lkey = build_unique_lead_key(instance)
+        if lkey in unlocked_keys:
+            out = dict(row)
+            out['contact_locked'] = False
+            out['is_masked'] = False
+            out['plan_tier'] = access['plan_tier']
+            out['upgrade_required'] = False
+            return out
+        masked = self._mask_lead(row)
+        masked['plan_tier'] = access['plan_tier']
+        masked['can_unlock'] = (access.get('leads_remaining') or 0) > 0
+        masked['upgrade_required'] = not masked['can_unlock']
+        return masked
+
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
         data = self.get_serializer(instance).data
         access = get_owner_plan_access(request.user)
-        if access['is_free']:
-            data = self._mask_lead(data)
-        else:
-            data = dict(data)
+        owner = self._resolve_owner(request.user)
+        unlocked_keys = self._unlocked_keys_for_owner(owner, access)
+        data = self._apply_entitlement_mask(instance, data, access, unlocked_keys)
+        return _no_store_resp(data)
+
+    @action(detail=True, methods=['post'], url_path='unlock')
+    def unlock(self, request, pk=None):
+        """Explicitly unlock a student's contact details if within the owner's configured plan lead allowance."""
+        lead = self.get_object()
+        u = request.user
+        if u.is_superuser or u.is_staff:
+            data = dict(self.get_serializer(lead).data)
             data['contact_locked'] = False
             data['is_masked'] = False
-            data['plan_tier'] = access['plan_tier']
-            data['upgrade_required'] = False
-        return _no_store_resp(data)
+            return _no_store_resp({'unlocked': True, 'lead': data})
+        owner = self._resolve_owner(u)
+        if not owner:
+            return _no_store_resp({'error': 'Institution owner account required.'}, status.HTTP_403_FORBIDDEN)
+        res = unlock_lead_for_owner(owner, lead, actor=u)
+        if not res.get('unlocked'):
+            return _no_store_resp(
+                {
+                    'unlocked': False,
+                    'limit_reached': True,
+                    'upgrade_required': True,
+                    'error': res.get('error') or 'Lead allowance reached. Please upgrade your subscription plan.',
+                    'lead_limit': res.get('lead_limit'),
+                    'leads_used': res.get('leads_used'),
+                    'leads_remaining': res.get('leads_remaining', 0),
+                },
+                status.HTTP_403_FORBIDDEN,
+            )
+        data = dict(self.get_serializer(lead).data)
+        data['contact_locked'] = False
+        data['is_masked'] = False
+        data['upgrade_required'] = False
+        return _no_store_resp({
+            'unlocked': True,
+            'already_unlocked': res.get('already_unlocked', False),
+            'lead_limit': res.get('lead_limit'),
+            'leads_used': res.get('leads_used'),
+            'leads_remaining': res.get('leads_remaining'),
+            'unlimited': res.get('unlimited', False),
+            'lead': data,
+        })
 
     def update(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -698,56 +915,61 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
             except Exception as _upd_err:
                 print(f'[CRMLeadViewSet update notify/email note]: {_upd_err}')
         access = get_owner_plan_access(request.user)
-        if access['is_free'] and isinstance(resp.data, dict):
-            resp.data = self._mask_lead(resp.data)
+        if access.get('is_owner') and isinstance(resp.data, dict):
+            unlocked_keys = self._unlocked_keys_for_owner(self._resolve_owner(request.user), access)
+            resp.data = self._apply_entitlement_mask(instance, resp.data, access, unlocked_keys)
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
 
     def list(self, request, *args, **kwargs):
         access = get_owner_plan_access(request.user)
-        is_free_owner = access['is_free']
+        owner = self._resolve_owner(request.user)
+        is_owner = access.get('is_owner', False)
 
-        if is_free_owner and (request.query_params.get('export') or request.query_params.get('format') == 'csv'):
-            return _no_store_resp(
-                {'error': 'Lead export is available exclusively on Paid Plans. Upgrade your plan to export student contact details.'},
-                status.HTTP_403_FORBIDDEN,
-            )
+        if is_owner and (request.query_params.get('export') or request.query_params.get('format') == 'csv'):
+            if access['is_free'] or access.get('over_limit'):
+                return _no_store_resp(
+                    {'error': 'Lead export is restricted by your current plan lead allowance. Upgrade your plan to export student contact details.'},
+                    status.HTTP_403_FORBIDDEN,
+                )
 
         queryset = self.filter_queryset(self.get_queryset())
+        total_received = queryset.count()
+        unlocked_keys = self._unlocked_keys_for_owner(owner, access) if is_owner else set()
 
-        if is_free_owner:
-            queryset = queryset.order_by('-created_at')[:100]
-            serializer = self.get_serializer(queryset, many=True)
-            rows = [self._mask_lead(item) for item in serializer.data]
-            return _no_store_resp({
-                'count': len(rows),
-                'plan_tier': 'free',
-                'plan_name': access['plan_name'],
-                'plan_expires_at': access['plan_expires_at'],
-                'upgrade_required': True,
-                'results': rows,
-            })
-
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            rows = [{**dict(r), 'contact_locked': False, 'is_masked': False, 'plan_tier': access['plan_tier'], 'upgrade_required': False} for r in serializer.data]
-            resp = self.get_paginated_response(rows)
-            if isinstance(resp.data, dict):
-                resp.data['plan_tier'] = access['plan_tier']
-                resp.data['plan_name'] = access['plan_name']
-                resp.data['plan_expires_at'] = access['plan_expires_at']
-                resp.data['upgrade_required'] = False
-            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
-            return resp
-        serializer = self.get_serializer(queryset, many=True)
-        rows = [{**dict(r), 'contact_locked': False, 'is_masked': False, 'plan_tier': access['plan_tier'], 'upgrade_required': False} for r in serializer.data]
-        return _no_store_resp({
-            'count': len(rows),
+        entitlement_payload = {
             'plan_tier': access['plan_tier'],
             'plan_name': access['plan_name'],
-            'plan_expires_at': access['plan_expires_at'],
-            'upgrade_required': False,
+            'plan_started_at': access.get('plan_started_at'),
+            'plan_expires_at': access.get('plan_expires_at'),
+            'lead_limit': access.get('lead_limit'),
+            'leads_used': access.get('leads_used', 0),
+            'leads_remaining': access.get('leads_remaining'),
+            'leads_received': total_received,
+            'unlimited': access.get('unlimited', False),
+            'over_limit': access.get('over_limit', False),
+            'upgrade_required': access.get('upgrade_required', False),
+        }
+
+        page = self.paginate_queryset(queryset)
+        items = list(page) if page is not None else list(queryset[:200])
+        serialized = self.get_serializer(items, many=True).data
+        rows = [
+            self._apply_entitlement_mask(inst, row, access, unlocked_keys)
+            for inst, row in zip(items, serialized)
+        ]
+
+        if page is not None:
+            resp = self.get_paginated_response(rows)
+            if isinstance(resp.data, dict):
+                resp.data.update(entitlement_payload)
+                resp.data['entitlement'] = entitlement_payload
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
+        return _no_store_resp({
+            'count': total_received,
+            **entitlement_payload,
+            'entitlement': entitlement_payload,
             'results': rows,
         })
 
@@ -954,8 +1176,8 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def test_checkout(self, request):
         """
-        Testing Payment Checkout: activates the selected active plan immediately,
-        logs a PaymentRecord (payment_method='test_sandbox'), and issues an InvoiceRecord.
+        Activate a subscription plan ONLY when free, requested by Super Admin, or backed by a verified paid PaymentRecord.
+        Prevents unverified frontend paid-plan bypasses.
         """
         plan_id = request.data.get('plan_id')
         plan = SubscriptionPlan.objects.filter(id=plan_id, is_active=True).first()
@@ -968,6 +1190,27 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
                 user=request.user,
                 organization_name=request.user.get_full_name() or request.user.username,
             )
+
+        is_admin = bool(request.user.is_superuser or request.user.is_staff)
+        if float(plan.price_inr or 0) > 0 and not is_admin:
+            verified_txn = str(request.data.get('transaction_id') or '').strip()
+            has_verified_payment = bool(
+                verified_txn
+                and PaymentRecord.objects.filter(
+                    owner=owner,
+                    plan=plan,
+                    transaction_id=verified_txn,
+                    status='paid',
+                ).exists()
+            )
+            if not has_verified_payment:
+                return Response(
+                    {
+                        'error': 'Verified payment is required to activate a paid subscription plan. Complete checkout via the payment gateway or contact Super Admin.',
+                        'payment_required': True,
+                    },
+                    status=status.HTTP_402_PAYMENT_REQUIRED,
+                )
 
         # Expire previous active subscriptions for this owner
         InstitutionSubscription.objects.filter(owner=owner, status='active').update(status='expired')
@@ -1159,59 +1402,159 @@ class RefundRecordViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsSuperUserOnly]
 
 
+class ClaimInfoAPIView(views.APIView):
+    """Public authoritative institution lookup for Claim School form auto-prefill & field locking."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        kind = (request.query_params.get('kind') or '').strip().lower()
+        inst_id = (request.query_params.get('id') or '').strip()
+        slug = (request.query_params.get('slug') or '').strip()
+
+        inst = None
+        resolved_kind = kind
+        if kind == 'boarding_school' or not kind:
+            if inst_id.isdigit():
+                inst = BoardingSchool.objects.filter(id=int(inst_id)).first()
+            elif slug:
+                inst = BoardingSchool.objects.filter(slug=slug).first()
+            if inst:
+                resolved_kind = 'boarding_school'
+        if not inst and (kind == 'college' or not kind):
+            if inst_id.isdigit():
+                inst = College.objects.filter(id=int(inst_id)).first()
+            elif slug:
+                inst = College.objects.filter(slug=slug).first()
+            if inst:
+                resolved_kind = 'college'
+
+        if not inst:
+            return Response({'error': 'Institution not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        reg_qs = (
+            InstitutionRegistration.objects.filter(boarding_school=inst)
+            if resolved_kind == 'boarding_school'
+            else InstitutionRegistration.objects.filter(college=inst)
+        )
+        already_claimed = reg_qs.filter(status='approved').exists()
+        has_pending = reg_qs.filter(status='pending').exists()
+        image = getattr(inst, 'cover_image_url', '') or getattr(inst, 'logo_url', '') or ''
+        section = (
+            'boarding_school'
+            if resolved_kind == 'boarding_school'
+            else ((getattr(inst, 'sections', None) or ['engineering'])[0])
+        )
+        return _no_store_resp({
+            'id': inst.id,
+            'slug': inst.slug,
+            'kind': resolved_kind,
+            'section': section,
+            'name': inst.name or '',
+            'state': inst.state or '',
+            'district': getattr(inst, 'district', '') or '',
+            'city': inst.city or '',
+            'locality': inst.locality or '',
+            'address': inst.address or '',
+            'pincode': inst.pincode or '',
+            'website': inst.website or '',
+            'image': image,
+            'already_claimed': already_claimed,
+            'has_pending_claim': has_pending,
+            'claim_eligible': not already_claimed,
+        })
+
+
 class OwnerOverviewAPIView(views.APIView):
+    """Fast single-pass aggregated owner overview to ensure instant first-login load."""
     permission_classes = [IsOwnerOrAdmin]
 
     def get(self, request):
-        owner = getattr(request.user, 'owner_account', None)
+        from django.db.models import Avg, Count
+        from django.db.models.functions import TruncDate
+
+        owner = resolve_owner_for_user(request.user)
         if not owner:
-            return Response({
+            return _no_store_resp({
                 'institutions': [], 'leads_count': 0, 'applications_count': 0,
                 'visits_count': 0, 'reviews_count': 0, 'active_subscription': None,
             })
-        regs = owner.registrations.select_related('college', 'boarding_school')
-        col_ids = [r.college_id for r in regs if r.status == 'approved' and r.college_id]
-        sch_ids = [r.boarding_school_id for r in regs if r.status == 'approved' and r.boarding_school_id]
-        has_approved_reg = regs.filter(status='approved').exists()
+
+        reg_rows = list(
+            owner.registrations.values('id', 'status', 'college_id', 'boarding_school_id')
+        )
+        col_ids = [r['college_id'] for r in reg_rows if r['status'] == 'approved' and r['college_id']]
+        sch_ids = [r['boarding_school_id'] for r in reg_rows if r['status'] == 'approved' and r['boarding_school_id']]
+        has_approved_reg = any(r['status'] == 'approved' for r in reg_rows)
+        has_pending_reg = any(r['status'] == 'pending' for r in reg_rows)
         is_fully_approved = (owner.status == 'approved' and bool(owner.is_verified)) or has_approved_reg
         if is_fully_approved:
             effective_status = 'approved'
-        elif owner.status in ('rejected', 'suspended') or (regs.exists() and not regs.filter(status='pending').exists() and not has_approved_reg):
+        elif owner.status in ('rejected', 'suspended') or (reg_rows and not has_pending_reg and not has_approved_reg):
             effective_status = 'rejected'
         else:
             effective_status = 'pending'
-        from django.db.models import Avg
+
         access = get_owner_plan_access(request.user)
         active_sub = access['subscription']
 
-        leads_qs = CounsellingLead.objects.filter(is_merged=False).filter(
-            Q(assigned_owner=owner) | Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids)
-        )
-        apps_qs = InstitutionApplication.objects.filter(Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids))
-        visits_qs = CampusVisit.objects.filter(Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids))
-        reviews_qs = InstitutionReview.objects.filter(Q(college_id__in=col_ids) | Q(boarding_school_id__in=sch_ids))
+        lead_filter = Q(assigned_owner=owner)
+        if col_ids:
+            lead_filter |= Q(college_id__in=col_ids)
+        if sch_ids:
+            lead_filter |= Q(boarding_school_id__in=sch_ids)
+        leads_qs = CounsellingLead.objects.filter(is_merged=False).filter(lead_filter)
 
-        leads_count = leads_qs.count()
-        apps_count = apps_qs.count()
-        visits_count = visits_qs.count()
-        reviews_count = reviews_qs.count()
-        avg_rating = round(float(reviews_qs.aggregate(Avg('rating'))['rating__avg'] or 0.0), 1)
+        inst_filter = Q(pk__in=[])
+        if col_ids:
+            inst_filter |= Q(college_id__in=col_ids)
+        if sch_ids:
+            inst_filter |= Q(boarding_school_id__in=sch_ids)
 
+        apps_qs = InstitutionApplication.objects.filter(inst_filter)
+        visits_qs = CampusVisit.objects.filter(inst_filter)
+        reviews_qs = InstitutionReview.objects.filter(inst_filter)
+
+        # Single-pass stage aggregation instead of 6 separate COUNT queries
+        stage_counts_raw = dict(leads_qs.values('stage').annotate(c=Count('id')).values_list('stage', 'c'))
         stages = ['new', 'contacted', 'counselled', 'applied', 'enrolled', 'lost']
-        stage_breakdown = {st: leads_qs.filter(stage=st).count() for st in stages}
+        stage_breakdown = {st: int(stage_counts_raw.get(st, 0)) for st in stages}
+        leads_count = sum(int(v) for v in stage_counts_raw.values())
+
+        apps_count = apps_qs.count() if (col_ids or sch_ids) else 0
+        visits_count = visits_qs.count() if (col_ids or sch_ids) else 0
+        rev_agg = reviews_qs.aggregate(c=Count('id'), avg=Avg('rating')) if (col_ids or sch_ids) else {'c': 0, 'avg': 0.0}
+        reviews_count = int(rev_agg['c'] or 0)
+        avg_rating = round(float(rev_agg['avg'] or 0.0), 1)
+
         converted = stage_breakdown.get('applied', 0) + stage_breakdown.get('enrolled', 0) + apps_count
         conversion_rate = f'{min(100.0, (converted / leads_count) * 100):.1f}%' if leads_count > 0 else '0.0%'
 
+        # Single grouped 7-day trend query per table (3 queries instead of 21 sequential queries)
         today = timezone.localdate()
+        start_dt = timezone.now() - timedelta(days=7)
+        leads_by_day = {
+            str(r['d']): r['c']
+            for r in leads_qs.filter(created_at__gte=start_dt).annotate(d=TruncDate('created_at')).values('d').annotate(c=Count('id'))
+        }
+        apps_by_day = {
+            str(r['d']): r['c']
+            for r in apps_qs.filter(created_at__gte=start_dt).annotate(d=TruncDate('created_at')).values('d').annotate(c=Count('id'))
+        } if (col_ids or sch_ids) else {}
+        visits_by_day = {
+            str(r['d']): r['c']
+            for r in visits_qs.filter(created_at__gte=start_dt).annotate(d=TruncDate('created_at')).values('d').annotate(c=Count('id'))
+        } if (col_ids or sch_ids) else {}
+
         trends_7d = []
         for offset in range(6, -1, -1):
             d = today - timedelta(days=offset)
+            ds = d.strftime('%Y-%m-%d')
             trends_7d.append({
-                'date': d.strftime('%Y-%m-%d'),
+                'date': ds,
                 'label': d.strftime('%d %b'),
-                'leads': leads_qs.filter(created_at__date=d).count(),
-                'applications': apps_qs.filter(created_at__date=d).count(),
-                'visits': visits_qs.filter(created_at__date=d).count(),
+                'leads': int(leads_by_day.get(ds, 0)),
+                'applications': int(apps_by_day.get(ds, 0)),
+                'visits': int(visits_by_day.get(ds, 0)),
             })
 
         return _no_store_resp({
@@ -1221,7 +1564,7 @@ class OwnerOverviewAPIView(views.APIView):
                 'status': effective_status,
                 'is_verified': bool(owner.is_verified or has_approved_reg),
             },
-            'registrations_count': regs.count(),
+            'registrations_count': len(reg_rows),
             'approved_count': len(col_ids) + len(sch_ids),
             'leads_count': leads_count,
             'total_leads': leads_count,
@@ -1238,7 +1581,20 @@ class OwnerOverviewAPIView(views.APIView):
             'is_free_plan': access['is_free'],
             'plan_tier': access['plan_tier'],
             'plan_name': access['plan_name'],
+            'plan_started_at': access.get('plan_started_at'),
             'plan_expires_at': access['plan_expires_at'],
+            'lead_entitlement': {
+                'plan_name': access['plan_name'],
+                'plan_tier': access['plan_tier'],
+                'lead_limit': access.get('lead_limit'),
+                'leads_used': access.get('leads_used', 0),
+                'leads_remaining': access.get('leads_remaining'),
+                'leads_received': leads_count,
+                'unlimited': access.get('unlimited', False),
+                'over_limit': access.get('over_limit', False),
+                'started_at': access.get('plan_started_at'),
+                'expires_at': access.get('plan_expires_at'),
+            },
             'generated_at': timezone.now().isoformat(),
             'active_subscription': InstitutionSubscriptionSerializer(active_sub).data if active_sub else None,
         })
@@ -1397,13 +1753,35 @@ class InstitutionPlanLifecycleView(views.APIView):
     permission_classes = [HasSectionPermission('plans')]
 
     def get(self, request):
+        from django.db.models import Count
+
         filter_mode = (request.query_params.get('filter') or 'all').strip().lower()
         search = (request.query_params.get('search') or '').strip().lower()
-        owners = InstitutionOwner.objects.select_related('user').prefetch_related('subscriptions', 'subscriptions__plan').order_by('-created_at')
+        owners = list(
+            InstitutionOwner.objects.select_related('user')
+            .prefetch_related('subscriptions', 'subscriptions__plan')
+            .order_by('-created_at')
+        )
         now = timezone.now()
+        sub_used_map = dict(
+            OwnerLeadAccess.objects.filter(subscription__isnull=False)
+            .values('subscription_id')
+            .annotate(c=Count('id'))
+            .values_list('subscription_id', 'c')
+        )
+        free_used_map = dict(
+            OwnerLeadAccess.objects.filter(subscription__isnull=True)
+            .values('owner_id')
+            .annotate(c=Count('id'))
+            .values_list('owner_id', 'c')
+        )
+        free_plan = SubscriptionPlan.objects.filter(is_active=True, price_inr__lte=0).order_by('order', 'id').first()
+        free_limit = max(0, int(free_plan.max_leads)) if (free_plan and free_plan.max_leads is not None and int(free_plan.max_leads) >= 0) else 0
+
         results = []
         for owner in owners:
-            latest_sub = owner.subscriptions.order_by('-started_at').first()
+            subs = sorted(owner.subscriptions.all(), key=lambda s: s.started_at or now, reverse=True)
+            latest_sub = subs[0] if subs else None
             is_expired = bool(latest_sub and (latest_sub.status == 'expired' or (latest_sub.expires_at and latest_sub.expires_at < now)))
             is_active_paid = bool(latest_sub and latest_sub.status == 'active' and not is_expired and latest_sub.plan and latest_sub.plan.price_inr > 0)
             if filter_mode == 'expired' and not is_expired:
@@ -1417,6 +1795,18 @@ class InstitutionPlanLifecycleView(views.APIView):
             org = owner.organization_name or ''
             if search and search not in org.lower() and search not in email.lower():
                 continue
+
+            if is_active_paid and latest_sub and latest_sub.plan:
+                raw_lim = int(latest_sub.plan.max_leads)
+                unlimited = raw_lim < 0
+                lead_limit = None if unlimited else raw_lim
+                leads_used = int(sub_used_map.get(latest_sub.id, 0))
+            else:
+                unlimited = False
+                lead_limit = free_limit
+                leads_used = int(free_used_map.get(owner.id, 0))
+            leads_remaining = None if unlimited else max(0, int(lead_limit or 0) - leads_used)
+            over_limit = False if unlimited else (leads_used >= int(lead_limit or 0) and int(lead_limit or 0) > 0)
 
             results.append({
                 'owner_id': owner.id,
@@ -1432,6 +1822,11 @@ class InstitutionPlanLifecycleView(views.APIView):
                 'plan_status': 'expired' if is_expired else (latest_sub.status if latest_sub else 'none'),
                 'started_at': latest_sub.started_at if latest_sub else None,
                 'expires_at': latest_sub.expires_at if latest_sub else None,
+                'lead_limit': lead_limit,
+                'leads_used': leads_used,
+                'leads_remaining': leads_remaining,
+                'unlimited': unlimited,
+                'over_limit': over_limit,
             })
         return Response({'count': len(results), 'results': results})
 

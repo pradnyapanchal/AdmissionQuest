@@ -13,6 +13,7 @@ interface NotificationItem {
   link?: string;
   is_read: boolean;
   created_at: string;
+  meta?: Record<string, any>;
 }
 
 let sharedAudioCtx: AudioContext | null = null;
@@ -68,6 +69,7 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
   const router = useRouter();
   const [hasToken, setHasToken] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
+  const [serverUnreadCount, setServerUnreadCount] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const [pulse, setPulse] = useState(false);
   const knownIdsRef = useRef<Set<number>>(new Set());
@@ -109,6 +111,11 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
       const list: NotificationItem[] = Array.isArray(res.data)
         ? res.data
         : res.data?.results || [];
+      if (typeof res.data?.unread_count === 'number') {
+        setServerUnreadCount(res.data.unread_count);
+      } else {
+        setServerUnreadCount(null);
+      }
       if (!initializedRef.current) {
         if (list.some((n) => !n.is_read)) {
           triggerBell();
@@ -163,7 +170,7 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
     window.addEventListener('aq:history-updated', onSync);
     window.addEventListener('aq:auth-changed', onSync);
     fetchNotifications();
-    const timer = setInterval(fetchNotifications, 3000);
+    const timer = setInterval(fetchNotifications, 15000);
     window.addEventListener('focus', fetchNotifications);
     return () => {
       clearInterval(timer);
@@ -188,7 +195,8 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
 
   if (!hasToken) return null;
 
-  const unreadCount = items.filter((n) => !n.is_read).length;
+  const localUnreadCount = items.filter((n) => !n.is_read).length;
+  const unreadCount = serverUnreadCount !== null ? Math.max(serverUnreadCount, localUnreadCount) : localUnreadCount;
   const unreadItems = items.filter((n) => !n.is_read);
 
   const handleOpenNotification = async (n: NotificationItem) => {
@@ -204,6 +212,7 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
 
   const markAllRead = async () => {
     setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    setServerUnreadCount(0);
     try {
       await api.post('/auth/notifications/mark-all-read/');
     } catch {}
@@ -211,10 +220,15 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
 
   const markRead = async (id: number) => {
     setItems((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
+    setServerUnreadCount((prev) => (prev !== null ? Math.max(0, prev - 1) : null));
     if (id < 0) return;
     try {
-      await api.patch(`/auth/notifications/${id}/`, { is_read: true });
-    } catch {}
+      await api.post(`/auth/notifications/${id}/mark-read/`);
+    } catch {
+      try {
+        await api.patch(`/auth/notifications/${id}/`, { is_read: true });
+      } catch {}
+    }
   };
 
   return (
@@ -291,6 +305,30 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
                     {!n.is_read && <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0 mt-1" />}
                   </div>
                   {n.body && <p className="text-xs text-slate-600 mt-1 leading-relaxed">{n.body}</p>}
+                  {n.meta && (n.meta.school_name || n.meta.owner_name || n.meta.status || n.meta.changed_count) && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                      {n.meta.school_name && (
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                          {n.meta.school_name}
+                        </span>
+                      )}
+                      {n.meta.owner_name && (
+                        <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">
+                          {n.meta.owner_name}
+                        </span>
+                      )}
+                      {typeof n.meta.changed_count === 'number' && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold">
+                          {n.meta.changed_count} field{n.meta.changed_count === 1 ? '' : 's'}
+                        </span>
+                      )}
+                      {n.meta.status && (
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-bold uppercase">
+                          {String(n.meta.status).replace(/_/g, ' ')}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-400">
                     <span>{new Date(n.created_at).toLocaleString()}</span>
                     {n.link && (

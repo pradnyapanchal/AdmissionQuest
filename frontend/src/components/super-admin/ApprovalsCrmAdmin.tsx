@@ -30,6 +30,29 @@ export const ApprovalsCrmAdmin: React.FC = () => {
   const [rejectModal, setRejectModal] = useState<{ kind: 'reg' | 'change'; id: number; title: string } | null>(null);
   const [rejectReason, setRejectReason] = useState('');
 
+  // Field-Level Approval Dashboard state
+  const [fieldApprovals, setFieldApprovals] = useState<any[]>([]);
+  const [fieldCounts, setFieldCounts] = useState<{ pending: number; approved: number; rejected: number; revision_requested: number; all: number }>({
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    revision_requested: 0,
+    all: 0,
+  });
+  const [faTab, setFaTab] = useState<'pending' | 'approved' | 'rejected' | 'revision_requested' | 'all'>('pending');
+  const [faSearch, setFaSearch] = useState('');
+  const [faKind, setFaKind] = useState<'all' | 'boarding_school' | 'college'>('all');
+  const [faSelectedIds, setFaSelectedIds] = useState<number[]>([]);
+  const [faCollapsedGroups, setFaCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [faRemarksModal, setFaRemarksModal] = useState<{ ids: number[]; decision: 'rejected' | 'revision_requested'; title: string } | null>(null);
+  const [faRemarksText, setFaRemarksText] = useState('');
+  const [faBusy, setFaBusy] = useState(false);
+
+  // Claim Request Additional Info modal
+  const [infoModal, setInfoModal] = useState<{ id: number; title: string } | null>(null);
+  const [infoMessage, setInfoMessage] = useState('');
+  const [highlightClaimId, setHighlightClaimId] = useState<number | null>(null);
+
   const [staffForm, setStaffForm] = useState({ name: '', email: '', role_title: 'Content & SEO Editor', password: '', permissions: ['manage_seo', 'manage_blogs'] as string[] });
   const [bTitle, setBTitle] = useState('');
   const [bBody, setBBody] = useState('');
@@ -39,9 +62,10 @@ export const ApprovalsCrmAdmin: React.FC = () => {
 
   async function loadAll() {
     try {
-      const [reg, oc, tm, pr, rev, usr, tkt, brd, aud] = await Promise.all([
+      const [reg, oc, fa, tm, pr, rev, usr, tkt, brd, aud] = await Promise.all([
         api.get('/auth/registrations/').catch(() => ({ data: [] })),
         api.get('/auth/owner-changes/').catch(() => ({ data: [] })),
+        api.get('/auth/field-approvals/').catch(() => ({ data: { results: [], counts: {} } })),
         api.get('/auth/team-members/', { params: { scope: 'admin' } }).catch(() => ({ data: [] })),
         api.get('/auth/permission-requests/').catch(() => ({ data: [] })),
         api.get('/reviews/').catch(() => ({ data: [] })),
@@ -50,8 +74,19 @@ export const ApprovalsCrmAdmin: React.FC = () => {
         api.get('/auth/broadcasts/').catch(() => ({ data: [] })),
         api.get('/auth/audit-logs/').catch(() => ({ data: [] })),
       ]);
-      setRegistrations(pick(reg.data));
+      const regList = pick(reg.data);
+      setRegistrations(regList);
       setOwnerChanges(pick(oc.data));
+      setFieldApprovals(pick(fa.data));
+      if (fa.data?.counts) {
+        setFieldCounts({
+          pending: Number(fa.data.counts.pending || 0),
+          approved: Number(fa.data.counts.approved || 0),
+          rejected: Number(fa.data.counts.rejected || 0),
+          revision_requested: Number(fa.data.counts.revision_requested || 0),
+          all: Number(fa.data.counts.all || 0),
+        });
+      }
       setAdminTeam(pick(tm.data));
       setPermRequests(pick(pr.data));
       setReviews(pick(rev.data));
@@ -63,157 +98,106 @@ export const ApprovalsCrmAdmin: React.FC = () => {
   }
 
   useEffect(() => {
+    const applyDeepLink = (rawSearch: string) => {
+      try {
+        const sp = new URLSearchParams(rawSearch.includes('?') ? rawSearch.split('?')[1] : rawSearch);
+        const sub = (sp.get('sub') || '').toLowerCase();
+        const claimIdStr = sp.get('claimId') || sp.get('registrationId') || '';
+        const instIdStr = sp.get('institutionId') || '';
+        if (sub === 'changes' || sub === 'owner-changes' || sub === 'field-approvals' || instIdStr) {
+          setSubTab('owner-changes');
+          setFaTab('pending');
+        } else if (sub === 'registrations' || claimIdStr) {
+          setSubTab('registrations');
+          const cid = Number(claimIdStr);
+          if (cid > 0) setHighlightClaimId(cid);
+        }
+      } catch {}
+    };
+
+    if (typeof window !== 'undefined') {
+      applyDeepLink(window.location.search);
+    }
+
+    const onAdminNav = (ev: Event) => {
+      const link = (ev as CustomEvent<{ link?: string }>).detail?.link || '';
+      if (link) {
+        applyDeepLink(link);
+        loadAll();
+      }
+    };
+
     loadAll();
     const id = setInterval(loadAll, 30000);
     window.addEventListener('focus', loadAll);
-    async function openInspectChange(cr: any) {
-    setInspectChange(cr);
-    setChangeDiff(null);
-    setFieldDecisions({});
-    setDiffFilterMode('changed');
-    setChangeDiffLoading(true);
+    window.addEventListener('aq-admin-navigate', onAdminNav);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', loadAll);
+      window.removeEventListener('aq-admin-navigate', onAdminNav);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!highlightClaimId || registrations.length === 0) return;
+    const match = registrations.find((r) => Number(r.id) === highlightClaimId);
+    if (match) {
+      setInspectReg(match);
+      setHighlightClaimId(null);
+    }
+  }, [highlightClaimId, registrations]);
+
+  async function handleRequestRegInfo(id: number, messageText: string) {
+    if (!messageText.trim()) {
+      setErr('Please enter what additional information is needed.');
+      return;
+    }
+    setErr('');
+    setMsg('');
+    setActionBusyId(`reg-${id}`);
     try {
-      const res = await api.get(`/auth/owner-changes/${cr.id}/diff/`);
-      setChangeDiff(res.data);
-      const init: Record<string, { status: 'approved' | 'rejected'; reason: string }> = {};
-      const existing = res.data?.field_decisions || {};
-      for (const f of res.data?.field_diffs || []) {
-        if (f.changed) {
-          init[f.key] = existing[f.key] || { status: 'approved', reason: '' };
-        }
-      }
-      for (const s of res.data?.section_diffs || []) {
-        if (s.changed) {
-          init[s.key] = existing[s.key] || { status: 'approved', reason: '' };
-        }
-      }
-      setFieldDecisions(init);
-    } catch {
-      setChangeDiff(null);
+      await api.post(`/auth/registrations/${id}/request-info/`, {
+        message: messageText.trim(),
+        remarks: messageText.trim(),
+      });
+      setMsg(`Additional information requested from owner for Claim / Registration #${id}.`);
+      setInfoModal(null);
+      setInfoMessage('');
+      loadAll();
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || e?.response?.data?.detail || 'Could not send info request.');
     } finally {
-      setChangeDiffLoading(false);
+      setActionBusyId(null);
     }
   }
 
-  function setSingleFieldDecision(key: string, status: 'approved' | 'rejected', reason?: string) {
-    setFieldDecisions((prev) => ({
-      ...prev,
-      [key]: {
-        status,
-        reason: reason !== undefined ? reason : prev[key]?.reason || '',
-      },
-    }));
-  }
-
-  async function submitFieldDecisions() {
-    if (!inspectChange) return;
-    setSavingDecisions(true);
+  async function handleDecideFields(ids: number[], decision: 'approved' | 'rejected' | 'revision_requested', remarks = '') {
+    if (!ids.length) return;
+    if ((decision === 'rejected' || decision === 'revision_requested') && !remarks.trim()) {
+      setErr('Please provide admin remarks when rejecting or requesting revision.');
+      return;
+    }
+    setFaBusy(true);
     setErr('');
     setMsg('');
     try {
-      const res = await api.post(`/auth/owner-changes/${inspectChange.id}/review-fields/`, {
-        decisions: fieldDecisions,
+      const res = await api.post('/auth/field-approvals/decide/', {
+        ids,
+        decision,
+        remarks: remarks.trim(),
       });
-      setMsg(
-        `Review saved for "${inspectChange.title}": ${res.data?.approved_count || 0} approved, ${res.data?.rejected_count || 0} rejected.`
-      );
-      setInspectChange(null);
+      const label = decision === 'approved' ? 'approved & saved permanently' : decision === 'rejected' ? 'rejected' : 'marked for revision';
+      setMsg(`${res.data?.updated_count || ids.length} field(s) ${label}. Owner has been notified.`);
+      setFaSelectedIds((prev) => prev.filter((x) => !ids.includes(x)));
+      setFaRemarksModal(null);
+      setFaRemarksText('');
       loadAll();
     } catch (e: any) {
-      setErr(e?.response?.data?.error || e?.response?.data?.detail || 'Failed to save field decisions.');
+      setErr(e?.response?.data?.error || e?.response?.data?.detail || 'Could not process field approval decision.');
     } finally {
-      setSavingDecisions(false);
+      setFaBusy(false);
     }
   }
-
-  function formatScalarVal(v: any) {
-    if (v === null || v === undefined || v === '') return <span className="text-slate-400 italic">—</span>;
-    if (Array.isArray(v)) {
-      if (v.length === 0) return <span className="text-slate-400 italic">—</span>;
-      if (v.every((x) => typeof x !== 'object')) {
-        return (
-          <div className="flex flex-wrap gap-1">
-            {v.map((x, idx) => (
-              <span key={idx} className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium border border-slate-200">
-                {String(x)}
-              </span>
-            ))}
-          </div>
-        );
-      }
-    }
-    if (typeof v === 'object') {
-      return (
-        <div className="space-y-1">
-          {Object.entries(v).filter(([, val]) => val !== null && val !== undefined && val !== '').map(([k, val]) => (
-            <div key={k} className="text-[11px]">
-              <span className="font-semibold text-slate-600">{k.replace(/_/g, ' ')}: </span>
-              <span className="text-slate-800">{typeof val === 'object' ? JSON.stringify(val) : String(val)}</span>
-            </div>
-          ))}
-        </div>
-      );
-    }
-    const s = String(v);
-    if (/^https?:\/\/.+\.(png|jpg|jpeg|webp|gif|svg)(\?.*)?$/i.test(s) || /^https?:\/\/res\.cloudinary\.com\//i.test(s)) {
-      return (
-        <div className="space-y-1">
-          <img src={s} alt="Preview" className="h-12 w-20 object-cover rounded border border-slate-200 bg-white" />
-          <a href={s} target="_blank" rel="noreferrer" className="text-[10px] text-blue-600 hover:underline break-all block">{s}</a>
-        </div>
-      );
-    }
-    return <span className="text-slate-800 whitespace-pre-wrap break-words">{s}</span>;
-  }
-
-  function renderSectionItems(items: any, tone: 'old' | 'new') {
-    if (!items || (Array.isArray(items) && items.length === 0) || (typeof items === 'object' && !Array.isArray(items) && Object.keys(items).length === 0)) {
-      return <div className="text-slate-400 italic text-[11px] py-2">No items</div>;
-    }
-    if (!Array.isArray(items)) {
-      return formatScalarVal(items);
-    }
-    const HIDDEN_KEYS = new Set(['id', 'college', 'school', 'boarding_school', 'created_at', 'updated_at']);
-    return (
-      <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-        {items.map((item, idx) => {
-          if (typeof item !== 'object' || item === null) {
-            return (
-              <div key={idx} className={`p-2 rounded-lg border text-[11px] ${tone === 'new' ? 'bg-emerald-50/50 border-emerald-200' : 'bg-white border-slate-200'}`}>
-                {formatScalarVal(item)}
-              </div>
-            );
-          }
-          const entries = Object.entries(item).filter(([k, v]) => !HIDDEN_KEYS.has(k) && v !== null && v !== undefined && v !== '');
-          const titleVal = item.name || item.title || item.label || item.question || item.exam_name || item.agency || item.recruiter || item.url || `Item #${idx + 1}`;
-          return (
-            <div key={idx} className={`p-2.5 rounded-lg border text-[11px] space-y-1.5 ${tone === 'new' ? 'bg-emerald-50/40 border-emerald-200' : 'bg-white border-slate-200'}`}>
-              <div className="font-bold text-slate-900 flex items-center gap-2">
-                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">#{idx + 1}</span>
-                <span className="truncate">{String(titleVal)}</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
-                {entries.map(([k, v]) => (
-                  <div key={k} className="text-[11px] leading-snug">
-                    <span className="font-semibold text-slate-500 capitalize">{k.replace(/_/g, ' ')}: </span>
-                    <span className="text-slate-800 break-words">
-                      {Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
-
-  return () => {
-      clearInterval(id);
-      window.removeEventListener('focus', loadAll);
-    };
-  }, []);
 
   async function handleDelete(endpoint: string, id: number, label: string) {
     if (!confirm(`Delete ${label} #${id}?`)) return;
@@ -456,17 +440,46 @@ export const ApprovalsCrmAdmin: React.FC = () => {
     );
   }
 
-  const pendingRegistrations = registrations.filter((r) => (r.status || 'pending').toLowerCase() === 'pending');
-  const historyRegistrations = registrations.filter((r) => (r.status || 'pending').toLowerCase() !== 'pending');
+  const pendingRegistrations = registrations.filter((r) => ['pending', 'info_requested'].includes((r.status || 'pending').toLowerCase()));
+  const historyRegistrations = registrations.filter((r) => !['pending', 'info_requested'].includes((r.status || 'pending').toLowerCase()));
   const pendingOwnerChanges = ownerChanges.filter((cr) => (cr.status || 'pending').toLowerCase() === 'pending');
   const historyOwnerChanges = ownerChanges.filter((cr) => (cr.status || 'pending').toLowerCase() !== 'pending');
+
+  const filteredFieldApprovals = fieldApprovals.filter((rec) => {
+    if (faTab !== 'all' && rec.status !== faTab) return false;
+    if (faKind !== 'all' && rec.institution_kind !== faKind) return false;
+    if (faSearch.trim()) {
+      const q = faSearch.toLowerCase();
+      const hay = `${rec.institution_name || ''} ${rec.city || ''} ${rec.field_label || ''} ${rec.field_name || ''} ${rec.owner_name || ''} ${rec.owner_email || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const groupedFieldApprovals = filteredFieldApprovals.reduce((acc: Record<string, { key: string; institution_name: string; institution_kind: string; city: string; owner_name: string; owner_email: string; items: any[] }>, rec: any) => {
+    const gKey = `${rec.institution_kind || 'school'}:${rec.institution_id || rec.institution_name}`;
+    if (!acc[gKey]) {
+      acc[gKey] = {
+        key: gKey,
+        institution_name: rec.institution_name || 'Institution',
+        institution_kind: rec.institution_kind || 'boarding_school',
+        city: rec.city || '',
+        owner_name: rec.owner_name || '',
+        owner_email: rec.owner_email || '',
+        items: [],
+      };
+    }
+    acc[gKey].items.push(rec);
+    return acc;
+  }, {});
+  const groupedFieldList = Object.values(groupedFieldApprovals);
 
   return (
     <div className="space-y-4 text-xs text-slate-800">
       <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2.5">
         {[
-          { id: 'registrations', label: `Institutions (${pendingRegistrations.length})` },
-          { id: 'owner-changes', label: `Owner Changes (${pendingOwnerChanges.length})` },
+          { id: 'registrations', label: `Claims & Registrations (${pendingRegistrations.length})` },
+          { id: 'owner-changes', label: `Field Approvals (${fieldCounts.pending || pendingOwnerChanges.length})` },
           { id: 'history', label: `History (${historyRegistrations.length + historyOwnerChanges.length})` },
           { id: 'team', label: `Admin Team (${adminTeam.length})` },
           { id: 'reviews', label: `Reviews (${reviews.length})` },
@@ -518,9 +531,14 @@ export const ApprovalsCrmAdmin: React.FC = () => {
               ) : pendingRegistrations.map((r) => (
                 <tr key={r.id}>
                   <td className="px-3 py-2">
-                    <div className="font-semibold text-slate-900">{r.institution_name}</div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-semibold text-slate-900">{r.institution_name}</span>
+                      <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${r.is_claim ? 'bg-cyan-100 text-cyan-800' : 'bg-slate-100 text-slate-600'}`}>
+                        {r.is_claim ? 'Claim School' : 'New Listing'}
+                      </span>
+                    </div>
                     <div className="text-[11px] text-slate-500">
-                      Owner: {r.owner_full_name || r.owner_name || 'Partner'} {r.owner_designation ? `(${r.owner_designation})` : ''}
+                      Owner: {r.owner_full_name || r.owner_name || 'Partner'} {(r.designation || r.owner_designation) ? `(${r.designation || r.owner_designation})` : ''}
                     </div>
                     <div className="text-[10px] text-slate-400">{r.owner_email || r.official_email}</div>
                   </td>
@@ -529,14 +547,20 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                     <div className="text-[11px] text-slate-500">{r.owner_phone || r.official_phone || '—'}</div>
                   </td>
                   <td className="px-3 py-2">
-                    <div>{r.city}, {r.state} {r.pincode ? `(${r.pincode})` : ''}</div>
+                    <div>{[r.locality, r.city, r.district, r.state].filter(Boolean).join(', ')} {r.pincode ? `(${r.pincode})` : ''}</div>
                     {(r.annual_fee_min_inr || r.annual_fee_max_inr) && (
                       <div className="text-[10px] text-slate-500">
                         Fees: ₹{r.annual_fee_min_inr || '—'} – ₹{r.annual_fee_max_inr || '—'}
                       </div>
                     )}
                   </td>
-                  <td className="px-3 py-2 uppercase font-semibold">{r.status}</td>
+                  <td className="px-3 py-2 uppercase font-semibold">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      r.status === 'info_requested' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-800'
+                    }`}>
+                      {String(r.status || 'pending').replace(/_/g, ' ')}
+                    </span>
+                  </td>
                   <td className="px-3 py-2 text-right space-x-1.5 whitespace-nowrap">
                     <button type="button" onClick={() => setInspectReg(r)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">
                       View Details
@@ -544,11 +568,14 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                     <button type="button" disabled={actionBusyId === `reg-${r.id}`} onClick={() => handleApproveReg(r.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px] font-semibold cursor-pointer disabled:opacity-50">
                       {actionBusyId === `reg-${r.id}` ? 'Working...' : 'Approve'}
                     </button>
+                    <button type="button" disabled={actionBusyId === `reg-${r.id}`} onClick={() => { setInfoMessage(''); setInfoModal({ id: r.id, title: r.institution_name }); }} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] font-semibold cursor-pointer disabled:opacity-50">
+                      Request Info
+                    </button>
                     <button type="button" disabled={actionBusyId === `reg-${r.id}`} onClick={() => { setRejectReason(''); setRejectModal({ kind: 'reg', id: r.id, title: r.institution_name }); }} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px] font-semibold cursor-pointer disabled:opacity-50">
                       Reject
                     </button>
                     {r.status !== 'pending' && (
-                      <button type="button" onClick={() => handleApproveReg(r.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] cursor-pointer">
+                      <button type="button" onClick={() => handleApproveReg(r.id, 'revert')} className="px-2 py-1 rounded bg-slate-100 text-slate-700 text-[11px] cursor-pointer">
                         Revert
                       </button>
                     )}
@@ -568,27 +595,32 @@ export const ApprovalsCrmAdmin: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4 text-xs shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div>
-                <h3 className="text-base font-extrabold text-slate-900">{inspectReg.institution_name}</h3>
-                <p className="text-[11px] text-slate-500">Full Submitted Registration &amp; Owner Information</p>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-extrabold text-slate-900">{inspectReg.institution_name}</h3>
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${inspectReg.is_claim ? 'bg-cyan-100 text-cyan-800' : 'bg-slate-100 text-slate-700'}`}>
+                    {inspectReg.is_claim ? 'Claim Request' : 'New Registration'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500">Full Submitted Claim / Registration &amp; Owner Verification Information</p>
               </div>
               <button type="button" onClick={() => setInspectReg(null)} className="px-3 py-1 rounded-lg border border-slate-300 text-slate-700 font-semibold cursor-pointer">Close</button>
             </div>
             {inspectReg.cover_image_url && <img src={inspectReg.cover_image_url} alt="Cover" className="w-full h-36 object-cover rounded-xl" />}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="text-[10px] font-bold uppercase text-slate-400">Owner Contact</div>
+                <div className="text-[10px] font-bold uppercase text-slate-400">Owner Verification Contact</div>
                 <div><strong>Name:</strong> {inspectReg.owner_full_name || inspectReg.owner_name || '—'}</div>
-                <div><strong>Designation:</strong> {inspectReg.owner_designation || '—'}</div>
+                <div><strong>Designation:</strong> {inspectReg.designation || inspectReg.owner_designation || '—'}</div>
                 <div><strong>Email:</strong> {inspectReg.owner_email || '—'}</div>
                 <div><strong>Phone:</strong> {inspectReg.owner_phone || '—'}</div>
                 <div><strong>Owner Status:</strong> <span className="uppercase font-semibold">{inspectReg.owner_status || '—'}</span></div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="text-[10px] font-bold uppercase text-slate-400">Institution Details</div>
+                <div className="text-[10px] font-bold uppercase text-slate-400">Institution Details {inspectReg.is_claim ? '(Locked Official Record)' : ''}</div>
                 <div><strong>Category / Kind:</strong> {inspectReg.section} ({inspectReg.kind})</div>
-                <div><strong>Location:</strong> {[inspectReg.address, inspectReg.city, inspectReg.state, inspectReg.pincode].filter(Boolean).join(', ') || '—'}</div>
-                <div><strong>Official Email:</strong> {inspectReg.official_email || '—'}</div>
-                <div><strong>Official Phone:</strong> {inspectReg.official_phone || '—'}</div>
+                <div><strong>Locality / District:</strong> {[inspectReg.locality, inspectReg.district].filter(Boolean).join(', ') || '—'}</div>
+                <div><strong>City / State / Pin:</strong> {[inspectReg.city, inspectReg.state, inspectReg.pincode].filter(Boolean).join(', ') || '—'}</div>
+                <div><strong>Address:</strong> {inspectReg.address || '—'}</div>
                 <div><strong>Website:</strong> {inspectReg.website || '—'}</div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
@@ -600,13 +632,27 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                 <div><strong>Grades:</strong> {inspectReg.grades_offered || '—'}</div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="text-[10px] font-bold uppercase text-slate-400">Fees &amp; Media</div>
+                <div className="text-[10px] font-bold uppercase text-slate-400">Verification &amp; Status</div>
                 <div><strong>Annual Fee Range:</strong> ₹{inspectReg.annual_fee_min_inr || '—'} – ₹{inspectReg.annual_fee_max_inr || '—'}</div>
-                <div><strong>Logo URL:</strong> {inspectReg.logo_url || '—'}</div>
-                <div><strong>Cover URL:</strong> {inspectReg.cover_image_url || '—'}</div>
-                <div><strong>Submission Status:</strong> <span className="uppercase font-semibold">{inspectReg.status}</span></div>
+                <div><strong>Submission Status:</strong> <span className="uppercase font-semibold">{String(inspectReg.status || '').replace(/_/g, ' ')}</span></div>
+                {Array.isArray(inspectReg.proof_documents) && inspectReg.proof_documents.length > 0 && (
+                  <div>
+                    <strong>Proof Docs:</strong>{' '}
+                    {inspectReg.proof_documents.map((doc: string, idx: number) => (
+                      <a key={idx} href={doc} target="_blank" rel="noreferrer" className="text-blue-600 underline mr-2 break-all">
+                        Document #{idx + 1}
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
+            {inspectReg.notes && (
+              <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-200">
+                <div className="text-[10px] font-bold uppercase text-blue-500 mb-1">Verification Notes</div>
+                <p className="text-slate-700 whitespace-pre-line">{inspectReg.notes}</p>
+              </div>
+            )}
             {inspectReg.facilities && (
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Facilities</div>
@@ -619,9 +665,41 @@ export const ApprovalsCrmAdmin: React.FC = () => {
                 <p className="text-slate-700 whitespace-pre-line">{inspectReg.description}</p>
               </div>
             )}
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
-              <button type="button" onClick={() => { handleApproveReg(inspectReg.id, 'approve'); setInspectReg(null); }} className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Approve &amp; Send Email</button>
+            <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-200">
+              <button type="button" onClick={() => { handleApproveReg(inspectReg.id, 'approve'); setInspectReg(null); }} className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">Approve &amp; Notify Owner</button>
+              <button type="button" onClick={() => { const id = inspectReg.id; const t = inspectReg.institution_name; setInspectReg(null); setInfoMessage(''); setInfoModal({ id, title: t }); }} className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">Request Info</button>
               <button type="button" onClick={() => { const id = inspectReg.id; const t = inspectReg.institution_name; setInspectReg(null); setRejectReason(''); setRejectModal({ kind: 'reg', id, title: t }); }} className="px-4 py-2 rounded-lg bg-amber-500 text-white font-bold cursor-pointer">Reject</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {infoModal && (
+        <div className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">Request Additional Info: {infoModal.title}</h3>
+                <p className="text-[11px] text-slate-500">Specify the documents or details needed to verify this claim.</p>
+              </div>
+              <button type="button" onClick={() => setInfoModal(null)} className="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 cursor-pointer">Close</button>
+            </div>
+            <textarea
+              rows={3}
+              value={infoMessage}
+              onChange={(e) => setInfoMessage(e.target.value)}
+              placeholder="e.g., Please upload an authorization letter on official school letterhead..."
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900"
+            />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setInfoModal(null)} className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold cursor-pointer">Cancel</button>
+              <button
+                type="button"
+                onClick={() => handleRequestRegInfo(infoModal.id, infoMessage)}
+                className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+              >
+                Send Info Request
+              </button>
             </div>
           </div>
         </div>
@@ -676,37 +754,365 @@ export const ApprovalsCrmAdmin: React.FC = () => {
       )}
 
       {subTab === 'owner-changes' && (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-          <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
-            <span className="font-bold">Pending Owner Edit &amp; Change Approvals ({pendingOwnerChanges.length})</span>
-            <DataActionsBar rows={pendingOwnerChanges} filename="pending_owner_change_requests" title="Pending Owner Change Approvals" onRefresh={loadAll} />
+        <div className="space-y-4">
+          {/* KPI Summary Row */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {[
+              { key: 'pending', label: 'Pending Approvals', count: fieldCounts.pending, cls: 'bg-amber-50 border-amber-200 text-amber-900' },
+              { key: 'approved', label: 'Approved', count: fieldCounts.approved, cls: 'bg-emerald-50 border-emerald-200 text-emerald-900' },
+              { key: 'rejected', label: 'Rejected', count: fieldCounts.rejected, cls: 'bg-rose-50 border-rose-200 text-rose-900' },
+              { key: 'revision_requested', label: 'Revision Requested', count: fieldCounts.revision_requested, cls: 'bg-indigo-50 border-indigo-200 text-indigo-900' },
+              { key: 'all', label: 'Approval History', count: fieldCounts.all, cls: 'bg-slate-50 border-slate-200 text-slate-900' },
+            ].map((k) => (
+              <button
+                key={k.key}
+                type="button"
+                onClick={() => {
+                  setFaTab(k.key as any);
+                  setFaSelectedIds([]);
+                }}
+                className={`text-left p-3 rounded-xl border transition cursor-pointer ${k.cls} ${faTab === k.key ? 'ring-2 ring-slate-900/30 shadow-xs' : 'opacity-85 hover:opacity-100'}`}
+              >
+                <div className="text-[10px] font-bold uppercase tracking-wide opacity-80">{k.label}</div>
+                <div className="text-xl font-extrabold mt-0.5">{k.count}</div>
+              </button>
+            ))}
           </div>
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b text-[10px] uppercase text-slate-500">
-              <tr><th className="px-3 py-2">Owner</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Change Summary</th><th className="px-3 py-2">Status</th><th className="px-3 py-2 text-right">Actions</th></tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {pendingOwnerChanges.length === 0 ? (
-                <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-400">No pending owner changes. Approved &amp; rejected items are in the History tab.</td></tr>
-              ) : pendingOwnerChanges.map((cr) => (
-                <tr key={cr.id}>
-                  <td className="px-3 py-2 font-semibold">{cr.owner_name}</td>
-                  <td className="px-3 py-2">{cr.target_type}</td>
-                  <td className="px-3 py-2">{cr.title}{cr.rejection_reason ? <div className="text-[10px] text-rose-600">Reason: {cr.rejection_reason}</div> : null}</td>
-                  <td className="px-3 py-2 uppercase">{cr.status}</td>
-                  <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
-                    <button type="button" onClick={() => openInspectChange(cr)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">Review Changes</button>
-                    <button type="button" disabled={actionBusyId === `chg-${cr.id}`} onClick={() => handleOwnerChange(cr.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px] cursor-pointer disabled:opacity-50">Approve</button>
-                    <button type="button" disabled={actionBusyId === `chg-${cr.id}`} onClick={() => { setRejectReason(''); setRejectModal({ kind: 'change', id: cr.id, title: cr.title }); }} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px] cursor-pointer disabled:opacity-50">Reject</button>
-                    {cr.status !== 'pending' && (
-                      <button type="button" onClick={() => handleOwnerChange(cr.id, 'revert')} className="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] cursor-pointer">Revert</button>
-                    )}
-                    <button type="button" onClick={() => handleDelete('/auth/owner-changes/', cr.id, 'Change Request')} className="px-2 py-1 rounded bg-rose-100 text-rose-700 text-[11px] cursor-pointer">Delete</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+          {/* Clear 5-Tab Bar + Filters + Bulk Actions */}
+          <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'pending', label: `Pending Approvals (${fieldCounts.pending})` },
+                  { id: 'approved', label: `Approved (${fieldCounts.approved})` },
+                  { id: 'rejected', label: `Rejected (${fieldCounts.rejected})` },
+                  { id: 'revision_requested', label: `Revision Requested (${fieldCounts.revision_requested})` },
+                  { id: 'all', label: `Approval History (${fieldCounts.all})` },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setFaTab(t.id as any);
+                      setFaSelectedIds([]);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                      faTab === t.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={faSearch}
+                  onChange={(e) => setFaSearch(e.target.value)}
+                  placeholder="Search school, field, owner..."
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white w-48"
+                />
+                <select
+                  value={faKind}
+                  onChange={(e) => setFaKind(e.target.value as any)}
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                >
+                  <option value="all">All Institutions</option>
+                  <option value="boarding_school">Boarding Schools</option>
+                  <option value="college">Colleges</option>
+                </select>
+                <DataActionsBar rows={filteredFieldApprovals} filename={`field_approvals_${faTab}`} title="Field Approvals" onRefresh={loadAll} />
+              </div>
+            </div>
+
+            {faSelectedIds.length > 0 && (
+              <div className="px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-blue-900">
+                  {faSelectedIds.length} changed field{faSelectedIds.length === 1 ? '' : 's'} selected
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={faBusy}
+                    onClick={() => handleDecideFields(faSelectedIds, 'approved')}
+                    className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    Approve Selected
+                  </button>
+                  <button
+                    type="button"
+                    disabled={faBusy}
+                    onClick={() => {
+                      setFaRemarksText('');
+                      setFaRemarksModal({ ids: faSelectedIds, decision: 'revision_requested', title: `${faSelectedIds.length} Selected Field(s)` });
+                    }}
+                    className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    Request Revision
+                  </button>
+                  <button
+                    type="button"
+                    disabled={faBusy}
+                    onClick={() => {
+                      setFaRemarksText('');
+                      setFaRemarksModal({ ids: faSelectedIds, decision: 'rejected', title: `${faSelectedIds.length} Selected Field(s)` });
+                    }}
+                    className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    Reject Selected
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFaSelectedIds([])}
+                    className="px-2 py-1 text-[11px] text-slate-600 hover:underline cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Grouped School Cards showing ONLY Changed Fields */}
+            {groupedFieldList.length === 0 ? (
+              <div className="py-10 text-center text-slate-400">
+                No changed field records in this view. Only modified fields submitted by owners appear here.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {groupedFieldList.map((group) => {
+                  const collapsed = Boolean(faCollapsedGroups[group.key]);
+                  const pendingInGroup = group.items.filter((i) => i.status === 'pending' || i.status === 'revision_requested');
+                  const pendingIds = pendingInGroup.map((i) => i.id);
+                  return (
+                    <div key={group.key} className="border border-slate-200 rounded-xl overflow-hidden">
+                      <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setFaCollapsedGroups((prev) => ({ ...prev, [group.key]: !prev[group.key] }))}
+                          className="text-left flex items-center gap-2 cursor-pointer"
+                        >
+                          <span className="text-slate-400 text-[10px]">{collapsed ? '▶' : '▼'}</span>
+                          <div>
+                            <div className="font-bold text-slate-900 text-xs flex items-center gap-2 flex-wrap">
+                              <span>{group.institution_name}</span>
+                              <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">
+                                {group.items.length} changed field{group.items.length === 1 ? '' : 's'}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-slate-500">
+                              {group.city ? `${group.city} · ` : ''}Owner: {group.owner_name || '—'} {group.owner_email ? `(${group.owner_email})` : ''}
+                            </div>
+                          </div>
+                        </button>
+                        {pendingIds.length > 0 && (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={faBusy}
+                              onClick={() => handleDecideFields(pendingIds, 'approved')}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                            >
+                              Approve All ({pendingIds.length})
+                            </button>
+                            <button
+                              type="button"
+                              disabled={faBusy}
+                              onClick={() => {
+                                setFaRemarksText('');
+                                setFaRemarksModal({ ids: pendingIds, decision: 'rejected', title: `${group.institution_name} (${pendingIds.length} fields)` });
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                            >
+                              Reject All
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {!collapsed && (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs">
+                            <thead className="bg-white border-b border-slate-100 text-[10px] uppercase text-slate-500">
+                              <tr>
+                                <th className="px-3 py-2 w-8"></th>
+                                <th className="px-3 py-2 w-44">Field</th>
+                                <th className="px-3 py-2 w-1/4">Previous Value</th>
+                                <th className="px-3 py-2 w-1/4">Submitted Value</th>
+                                <th className="px-3 py-2 w-28">Status</th>
+                                <th className="px-3 py-2 text-right">Action</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {group.items.map((rec) => {
+                                const actionable = rec.status === 'pending' || rec.status === 'revision_requested';
+                                const checked = faSelectedIds.includes(rec.id);
+                                return (
+                                  <tr key={rec.id} className={checked ? 'bg-blue-50/40' : 'hover:bg-slate-50/70'}>
+                                    <td className="px-3 py-2.5 align-top">
+                                      {actionable && (
+                                        <input
+                                          type="checkbox"
+                                          checked={checked}
+                                          onChange={(e) => {
+                                            setFaSelectedIds((prev) =>
+                                              e.target.checked ? [...prev, rec.id] : prev.filter((x) => x !== rec.id)
+                                            );
+                                          }}
+                                        />
+                                      )}
+                                    </td>
+                                    <td className="px-3 py-2.5 align-top">
+                                      <div className="font-bold text-slate-900">{rec.field_label || rec.field_name}</div>
+                                      <div className="text-[10px] text-slate-400">
+                                        Rev #{rec.revision_number || 1} · {rec.submitted_at ? new Date(rec.submitted_at).toLocaleString() : ''}
+                                      </div>
+                                    </td>
+                                    <td className="px-3 py-2.5 align-top text-slate-600 bg-slate-50/50">
+                                      {formatScalarVal(rec.previous_value)}
+                                    </td>
+                                    <td className="px-3 py-2.5 align-top bg-emerald-50/40 font-medium text-slate-900">
+                                      {formatScalarVal(rec.submitted_value)}
+                                    </td>
+                                    <td className="px-3 py-2.5 align-top">
+                                      <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                        rec.status === 'approved'
+                                          ? 'bg-emerald-100 text-emerald-700'
+                                          : rec.status === 'rejected'
+                                          ? 'bg-rose-100 text-rose-700'
+                                          : rec.status === 'revision_requested'
+                                          ? 'bg-indigo-100 text-indigo-700'
+                                          : 'bg-amber-100 text-amber-800'
+                                      }`}>
+                                        {String(rec.status || 'pending').replace(/_/g, ' ')}
+                                      </span>
+                                      {rec.admin_remarks && (
+                                        <div className="text-[10px] text-rose-700 mt-1">Note: {rec.admin_remarks}</div>
+                                      )}
+                                      {rec.reviewed_at && (
+                                        <div className="text-[10px] text-slate-400 mt-0.5">
+                                          {rec.reviewed_by_name ? `By ${rec.reviewed_by_name} · ` : ''}{new Date(rec.reviewed_at).toLocaleDateString()}
+                                        </div>
+                                      )}
+                                    </td>
+                                    <td className="px-3 py-2.5 align-top text-right whitespace-nowrap space-x-1">
+                                      {actionable ? (
+                                        <>
+                                          <button
+                                            type="button"
+                                            disabled={faBusy}
+                                            onClick={() => handleDecideFields([rec.id], 'approved')}
+                                            className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                          >
+                                            Approve
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={faBusy}
+                                            onClick={() => {
+                                              setFaRemarksText('');
+                                              setFaRemarksModal({ ids: [rec.id], decision: 'revision_requested', title: `${group.institution_name} — ${rec.field_label}` });
+                                            }}
+                                            className="px-2 py-1 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                          >
+                                            Revision
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={faBusy}
+                                            onClick={() => {
+                                              setFaRemarksText('');
+                                              setFaRemarksModal({ ids: [rec.id], decision: 'rejected', title: `${group.institution_name} — ${rec.field_label}` });
+                                            }}
+                                            className="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                          >
+                                            Reject
+                                          </button>
+                                        </>
+                                      ) : (
+                                        <span className="text-[10px] text-slate-400 font-medium">Completed</span>
+                                      )}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Legacy Change Request Batches (only shown if pending legacy batches exist) */}
+          {pendingOwnerChanges.length > 0 && (
+            <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+              <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+                <span className="font-bold text-slate-700">Submission Batches ({pendingOwnerChanges.length})</span>
+                <DataActionsBar rows={pendingOwnerChanges} filename="pending_owner_change_requests" title="Owner Change Batches" onRefresh={loadAll} />
+              </div>
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b text-[10px] uppercase text-slate-500">
+                  <tr><th className="px-3 py-2">Owner</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Summary</th><th className="px-3 py-2">Status</th><th className="px-3 py-2 text-right">Actions</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {pendingOwnerChanges.map((cr) => (
+                    <tr key={cr.id}>
+                      <td className="px-3 py-2 font-semibold">{cr.owner_name}</td>
+                      <td className="px-3 py-2">{cr.target_type}</td>
+                      <td className="px-3 py-2">{cr.title}</td>
+                      <td className="px-3 py-2 uppercase">{cr.status}</td>
+                      <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
+                        <button type="button" onClick={() => openInspectChange(cr)} className="px-2 py-1 rounded bg-blue-100 text-blue-700 text-[11px] font-semibold cursor-pointer">Inspect Diff</button>
+                        <button type="button" disabled={actionBusyId === `chg-${cr.id}`} onClick={() => handleOwnerChange(cr.id, 'approve')} className="px-2 py-1 rounded bg-emerald-100 text-emerald-700 text-[11px] cursor-pointer disabled:opacity-50">Approve</button>
+                        <button type="button" disabled={actionBusyId === `chg-${cr.id}`} onClick={() => { setRejectReason(''); setRejectModal({ kind: 'change', id: cr.id, title: cr.title }); }} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px] cursor-pointer disabled:opacity-50">Reject</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {faRemarksModal && (
+        <div className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  {faRemarksModal.decision === 'rejected' ? 'Reject Field(s)' : 'Request Revision'}: {faRemarksModal.title}
+                </h3>
+                <p className="text-[11px] text-slate-500">Admin remarks are saved to approval history and sent to the owner.</p>
+              </div>
+              <button type="button" onClick={() => setFaRemarksModal(null)} className="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 cursor-pointer">Close</button>
+            </div>
+            <textarea
+              rows={3}
+              required
+              value={faRemarksText}
+              onChange={(e) => setFaRemarksText(e.target.value)}
+              placeholder="Enter clear remarks explaining what needs to be corrected..."
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900"
+            />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setFaRemarksModal(null)} className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold cursor-pointer">Cancel</button>
+              <button
+                type="button"
+                disabled={faBusy || !faRemarksText.trim()}
+                onClick={() => handleDecideFields(faRemarksModal.ids, faRemarksModal.decision, faRemarksText)}
+                className={`px-4 py-2 rounded-lg text-white font-bold cursor-pointer disabled:opacity-50 ${
+                  faRemarksModal.decision === 'rejected' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'
+                }`}
+              >
+                {faBusy ? 'Saving...' : faRemarksModal.decision === 'rejected' ? 'Confirm Reject' : 'Send Revision Request'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

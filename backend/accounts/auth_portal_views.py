@@ -112,6 +112,7 @@ class PortalLoginView(TokenObtainPairView):
         raw_pw = data.get('password') or ''
         portal_hint = (data.get('portal') or '').strip().lower()
         candidate_user = None
+        password_verified = False
         if ident:
             candidates = list(
                 User.objects.filter(Q(username__iexact=ident) | Q(email__iexact=ident))
@@ -122,8 +123,14 @@ class PortalLoginView(TokenObtainPairView):
                 candidates.sort(key=lambda u: (not (u.is_superuser or u.is_staff), not u.is_active, u.id))
             elif portal_hint == 'owner':
                 candidates.sort(key=lambda u: (not bool(getattr(u, 'owner_account', None)), not u.is_active, u.id))
-            # Match the account whose password actually verifies (handles duplicate emails cleanly)
-            candidate_user = next((u for u in candidates if raw_pw and u.check_password(raw_pw)), candidates[0] if candidates else None)
+            # Verify password at most ONCE per candidate (avoids triple PBKDF2 hashing on first login)
+            for u in candidates:
+                if raw_pw and u.check_password(raw_pw):
+                    candidate_user = u
+                    password_verified = True
+                    break
+            if candidate_user is None and candidates:
+                candidate_user = candidates[0]
             if candidate_user:
                 data['username'] = candidate_user.username
             elif not data.get('username'):
@@ -133,7 +140,7 @@ class PortalLoginView(TokenObtainPairView):
             owner = getattr(candidate_user, 'owner_account', None)
             if owner:
                 is_owner_approved = (owner.status == 'approved' and bool(owner.is_verified)) or owner.registrations.filter(status='approved').exists()
-                if not is_owner_approved and candidate_user.check_password(data.get('password') or ''):
+                if not is_owner_approved and password_verified:
                     return Response(
                         {'error': 'You are not approved yet. Please wait for Super Admin approval — you will receive an email once approved.'},
                         status=status.HTTP_403_FORBIDDEN,
@@ -322,62 +329,175 @@ class RegisterView(views.APIView):
         )
         if role == 'owner':
             from colleges.models import College, BoardingSchool
+            from .field_approvals import create_dedup_notification, notify_super_admins
+
             org_name = (request.data.get('organization_name') or full_name or email.split('@')[0]).strip()
+            designation = (request.data.get('designation') or 'Admissions Director').strip()
+            inst_name = (request.data.get('institution_name') or '').strip()
+            claimed_slug = (request.data.get('claimed_slug') or '').strip()
+            claimed_id_raw = str(request.data.get('claimed_id') or request.data.get('school_id') or '').strip()
+            is_claim_flag = str(request.data.get('is_claim') or '').strip().lower() in ('1', 'true', 'yes') or bool(claimed_slug or claimed_id_raw)
+            kind = (request.data.get('kind') or ('boarding_school' if target_category == 'boarding_school' else 'college')).strip().lower()
+            if kind not in ('college', 'boarding_school'):
+                kind = 'boarding_school' if target_category == 'boarding_school' else 'college'
+
+            linked_col = None
+            linked_sch = None
+            target_inst = None
+            if is_claim_flag:
+                if kind == 'boarding_school':
+                    if claimed_id_raw.isdigit():
+                        linked_sch = BoardingSchool.objects.filter(id=int(claimed_id_raw)).first()
+                    if not linked_sch and claimed_slug:
+                        linked_sch = BoardingSchool.objects.filter(slug=claimed_slug).first()
+                    target_inst = linked_sch
+                else:
+                    if claimed_id_raw.isdigit():
+                        linked_col = College.objects.filter(id=int(claimed_id_raw)).first()
+                    if not linked_col and claimed_slug:
+                        linked_col = College.objects.filter(slug=claimed_slug).first()
+                    target_inst = linked_col
+
+                if not target_inst:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {'error': 'The selected school/institution could not be found for claiming.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+                # Reject if already claimed by an approved owner
+                already_q = InstitutionRegistration.objects.filter(status='approved')
+                already_claimed = (
+                    already_q.filter(boarding_school=linked_sch).exists()
+                    if linked_sch else already_q.filter(college=linked_col).exists()
+                )
+                if already_claimed:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {'error': 'This school/institution has already been claimed by a verified owner.'},
+                        status=status.HTTP_409_CONFLICT,
+                    )
+
+                # Reject duplicate pending claim by same email
+                dup_q = InstitutionRegistration.objects.filter(status='pending', contact_email__iexact=email)
+                has_dup = (
+                    dup_q.filter(boarding_school=linked_sch).exists()
+                    if linked_sch else dup_q.filter(college=linked_col).exists()
+                )
+                if has_dup:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {'error': 'A claim request for this school with your email is already pending review.'},
+                        status=status.HTTP_409_CONFLICT,
+                    )
+
+                # Backend validation: reject tampered locked school fields when claiming an existing institution
+                locked_checks = {
+                    'institution_name': (target_inst.name or '').strip(),
+                    'state': (target_inst.state or '').strip(),
+                    'district': (getattr(target_inst, 'district', '') or '').strip(),
+                    'city': (target_inst.city or '').strip(),
+                    'locality': (target_inst.locality or '').strip(),
+                    'address': (target_inst.address or '').strip(),
+                    'pincode': (target_inst.pincode or '').strip(),
+                }
+                tampered = []
+                for fkey, expected in locked_checks.items():
+                    submitted_v = request.data.get(fkey)
+                    if submitted_v is not None and str(submitted_v).strip() and expected:
+                        if str(submitted_v).strip().lower() != expected.lower():
+                            tampered.append(fkey)
+                if tampered:
+                    transaction.set_rollback(True)
+                    return Response(
+                        {'error': f'Existing school information cannot be modified during a claim request (tampered fields: {", ".join(tampered)}).'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
             owner = InstitutionOwner.objects.create(
                 user=user,
                 organization_name=org_name,
                 phone=phone,
-                designation=(request.data.get('designation') or 'Admissions Director').strip(),
+                designation=designation,
                 status='pending',
                 is_verified=False,
             )
-            inst_name = (request.data.get('institution_name') or '').strip()
-            claimed_slug = (request.data.get('claimed_slug') or '').strip()
-            if inst_name or claimed_slug:
-                kind = 'boarding_school' if target_category == 'boarding_school' else 'college'
-                linked_col = College.objects.filter(slug=claimed_slug).first() if (claimed_slug and kind == 'college') else None
-                linked_sch = BoardingSchool.objects.filter(slug=claimed_slug).first() if (claimed_slug and kind == 'boarding_school') else None
-                InstitutionRegistration.objects.create(
+            proof_docs = request.data.get('proof_documents')
+            if not isinstance(proof_docs, list):
+                proof_docs = []
+
+            reg = None
+            if inst_name or target_inst:
+                # Always persist authoritative DB fields when claiming an existing school/college
+                final_name = (target_inst.name if target_inst else inst_name) or org_name
+                final_state = (target_inst.state if target_inst else state) or ''
+                final_district = (getattr(target_inst, 'district', '') if target_inst else (request.data.get('district') or '')).strip()
+                final_city = (target_inst.city if target_inst else city) or ''
+                final_locality = (target_inst.locality if target_inst else (request.data.get('locality') or '')) or ''
+                final_address = (target_inst.address if target_inst else (request.data.get('address') or '')) or ''
+                final_pincode = (target_inst.pincode if target_inst else (request.data.get('pincode') or '')) or ''
+
+                reg = InstitutionRegistration.objects.create(
                     owner=owner,
                     kind=kind,
                     section=target_category,
-                    institution_name=inst_name or (linked_col.name if linked_col else (linked_sch.name if linked_sch else org_name)),
+                    institution_name=final_name,
                     college=linked_col,
                     boarding_school=linked_sch,
-                    city=city,
-                    state=state,
-                    website=(request.data.get('website') or '').strip(),
+                    city=final_city,
+                    district=final_district,
+                    state=final_state,
+                    locality=final_locality,
+                    address=final_address,
+                    pincode=final_pincode,
+                    website=(target_inst.website if (target_inst and target_inst.website) else (request.data.get('website') or '')).strip(),
                     contact_email=email,
                     contact_phone=phone,
+                    designation=designation,
+                    proof_documents=proof_docs,
+                    is_claim=bool(target_inst),
                     notes=(request.data.get('notes') or '').strip(),
                     status='pending',
                 )
-            UserNotification.objects.create(
+            create_dedup_notification(
                 user=user,
-                title='Registration Pending Super Admin Approval',
-                body='Your institution registration has been received. You will receive an email once verified and approved.',
+                title='Claim Request Pending Super Admin Approval' if target_inst else 'Registration Pending Super Admin Approval',
+                body=f'Your {"claim request" if target_inst else "institution registration"} for {reg.institution_name if reg else org_name} has been received. You will be notified once reviewed.',
                 link='/owner/login',
+                dedup_key=f'owner_reg_pending:{reg.id if reg else owner.id}',
             )
-            for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
-                UserNotification.objects.create(
-                    user=admin_u,
-                    title=f'New Institution Approval: {inst_name or org_name}',
-                    body=f'{full_name or email} registered {inst_name or org_name} ({city}, {state}). Review in Approval Inbox.',
-                    link='/super-admin?tab=approvals',
-                )
+            claim_link = f'/super-admin?tab=approvals&sub=registrations&claimId={reg.id}' if reg else '/super-admin?tab=approvals&sub=registrations'
+            req_label = 'Claim School Request' if target_inst else 'New Institution Registration'
+            notify_super_admins(
+                title=f'{req_label}: {reg.institution_name if reg else (inst_name or org_name)}',
+                body=f'{full_name or email} ({designation}) submitted a {req_label.lower()} for {reg.institution_name if reg else (inst_name or org_name)} ({reg.city if reg else city}, {reg.state if reg else state}).',
+                link=claim_link,
+                dedup_key=f'claim_reg:{reg.id if reg else owner.id}',
+                meta={
+                    'type': 'claim_school' if target_inst else 'institution_registration',
+                    'registration_id': reg.id if reg else None,
+                    'school_name': reg.institution_name if reg else (inst_name or org_name),
+                    'owner_name': full_name or org_name or email,
+                    'owner_email': email,
+                    'status': 'pending',
+                    'submitted_at': reg.created_at.isoformat() if reg else timezone.now().isoformat(),
+                },
+            )
             send_templated_email(
                 key='owner_registration_received',
                 to_email=email,
                 to_name=full_name,
                 context={
                     'owner_name': full_name or email,
-                    'college_name': inst_name or org_name or 'Your Institution',
+                    'college_name': reg.institution_name if reg else (inst_name or org_name or 'Your Institution'),
                     'profile_url': 'https://admissionquest.vercel.app/owner/login',
                 },
             )
             return Response({
                 'pending_approval': True,
-                'message': 'Registration submitted! Your institution owner account is pending Super Admin approval. You will receive an email once approved.',
+                'registration_id': reg.id if reg else None,
+                'is_claim': bool(target_inst),
+                'message': 'Claim request submitted! Your request is pending Super Admin verification. You will receive a notification once reviewed.' if target_inst else 'Registration submitted! Your institution owner account is pending Super Admin approval. You will receive an email once approved.',
             }, status=status.HTTP_201_CREATED)
         UserNotification.objects.create(
             user=user,
@@ -563,51 +683,190 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
         owner = getattr(u, 'owner_account', None)
         return qs.filter(owner=owner) if owner else qs.none()
 
-    def perform_create(self, serializer):
-        owner = getattr(self.request.user, 'owner_account', None)
+    def create(self, request, *args, **kwargs):
+        from colleges.models import College, BoardingSchool
+        from .field_approvals import notify_super_admins
+
+        owner = getattr(request.user, 'owner_account', None)
         if not owner:
             owner = InstitutionOwner.objects.create(
-                user=self.request.user,
-                organization_name=self.request.user.get_full_name() or self.request.user.username,
+                user=request.user,
+                organization_name=request.user.get_full_name() or request.user.username,
             )
-        reg = serializer.save(owner=owner, status='pending')
-        for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
-            UserNotification.objects.create(
-                user=admin_u,
-                title=f'New Institution Submission: {reg.institution_name}',
-                body=f'{owner.organization_name} submitted {reg.institution_name} ({reg.city}, {reg.state}) for approval.',
-                link='/super-admin?tab=approvals',
-            )
+
+        data = dict(request.data)
+        for k, v in list(data.items()):
+            if isinstance(v, list) and len(v) == 1 and k != 'proof_documents':
+                data[k] = v[0]
+
+        kind = str(data.get('kind') or 'college').strip().lower()
+        claimed_id = str(data.get('claimed_id') or data.get('school_id') or data.get('college') or data.get('boarding_school') or '').strip()
+        claimed_slug = str(data.get('claimed_slug') or '').strip()
+        is_claim = str(data.get('is_claim') or '').strip().lower() in ('1', 'true', 'yes') or bool(claimed_id or claimed_slug)
+
+        linked_col = None
+        linked_sch = None
+        target_inst = None
+        if is_claim:
+            if kind == 'boarding_school':
+                if claimed_id.isdigit():
+                    linked_sch = BoardingSchool.objects.filter(id=int(claimed_id)).first()
+                if not linked_sch and claimed_slug:
+                    linked_sch = BoardingSchool.objects.filter(slug=claimed_slug).first()
+                target_inst = linked_sch
+            else:
+                if claimed_id.isdigit():
+                    linked_col = College.objects.filter(id=int(claimed_id)).first()
+                if not linked_col and claimed_slug:
+                    linked_col = College.objects.filter(slug=claimed_slug).first()
+                target_inst = linked_col
+
+            if not target_inst:
+                return Response({'error': 'Selected school/institution was not found.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            already_q = InstitutionRegistration.objects.filter(status='approved')
+            if (linked_sch and already_q.filter(boarding_school=linked_sch).exists()) or (
+                linked_col and already_q.filter(college=linked_col).exists()
+            ):
+                return Response({'error': 'This school/institution is already claimed by a verified owner.'}, status=status.HTTP_409_CONFLICT)
+
+            dup_q = InstitutionRegistration.objects.filter(owner=owner, status='pending')
+            if (linked_sch and dup_q.filter(boarding_school=linked_sch).exists()) or (
+                linked_col and dup_q.filter(college=linked_col).exists()
+            ):
+                return Response({'error': 'You already have a pending claim request for this school.'}, status=status.HTTP_409_CONFLICT)
+
+            locked_checks = {
+                'institution_name': (target_inst.name or '').strip(),
+                'state': (target_inst.state or '').strip(),
+                'district': (getattr(target_inst, 'district', '') or '').strip(),
+                'city': (target_inst.city or '').strip(),
+                'locality': (target_inst.locality or '').strip(),
+                'address': (target_inst.address or '').strip(),
+                'pincode': (target_inst.pincode or '').strip(),
+            }
+            tampered = [
+                fk for fk, exp in locked_checks.items()
+                if data.get(fk) is not None and str(data.get(fk)).strip() and exp and str(data.get(fk)).strip().lower() != exp.lower()
+            ]
+            if tampered:
+                return Response(
+                    {'error': f'Existing school information is locked and cannot be altered in a claim request ({", ".join(tampered)}).'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            data['institution_name'] = target_inst.name
+            data['state'] = target_inst.state or ''
+            data['district'] = getattr(target_inst, 'district', '') or ''
+            data['city'] = target_inst.city or ''
+            data['locality'] = target_inst.locality or ''
+            data['address'] = target_inst.address or ''
+            data['pincode'] = target_inst.pincode or ''
+            data['college'] = linked_col.id if linked_col else None
+            data['boarding_school'] = linked_sch.id if linked_sch else None
+            data['is_claim'] = True
+
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        reg = serializer.save(owner=owner, status='pending', is_claim=bool(target_inst))
+
+        owner_label = request.user.get_full_name() or owner.organization_name or request.user.email
+        req_title = f'Claim School Request: {reg.institution_name}' if reg.is_claim else f'New Institution Submission: {reg.institution_name}'
+        notify_super_admins(
+            title=req_title,
+            body=f'{owner_label} submitted a {"claim request" if reg.is_claim else "new listing"} for {reg.institution_name} ({reg.city}, {reg.state}).',
+            link=f'/super-admin?tab=approvals&sub=registrations&claimId={reg.id}',
+            dedup_key=f'claim_reg:{reg.id}',
+            meta={
+                'type': 'claim_school' if reg.is_claim else 'institution_registration',
+                'registration_id': reg.id,
+                'school_name': reg.institution_name,
+                'owner_name': owner_label,
+                'owner_email': reg.contact_email or request.user.email,
+                'status': 'pending',
+                'submitted_at': reg.created_at.isoformat() if reg.created_at else timezone.now().isoformat(),
+            },
+        )
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
     @action(detail=True, methods=['post'], url_path='approve')
     def approve(self, request, pk=None):
-        reg = self.get_object()
-        reg.status = 'approved'
-        reg.reviewed_by = request.user
-        reg.save(update_fields=['status', 'reviewed_by', 'updated_at'])
-        target_email = (getattr(reg, 'contact_email', '') or '').strip()
-        if reg.owner:
-            reg.owner.is_verified = True
-            reg.owner.status = 'approved'
-            reg.owner.save(update_fields=['is_verified', 'status', 'updated_at'])
-            owner_user = getattr(reg.owner, 'user', None)
-            if owner_user:
-                if not owner_user.is_active:
-                    owner_user.is_active = True
-                    owner_user.save(update_fields=['is_active'])
-                if not target_email:
-                    target_email = (owner_user.email or '').strip()
-                else:
-                    target_email = (owner_user.email or target_email).strip()
-                try:
-                    UserNotification.objects.create(
-                        user=owner_user,
-                        title=f'Institution Approved: {reg.institution_name}',
-                        body='Your institution ownership is verified. You can now sign in, add branches/schools, and subscribe to unlock student leads.',
-                        link='/owner/dashboard',
+        from colleges.models import BoardingSchool, College
+        from .field_approvals import create_dedup_notification
+
+        with transaction.atomic():
+            reg = InstitutionRegistration.objects.select_for_update().select_related(
+                'owner', 'owner__user', 'college', 'boarding_school'
+            ).filter(pk=pk).first()
+            if not reg:
+                return Response({'error': 'Registration not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+            # Prevent approving a claim if another approved owner already owns the same institution
+            if reg.college_id:
+                other = InstitutionRegistration.objects.filter(
+                    college_id=reg.college_id, status='approved'
+                ).exclude(id=reg.id).first()
+                if other:
+                    return Response(
+                        {'error': 'This college is already approved for another owner.'},
+                        status=status.HTTP_409_CONFLICT,
                     )
-                except Exception:
-                    pass
+            if reg.boarding_school_id:
+                other = InstitutionRegistration.objects.filter(
+                    boarding_school_id=reg.boarding_school_id, status='approved'
+                ).exclude(id=reg.id).first()
+                if other:
+                    return Response(
+                        {'error': 'This boarding school is already approved for another owner.'},
+                        status=status.HTTP_409_CONFLICT,
+                    )
+
+            reg.status = 'approved'
+            reg.rejection_reason = ''
+            reg.reviewed_by = request.user
+            reg.save(update_fields=['status', 'rejection_reason', 'reviewed_by', 'updated_at'])
+
+            # Link existing school/college without creating duplicates or overwriting official school fields
+            if reg.college_id:
+                College.objects.filter(id=reg.college_id).update(is_verified=True)
+                InstitutionRegistration.objects.filter(
+                    college_id=reg.college_id, status='pending'
+                ).exclude(id=reg.id).update(
+                    status='rejected',
+                    rejection_reason='Another verified owner claim for this institution was approved.',
+                    reviewed_by=request.user,
+                )
+            if reg.boarding_school_id:
+                BoardingSchool.objects.filter(id=reg.boarding_school_id).update(is_verified=True)
+                InstitutionRegistration.objects.filter(
+                    boarding_school_id=reg.boarding_school_id, status='pending'
+                ).exclude(id=reg.id).update(
+                    status='rejected',
+                    rejection_reason='Another verified owner claim for this school was approved.',
+                    reviewed_by=request.user,
+                )
+
+            target_email = (getattr(reg, 'contact_email', '') or '').strip()
+            if reg.owner:
+                reg.owner.is_verified = True
+                reg.owner.status = 'approved'
+                reg.owner.save(update_fields=['is_verified', 'status', 'updated_at'])
+                owner_user = getattr(reg.owner, 'user', None)
+                if owner_user:
+                    if not owner_user.is_active:
+                        owner_user.is_active = True
+                        owner_user.save(update_fields=['is_active'])
+                    target_email = (owner_user.email or target_email).strip()
+                    create_dedup_notification(
+                        user=owner_user,
+                        title=f'Claim Approved: {reg.institution_name}' if reg.is_claim else f'Institution Approved: {reg.institution_name}',
+                        body=f'Your ownership claim for {reg.institution_name} is verified. You can now manage your profile and leads from your Owner Dashboard.',
+                        link='/owner/dashboard',
+                        dedup_key=f'claim_approved:{reg.id}',
+                        meta={'type': 'claim_approved', 'registration_id': reg.id, 'school_name': reg.institution_name, 'status': 'approved'},
+                    )
+
         email_res = {}
         if target_email:
             try:
@@ -635,7 +894,7 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
             AuditLog.objects.create(
                 actor=request.user, action='approve_institution_registration',
                 target_type='InstitutionRegistration', target_id=str(reg.id),
-                details={'institution': reg.institution_name, 'email': target_email, 'email_res': str(email_res)[:300]},
+                details={'institution': reg.institution_name, 'is_claim': reg.is_claim, 'email': target_email},
             )
         except Exception:
             pass
@@ -643,6 +902,7 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'], url_path='reject')
     def reject(self, request, pk=None):
+        from .field_approvals import create_dedup_notification
         reg = self.get_object()
         reason = (request.data.get('reason') or request.data.get('rejection_reason') or '').strip()
         reg.status = 'rejected'
@@ -650,11 +910,13 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
         reg.reviewed_by = request.user
         reg.save(update_fields=['status', 'rejection_reason', 'reviewed_by', 'updated_at'])
         if reg.owner and reg.owner.user:
-            UserNotification.objects.create(
+            create_dedup_notification(
                 user=reg.owner.user,
-                title=f'Institution Submission Rejected: {reg.institution_name}',
+                title=f'Claim Request Rejected: {reg.institution_name}' if reg.is_claim else f'Institution Submission Rejected: {reg.institution_name}',
                 body=f'Reason: {reg.rejection_reason}',
                 link='/owner/approvals',
+                dedup_key=f'claim_rejected:{reg.id}:{timezone.now().strftime("%Y%m%d%H%M")}',
+                meta={'type': 'claim_rejected', 'registration_id': reg.id, 'school_name': reg.institution_name, 'status': 'rejected'},
             )
         target_email = (getattr(reg.owner.user, 'email', '') or getattr(reg, 'contact_email', '') or '').strip()
         email_res = {}
@@ -681,8 +943,39 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
                 email_res = {'ok': False, 'error': str(exc)}
         return Response({'status': 'rejected', 'rejection_reason': reg.rejection_reason, 'email_result': email_res})
 
+    @action(detail=True, methods=['post'], url_path='request-info')
+    def request_info(self, request, pk=None):
+        """Request additional verification details/documents for a Claim School submission."""
+        from .field_approvals import create_dedup_notification
+        reg = self.get_object()
+        remarks = (request.data.get('remarks') or request.data.get('reason') or '').strip()
+        if not remarks:
+            return Response({'error': 'Please specify what additional information is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        reg.status = 'info_requested'
+        reg.rejection_reason = remarks
+        reg.reviewed_by = request.user
+        reg.save(update_fields=['status', 'rejection_reason', 'reviewed_by', 'updated_at'])
+        if reg.owner and reg.owner.user:
+            create_dedup_notification(
+                user=reg.owner.user,
+                title=f'Additional Info Requested: {reg.institution_name}',
+                body=f'Super Admin requested additional verification details: {remarks}',
+                link='/owner/approvals',
+                dedup_key=f'claim_info_req:{reg.id}:{timezone.now().strftime("%Y%m%d%H%M")}',
+                meta={'type': 'claim_info_requested', 'registration_id': reg.id, 'school_name': reg.institution_name, 'status': 'info_requested'},
+            )
+        AuditLog.objects.create(
+            actor=request.user,
+            action='claim_info_requested',
+            target_type='InstitutionRegistration',
+            target_id=str(reg.id),
+            details={'institution_name': reg.institution_name, 'remarks': remarks},
+        )
+        return Response({'status': 'info_requested', 'remarks': remarks})
+
     @action(detail=True, methods=['post'], url_path='revert')
     def revert(self, request, pk=None):
+        from .field_approvals import create_dedup_notification
         reg = self.get_object()
         prev_status = reg.status
         reg.status = 'pending'
@@ -696,12 +989,14 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
             target_id=str(reg.id),
             details={'institution_name': reg.institution_name, 'previous_status': prev_status},
         )
-        UserNotification.objects.create(
-            user=reg.owner.user,
-            title=f'Submission Reverted to Pending: {reg.institution_name}',
-            body=f'Your submission status was reverted from {prev_status} to pending for re-review.',
-            link='/owner/approvals',
-        )
+        if reg.owner and reg.owner.user:
+            create_dedup_notification(
+                user=reg.owner.user,
+                title=f'Submission Reverted to Pending: {reg.institution_name}',
+                body=f'Your submission status was reverted from {prev_status} to pending for re-review.',
+                link='/owner/approvals',
+                dedup_key=f'claim_revert:{reg.id}:{timezone.now().strftime("%Y%m%d%H%M")}',
+            )
         return Response({'status': 'pending', 'previous_status': prev_status})
 
 
@@ -829,136 +1124,29 @@ class UserNotificationViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        u = self.request.user
-        if u.is_superuser or u.is_staff:
-            try:
-                from colleges.models import CounsellingLead
-                existing_titles = set(
-                    UserNotification.objects.filter(user=u).values_list('title', flat=True)
-                )
-                for reg in InstitutionRegistration.objects.filter(status='pending').order_by('-created_at')[:20]:
-                    t = f'New Institution Approval: {reg.institution_name}'
-                    t_alt = f'New Institution Submission: {reg.institution_name}'
-                    if t not in existing_titles and t_alt not in existing_titles:
-                        UserNotification.objects.create(
-                            user=u,
-                            title=t,
-                            body=f'{reg.institution_name} ({reg.city}, {reg.state}) is waiting for Super Admin approval.',
-                            link='/super-admin?tab=approvals',
-                        )
-                        existing_titles.add(t)
-                for cr in OwnerChangeRequest.objects.filter(status='pending').select_related('owner').order_by('-created_at')[:20]:
-                    t = f'Owner Change Approval: {cr.title}'
-                    if t not in existing_titles:
-                        UserNotification.objects.create(
-                            user=u,
-                            title=t,
-                            body=f'{cr.owner.organization_name if cr.owner else "Owner"} submitted a {cr.target_type} change for approval.',
-                            link='/super-admin?tab=approvals',
-                        )
-                        existing_titles.add(t)
-            except Exception:
-                pass
-        else:
-            owner = getattr(u, 'owner_account', None)
-            if owner is not None:
-                try:
-                    from colleges.models import CounsellingLead, InstitutionReview
-                    existing_titles = set(
-                        UserNotification.objects.filter(user=u).values_list('title', flat=True)
-                    )
-                    if owner.status == 'approved':
-                        t = f'Partner Account Approved: {owner.organization_name}'
-                        if t not in existing_titles:
-                            UserNotification.objects.create(
-                                user=u,
-                                title=t,
-                                body='Your institution owner account is active. Manage your profile, leads, and reviews here.',
-                                link='/owner/dashboard',
-                            )
-                            existing_titles.add(t)
-                    col_ids = list(owner.colleges.values_list('id', flat=True))
-                    bs_ids = list(owner.boarding_schools.values_list('id', flat=True))
-                    if col_ids or bs_ids:
-                        lead_q = Q()
-                        if col_ids:
-                            lead_q |= Q(college_id__in=col_ids)
-                        if bs_ids:
-                            lead_q |= Q(boarding_school_id__in=bs_ids)
-                        for ld in CounsellingLead.objects.filter(lead_q).order_by('-created_at')[:15]:
-                            t = f'New Admission Lead #{ld.id}: {ld.name}'
-                            if t not in existing_titles:
-                                UserNotification.objects.create(
-                                    user=u,
-                                    title=t,
-                                    body=f'{ld.name} submitted an enquiry for {ld.course_or_class or ld.category or "Admissions"}.',
-                                    link='/owner/leads',
-                                )
-                                existing_titles.add(t)
-                        for rv in InstitutionReview.objects.filter(lead_q).order_by('-created_at')[:10]:
-                            t = f'New Review #{rv.id}: {rv.rating}/5 Stars'
-                            if t not in existing_titles:
-                                UserNotification.objects.create(
-                                    user=u,
-                                    title=t,
-                                    body=f'{rv.reviewer_name} rated your institution {rv.rating}/5: "{(rv.title or rv.comment or "")[:80]}"',
-                                    link='/owner/reviews',
-                                )
-                                existing_titles.add(t)
-                except Exception:
-                    pass
-            else:
-                try:
-                    from colleges.models import CounsellingLead, InstitutionApplication, InstitutionReview
-                    existing_titles = set(
-                        UserNotification.objects.filter(user=u).values_list('title', flat=True)
-                    )
-                    lead_filter = Q(user=u)
-                    if u.email:
-                        lead_filter |= Q(email__iexact=u.email)
-                    for ld in CounsellingLead.objects.filter(lead_filter).order_by('-created_at')[:15]:
-                        inst_label = (ld.college.name if ld.college_id else (ld.boarding_school.name if ld.boarding_school_id else (ld.course_or_class or 'Admission Counselling')))
-                        t = f'Enquiry #{ld.id} ({ld.status.replace("_", " ").title()}): {inst_label}'
-                        if t not in existing_titles:
-                            UserNotification.objects.create(
-                                user=u,
-                                title=t,
-                                body=f'Your enquiry for {inst_label} is currently {ld.status.replace("_", " ")}.',
-                                link='/account/enquiries',
-                            )
-                            existing_titles.add(t)
-                    for rv in InstitutionReview.objects.filter(user=u).order_by('-created_at')[:10]:
-                        inst = rv.college or rv.boarding_school
-                        iname = inst.name if inst else 'Institution'
-                        t = f'Review #{rv.id} ({rv.status.title()}): {iname}'
-                        if t not in existing_titles:
-                            UserNotification.objects.create(
-                                user=u,
-                                title=t,
-                                body=f'Your {rv.rating}/5 review for {iname} is {rv.status}.',
-                                link='/account/reviews',
-                            )
-                            existing_titles.add(t)
-                    for app in InstitutionApplication.objects.filter(user=u).order_by('-created_at')[:10]:
-                        inst = app.college or app.boarding_school
-                        iname = inst.name if inst else (app.target_programme or 'Application')
-                        t = f'Application #{app.id} ({app.status.title()}): {iname}'
-                        if t not in existing_titles:
-                            UserNotification.objects.create(
-                                user=u,
-                                title=t,
-                                body=f'Your application status for {iname} is {app.status}.',
-                                link='/account/applications',
-                            )
-                            existing_titles.add(t)
-                except Exception:
-                    pass
-        return super().get_queryset().filter(user=u)
+        # Pure read-only query — never perform N+1 DB writes during GET polling
+        return UserNotification.objects.filter(user=self.request.user).order_by('-created_at')
 
     def list(self, request, *args, **kwargs):
-        resp = super().list(request, *args, **kwargs)
+        qs = self.get_queryset()
+        unread_count = qs.filter(is_read=False).count()
+        items = list(qs[:50])
+        data = self.get_serializer(items, many=True).data
+        resp = Response({
+            'unread_count': unread_count,
+            'count': len(data),
+            'results': data,
+        })
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
+
+    @action(detail=True, methods=['post'], url_path='mark-read')
+    def mark_read(self, request, pk=None):
+        notif = self.get_object()
+        if not notif.is_read:
+            notif.is_read = True
+            notif.save(update_fields=['is_read'])
+        return Response({'id': notif.id, 'is_read': True})
 
     @action(detail=False, methods=['post'], url_path='mark-all-read')
     def mark_all_read(self, request):

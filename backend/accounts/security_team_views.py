@@ -368,7 +368,7 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
     serializer_class = OwnerChangeRequestSerializer
 
     def get_permissions(self):
-        if self.action in ('approve', 'reject', 'revert'):
+        if self.action in ('approve', 'reject', 'revert', 'review_fields'):
             return [IsSuperUserOnly()]
         return [IsOwnerOrAdmin()]
 
@@ -383,14 +383,107 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             owner = tm.owner if tm else None
         return qs.filter(owner=owner) if owner else qs.none()
 
-    def perform_create(self, serializer):
-        u = self.request.user
+    def create(self, request, *args, **kwargs):
+        from colleges.models import BoardingSchool, College
+        from .field_approvals import (
+            create_field_approvals_for_submission,
+            diff_institution_fields,
+            notify_super_admins,
+        )
+
+        u = request.user
         owner = getattr(u, 'owner_account', None)
         if not owner:
             tm = TeamMember.objects.filter(user=u, scope='owner', is_active=True).first()
             owner = tm.owner if tm else None
         if not owner:
             owner = InstitutionOwner.objects.create(user=u, organization_name=u.get_full_name() or u.username)
+
+        req_data = dict(request.data)
+        payload = req_data.get('payload') if isinstance(req_data.get('payload'), dict) else {}
+        target_type = str(req_data.get('target_type') or 'profile').strip()
+
+        # Resolve target live institution if editing an existing school/college
+        live_inst = None
+        kind = None
+        proposed = None
+        if isinstance(payload.get('boarding_schools'), list) and payload['boarding_schools']:
+            proposed = dict(payload['boarding_schools'][0])
+            kind = 'boarding_school'
+        elif isinstance(payload.get('colleges'), list) and payload['colleges']:
+            proposed = dict(payload['colleges'][0])
+            kind = 'college'
+        elif target_type in ('profile', 'college', 'boarding_school'):
+            proposed = dict(payload)
+            kind = payload.get('institution_kind') or ('boarding_school' if target_type == 'boarding_school' else 'college')
+
+        if proposed is not None and kind in ('college', 'boarding_school'):
+            inst_id = payload.get('institution_id') or proposed.get('id')
+            regs = owner.registrations.filter(status='approved').select_related('college', 'boarding_school')
+            for reg in regs:
+                cand = reg.boarding_school if kind == 'boarding_school' else (reg.college or reg.boarding_school)
+                if cand and (not inst_id or str(cand.id) == str(inst_id)):
+                    live_inst = cand
+                    kind = 'boarding_school' if hasattr(cand, 'boards') else 'college'
+                    break
+            if not live_inst and inst_id and str(inst_id).isdigit():
+                live_inst = (
+                    BoardingSchool.objects.filter(id=int(inst_id)).first()
+                    if kind == 'boarding_school'
+                    else College.objects.filter(id=int(inst_id)).first()
+                )
+
+        if live_inst is not None and proposed is not None:
+            diffs = diff_institution_fields(live_inst, proposed, kind=kind)
+            if not diffs:
+                return Response(
+                    {
+                        'changed_count': 0,
+                        'changed_fields': [],
+                        'message': 'No changes detected compared to the currently approved profile.',
+                    },
+                    status=status.HTTP_200_OK,
+                )
+            # Store ONLY changed keys on the change request so unchanged fields are never submitted
+            slim_proposed = {d['field_name']: d['submitted_value'] for d in diffs}
+            slim_payload = {
+                'institution_id': live_inst.id,
+                'institution_kind': kind,
+                'institution_slug': getattr(live_inst, 'slug', ''),
+                'changed_keys': [d['field_name'] for d in diffs],
+            }
+            if kind == 'boarding_school':
+                slim_payload['boarding_schools'] = [slim_proposed]
+            else:
+                slim_payload['colleges'] = [slim_proposed]
+            req_data['payload'] = slim_payload
+            if not req_data.get('title'):
+                req_data['title'] = f'Profile Update: {live_inst.name} ({len(diffs)} field{"s" if len(diffs) != 1 else ""})'
+
+            serializer = self.get_serializer(data=req_data)
+            serializer.is_valid(raise_exception=True)
+            obj = serializer.save(owner=owner, status='pending')
+            created_recs = create_field_approvals_for_submission(
+                owner=owner,
+                inst=live_inst,
+                kind=kind,
+                submitted_payload=slim_proposed,
+                change_request=obj,
+            )
+            AuditLog.objects.create(
+                actor=u,
+                action='owner_change_submitted',
+                target_type=obj.target_type,
+                target_id=str(obj.id),
+                details={'title': obj.title, 'changed_fields': [r.field_name for r in created_recs]},
+            )
+            out = dict(serializer.data)
+            out['changed_count'] = len(created_recs)
+            out['changed_fields'] = [r.field_label for r in created_recs]
+            return Response(out, status=status.HTTP_201_CREATED)
+
+        serializer = self.get_serializer(data=req_data)
+        serializer.is_valid(raise_exception=True)
         obj = serializer.save(owner=owner, status='pending')
         AuditLog.objects.create(
             actor=u,
@@ -399,13 +492,14 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             target_id=str(obj.id),
             details={'title': obj.title},
         )
-        for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
-            UserNotification.objects.create(
-                user=admin_u,
-                title=f'Owner Change Approval: {obj.title}',
-                body=f'{owner.organization_name} submitted a {obj.target_type} update for Super Admin approval.',
-                link='/super-admin?tab=approvals',
-            )
+        notify_super_admins(
+            title=f'Owner Change Approval: {obj.title}',
+            body=f'{owner.organization_name} submitted a {obj.target_type} update for Super Admin approval.',
+            link='/super-admin?tab=approvals&sub=changes',
+            dedup_key=f'owner_cr:{obj.id}',
+            meta={'type': 'owner_change_request', 'change_request_id': obj.id, 'owner_name': owner.organization_name, 'status': 'pending'},
+        )
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=['get'], url_path='diff')
     def diff(self, request, pk=None):
@@ -666,39 +760,52 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
                 )
 
         if approved_keys and live_inst:
+            from django.db import transaction
             from colleges.serializers import CollegeDetailSerializer, BoardingSchoolDetailSerializer
-            if kind == 'boarding_school' or hasattr(live_inst, 'boards'):
-                base_data = BoardingSchoolDetailSerializer(live_inst).data
-                SCALAR_PRESERVE = (
-                    'name', 'popular_name', 'slug', 'country', 'state', 'city', 'locality',
-                    'address', 'pincode', 'latitude', 'longitude', 'website', 'phone', 'email',
-                    'boards', 'boarding_type', 'gender_type', 'grades_offered', 'ownership',
-                    'established_year', 'campus_area_acres', 'student_teacher_ratio',
-                    'annual_fee_min_inr', 'annual_fee_max_inr', 'about', 'campus_description',
-                    'logo_url', 'cover_image_url', 'rating', 'is_verified',
+            from .models import FieldApprovalRecord
+            with transaction.atomic():
+                if kind == 'boarding_school' or hasattr(live_inst, 'boards'):
+                    base_data = BoardingSchoolDetailSerializer(live_inst).data
+                    SCALAR_PRESERVE = (
+                        'name', 'popular_name', 'slug', 'country', 'state', 'district', 'city', 'locality',
+                        'address', 'pincode', 'latitude', 'longitude', 'website', 'phone', 'email',
+                        'boards', 'boarding_type', 'gender_type', 'grades_offered', 'ownership',
+                        'established_year', 'campus_area_acres', 'student_teacher_ratio',
+                        'annual_fee_min_inr', 'annual_fee_max_inr', 'description', 'about',
+                        'logo_url', 'cover_image_url', 'rating', 'is_verified',
+                    )
+                else:
+                    base_data = CollegeDetailSerializer(live_inst).data
+                    SCALAR_PRESERVE = (
+                        'name', 'popular_name', 'slug', 'country', 'state', 'district', 'city', 'locality',
+                        'address', 'pincode', 'latitude', 'longitude', 'website', 'phone', 'email',
+                        'sections', 'streams', 'specialties', 'institution_type', 'ownership',
+                        'established_year', 'affiliation', 'accreditation', 'description',
+                        'campus_description', 'logo_url', 'cover_image_url',
+                        'highest_package_lpa', 'average_package_lpa', 'median_package_lpa',
+                        'placement_percent', 'rating', 'is_verified',
+                    )
+                filtered = {'canonical_key': live_inst.canonical_key}
+                for sk in SCALAR_PRESERVE:
+                    if sk in base_data:
+                        filtered[sk] = base_data[sk]
+                for k in approved_keys:
+                    if k in proposed:
+                        filtered[k] = proposed[k]
+                secs = payload.get('sections') or getattr(live_inst, 'sections', None) or ['engineering']
+                target_sec = 'boarding_school' if kind == 'boarding_school' else (secs[0] if isinstance(secs, list) and secs else 'engineering')
+                _upsert_institution_row(filtered, target_section=target_sec, update_existing=True)
+                FieldApprovalRecord.objects.filter(change_request=cr, field_name__in=approved_keys).update(
+                    status='approved', reviewed_by=request.user, reviewed_at=timezone.now()
                 )
-            else:
-                base_data = CollegeDetailSerializer(live_inst).data
-                SCALAR_PRESERVE = (
-                    'name', 'popular_name', 'slug', 'country', 'state', 'city', 'locality',
-                    'address', 'pincode', 'latitude', 'longitude', 'website', 'phone', 'email',
-                    'sections', 'streams', 'specialties', 'institution_type', 'ownership',
-                    'established_year', 'affiliation', 'accreditation', 'description',
-                    'campus_description', 'logo_url', 'cover_image_url',
-                    'highest_package_lpa', 'average_package_lpa', 'median_package_lpa',
-                    'placement_percent', 'rating', 'is_verified',
-                )
-            filtered = {'canonical_key': live_inst.canonical_key}
-            for sk in SCALAR_PRESERVE:
-                if sk in base_data:
-                    filtered[sk] = base_data[sk]
-            for k in approved_keys:
-                if k in proposed:
-                    filtered[k] = proposed[k]
-            secs = payload.get('sections') or getattr(live_inst, 'sections', None) or ['engineering']
-            target_sec = 'boarding_school' if kind == 'boarding_school' else (secs[0] if isinstance(secs, list) and secs else 'engineering')
-            _upsert_institution_row(filtered, target_section=target_sec, update_existing=True)
             cache.clear()
+
+        if rejected_items:
+            from .models import FieldApprovalRecord
+            for rk, rreason in rejected_items:
+                FieldApprovalRecord.objects.filter(change_request=cr, field_name=rk).update(
+                    status='rejected', admin_remarks=rreason, reviewed_by=request.user, reviewed_at=timezone.now()
+                )
 
         if approved_keys and not rejected_items:
             cr.status = 'approved'
@@ -748,13 +855,13 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
         })
 
     def _notify_owner(self, cr, title: str, body: str, subject: str, html: str):
+        from .field_approvals import create_dedup_notification
         recipients = set()
         if cr.owner and cr.owner.user:
             recipients.add(cr.owner.user)
         for tm in TeamMember.objects.select_related('user').filter(owner=cr.owner, scope='owner', is_active=True):
             if tm.user:
                 recipients.add(tm.user)
-        # Also notify the approved institution's registered owner if different
         payload = cr.payload if isinstance(cr.payload, dict) else {}
         inst_id = payload.get('institution_id')
         if inst_id:
@@ -765,9 +872,15 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
                 if reg.owner and reg.owner.user:
                     recipients.add(reg.owner.user)
         for u in recipients:
-            UserNotification.objects.create(user=u, title=title, body=body, link='/owner/approvals')
+            create_dedup_notification(
+                user=u,
+                title=title,
+                body=body,
+                link='/owner/approvals',
+                dedup_key=f'cr_owner_notify:{cr.id}:{u.id}:{timezone.now().strftime("%Y%m%d%H%M")}',
+            )
         to_email = (cr.owner.user.email if cr.owner and cr.owner.user else '') or (
-            cr.owner.registrations.exclude(official_email='').values_list('official_email', flat=True).first() or ''
+            cr.owner.registrations.exclude(contact_email='').values_list('contact_email', flat=True).first() or ''
         )
         if to_email:
             send_brevo_email(to_email=to_email, subject=subject, html_content=html)
