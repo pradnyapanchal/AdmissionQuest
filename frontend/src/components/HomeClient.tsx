@@ -537,7 +537,12 @@ export const HomeClient: React.FC<{
             </span>
             <h1>
               {(content.hero_title || 'Choose the campus that shapes your').slice(0, 55)}{' '}
-              <em>{(content.hero_title_em || 'future.').slice(0, 22)}</em>
+              <em className="hero-em-arc">
+                {(content.hero_title_em || 'future.').slice(0, 22)}
+                <svg className="hero-arc-svg" viewBox="0 0 220 14" fill="none" aria-hidden="true">
+                  <path d="M3 10.5C58 3.5 152 2.5 217 8.5" stroke="#f97316" strokeWidth="4.5" strokeLinecap="round" />
+                </svg>
+              </em>
             </h1>
             <p style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
               {(
@@ -614,12 +619,15 @@ export const HomeClient: React.FC<{
               </div>
               <button className="sb-go" id="hgo" type="submit">
                 <span>Search</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </svg>
               </button>
             </form>
+            <div className="hero-pop-row">
+              <span className="hero-pop-lbl">Popular:</span>
+              <Link className="hero-pop-pill" href="/colleges?section=management&course=MBA">MBA</Link>
+              <Link className="hero-pop-pill" href="/colleges?section=engineering&course=B.Tech">B.Tech</Link>
+              <Link className="hero-pop-pill" href="/colleges?section=management&exam=CAT">CAT</Link>
+              <Link className="hero-pop-pill" href="/colleges?section=engineering&exam=JEE%20Main">JEE Main</Link>
+            </div>
             {smartOpen && searchQ.trim().length > 0 && (
               <div
                 style={{
