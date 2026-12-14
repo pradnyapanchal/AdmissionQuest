@@ -214,8 +214,9 @@ export const HomeClient: React.FC<{
 
   const featuredItems = useMemo(() => {
     const raw = (homepage?.featured || []) as any[];
-    return raw.filter((item) => item.section === featTab).slice(0, 3);
+    return raw.filter((item) => item.section === featTab).slice(0, 12);
   }, [homepage, featTab]);
+  const featTrackRef = React.useRef<HTMLDivElement | null>(null);
 
   const [smartHits, setSmartHits] = useState<any[]>([]);
   const [smartSeoPages, setSmartSeoPages] = useState<any[]>([]);
@@ -1158,25 +1159,95 @@ export const HomeClient: React.FC<{
 
       <section id="featured" data-hx="featured">
         <div className="w">
-          <div className="hd rv">
-            <div>
+          <div className="feat-atlas">
+            <div className="feat-atlas-left rv">
               <span className="eb">{secHead('featured', 'Featured', 'Featured campuses', 'Curated institutions verified for admissions, fees and placements.').eb}</span>
               <h2>{secHead('featured', 'Featured', 'Featured campuses', 'Curated institutions verified for admissions, fees and placements.').title}</h2>
               <p className="sub">{secHead('featured', 'Featured', 'Featured campuses', 'Curated institutions verified for admissions, fees and placements.').sub}</p>
-            </div>
-            <Link className="btn o" href={featTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${featTab}`}>
-              View all {featTab === 'boarding_school' ? 'Boarding Schools' : featTab === 'engineering' ? 'Engineering' : 'Management'} →
-            </Link>
-          </div>
-          {renderTabBar(featTab, setFeatTab)}
-          <div className="gr">
-            {featuredItems.length > 0 ? (
-              featuredItems.map((item) => renderSectionEntryCard(item))
-            ) : (
-              <div className="empty" style={{ gridColumn: '1 / -1' }}>
-                No featured institutions in this tab yet.
+              {renderTabBar(featTab, setFeatTab)}
+              <div className="feat-atlas-actions">
+                <Link className="btn o feat-atlas-cta" href={featTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${featTab}`}>
+                  View all {featTab === 'boarding_school' ? 'Boarding Schools' : featTab === 'engineering' ? 'Engineering' : 'Management'} →
+                </Link>
+                {featuredItems.length > 2 && (
+                  <div className="feat-atlas-arrows">
+                    <button
+                      type="button"
+                      aria-label="Scroll featured left"
+                      onClick={() => featTrackRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Scroll featured right"
+                      onClick={() => featTrackRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}
+                    >
+                      ›
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+
+            <div className="feat-atlas-right">
+              {featuredItems.length > 0 ? (
+                <div className="feat-atlas-track" ref={featTrackRef}>
+                  {featuredItems.map((entry: any, idx: number) => {
+                    const bs = entry.boarding_school_detail;
+                    const col = entry.college_detail;
+                    const obj = bs || col || entry;
+                    const isBs = Boolean(bs || entry.kind === 'boarding_school');
+                    const name = obj?.name || 'Featured Campus';
+                    const cityState = [obj?.city, obj?.state].filter(Boolean).join(', ');
+                    const tags = bs
+                      ? bs.boards?.slice(0, 2) || ['Boarding']
+                      : col
+                        ? (col.top_courses?.length ? col.top_courses : col.sections || ['College']).slice(0, 2)
+                        : (entry.streams || entry.sections || [isBs ? 'Boarding' : 'College']).slice(0, 2);
+                    const feeVal = bs?.annual_fee_min_inr || col?.min_fee_inr || entry.annual_fee_inr;
+                    const feeStr = feeVal ? `₹${(Number(feeVal) / 100000).toFixed(1)}L/yr` : '';
+                    const subParts = [cityState, tags[0], feeStr].filter(Boolean);
+                    const imgUrl = obj?.cover_image || obj?.cover_image_url || '';
+                    const href = bs
+                      ? `/boarding-school/${bs.slug}`
+                      : col
+                        ? `/college/${col.slug}`
+                        : entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`);
+
+                    return (
+                      <Link key={`feat-arch-${entry.id || idx}`} href={href} className="feat-arch-card">
+                        <div className="feat-arch-media">
+                          {imgUrl ? (
+                            <img src={imgUrl} alt={`${name} campus`} loading="lazy" />
+                          ) : (
+                            <svg viewBox="0 0 240 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                              <defs>
+                                <linearGradient id={`featArchG${idx}`} x1="0" y1="0" x2="1" y2="1">
+                                  <stop offset="0%" stopColor="#1e40af" />
+                                  <stop offset="100%" stopColor="#0b1f44" />
+                                </linearGradient>
+                              </defs>
+                              <rect width="240" height="320" fill={`url(#featArchG${idx})`} />
+                              <circle cx="170" cy="78" r="34" fill="rgba(53,208,192,0.22)" />
+                              <path d="M26 260 L26 145 L88 112 L150 145 L150 260 Z" fill="rgba(96,165,250,0.24)" />
+                              <path d="M108 260 L108 128 L168 96 L220 128 L220 260 Z" fill="rgba(255,255,255,0.12)" />
+                            </svg>
+                          )}
+                          <div className="feat-arch-scrim" />
+                        </div>
+                        <div className="feat-arch-info">
+                          <h4>{name}</h4>
+                          <p>{subParts.join(' · ')}</p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="empty">No featured institutions in this tab yet.</div>
+              )}
+            </div>
           </div>
         </div>
       </section>
