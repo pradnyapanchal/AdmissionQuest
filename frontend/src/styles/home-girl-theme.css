@@ -33,7 +33,8 @@ body.aq-home-light h3 {
   letter-spacing: -0.015em;
 }
 
-/* Clip fixed 3D canvas to hero area only & enable zip section animations with exact light-theme colors */
+/* Clip fixed 3D canvas to hero area only & disable #bg3d when exact hero artwork is active */
+body.aq-home-light #bg3d,
 body.aq-home-light #pbg,
 body.aq-home-light #zc3,
 body.aq-home-light .hx-fallw,
@@ -239,6 +240,157 @@ body.aq-home-light .hero-arch-svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* ── Exact Reference Hero Artwork + Live Layered Animations (Zero Glitch) ── */
+body.aq-home-light .hero14.hero-exact-mode {
+  min-height: clamp(540px, 43vw, 665px) !important;
+  padding-top: 0 !important;
+  padding-bottom: clamp(52px, 5.5vw, 78px) !important;
+  background: linear-gradient(135deg, #dcebff 0%, #eef5ff 50%, #e4f0ff 100%) !important;
+  display: flex !important;
+  align-items: center !important;
+  overflow: hidden !important;
+}
+body.aq-home-light .hero14.hero-exact-mode > .w.hw14 {
+  position: relative !important;
+  z-index: 5 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  padding-top: clamp(28px, 3.6vw, 48px) !important;
+  padding-bottom: clamp(18px, 2.5vw, 32px) !important;
+}
+body.aq-home-light .hero14.hero-exact-mode .hc14 {
+  max-width: 590px !important;
+  width: 100% !important;
+}
+body.aq-home-light .hero-exact-backdrop {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+body.aq-home-light .hero-exact-base-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
+  display: block;
+  user-select: none;
+}
+body.aq-home-light .hero-exact-fx-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+@keyframes heroExWave {
+  0% { transform: translate3d(0, 0, 0); opacity: 0.3; }
+  100% { transform: translate3d(18px, -10px, 0); opacity: 0.56; }
+}
+@keyframes heroExDash {
+  to { stroke-dashoffset: -240; }
+}
+@keyframes heroExSpark {
+  0%, 100% { opacity: 0.3; transform: scale(0.72) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.24) rotate(22deg); }
+}
+@keyframes heroExBook1 { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
+@keyframes heroExCap   { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-11px) rotate(5deg); } }
+@keyframes heroExBook2 { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-8px) rotate(-5deg); } }
+@keyframes heroExCampus { 0% { transform: translateX(0); opacity: 0.8; } 100% { transform: translateX(10px); opacity: 0.95; } }
+@keyframes heroExAura { 0%, 100% { opacity: 0.35; transform: scale(0.92); } 50% { opacity: 0.9; transform: scale(1.14); } }
+
+body.aq-home-light .hero-ex-wave { animation: heroExWave 14s ease-in-out infinite alternate; }
+body.aq-home-light .hero-ex-dash { stroke-dasharray: 5 7; animation: heroExDash 20s linear infinite; }
+body.aq-home-light .hero-ex-spark { transform-box: fill-box; transform-origin: center; animation: heroExSpark 2.8s ease-in-out infinite; }
+body.aq-home-light .hero-ex-spark.s2 { animation-delay: -1s; animation-duration: 3.3s; }
+body.aq-home-light .hero-ex-spark.s3 { animation-delay: -1.8s; animation-duration: 2.5s; }
+body.aq-home-light .hero-ex-spark.s4 { animation-delay: -0.5s; animation-duration: 3.1s; }
+
+body.aq-home-light .hero-ex-icon {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  user-select: none;
+}
+body.aq-home-light .hero-ex-book1 { left: 2%; top: 1%; width: 8.2%; animation: heroExBook1 6s ease-in-out infinite; }
+body.aq-home-light .hero-ex-cap { left: 41.8%; top: 4.2%; width: 9%; animation: heroExCap 6.8s ease-in-out -1.2s infinite; }
+body.aq-home-light .hero-ex-book2 { left: 59.2%; top: 50%; width: 6%; animation: heroExBook2 6.4s ease-in-out -2.1s infinite; }
+body.aq-home-light .hero-ex-campus { left: 13.7%; bottom: 32px; width: 29%; animation: heroExCampus 12s ease-in-out infinite alternate; }
+
+body.aq-home-light .hero-ex-book-aura {
+  position: absolute;
+  left: 71.5%;
+  top: 66%;
+  width: 11%;
+  height: 15%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 196, 226, 0.62), rgba(147, 197, 253, 0.18) 55%, transparent 75%);
+  filter: blur(11px);
+  z-index: 3;
+  animation: heroExAura 3.4s ease-in-out infinite;
+}
+body.aq-home-light .hero-ex-galaxy-cv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+body.aq-home-light .hero-exact-mobile-girl {
+  display: none;
+}
+@media (max-width: 960px) {
+  body.aq-home-light .hero14.hero-exact-mode {
+    min-height: auto !important;
+    padding-bottom: 42px !important;
+    display: block !important;
+  }
+  body.aq-home-light .hero-exact-backdrop {
+    display: none !important;
+  }
+  body.aq-home-light .hero14.hero-exact-mode > .w.hw14 {
+    padding-top: 18px !important;
+    padding-bottom: 0 !important;
+    gap: 0 !important;
+  }
+  body.aq-home-light .hero14.hero-exact-mode .hc14 {
+    max-width: 100% !important;
+  }
+  body.aq-home-light .hero-exact-mobile-girl {
+    display: block;
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    margin: 6px auto 0;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  body.aq-home-light .hero-exact-mobile-girl img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  body.aq-home-light .hero-ex-mobile-aura {
+    position: absolute;
+    left: 36%;
+    top: 64%;
+    width: 28%;
+    height: 18%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(255, 196, 226, 0.58), transparent 72%);
+    filter: blur(10px);
+    animation: heroExAura 3.4s ease-in-out infinite;
+  }
 }
 body.aq-home-light .hero14 > * {
   position: relative;
