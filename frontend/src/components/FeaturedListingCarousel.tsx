@@ -82,10 +82,31 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           }
         }
 
-        // Fallback 2: nationwide featured
+        // Fallback 2: nationwide featured via listing endpoint
         const nationwide = await fetchList({});
         if (!active) return;
-        setItems(nationwide);
+        if (nationwide.length > 0) {
+          setItems(nationwide);
+          setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
+          setLoaded(true);
+          return;
+        }
+
+        // Fallback 3: Homepage curated FeaturedInstitution entries (/sections/homepage/)
+        const homeRes = await api.get('/sections/homepage/');
+        if (!active) return;
+        const featuredEntries = Array.isArray(homeRes.data?.featured) ? homeRes.data.featured : [];
+        const extracted: FeaturedItem[] = [];
+        const seen = new Set<number>();
+        for (const entry of featuredEntries) {
+          const target =
+            mode === 'boarding_school' ? entry?.boarding_school_data : entry?.college_data;
+          if (target && target.id && !seen.has(target.id)) {
+            seen.add(target.id);
+            extracted.push(target);
+          }
+        }
+        setItems(extracted);
         setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
       } catch {
         // Keep main listing unaffected if featured fetch fails

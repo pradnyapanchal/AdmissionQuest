@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, ShieldCheck, IndianRupee, Ban, CheckCircle2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { SiteFooter } from '@/components/SiteFooter';
+import { FeaturedListingCarousel } from '@/components/FeaturedListingCarousel';
 import { NotificationBell } from '@/components/NotificationBell';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 
@@ -120,6 +121,8 @@ export default function TopSchoolsPage() {
 
       {/* Band 2 & 3: Curated Rankings Grid + Methodology Banner */}
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 md:px-12 lg:px-16 mt-8 sm:mt-10 pb-24">
+        <FeaturedListingCarousel mode="boarding_school" />
+
         {/* Section Header Row */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-blue-400/20 pb-5">
           <div>

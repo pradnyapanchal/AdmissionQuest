@@ -252,7 +252,7 @@ class FeaturedInstitutionViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminOrReadOnly]
 
     def get_queryset(self):
-        qs = super().get_queryset().exclude(kind='sys_kv')
+        qs = super().get_queryset()
         section = self.request.query_params.get('section')
         if section:
             qs = qs.filter(section=section)

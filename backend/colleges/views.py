@@ -196,11 +196,15 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
             qs = qs.filter(status__iexact=status_val)
         feat_val = params.get('is_featured')
         if feat_val in ('true', '1'):
-            from sections.models import FeaturedInstitution
-            feat_college_ids = list(
-                FeaturedInstitution.objects.filter(is_active=True, college_id__isnull=False)
-                .values_list('college_id', flat=True)
-            )
+            feat_college_ids = []
+            try:
+                from sections.models import FeaturedInstitution
+                feat_college_ids = list(
+                    FeaturedInstitution.objects.filter(is_active=True, college__isnull=False)
+                    .values_list('college_id', flat=True)
+                )
+            except Exception:
+                feat_college_ids = []
             if feat_college_ids:
                 qs = qs.filter(Q(is_featured=True) | Q(id__in=feat_college_ids))
             else:
@@ -582,11 +586,15 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             qs = qs.filter(status__iexact=status_val)
         feat_val = params.get('is_featured')
         if feat_val in ('true', '1'):
-            from sections.models import FeaturedInstitution
-            feat_school_ids = list(
-                FeaturedInstitution.objects.filter(is_active=True, boarding_school_id__isnull=False)
-                .values_list('boarding_school_id', flat=True)
-            )
+            feat_school_ids = []
+            try:
+                from sections.models import FeaturedInstitution
+                feat_school_ids = list(
+                    FeaturedInstitution.objects.filter(is_active=True, boarding_school__isnull=False)
+                    .values_list('boarding_school_id', flat=True)
+                )
+            except Exception:
+                feat_school_ids = []
             if feat_school_ids:
                 qs = qs.filter(Q(is_featured=True) | Q(id__in=feat_school_ids))
             else:

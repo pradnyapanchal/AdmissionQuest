@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Search, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react';
 import { api } from '@/lib/api';
 import { TicketCard } from '@/components/TicketCard';
+import { FeaturedListingCarousel } from '@/components/FeaturedListingCarousel';
 import { SiteFooter } from '@/components/SiteFooter';
 import { NotificationBell } from '@/components/NotificationBell';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
@@ -184,6 +185,13 @@ export default function TopListDetailPage() {
           </div>
         ) : (
           <>
+            <FeaturedListingCarousel
+              mode={list.category === 'boarding_school' ? 'boarding_school' : 'colleges'}
+              section={list.category === 'boarding_school' ? '' : (list.category || '')}
+              state={list.state || ''}
+              city={list.city || ''}
+            />
+
             <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-6 items-start">
               {/* Left Filter Sidebar */}
               <aside className="bg-[#08193d] border border-blue-400/20 rounded-2xl p-5 space-y-5 lg:sticky lg:top-20">
