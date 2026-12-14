@@ -56,6 +56,13 @@ from .field_approvals import (
     FieldApprovalDecideView,
     FieldApprovalResubmitView,
 )
+from .otp_approvals import (
+    OwnerChangeApprovalListCreateView,
+    OwnerChangeApprovalVerifyOTPView,
+    OwnerChangeApprovalResendOTPView,
+    SuperAdminChangeApprovalDecideView,
+    SuperAdminNotificationSettingsView,
+)
 
 router = DefaultRouter()
 router.register(r'users', UserManagementViewSet, basename='admin-user')
@@ -109,5 +116,10 @@ urlpatterns = [
     path('field-approvals/', FieldApprovalListView.as_view(), name='field_approval_list'),
     path('field-approvals/decide/', FieldApprovalDecideView.as_view(), name='field_approval_decide'),
     path('field-approvals/<int:pk>/resubmit/', FieldApprovalResubmitView.as_view(), name='field_approval_resubmit'),
+    path('otp-change-requests/', OwnerChangeApprovalListCreateView.as_view(), name='otp_change_requests'),
+    path('otp-change-requests/<int:pk>/verify-otp/', OwnerChangeApprovalVerifyOTPView.as_view(), name='otp_change_verify'),
+    path('otp-change-requests/<int:pk>/resend-otp/', OwnerChangeApprovalResendOTPView.as_view(), name='otp_change_resend'),
+    path('otp-change-requests/<int:pk>/decide/', SuperAdminChangeApprovalDecideView.as_view(), name='otp_change_decide'),
+    path('notification-settings/', SuperAdminNotificationSettingsView.as_view(), name='notification_settings'),
     path('', include(router.urls)),
 ]

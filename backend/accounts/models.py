@@ -489,4 +489,75 @@ class FieldApprovalRecord(models.Model):
         ]
 
 
+class OwnerChangeApprovalRequest(models.Model):
+    """OTP-verified owner profile/institution change request with strict status workflow."""
+
+    STATUS_CHOICES = [
+        ('PENDING_OTP', 'Pending OTP Verification'),
+        ('PENDING_APPROVAL', 'Waiting for Approval'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Rejected'),
+        ('EXPIRED', 'Expired'),
+    ]
+    KIND_CHOICES = [
+        ('college', 'College'),
+        ('boarding_school', 'Boarding School'),
+    ]
+
+    owner = models.ForeignKey(InstitutionOwner, on_delete=models.CASCADE, related_name='otp_change_requests')
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='submitted_otp_changes')
+    institution_kind = models.CharField(max_length=24, choices=KIND_CHOICES, default='college')
+    college = models.ForeignKey('colleges.College', on_delete=models.CASCADE, null=True, blank=True, related_name='otp_change_requests')
+    boarding_school = models.ForeignKey('colleges.BoardingSchool', on_delete=models.CASCADE, null=True, blank=True, related_name='otp_change_requests')
+    institution_name = models.CharField(max_length=255, blank=True, default='')
+
+    old_values = models.JSONField(default=dict, blank=True)
+    new_values = models.JSONField(default=dict, blank=True)
+    changed_fields = models.JSONField(default=list, blank=True)
+
+    status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='PENDING_OTP', db_index=True)
+
+    otp_code_hash = models.CharField(max_length=128, blank=True, default='')
+    otp_expires_at = models.DateTimeField(null=True, blank=True)
+    otp_attempts = models.PositiveSmallIntegerField(default=0)
+    otp_max_attempts = models.PositiveSmallIntegerField(default=5)
+    otp_sent_to = models.CharField(max_length=255, blank=True, default='')
+    otp_verified_at = models.DateTimeField(null=True, blank=True)
+
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviewed_otp_changes')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.TextField(blank=True, default='')
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_owner_change_approval_request'
+        ordering = ['-created_at', '-id']
+
+
+class NotificationSetting(models.Model):
+    """Per-Super-Admin notification channel, event, digest, and quiet-hours controls."""
+
+    DIGEST_CHOICES = [
+        ('instant', 'Instant'),
+        ('daily', 'Daily Digest'),
+        ('weekly', 'Weekly Digest'),
+    ]
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notification_settings')
+    master_enabled = models.BooleanField(default=True)
+    in_app_enabled = models.BooleanField(default=True)
+    email_enabled = models.BooleanField(default=True)
+    event_preferences = models.JSONField(default=dict, blank=True)
+    email_digest = models.CharField(max_length=16, choices=DIGEST_CHOICES, default='instant')
+    quiet_hours_enabled = models.BooleanField(default=False)
+    quiet_start = models.CharField(max_length=5, default='22:00')
+    quiet_end = models.CharField(max_length=5, default='07:00')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_notification_settings'
+
+
 

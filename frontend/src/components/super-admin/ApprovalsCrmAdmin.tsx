@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { DataActionsBar } from '@/components/DataActionsBar';
 import { ViewsAndReviewsPanel } from './ViewsAndReviewsPanel';
+import { OtpChangeRequestsAdmin } from './OtpChangeRequestsAdmin';
 import { pushPanelNotification } from '@/components/NotificationBell';
 
 export const ApprovalsCrmAdmin: React.FC = () => {
@@ -476,6 +477,7 @@ export const ApprovalsCrmAdmin: React.FC = () => {
 
   return (
     <div className="space-y-4 text-xs text-slate-800">
+      <OtpChangeRequestsAdmin />
       <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2.5">
         {[
           { id: 'registrations', label: `Claims & Registrations (${pendingRegistrations.length})` },

@@ -8,6 +8,7 @@ import { AddInstitutionWizard } from '@/components/super-admin/AddInstitutionWiz
 import { BoardingSchoolWizard } from '@/components/super-admin/BoardingSchoolWizard';
 import { ImageUploadField } from '@/components/ImageUploadField';
 import { PaymentGatewayPanel } from '@/components/shared/PaymentGatewayPanel';
+import { OtpChangeApprovalPanel } from './OtpChangeApprovalPanel';
 
 export type OwnerSection =
   | 'overview'
@@ -1146,6 +1147,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {section === 'approvals' && (
         <div className="space-y-4">
+          <OtpChangeApprovalPanel />
           {/* Field-Level Approval Status & Revision History */}
           <div className={`${cardCls} p-4 space-y-3`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
