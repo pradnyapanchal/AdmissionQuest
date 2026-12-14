@@ -1207,16 +1207,62 @@ export const HomeClient: React.FC<{
       </section>
 
       <section id="featured" data-hx="featured">
+        <div className="feat-ambient-layer" aria-hidden="true">
+          <span className="feat-cloud-orb feat-cloud-orb-1" />
+          <span className="feat-cloud-orb feat-cloud-orb-2" />
+          <span className="feat-cloud-orb feat-cloud-orb-3" />
+        </div>
         <div className="w">
           <div className="feat-atlas">
             <div className="feat-atlas-left rv">
-              <span className="eb">{secHead('featured', 'Featured', 'Featured campuses', 'Curated institutions verified for admissions, fees and placements.').eb}</span>
-              <h2>{secHead('featured', 'Featured', 'Featured campuses', 'Curated institutions verified for admissions, fees and placements.').title}</h2>
+              <span className="eb feat-eyebrow">
+                {secHead('featured', 'Curated Spotlight', 'Featured Campuses', 'Explore handpicked institutions verified for academics, campus life, transparent fees, and strong placement outcomes.').eb}
+              </span>
+              {(() => {
+                const rawTitle = secHead(
+                  'featured',
+                  'Curated Spotlight',
+                  'Featured Campuses',
+                  'Explore handpicked institutions verified for academics, campus life, transparent fees, and strong placement outcomes.'
+                ).title;
+                const parts = rawTitle.trim().split(/\s+/);
+                const firstWord = parts[0] || 'Featured';
+                const restWords = parts.slice(1).join(' ') || 'Campuses';
+                return (
+                  <h2 className="feat-curved-heading">
+                    <span className="feat-curved-word">
+                      <svg className="feat-arc-top" viewBox="0 0 210 26" fill="none" aria-hidden="true">
+                        <defs>
+                          <linearGradient id="aqFeatArcTop" x1="0" y1="0" x2="210" y2="0" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#2563eb" stopOpacity="0.15" />
+                            <stop offset="50%" stopColor="#0d9488" stopOpacity="0.85" />
+                            <stop offset="100%" stopColor="#f97316" stopOpacity="0.25" />
+                          </linearGradient>
+                        </defs>
+                        <path d="M8 22 Q105 -4 202 22" stroke="url(#aqFeatArcTop)" strokeWidth="2" strokeLinecap="round" />
+                        <circle cx="105" cy="9" r="3" fill="#f97316" />
+                      </svg>
+                      <em>{firstWord}</em>
+                      <svg className="feat-arc-flourish" viewBox="0 0 210 16" fill="none" aria-hidden="true">
+                        <defs>
+                          <linearGradient id="aqFeatArcBot" x1="0" y1="0" x2="210" y2="0" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#2563eb" />
+                            <stop offset="52%" stopColor="#0d9488" />
+                            <stop offset="100%" stopColor="#f97316" />
+                          </linearGradient>
+                        </defs>
+                        <path d="M4 11 C64 2, 146 2, 206 10" stroke="url(#aqFeatArcBot)" strokeWidth="3.2" strokeLinecap="round" />
+                      </svg>
+                    </span>{' '}
+                    <span className="feat-rest-word">{restWords}</span>
+                  </h2>
+                );
+              })()}
               <p className="sub">
                 {secHead(
                   'featured',
-                  'Featured',
-                  'Featured campuses',
+                  'Curated Spotlight',
+                  'Featured Campuses',
                   'Explore handpicked institutions verified for academics, campus life, transparent fees, and strong placement outcomes.'
                 ).sub}
               </p>
@@ -1235,8 +1281,9 @@ export const HomeClient: React.FC<{
                 ))}
               </div>
               <div className="feat-atlas-actions">
-                <Link className="btn o feat-atlas-cta" href={featTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${featTab}`}>
-                  View all {featTab === 'boarding_school' ? 'Boarding Schools' : featTab === 'engineering' ? 'Engineering' : 'Management'} →
+                <Link className="feat-glass-cta" href={featTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${featTab}`}>
+                  <span>View all {featTab === 'boarding_school' ? 'Boarding Schools' : featTab === 'engineering' ? 'Engineering' : 'Management'}</span>
+                  <i aria-hidden="true">→</i>
                 </Link>
                 {featuredItems.length > 1 && (
                   <div className="feat-atlas-arrows">
@@ -1315,7 +1362,12 @@ export const HomeClient: React.FC<{
                         : entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`);
 
                     return (
-                      <Link key={`feat-arch-${entry.id || idx}-${idx}`} href={href} className="feat-arch-card">
+                      <Link
+                        key={`feat-arch-${featTab}-${entry.id || idx}-${idx}`}
+                        href={href}
+                        className="feat-arch-card"
+                        style={{ ['--fi' as any]: idx % 6 }}
+                      >
                         <div className="feat-arch-media">
                           {imgUrl ? (
                             <img src={imgUrl} alt={`${name} campus`} loading="lazy" />

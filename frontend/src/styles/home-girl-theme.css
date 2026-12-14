@@ -1472,40 +1472,154 @@ body.aq-home-light section#scholarships {
   background: transparent !important;
 }
 
-/* Featured Campuses (#featured) — Exact Sharp-Bottom Roman Arch Cards, Single-Row Tabs, Zero Scrollbar, Auto-Scroll */
+/* Featured Campuses (#featured) — Premium Airy Sky-Gradient Background, Curved "Featured" Heading, Glassmorphic Buttons & Animated Gradient-Halo Arch Cards */
+@keyframes featOrbFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(26px, -18px, 0) scale(1.06); }
+}
+@keyframes featCardReveal {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes featImgBreathe {
+  0%, 100% { transform: scale(1.01); }
+  50% { transform: scale(1.055); }
+}
+
 body.aq-home-light section#featured {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(37, 99, 235, 0.12);
+  border-bottom: 1px solid rgba(37, 99, 235, 0.12);
   background:
-    radial-gradient(700px 480px at 88% 20%, rgba(37, 99, 235, 0.14), transparent 65%),
-    radial-gradient(620px 440px at 8% 80%, rgba(13, 148, 136, 0.12), transparent 65%),
-    linear-gradient(180deg, #e7f0ff 0%, #f3f8ff 100%) !important;
+    radial-gradient(760px 520px at 14% 16%, rgba(255, 255, 255, 0.92), transparent 64%),
+    radial-gradient(680px 480px at 88% 18%, rgba(37, 99, 235, 0.17), transparent 65%),
+    radial-gradient(620px 460px at 54% 92%, rgba(13, 148, 136, 0.13), transparent 65%),
+    radial-gradient(480px 360px at 94% 88%, rgba(249, 115, 22, 0.1), transparent 65%),
+    linear-gradient(155deg, #dceaff 0%, #eff5ff 42%, #f7faff 70%, #e4f0ff 100%) !important;
+}
+body.aq-home-light section#featured > .w {
+  position: relative;
+  z-index: 2;
+}
+body.aq-home-light .feat-ambient-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+body.aq-home-light .feat-cloud-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(46px);
+  animation: featOrbFloat 16s ease-in-out infinite;
+}
+body.aq-home-light .feat-cloud-orb-1 {
+  left: -6%;
+  top: -12%;
+  width: 420px;
+  height: 320px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(147, 197, 253, 0.28) 60%, transparent 80%);
+}
+body.aq-home-light .feat-cloud-orb-2 {
+  right: 8%;
+  top: -16%;
+  width: 460px;
+  height: 340px;
+  animation-delay: -6s;
+  animation-duration: 20s;
+  background: radial-gradient(circle, rgba(96, 165, 250, 0.24), rgba(20, 184, 166, 0.14) 55%, transparent 78%);
+}
+body.aq-home-light .feat-cloud-orb-3 {
+  left: 36%;
+  bottom: -24%;
+  width: 480px;
+  height: 300px;
+  animation-delay: -11s;
+  animation-duration: 18s;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.85), rgba(249, 115, 22, 0.1) 55%, transparent 80%);
 }
 body.aq-home-light .feat-atlas {
   display: grid;
-  grid-template-columns: minmax(300px, 390px) minmax(0, 1fr);
-  gap: clamp(24px, 4vw, 48px);
+  grid-template-columns: minmax(310px, 405px) minmax(0, 1fr);
+  gap: clamp(26px, 4.2vw, 52px);
   align-items: center;
 }
-body.aq-home-light .feat-atlas-left h2 {
+body.aq-home-light .feat-eyebrow {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px !important;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(37, 99, 235, 0.18) !important;
+  color: #1d4ed8 !important;
+  box-shadow: 0 8px 20px -12px rgba(37, 99, 235, 0.35);
+}
+/* Distinctive Curved "Featured" Heading Treatment */
+body.aq-home-light .feat-curved-heading {
   font-family: 'Source Serif 4', Georgia, serif !important;
-  font-size: clamp(2rem, 3.2vw, 2.75rem) !important;
+  font-size: clamp(2.1rem, 3.4vw, 2.95rem) !important;
   font-weight: 600 !important;
   letter-spacing: -0.02em !important;
-  line-height: 1.1 !important;
-  margin: 10px 0 14px !important;
+  line-height: 1.12 !important;
+  margin: 14px 0 16px !important;
+  color: #0b2249 !important;
+}
+body.aq-home-light .feat-curved-heading::after {
+  display: none !important;
+}
+body.aq-home-light .feat-curved-word {
+  position: relative;
+  display: inline-block;
+  padding: 12px 4px 10px;
+  margin-right: 4px;
+}
+body.aq-home-light .feat-curved-word em {
+  font-style: italic !important;
+  font-weight: 600 !important;
+  background: linear-gradient(125deg, #173a96 0%, #2563eb 52%, #0d9488 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+}
+body.aq-home-light .feat-arc-top {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: -2px;
+  width: calc(100% + 8px);
+  height: 20px;
+  pointer-events: none;
+}
+body.aq-home-light .feat-arc-flourish {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 12px;
+  pointer-events: none;
+}
+body.aq-home-light .feat-rest-word {
+  color: #0b2249 !important;
 }
 body.aq-home-light .feat-atlas-left .sub {
-  margin-bottom: 20px !important;
-  font-size: 0.92rem !important;
-  line-height: 1.6 !important;
-  color: #3d5278 !important;
+  margin-bottom: 22px !important;
+  font-size: 0.93rem !important;
+  line-height: 1.65 !important;
+  color: #364f7a !important;
 }
-/* Single Horizontal Row of Category Buttons (Reference Image 3) */
+
+/* Sophisticated Frosted Glassmorphic Category Tabs (Single Horizontal Row) */
 body.aq-home-light .feat-tab-row {
   display: inline-flex !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
   gap: 8px !important;
-  margin-bottom: 20px !important;
+  margin-bottom: 22px !important;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -1517,77 +1631,119 @@ body.aq-home-light .feat-tab-row::-webkit-scrollbar {
 body.aq-home-light .feat-tab-btn {
   flex: 0 0 auto !important;
   white-space: nowrap !important;
-  padding: 9px 15px !important;
+  padding: 9px 16px !important;
   border-radius: 999px !important;
   font-family: Inter, system-ui, sans-serif !important;
   font-size: 0.78rem !important;
   font-weight: 600 !important;
   line-height: 1 !important;
-  letter-spacing: 0.01em !important;
-  background: #142a52 !important;
-  color: #ffffff !important;
-  border: 1.5px solid #142a52 !important;
+  letter-spacing: 0.02em !important;
+  background: rgba(255, 255, 255, 0.56) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  color: #122c61 !important;
+  border: 1.25px solid rgba(37, 99, 235, 0.24) !important;
   cursor: pointer !important;
-  box-shadow: 0 6px 14px -8px rgba(15, 35, 80, 0.4) !important;
-  transition: background 0.22s ease, border-color 0.22s ease, transform 0.2s ease, box-shadow 0.22s ease !important;
+  box-shadow: 0 8px 18px -12px rgba(24, 58, 140, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
 }
 body.aq-home-light .feat-tab-btn:hover {
-  transform: translateY(-1px);
-  background: #1d3d78 !important;
-  border-color: #1d3d78 !important;
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(37, 99, 235, 0.52) !important;
+  color: #1d4ed8 !important;
+  box-shadow: 0 12px 24px -12px rgba(37, 99, 235, 0.42) !important;
 }
 body.aq-home-light .feat-tab-btn.on {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
-  border-color: #2563eb !important;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.92), rgba(23, 58, 150, 0.92)) !important;
+  border-color: rgba(255, 255, 255, 0.38) !important;
   color: #ffffff !important;
-  box-shadow: 0 10px 22px -10px rgba(37, 99, 235, 0.7) !important;
+  box-shadow: 0 12px 26px -10px rgba(37, 99, 235, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
 }
+
+/* Sophisticated Transparent Glassmorphic Primary CTA + Arrow Controls */
 body.aq-home-light .feat-atlas-actions {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
 }
-body.aq-home-light .feat-atlas-cta {
+body.aq-home-light .feat-glass-cta {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 11px 22px !important;
   border-radius: 999px !important;
-  padding: 10px 22px !important;
+  text-decoration: none !important;
+  font-family: Inter, system-ui, sans-serif !important;
   font-size: 0.84rem !important;
   font-weight: 600 !important;
-  box-shadow: 0 10px 22px -14px rgba(37, 99, 235, 0.4) !important;
+  letter-spacing: 0.015em !important;
+  color: #143275 !important;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.68), rgba(239, 246, 255, 0.52)) padding-box,
+    linear-gradient(135deg, rgba(37, 99, 235, 0.65), rgba(13, 148, 136, 0.52), rgba(249, 115, 22, 0.55)) border-box !important;
+  border: 1.5px solid transparent !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  box-shadow: 0 12px 28px -14px rgba(37, 99, 235, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  transition: all 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+body.aq-home-light .feat-glass-cta i {
+  font-style: normal;
+  display: inline-block;
+  transition: transform 0.25s ease;
+}
+body.aq-home-light .feat-glass-cta:hover {
+  transform: translateY(-2px);
+  color: #ffffff !important;
+  background:
+    linear-gradient(135deg, rgba(37, 99, 235, 0.92), rgba(13, 148, 136, 0.88)) padding-box,
+    linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(147, 197, 253, 0.65)) border-box !important;
+  box-shadow: 0 16px 32px -12px rgba(37, 99, 235, 0.58) !important;
+}
+body.aq-home-light .feat-glass-cta:hover i {
+  transform: translateX(4px);
 }
 body.aq-home-light .feat-atlas-arrows {
   display: inline-flex;
   gap: 8px;
 }
 body.aq-home-light .feat-atlas-arrows button {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
-  border: 1.5px solid rgba(37, 99, 235, 0.35) !important;
-  background: #ffffff !important;
-  color: #1d4ed8 !important;
+  border: 1.25px solid rgba(37, 99, 235, 0.28) !important;
+  background: rgba(255, 255, 255, 0.55) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  color: #173a96 !important;
   font-size: 1.35rem;
   line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, transform 0.2s;
+  box-shadow: 0 8px 18px -12px rgba(24, 58, 140, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: all 0.24s ease;
 }
 body.aq-home-light .feat-atlas-arrows button:hover {
-  background: #1d4ed8 !important;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.9), rgba(29, 78, 216, 0.92)) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
   color: #ffffff !important;
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -10px rgba(37, 99, 235, 0.55);
 }
+
 body.aq-home-light .feat-atlas-right {
   min-width: 0;
 }
 /* Hidden Scrollbar Track + Smooth Continuous Auto-Scroll */
 body.aq-home-light .feat-atlas-track {
   display: flex;
-  gap: 20px;
+  gap: 22px;
   overflow-x: auto;
-  padding: 12px 4px 16px;
+  padding: 16px 6px 22px;
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
   -webkit-overflow-scrolling: touch;
@@ -1597,37 +1753,57 @@ body.aq-home-light .feat-atlas-track::-webkit-scrollbar {
   width: 0 !important;
   height: 0 !important;
 }
-/* Exact Roman Arch Shape from Reference Image 2: Pure Semicircular Top Arch + Sharp 0px Bottom Corners */
+
+/* Sharp-Bottom Roman Arch Cards with Luminous Gradient Halo, Living Photo Animation & Diagonal Sheen */
 body.aq-home-light .feat-arch-card {
   position: relative;
-  flex: 0 0 246px;
-  width: 246px;
-  height: 342px;
+  flex: 0 0 248px;
+  width: 248px;
+  height: 346px;
   border-radius: 999px 999px 0 0 !important;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   text-decoration: none !important;
-  background: #0d224c;
-  border: 1px solid rgba(37, 99, 235, 0.26) !important;
-  box-shadow: 0 24px 44px -24px rgba(24, 58, 140, 0.42);
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease, border-color 0.3s ease !important;
+  background:
+    linear-gradient(#0d224c, #0d224c) padding-box,
+    linear-gradient(145deg, rgba(37, 99, 235, 0.72), rgba(13, 148, 136, 0.62), rgba(249, 115, 22, 0.65)) border-box !important;
+  border: 2px solid transparent !important;
+  box-shadow: 0 24px 48px -22px rgba(24, 58, 140, 0.44), 0 0 0 4px rgba(255, 255, 255, 0.45);
+  animation: featCardReveal 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--fi, 0) * 0.08s);
+  transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.38s ease !important;
 }
 body.aq-home-light .feat-arch-card::before {
   content: '';
   position: absolute;
   inset: 6px 6px 0 6px;
   border-radius: 999px 999px 0 0;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   border-bottom: 0;
   z-index: 3;
   pointer-events: none;
 }
+body.aq-home-light .feat-arch-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -75%;
+  width: 46%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.75s ease;
+  z-index: 4;
+  pointer-events: none;
+}
 body.aq-home-light .feat-arch-card:hover {
-  transform: translateY(-8px) !important;
-  border-color: #2563eb !important;
-  box-shadow: 0 32px 58px -22px rgba(37, 99, 235, 0.58) !important;
+  transform: translateY(-9px) !important;
+  box-shadow: 0 34px 62px -20px rgba(37, 99, 235, 0.56), 0 0 0 5px rgba(255, 255, 255, 0.75) !important;
+}
+body.aq-home-light .feat-arch-card:hover::after {
+  left: 140%;
 }
 body.aq-home-light .feat-arch-media {
   position: absolute;
@@ -1640,20 +1816,22 @@ body.aq-home-light .feat-arch-media svg {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: featImgBreathe 12s ease-in-out infinite;
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 body.aq-home-light .feat-arch-card:hover .feat-arch-media img,
 body.aq-home-light .feat-arch-card:hover .feat-arch-media svg {
-  transform: scale(1.07);
+  animation-play-state: paused;
+  transform: scale(1.09);
 }
 body.aq-home-light .feat-arch-scrim {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(8, 22, 54, 0.14) 0%,
-    rgba(8, 22, 54, 0.08) 32%,
-    rgba(8, 22, 54, 0.68) 64%,
+    rgba(29, 78, 216, 0.16) 0%,
+    rgba(13, 148, 136, 0.08) 32%,
+    rgba(10, 26, 66, 0.66) 64%,
     rgba(7, 19, 46, 0.96) 100%
   );
 }
@@ -1674,7 +1852,8 @@ body.aq-home-light .feat-arch-top-badge span {
   text-transform: uppercase;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(8px);
   color: #1d4ed8;
   box-shadow: 0 4px 12px rgba(8, 22, 54, 0.24);
 }
@@ -1716,7 +1895,7 @@ body.aq-home-light .feat-arch-desc {
   font-family: Inter, system-ui, sans-serif !important;
   font-size: 0.72rem !important;
   line-height: 1.42 !important;
-  color: rgba(226, 238, 255, 0.88) !important;
+  color: rgba(226, 238, 255, 0.9) !important;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1735,13 +1914,13 @@ body.aq-home-light .feat-arch-meta span {
   padding: 3px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.26);
   color: #ffffff;
   backdrop-filter: blur(6px);
 }
 body.aq-home-light .feat-arch-meta .feat-arch-fee {
-  background: rgba(13, 148, 136, 0.28);
-  border-color: rgba(94, 234, 212, 0.45);
+  background: rgba(13, 148, 136, 0.3);
+  border-color: rgba(94, 234, 212, 0.48);
   color: #ccfbf1;
 }
 @media (max-width: 1024px) {
@@ -1758,7 +1937,7 @@ body.aq-home-light .feat-arch-meta .feat-arch-fee {
   body.aq-home-light .feat-arch-card {
     flex: 0 0 218px;
     width: 218px;
-    height: 308px;
+    height: 310px;
   }
 }
 
