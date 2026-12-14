@@ -225,6 +225,78 @@ export const HomeClient: React.FC<{
   const [personalizedRecs, setPersonalizedRecs] = useState<any[]>([]);
   const [openFaqId, setOpenFaqId] = useState<number | string | null>(null);
   const [activeSubNav, setActiveSubNav] = useState<string>('top');
+  const jtRef = React.useRef<HTMLDivElement | null>(null);
+  const subNavLockUntil = React.useRef<number>(0);
+
+  useEffect(() => {
+    const sections = [
+      'top',
+      'paths',
+      'browse',
+      'journey',
+      'eligibility',
+      'featured',
+      'rankings',
+      'packages',
+      'places',
+      'courses',
+      'exams',
+      'scholarships',
+      'why',
+      'budget',
+      'blogs',
+      'help',
+      'faq',
+    ];
+    let raf = 0;
+    const updateSpy = () => {
+      raf = 0;
+      if (Date.now() < subNavLockUntil.current) return;
+      const nv = document.getElementById('nv');
+      const jt = jtRef.current;
+      const bars = (nv ? nv.offsetHeight : 60) + (jt ? jt.offsetHeight : 46);
+      const probeY = window.scrollY + bars + Math.min(180, window.innerHeight * 0.28);
+
+      let found = 'top';
+      for (const id of sections) {
+        if (id === 'top') continue;
+        const el =
+          id === 'paths'
+            ? document.getElementById('p-b') || document.getElementById('paths')
+            : id === 'faq'
+              ? document.getElementById('about') || document.getElementById('faq')
+              : document.getElementById(id);
+        if (!el) continue;
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        if (top <= probeY) {
+          found = id;
+        }
+      }
+      setActiveSubNav((prev) => {
+        if (prev !== found && jt) {
+          const btn = jt.querySelector<HTMLButtonElement>(`button[data-sec="${found}"]`);
+          if (btn) {
+            jt.scrollTo({
+              left: Math.max(0, btn.offsetLeft - (jt.clientWidth - btn.offsetWidth) / 2),
+              behavior: 'smooth',
+            });
+          }
+        }
+        return found;
+      });
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(updateSpy);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    updateSpy();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, []);
 
   useEffect(() => {
     const q = searchQ.trim();
@@ -468,7 +540,7 @@ export const HomeClient: React.FC<{
         </div>
       </header>
 
-      <div className="jt">
+      <div className="jt" ref={jtRef}>
         <div className="w">
           {[
             ['top', 'Home'],
@@ -492,21 +564,47 @@ export const HomeClient: React.FC<{
             <button
               key={secId}
               type="button"
+              data-sec={secId}
               className={`jt-btn ${activeSubNav === secId ? 'active' : ''}`}
               onClick={() => {
                 setActiveSubNav(secId);
+                subNavLockUntil.current = Date.now() + 850;
+                const jt = jtRef.current;
+                if (jt) {
+                  const btn = jt.querySelector<HTMLButtonElement>(`button[data-sec="${secId}"]`);
+                  if (btn) {
+                    jt.scrollTo({
+                      left: Math.max(0, btn.offsetLeft - (jt.clientWidth - btn.offsetWidth) / 2),
+                      behavior: 'smooth',
+                    });
+                  }
+                }
+                const root = document.documentElement;
+                root.classList.add('aq-go', 'no-snap');
+                window.setTimeout(() => root.classList.remove('aq-go', 'no-snap'), 900);
                 if (secId === 'top') {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
-                } else {
-                  const el = document.getElementById(secId);
-                  if (el) {
-                    const rectTop = el.getBoundingClientRect().top + window.scrollY;
-                    const y =
-                      secId === 'why'
-                        ? rectTop + Math.max(260, Math.round(el.offsetHeight * 0.56))
-                        : rectTop - 116;
-                    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+                  return;
+                }
+                const nv = document.getElementById('nv');
+                const bars = Math.round((nv ? nv.getBoundingClientRect().height : 60) + (jt ? jt.getBoundingClientRect().height : 46));
+                const el =
+                  secId === 'paths'
+                    ? document.getElementById('p-b') || document.getElementById('paths')
+                    : secId === 'faq'
+                      ? document.getElementById('about') || document.getElementById('faq')
+                      : document.getElementById(secId);
+                if (el) {
+                  const rectTop = el.getBoundingClientRect().top + window.scrollY;
+                  let y = rectTop - bars;
+                  if (secId === 'why') {
+                    y = rectTop + Math.max(0, Math.round((el.offsetHeight - window.innerHeight) * 0.78));
+                  } else if (secId === 'journey') {
+                    y = rectTop + 2;
+                  } else if (secId === 'exams') {
+                    y = rectTop;
                   }
+                  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
                 }
               }}
             >
@@ -1081,6 +1179,7 @@ export const HomeClient: React.FC<{
       </section>
 
       <section id="packages" data-hx="packages" className="hxs alt">
+        <canvas className="hx-net" data-m="rise" aria-hidden="true"></canvas>
         <div className="w">
           <div className="hd">
             <div>
@@ -1120,6 +1219,7 @@ export const HomeClient: React.FC<{
       </section>
 
       <section id="places" data-hx="places" className="hxs">
+        <canvas className="hx-net" data-m="orbs" aria-hidden="true"></canvas>
         <div className="w">
           <div className="hd">
             <div>
@@ -1250,6 +1350,7 @@ export const HomeClient: React.FC<{
       </section>
 
       <section id="courses" data-hx="courses" className="hxs alt">
+        <canvas className="hx-net" data-m="orbs" aria-hidden="true"></canvas>
         <div className="w">
           <div className="hd">
             <div>
@@ -1521,7 +1622,8 @@ export const HomeClient: React.FC<{
         </div>
       </section>
 
-      <section id="blogs" className="alt" data-hx="blogs">
+      <section id="blogs" className="hxs alt" data-hx="blogs">
+        <canvas className="hx-net" data-m="net" aria-hidden="true"></canvas>
         <div className="w">
           <div className="hd rv">
             <div>

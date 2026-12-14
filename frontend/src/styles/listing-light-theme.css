@@ -115,20 +115,33 @@ body.aq-listing-light .tk-p {
 body.aq-listing-light .tk-i {
   position: relative;
   z-index: 1;
+  padding: 16px 16px 14px !important;
 }
 body.aq-listing-light .tk-i h4 {
-  color: #0b2a63 !important;
-  font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif !important;
-  font-weight: 700 !important;
+  color: #0e2140 !important;
+  font-family: 'Fraunces', Georgia, serif !important;
+  font-size: 1.05rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
 }
 body.aq-listing-light .tk-i .lc,
 body.aq-listing-light .tk p,
 body.aq-listing-light .tk small,
+body.aq-listing-light .tk-i div[class*="text-"],
 body.aq-listing-light article.tk p,
 body.aq-listing-light article.tk small {
   color: #4d6288 !important;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+}
+body.aq-listing-light .tk-i .lc {
+  font-size: 0.82rem !important;
 }
 body.aq-listing-light .tk-c span {
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+  font-size: 0.7rem !important;
+  font-weight: 500 !important;
+  padding: 4px 10px !important;
+  border-radius: 99px !important;
   background: #e6eefc !important;
   color: #1d3f7a !important;
   border: 1px solid rgba(30, 70, 140, 0.16) !important;
@@ -137,12 +150,20 @@ body.aq-listing-light .tk-f {
   border-top-color: rgba(30, 70, 140, 0.14) !important;
 }
 body.aq-listing-light .tk-f .v {
-  color: #0b2a63 !important;
-  font-weight: 700 !important;
+  color: #0e2140 !important;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
 }
 body.aq-listing-light .tk-f .btn {
   background: linear-gradient(135deg, #2563eb, #1e3a8a) !important;
   color: #ffffff !important;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  min-height: 34px !important;
+  padding: 7px 14px !important;
+  border-radius: 10px !important;
 }
 body.aq-listing-light .tk-h {
   background: rgba(255, 255, 255, 0.92) !important;
