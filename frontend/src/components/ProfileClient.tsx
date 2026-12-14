@@ -715,14 +715,14 @@ export const ProfileClient: React.FC<{
       .then((res) => {
         const rows = Array.isArray(res.data) ? res.data : res.data?.results || [];
         const match = rows.find((r: any) =>
-          mode === 'boarding_school'
+          kind === 'boarding_school'
             ? Number(r.boarding_school) === Number(initialData.id)
             : Number(r.college) === Number(initialData.id)
         );
         setShortlisted(Boolean(match));
       })
       .catch(() => setShortlisted(false));
-  }, [slug, mode, initialData?.id]);
+  }, [slug, kind, initialData?.id]);
 
   const toggleShortlist = async () => {
     const u = getStoredUser();
@@ -732,7 +732,7 @@ export const ProfileClient: React.FC<{
     }
     try {
       const payload =
-        mode === 'boarding_school'
+        kind === 'boarding_school'
           ? { boarding_school: initialData?.id }
           : { college: initialData?.id };
       const res = await api.post('/saved/toggle/', payload);
@@ -992,7 +992,7 @@ export const ProfileClient: React.FC<{
                 {shortlisted ? 'Shortlisted' : 'Shortlist'}
               </button>
               <Link
-                href={`/enquire?type=${mode === 'boarding_school' ? 'boarding_school' : 'college'}&slug=${encodeURIComponent(slug)}&id=${initialData?.id || ''}`}
+                href={`/enquire?type=${kind === 'boarding_school' ? 'boarding_school' : 'college'}&slug=${encodeURIComponent(slug)}&id=${initialData?.id || ''}`}
                 className="b b-dl"
                 style={{ background: 'linear-gradient(90deg,#14b8a6,#2563eb)', color: '#fff', borderColor: 'transparent' }}
               >
@@ -2855,9 +2855,7 @@ export const ProfileClient: React.FC<{
                         <option value="BBA / B.Com">BBA / B.Com</option>
                         <option value="B.Sc / M.Sc">B.Sc / M.Sc</option>
                         <option value="Other">Other</option>
-                      
-      <FavouriteAuthModal open={showFavAuth} onClose={() => setShowFavAuth(false)} institutionName={name} />
-</>
+                      </>
                     )}
                   </select>
                 </div>
@@ -3086,6 +3084,7 @@ export const ProfileClient: React.FC<{
           <Home className="w-5 h-5" />
         </Link>
       </div>
+      <FavouriteAuthModal open={showFavAuth} onClose={() => setShowFavAuth(false)} institutionName={data?.name || ''} />
     </div>
   );
 };

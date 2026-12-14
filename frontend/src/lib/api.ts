@@ -258,6 +258,7 @@ export interface PortalUser {
   target_category?: 'engineering' | 'management' | 'boarding_school';
   owner_id?: number | null;
   organization_name?: string;
+  student_profile?: any;
   owner_status?: string;
 }
 
