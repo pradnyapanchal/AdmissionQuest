@@ -225,13 +225,13 @@ export const ListingClient: React.FC<{
       className="aq-listing-root min-h-screen text-[#0e2140]"
       style={{
         fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
-        backgroundColor: '#f7f4ec',
+        backgroundColor: '#f4f8ff',
         backgroundImage: [
           'radial-gradient(640px 460px at 8% 35%, rgba(37, 99, 235, 0.08), transparent 65%)',
           'radial-gradient(620px 440px at 88% 15%, rgba(13, 148, 136, 0.07), transparent 65%)',
           'linear-gradient(to right, rgba(37, 99, 235, 0.08) 1px, transparent 1px)',
           'linear-gradient(to bottom, rgba(37, 99, 235, 0.08) 1px, transparent 1px)',
-          'linear-gradient(180deg, #eef4fc 0%, #fbf8f2 32%, #f6f2e9 70%, #edf3fc 100%)',
+          'linear-gradient(180deg, #e4eeff 0%, #f4f8ff 30%, #eef6ff 65%, #e3edff 100%)',
         ].join(', '),
         backgroundSize: 'auto, auto, 44px 44px, 44px 44px, auto',
         backgroundAttachment: 'fixed',

@@ -168,7 +168,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
       aria-label={title}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="mb-5 rounded-2xl border border-[#2563eb]/20 bg-[#fffdf9]/95 px-4 py-3.5 shadow-[0_14px_30px_-20px_rgba(37,99,235,0.26)]"
+      className="mb-5 rounded-2xl border border-[#2563eb]/20 bg-white/95 px-4 py-3.5 shadow-[0_14px_30px_-20px_rgba(37,99,235,0.26)]"
     >
       <div className="flex items-center justify-between gap-3 mb-3">
         <div className="flex flex-wrap items-center gap-2">
