@@ -12,6 +12,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { BelowListingSeoBlock } from '@/components/BelowListingSeoBlock';
 import { buildListingSEO } from '@/lib/seo';
 import { DEFAULT_FEE_TIERS, fetchFeeTiers, type FeeTierOption } from '@/lib/feeTiers';
+import '@/styles/listing-light-theme.css';
 
 export const ListingClient: React.FC<{
   mode?: 'colleges' | 'boarding_school';
@@ -48,6 +49,13 @@ export const ListingClient: React.FC<{
     boards?: string[];
   }>({});
   const [feeTiers, setFeeTiers] = useState<FeeTierOption[]>(DEFAULT_FEE_TIERS);
+  useEffect(() => {
+    document.body.classList.add('aq-listing-light');
+    return () => {
+      document.body.classList.remove('aq-listing-light');
+    };
+  }, []);
+
   useEffect(() => {
     fetchFeeTiers().then(setFeeTiers);
   }, []);
@@ -214,20 +222,10 @@ export const ListingClient: React.FC<{
 
   return (
     <div
-      className="min-h-screen bg-[#0d2040] text-[#f1f6ff]"
+      className="aq-listing-root min-h-screen text-[#0e2140]"
       style={{
         fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
-        backgroundColor: '#0d2040',
-        backgroundImage: [
-          'radial-gradient(640px 460px at 8% 42%, rgba(56, 189, 248, 0.10), transparent 65%)',
-          'radial-gradient(620px 440px at 88% 18%, rgba(59, 130, 246, 0.10), transparent 65%)',
-          'radial-gradient(540px 420px at 55% 88%, rgba(20, 184, 166, 0.06), transparent 65%)',
-          'linear-gradient(to right, rgba(147, 197, 253, 0.07) 1px, transparent 1px)',
-          'linear-gradient(to bottom, rgba(147, 197, 253, 0.07) 1px, transparent 1px)',
-          'linear-gradient(180deg, #0b1c38 0%, #0e2447 52%, #0a1832 100%)',
-        ].join(', '),
-        backgroundSize: 'auto, auto, auto, 44px 44px, 44px 44px, auto',
-        backgroundAttachment: 'fixed',
+        background: 'linear-gradient(180deg, #e4eeff 0%, #f4f8ff 30%, #eef6ff 65%, #e3edff 100%)',
       }}
     >
       <header className="nv" style={{ position: 'sticky', top: 0, zIndex: 40 }}>

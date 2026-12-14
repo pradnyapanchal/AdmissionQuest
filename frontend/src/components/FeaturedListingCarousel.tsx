@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, MapPin, Sparkles, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MapPin, Pause, Play, Sparkles, Star } from 'lucide-react';
 import { api, type BoardingSchoolItem, type CollegeItem } from '@/lib/api';
 
 interface FeaturedListingCarouselProps {
@@ -34,7 +34,11 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const [items, setItems] = useState<FeaturedItem[]>([]);
   const [scopeLabel, setScopeLabel] = useState<string>('');
   const [loaded, setLoaded] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const scrollTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -70,7 +74,6 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           return;
         }
 
-        // Fallback 1: section-wide featured (ignoring state/city)
         if (mode !== 'boarding_school' && section && (state || city)) {
           const bySection = await fetchList({ section });
           if (!active) return;
@@ -82,7 +85,6 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           }
         }
 
-        // Fallback 2: nationwide featured via listing endpoint
         const nationwide = await fetchList({});
         if (!active) return;
         if (nationwide.length > 0) {
@@ -92,7 +94,6 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           return;
         }
 
-        // Fallback 3: Homepage curated FeaturedInstitution entries (/sections/homepage/)
         const homeRes = await api.get('/sections/homepage/');
         if (!active) return;
         const featuredEntries = Array.isArray(homeRes.data?.featured) ? homeRes.data.featured : [];
@@ -109,7 +110,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         setItems(extracted);
         setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
       } catch {
-        // Keep main listing unaffected if featured fetch fails
+        // Keep main listing unaffected
       } finally {
         if (active) setLoaded(true);
       }
@@ -121,41 +122,92 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
     };
   }, [mode, section, state, city]);
 
+  // Smooth continuous auto-scroll; pauses automatically on hover or when user clicks Stop
+  useEffect(() => {
+    if (!loaded || items.length < 2 || paused || hovered) return;
+    const el = trackRef.current;
+    if (!el) return;
+    let rafId = 0;
+    let last = performance.now();
+    const speedPxPerSec = 38;
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!document.hidden && el.scrollWidth > el.clientWidth + 4) {
+        const half = el.scrollWidth / 2;
+        el.scrollLeft += speedPxPerSec * dt;
+        if (el.scrollLeft >= half) {
+          el.scrollLeft -= half;
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [loaded, items.length, paused, hovered]);
+
   if (!loaded || items.length === 0) return null;
 
   const scrollTrack = (dir: -1 | 1) => {
-    trackRef.current?.scrollBy({ left: dir * 320, behavior: 'smooth' });
+    trackRef.current?.scrollBy({ left: dir * 310, behavior: 'smooth' });
+  };
+
+  const handleUserScroll = () => {
+    setIsScrolling(true);
+    if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = window.setTimeout(() => setIsScrolling(false), 900);
   };
 
   const title = mode === 'boarding_school' ? 'Featured Boarding Schools' : 'Featured Institutions';
+  const displayItems = items.length > 1 ? [...items, ...items] : items;
 
   return (
     <section
       aria-label={title}
-      className="mb-6 rounded-2xl border border-amber-400/30 bg-gradient-to-br from-[#0e2348] via-[#0a1b38] to-[#08152d] p-4 sm:p-5 shadow-lg"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className="mb-6 rounded-2xl border border-[#2563eb]/20 bg-gradient-to-br from-white via-[#f3f8ff] to-[#e9f4ff] p-4 sm:p-5 shadow-[0_18px_38px_-22px_rgba(37,99,235,0.28)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-400/40 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#f59a0b] to-[#ea580c] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
               <Sparkles className="w-3 h-3" />
               Featured
             </span>
-            <h2 className="text-base sm:text-lg font-bold text-white">{title}</h2>
+            <h2
+              className="text-base sm:text-lg font-bold text-[#0b2a63]"
+              style={{ fontFamily: "'Source Serif 4', Georgia, serif" }}
+            >
+              {title}
+            </h2>
           </div>
           {scopeLabel && (
-            <p className="text-xs text-[#9db8e6] mt-0.5">
+            <p className="text-xs text-[#4d6288] mt-0.5">
               Verified partner listings · {scopeLabel}
             </p>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          {items.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              aria-label={paused ? 'Resume moving featured cards' : 'Stop moving featured cards'}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-[#2563eb]/25 bg-white hover:border-[#2563eb] text-[#1d4ed8] text-xs font-semibold cursor-pointer transition shadow-xs"
+            >
+              {paused ? <Play className="w-3 h-3 fill-current" /> : <Pause className="w-3 h-3 fill-current" />}
+              <span>{paused ? 'Play' : 'Stop'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => scrollTrack(-1)}
             aria-label="Scroll featured left"
-            className="h-8 w-8 rounded-full border border-[#3d7bff]/35 bg-[#0a1d3d] hover:border-[#35d0c0] text-white flex items-center justify-center cursor-pointer transition"
+            className="h-8 w-8 rounded-full border border-[#2563eb]/25 bg-white hover:bg-[#eff4ff] text-[#1d4ed8] flex items-center justify-center cursor-pointer transition"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -163,7 +215,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
             type="button"
             onClick={() => scrollTrack(1)}
             aria-label="Scroll featured right"
-            className="h-8 w-8 rounded-full border border-[#3d7bff]/35 bg-[#0a1d3d] hover:border-[#35d0c0] text-white flex items-center justify-center cursor-pointer transition"
+            className="h-8 w-8 rounded-full border border-[#2563eb]/25 bg-white hover:bg-[#eff4ff] text-[#1d4ed8] flex items-center justify-center cursor-pointer transition"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -172,9 +224,10 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
       <div
         ref={trackRef}
-        className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory [scrollbar-width:thin]"
+        onScroll={handleUserScroll}
+        className={`aq-featured-track flex gap-4 overflow-x-auto pb-1.5 ${isScrolling ? 'is-scrolling' : ''}`}
       >
-        {items.map((item) => {
+        {displayItems.map((item, idx) => {
           const href =
             mode === 'boarding_school'
               ? `/boarding-school/${encodeURIComponent(item.slug)}`
@@ -188,10 +241,14 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
           return (
             <article
-              key={`${mode}-${item.id}`}
-              className="snap-start shrink-0 w-[270px] sm:w-[295px] rounded-xl border border-[#3d7bff]/25 bg-[#0c2042]/90 hover:border-amber-400/50 transition overflow-hidden flex flex-col"
+              key={`${mode}-${item.id}-${idx}`}
+              className="shrink-0 w-[268px] sm:w-[290px] rounded-2xl border-2 border-transparent bg-white shadow-[0_14px_28px_-18px_rgba(37,99,235,0.32)] hover:shadow-[0_18px_36px_-16px_rgba(37,99,235,0.45)] transition overflow-hidden flex flex-col"
+              style={{
+                background:
+                  'linear-gradient(#ffffff, #ffffff) padding-box, linear-gradient(135deg, rgba(37,99,235,0.45), rgba(13,148,136,0.35), rgba(249,115,22,0.4)) border-box',
+              }}
             >
-              <Link href={href} className="relative block h-32 bg-[#07152e] overflow-hidden">
+              <Link href={href} className="relative block h-32 bg-gradient-to-br from-[#dce9ff] to-[#d8f5f0] overflow-hidden">
                 {imgSrc ? (
                   <img
                     src={imgSrc}
@@ -200,16 +257,16 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                     className="h-full w-full object-cover transition duration-300 hover:scale-105"
                   />
                 ) : (
-                  <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-[#16366e] to-[#0b1f44] text-xl font-extrabold text-[#93c5fd]">
+                  <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-[#2563eb] to-[#0d9488] text-xl font-extrabold text-white">
                     {item.name.slice(0, 2).toUpperCase()}
                   </div>
                 )}
-                <span className="absolute top-2.5 left-2.5 rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">
+                <span className="absolute top-2.5 left-2.5 rounded-full bg-gradient-to-r from-[#f59a0b] to-[#ea580c] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow">
                   ★ Featured
                 </span>
                 {ratingNum > 0 && (
-                  <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-slate-950/80 px-2 py-0.5 text-[11px] font-bold text-amber-300">
-                    <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
+                  <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-bold text-[#0b2a63] shadow">
+                    <Star className="w-3 h-3 fill-[#f59a0b] text-[#f59a0b]" />
                     {ratingNum.toFixed(1)}
                   </span>
                 )}
@@ -219,25 +276,25 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                 <div>
                   <Link
                     href={href}
-                    className="block text-sm font-bold text-white hover:text-[#35d0c0] line-clamp-1 transition"
+                    className="block text-sm font-bold text-[#0b2a63] hover:text-[#1d4ed8] line-clamp-1 transition"
                   >
                     {item.name}
                   </Link>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-[#9db8e6] line-clamp-1">
-                    <MapPin className="w-3 h-3 shrink-0 text-[#35d0c0]" />
+                  <p className="mt-1 flex items-center gap-1 text-xs text-[#4d6288] line-clamp-1">
+                    <MapPin className="w-3 h-3 shrink-0 text-[#0d9488]" />
                     <span>{[item.city, item.state].filter(Boolean).join(', ')}</span>
                   </p>
                 </div>
 
-                <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-[#dbeafe] truncate">
+                <div className="pt-2 border-t border-[#2563eb]/12 flex items-center justify-between gap-2">
+                  <div className="text-xs font-semibold text-[#1d4ed8] truncate">
                     {feeLabel || (item.ownership ? item.ownership : 'Verified Profile')}
                   </div>
                   <Link
                     href={href}
-                    className="shrink-0 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] px-3 py-1 text-[11px] font-bold text-white transition"
+                    className="shrink-0 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#1e3a8a] hover:brightness-110 px-3 py-1.5 text-[11px] font-bold text-white transition"
                   >
-                    Explore
+                    Explore →
                   </Link>
                 </div>
               </div>

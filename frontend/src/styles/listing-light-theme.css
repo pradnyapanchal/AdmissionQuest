@@ -1,0 +1,176 @@
+/* AdmissionQuest Listing Page Theme — matches Homepage sky-blue / royal-blue (#214cb4) palette
+   without altering existing listing layout or structure. Scoped strictly to body.aq-listing-light. */
+
+body.aq-listing-light {
+  --bg: #f4f8ff;
+  --card: rgba(255, 255, 255, 0.95);
+  --ink: #0e2140;
+  --mut: #4d6288;
+  --ac: #1d4ed8;
+  --ac2: #1e3a8a;
+  --teal: #0d9488;
+  --gold: #b7852b;
+  --line: rgba(30, 70, 140, 0.16);
+  background: linear-gradient(180deg, #e4eeff 0%, #f4f8ff 30%, #eef6ff 65%, #e3edff 100%) !important;
+  color: #0e2140 !important;
+}
+
+/* Outer listing wrapper */
+body.aq-listing-light .aq-listing-root {
+  background: transparent !important;
+  color: #0e2140 !important;
+}
+
+/* Royal Blue Header matching Homepage */
+body.aq-listing-light .aq-listing-root > header {
+  background: #214cb4 !important;
+  border-bottom: 3px solid #1a3d94 !important;
+  box-shadow: 0 10px 28px -16px rgba(20, 50, 130, 0.6) !important;
+}
+body.aq-listing-light .aq-listing-root > header a {
+  color: #ffffff !important;
+}
+
+/* Page Headings & Subtitles */
+body.aq-listing-light .aq-listing-root main h1 {
+  color: #06214f !important;
+  font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif !important;
+}
+body.aq-listing-light .aq-listing-root main > div > div p,
+body.aq-listing-light .aq-listing-root main > div > div > span {
+  color: #36507a !important;
+}
+body.aq-listing-light .aq-listing-root nav[aria-label="Breadcrumb"] a,
+body.aq-listing-light .aq-listing-root nav[aria-label="Breadcrumb"] span {
+  color: #36507a !important;
+}
+
+/* Sticky Upper Filter Bar */
+body.aq-listing-light .aq-listing-root .sticky.top-\[58px\],
+body.aq-listing-light .aq-listing-root .aq-filter-bar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(37, 99, 235, 0.18) !important;
+  box-shadow: 0 10px 24px -18px rgba(37, 99, 235, 0.35) !important;
+}
+body.aq-listing-light .aq-listing-root input[type="search"],
+body.aq-listing-light .aq-listing-root input[type="text"],
+body.aq-listing-light .aq-listing-root select {
+  background: #ffffff !important;
+  color: #0e2140 !important;
+  border-color: rgba(37, 99, 235, 0.24) !important;
+}
+body.aq-listing-light .aq-listing-root input::placeholder {
+  color: #6b7f9e !important;
+}
+body.aq-listing-light .aq-listing-root aside {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(37, 99, 235, 0.18) !important;
+  color: #0e2140 !important;
+  box-shadow: 0 18px 38px -24px rgba(37, 99, 235, 0.25) !important;
+}
+body.aq-listing-light .aq-listing-root aside h2,
+body.aq-listing-light .aq-listing-root aside h3,
+body.aq-listing-light .aq-listing-root aside label,
+body.aq-listing-light .aq-listing-root aside span {
+  color: #0e2140 !important;
+}
+
+/* TicketCards in Listing Page — matching Homepage white gradient-bordered cards */
+body.aq-listing-light .tw {
+  filter: drop-shadow(0 14px 22px rgba(37, 99, 235, 0.14)) !important;
+}
+body.aq-listing-light .tw:hover {
+  filter: drop-shadow(0 20px 28px rgba(37, 99, 235, 0.22)) !important;
+}
+body.aq-listing-light article.tk {
+  border-radius: 18px !important;
+  background:
+    linear-gradient(#ffffff, #ffffff) padding-box,
+    linear-gradient(135deg, rgba(37, 99, 235, 0.55), rgba(20, 184, 166, 0.45), rgba(249, 115, 22, 0.45)) border-box !important;
+  border: 2px solid transparent !important;
+  color: #0e2140 !important;
+}
+body.aq-listing-light .tk-p {
+  background: linear-gradient(135deg, #bcd2ff, #c4f0ea) !important;
+  border-right-color: rgba(30, 70, 140, 0.22) !important;
+}
+body.aq-listing-light .tk-i h4 {
+  color: #0b2a63 !important;
+}
+body.aq-listing-light .tk-i .lc,
+body.aq-listing-light article.tk p,
+body.aq-listing-light article.tk small {
+  color: #4d6288 !important;
+}
+body.aq-listing-light .tk-c span {
+  background: #eff4ff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+}
+body.aq-listing-light .tk-f {
+  border-top-color: rgba(30, 70, 140, 0.18) !important;
+}
+body.aq-listing-light .tk-f .v {
+  color: #0d9488 !important;
+}
+body.aq-listing-light .tk-h {
+  background: #eff4ff !important;
+  color: #1d4ed8 !important;
+  border-color: rgba(37, 99, 235, 0.25) !important;
+}
+body.aq-listing-light .tk-bd {
+  background: #e0f7f4 !important;
+  color: #0b7a70 !important;
+  border-color: rgba(13, 148, 136, 0.4) !important;
+}
+body.aq-listing-light .tk-bd.f {
+  background: linear-gradient(90deg, #f59a0b, #e8590c) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+}
+
+/* Featured Carousel Scrollbar: hidden by default, ultra-thin (3px) only while hovering/scrolling */
+.aq-featured-track {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.aq-featured-track::-webkit-scrollbar {
+  height: 0px;
+  transition: height 0.2s ease;
+}
+.aq-featured-track:hover,
+.aq-featured-track.is-scrolling {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(37, 99, 235, 0.35) transparent;
+}
+.aq-featured-track:hover::-webkit-scrollbar,
+.aq-featured-track.is-scrolling::-webkit-scrollbar {
+  height: 3px;
+}
+.aq-featured-track:hover::-webkit-scrollbar-thumb,
+.aq-featured-track.is-scrolling::-webkit-scrollbar-thumb {
+  background: rgba(37, 99, 235, 0.38);
+  border-radius: 999px;
+}
+
+/* Segmented pills, SEO tables & BelowListingSeoBlock on Light Theme */
+body.aq-listing-light .aq-listing-root .inline-flex.rounded-full {
+  background: #e6eefc !important;
+  border-color: rgba(37, 99, 235, 0.22) !important;
+}
+body.aq-listing-light .aq-listing-root .inline-flex.rounded-full button:not(.bg-\[\#2563eb\]):not(.bg-\[\#3d7bff\]) {
+  color: #1d3f7a !important;
+}
+body.aq-listing-light .aq-listing-root section.below-seo,
+body.aq-listing-light .aq-listing-root [data-seo-block] {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(37, 99, 235, 0.18) !important;
+  color: #0e2140 !important;
+}
+
+/* Footer matching Homepage */
+body.aq-listing-light footer,
+body.aq-listing-light footer.ft {
+  background: linear-gradient(180deg, #1b2f78, #10194a) !important;
+  color: #c9d4f5 !important;
+}
