@@ -251,46 +251,6 @@
       });
     })();
 
-    /* 5. Subtle vertical rain lines on #budget (matching Screenshot 4) */
-    (function () {
-      var s = document.getElementById('budget');
-      if (!s || s.querySelector('canvas.aq-rain')) return;
-      var cv = document.createElement('canvas'); cv.className = 'aq-rain'; cv.setAttribute('aria-hidden', 'true');
-      s.insertBefore(cv, s.firstChild);
-      var cx = cv.getContext('2d'); if (!cx) return;
-      var W = 0, H = 0, P = [], vis = true, run = false, alive = true, rafId = 0;
-      function mk(i) { return { x: Math.random() * W, y: i ? Math.random() * (H + 200) - 200 : -(Math.random() * 200 + 20), v: (3 + Math.random() * 4.5) * (H / 900 + 0.5), l: 60 + Math.random() * 170, w: 0.7 + Math.random() * 1.1, a: 0.18 + Math.random() * 0.3, t: Math.random() < 0.25 }; }
-      function draw() {
-        cx.clearRect(0, 0, W, H);
-        for (var i = 0; i < P.length; i++) {
-          var a = P[i], c = a.t ? '13,148,136' : '43,85,209';
-          var g = cx.createLinearGradient(0, a.y - a.l, 0, a.y);
-          g.addColorStop(0, 'rgba(' + c + ',0)'); g.addColorStop(1, 'rgba(' + c + ',' + a.a.toFixed(3) + ')');
-          cx.strokeStyle = g; cx.lineWidth = a.w; cx.beginPath(); cx.moveTo(a.x, a.y - a.l); cx.lineTo(a.x, a.y); cx.stroke();
-          cx.fillStyle = 'rgba(' + c + ',' + (a.a * 0.85).toFixed(3) + ')'; cx.beginPath(); cx.arc(a.x, a.y, a.w * 1.1, 0, 6.283); cx.fill();
-        }
-      }
-      function size() {
-        var r = s.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
-        if (!r.width || !r.height) return;
-        W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d);
-        cx.setTransform(d, 0, 0, d, 0, 0); P = [];
-        var n = Math.round(Math.min(120, Math.max(40, W / 12)));
-        for (var i = 0; i < n; i++) P.push(mk(true));
-        draw();
-      }
-      function step() {
-        if (!alive || !vis) { run = false; return; }
-        for (var i = 0; i < P.length; i++) { P[i].y += P[i].v; if (P[i].y - P[i].l > H) P[i] = mk(false); }
-        draw(); rafId = requestAnimationFrame(step);
-      }
-      size(); if (!RM) { run = true; rafId = requestAnimationFrame(step); }
-      window.addEventListener('resize', size);
-      var io = new IntersectionObserver(function (en) { vis = en[0].isIntersecting; if (vis && !RM && !run) { run = true; rafId = requestAnimationFrame(step); } });
-      io.observe(s);
-      cleanups.push(function () { alive = false; cancelAnimationFrame(rafId); io.disconnect(); window.removeEventListener('resize', size); if (cv.parentNode) cv.parentNode.removeChild(cv); });
-    })();
-
     return function () {
       cleanups.forEach(function (fn) { try { fn(); } catch (_) {} });
     };
