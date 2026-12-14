@@ -8,10 +8,13 @@ import { TicketCard } from '../components/TicketCard';
 import { SiteFooter } from '../components/SiteFooter';
 import { NotificationBell } from '../components/NotificationBell';
 import { EntryPromoModal } from '../components/EntryPromoModal';
+import { HeroGirlStage } from './HeroGirlStage';
+import '@/styles/home-girl-theme.css';
 
 declare global {
   interface Window {
     initAQHomeFX?: () => void;
+    initAQGirlHomeFX?: () => (() => void) | void;
   }
 }
 
@@ -126,13 +129,20 @@ export const HomeClient: React.FC<{
   }, [homepage, colleges, schools]);
 
   useEffect(() => {
+    document.body.classList.add('aq-home-light');
+    let cleanupGirlFx: (() => void) | undefined;
     let cancelled = false;
     let attempts = 0;
     const tryInit = () => {
       if (cancelled) return;
       if (typeof window.initAQHomeFX === 'function') {
         window.initAQHomeFX();
-      } else if (attempts < 200) {
+      }
+      if (typeof window.initAQGirlHomeFX === 'function' && !cleanupGirlFx) {
+        const res = window.initAQGirlHomeFX();
+        if (typeof res === 'function') cleanupGirlFx = res;
+      }
+      if ((typeof window.initAQHomeFX !== 'function' || !cleanupGirlFx) && attempts < 200) {
         attempts += 1;
         setTimeout(tryInit, 50);
       }
@@ -156,6 +166,8 @@ export const HomeClient: React.FC<{
 
     return () => {
       cancelled = true;
+      document.body.classList.remove('aq-home-light');
+      if (cleanupGirlFx) cleanupGirlFx();
       window.removeEventListener('popstate', onRestore);
       window.removeEventListener('pageshow', onRestore);
     };
@@ -431,20 +443,14 @@ export const HomeClient: React.FC<{
         </nav>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           <NotificationBell dark />
-          <Link
-            href="/login"
-            style={{
-              padding: '7px 14px',
-              borderRadius: '10px',
-              border: '1px solid rgba(140,175,235,0.35)',
-              color: '#e8f0fb',
-              fontSize: '12px',
-              fontWeight: 600,
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            Login
+          <Link className="lg hl header-login" href="/login">
+            <span className="av" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6" />
+              </svg>
+            </span>
+            <span>Login</span>
           </Link>
           <Link className="gs" href="/register">
             <span>Get Started</span>
@@ -523,6 +529,7 @@ export const HomeClient: React.FC<{
             : undefined
         }
       >
+        <canvas className="plx" data-plx="hero" aria-hidden="true"></canvas>
         <div className="w hw14">
           <div className="hc14">
             <span className="tag14" style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -698,9 +705,7 @@ export const HomeClient: React.FC<{
               </div>
             )}
           </div>
-          <div className="hart14" aria-hidden="true">
-            <canvas id="hc2"></canvas>
-          </div>
+          <HeroGirlStage />
         </div>
       </div>
 
