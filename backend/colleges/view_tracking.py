@@ -23,7 +23,7 @@ import secrets
 from typing import Any
 
 from django.conf import settings
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, OperationalError, ProgrammingError, transaction
 from django.db.models import F, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -143,7 +143,10 @@ def parse_ip_limit(raw_value: Any) -> int:
 def get_view_ip_limit_config() -> dict[str, Any]:
     from .models import ViewTrackingSetting
 
-    row = ViewTrackingSetting.objects.filter(pk=SETTING_PK).first()
+    try:
+        row = ViewTrackingSetting.objects.filter(pk=SETTING_PK).first()
+    except (ProgrammingError, OperationalError):
+        row = None
     limit = DEFAULT_VIEW_IP_DAILY_LIMIT
     updated_at = None
     updated_by = ''
@@ -287,46 +290,52 @@ def record_institution_view(request: Any, entity_type: str, obj: Any) -> dict[st
     counted = False
     reason = 'counted'
 
-    with transaction.atomic():
-        # Lock the target row so concurrent requests cannot race past the IP cap or vid check.
-        locked = model_cls.objects.select_for_update().get(pk=obj.pk)
+    try:
+        with transaction.atomic():
+            # Lock the target row so concurrent requests cannot race past the IP cap or vid check.
+            locked = model_cls.objects.select_for_update().get(pk=obj.pk)
 
-        ip_views_today = InstitutionDailyView.objects.filter(
-            entity_type=entity_type,
-            entity_id=locked.pk,
-            view_date=today,
-            ip_hash=ip_hash,
-        ).count()
-        if ip_views_today >= ip_limit:
-            reason = 'ip_limit_reached'
-            actual_views = int(locked.view_count or 0)
-        elif InstitutionDailyView.objects.filter(
-            entity_type=entity_type,
-            entity_id=locked.pk,
-            view_date=today,
-            vid=vid,
-        ).exists():
-            reason = 'already_viewed_today'
-            actual_views = int(locked.view_count or 0)
-        else:
-            try:
-                with transaction.atomic():
-                    InstitutionDailyView.objects.create(
-                        entity_type=entity_type,
-                        entity_id=locked.pk,
-                        vid=vid,
-                        ip_hash=ip_hash,
-                        view_date=today,
-                    )
-                model_cls.objects.filter(pk=locked.pk).update(
-                    view_count=Coalesce(F('view_count'), Value(0)) + 1
-                )
-                locked.refresh_from_db(fields=['view_count'])
+            ip_views_today = InstitutionDailyView.objects.filter(
+                entity_type=entity_type,
+                entity_id=locked.pk,
+                view_date=today,
+                ip_hash=ip_hash,
+            ).count()
+            if ip_views_today >= ip_limit:
+                reason = 'ip_limit_reached'
                 actual_views = int(locked.view_count or 0)
-                counted = True
-            except IntegrityError:
+            elif InstitutionDailyView.objects.filter(
+                entity_type=entity_type,
+                entity_id=locked.pk,
+                view_date=today,
+                vid=vid,
+            ).exists():
                 reason = 'already_viewed_today'
                 actual_views = int(locked.view_count or 0)
+            else:
+                try:
+                    with transaction.atomic():
+                        InstitutionDailyView.objects.create(
+                            entity_type=entity_type,
+                            entity_id=locked.pk,
+                            vid=vid,
+                            ip_hash=ip_hash,
+                            view_date=today,
+                        )
+                    model_cls.objects.filter(pk=locked.pk).update(
+                        view_count=Coalesce(F('view_count'), Value(0)) + 1
+                    )
+                    locked.refresh_from_db(fields=['view_count'])
+                    actual_views = int(locked.view_count or 0)
+                    counted = True
+                except IntegrityError:
+                    reason = 'already_viewed_today'
+                    actual_views = int(locked.view_count or 0)
+
+    except (ProgrammingError, OperationalError):
+        reason = 'migration_pending'
+        actual_views = int(obj.view_count or 0)
+        counted = False
 
     if counted:
         try:

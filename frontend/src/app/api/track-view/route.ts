@@ -6,13 +6,23 @@ const VID_RE = /^[A-Za-z0-9_-]{12,64}$/;
 const VID_COOKIE_NAME = 'vid';
 const VID_MAX_AGE = 365 * 24 * 60 * 60; // 1 year
 
+function pickAbsoluteUrl(candidate: string | undefined): string {
+  const val = (candidate || '').trim();
+  if (!val || !/^https?:\/\//i.test(val)) return '';
+  return val.replace(/\/+$/, '');
+}
+
 function getBackendApiBase(): string {
-  const raw = (
-    process.env.BACKEND_API_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    'http://127.0.0.1:8000/api'
-  ).replace(/\/+$/, '');
-  return raw;
+  // Prefer explicit server-side URLs or NEXT_PUBLIC_API_ORIGIN (matches next.config.ts & page.tsx); ignore relative "/api"
+  const raw =
+    pickAbsoluteUrl(process.env.BACKEND_API_URL) ||
+    pickAbsoluteUrl(process.env.BACKEND_URL) ||
+    pickAbsoluteUrl(process.env.NEXT_PUBLIC_API_ORIGIN) ||
+    pickAbsoluteUrl(process.env.NEXT_PUBLIC_API_URL) ||
+    (process.env.NODE_ENV === 'production' || process.env.VERCEL
+      ? 'https://admissionquest-backend.onrender.com/api'
+      : 'http://127.0.0.1:8000/api');
+  return raw.endsWith('/api') ? raw : `${raw}/api`;
 }
 
 function extractForwardIp(req: NextRequest): string {
@@ -23,6 +33,16 @@ function extractForwardIp(req: NextRequest): string {
   const realIp = req.headers.get('x-real-ip')?.trim();
   if (realIp) return realIp;
   return '';
+}
+
+function buildCookieHeader(rawCookie: string | null, vid: string): string {
+  if (!rawCookie) return `${VID_COOKIE_NAME}=${vid}`;
+  const parts = rawCookie
+    .split(';')
+    .map((p) => p.trim())
+    .filter((p) => p && !p.startsWith(`${VID_COOKIE_NAME}=`));
+  parts.push(`${VID_COOKIE_NAME}=${vid}`);
+  return parts.join('; ');
 }
 
 export async function POST(req: NextRequest) {
@@ -63,12 +83,7 @@ export async function POST(req: NextRequest) {
     headers['Authorization'] = authHeader;
   }
 
-  const rawCookie = req.headers.get('cookie');
-  headers['Cookie'] = rawCookie
-    ? rawCookie.includes(`${VID_COOKIE_NAME}=`)
-      ? rawCookie
-      : `${rawCookie}; ${VID_COOKIE_NAME}=${vid}`
-    : `${VID_COOKIE_NAME}=${vid}`;
+  headers['Cookie'] = buildCookieHeader(req.headers.get('cookie'), vid);
 
   const segment = kind === 'boarding_school' ? 'boarding-schools' : 'colleges';
   const backendUrl = `${getBackendApiBase()}/${segment}/${encodeURIComponent(slug)}/view/`;
@@ -85,10 +100,8 @@ export async function POST(req: NextRequest) {
     const res = NextResponse.json(data, { status: upstream.status });
     res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
 
-    const isHttps =
-      req.nextUrl.protocol === 'https:' ||
-      req.headers.get('x-forwarded-proto') === 'https' ||
-      process.env.NODE_ENV === 'production';
+    const forwardedProto = (req.headers.get('x-forwarded-proto') || '').split(',')[0]?.trim().toLowerCase();
+    const isHttps = req.nextUrl.protocol === 'https:' || forwardedProto === 'https';
 
     res.cookies.set(VID_COOKIE_NAME, vid, {
       httpOnly: true,

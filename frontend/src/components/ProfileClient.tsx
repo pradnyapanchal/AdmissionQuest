@@ -25,6 +25,8 @@ function cleanText(raw?: string | null): string {
     .trim();
 }
 
+const inFlightTrackViews = new Map<string, Promise<number | null>>();
+
 const TAB_ICONS: Record<TabKey, React.ReactNode> = {
   overview: <Home className="w-3.5 h-3.5 shrink-0" />,
   courses: <BookOpen className="w-3.5 h-3.5 shrink-0" />,
@@ -102,8 +104,6 @@ export const ProfileClient: React.FC<{
       .finally(() => setLoading(false));
   }, [kind, slug, initialData]);
 
-  const recordedViewKeyRef = useRef<string | null>(null);
-
   // Track recently viewed institutions in localStorage for personalized recommendations
   useEffect(() => {
     if (typeof window !== 'undefined' && data?.id) {
@@ -119,35 +119,49 @@ export const ProfileClient: React.FC<{
   // Record unique daily view via first-party proxy (httpOnly vid cookie + hashed IP daily cap)
   useEffect(() => {
     if (!slug) return;
+    let active = true;
     const visitKey = `${kind}:${slug}`;
-    if (recordedViewKeyRef.current === visitKey) return;
-    recordedViewKeyRef.current = visitKey;
 
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    try {
-      const token =
-        localStorage.getItem('aq_admin_access_token') ||
-        localStorage.getItem('aq_owner_access_token') ||
-        localStorage.getItem('aq_access_token');
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-    } catch {}
-
-    fetch('/api/track-view', {
-      method: 'POST',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers,
-      body: JSON.stringify({ kind, slug }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((res) => {
-        if (res && typeof res.view_count === 'number') {
-          setViewCount(res.view_count);
+    let reqPromise = inFlightTrackViews.get(visitKey);
+    if (!reqPromise) {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      try {
+        const token =
+          localStorage.getItem('aq_admin_access_token') ||
+          localStorage.getItem('aq_owner_access_token') ||
+          localStorage.getItem('aq_access_token');
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
         }
+      } catch {}
+
+      reqPromise = fetch('/api/track-view', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers,
+        body: JSON.stringify({ kind, slug }),
       })
-      .catch(() => {});
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => (res && typeof res.view_count === 'number' ? res.view_count : null))
+        .catch(() => null)
+        .finally(() => {
+          setTimeout(() => {
+            inFlightTrackViews.delete(visitKey);
+          }, 1500);
+        });
+      inFlightTrackViews.set(visitKey, reqPromise);
+    }
+
+    reqPromise.then((nextCount) => {
+      if (active && typeof nextCount === 'number') {
+        setViewCount(nextCount);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
   }, [kind, slug]);
 
   // Fetch Similar Colleges/Schools (strictly 6 from the same region: city first, then same state) and Recommended

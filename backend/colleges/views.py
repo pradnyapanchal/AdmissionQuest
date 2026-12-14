@@ -196,7 +196,15 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
             qs = qs.filter(status__iexact=status_val)
         feat_val = params.get('is_featured')
         if feat_val in ('true', '1'):
-            qs = qs.filter(is_featured=True)
+            from sections.models import FeaturedInstitution
+            feat_college_ids = list(
+                FeaturedInstitution.objects.filter(is_active=True, college_id__isnull=False)
+                .values_list('college_id', flat=True)
+            )
+            if feat_college_ids:
+                qs = qs.filter(Q(is_featured=True) | Q(id__in=feat_college_ids))
+            else:
+                qs = qs.filter(is_featured=True)
         elif feat_val in ('false', '0'):
             qs = qs.filter(is_featured=False)
 
@@ -210,7 +218,7 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
             qs = qs.annotate(
                 _has_courses=Exists(CollegeCourse.objects.filter(college=OuterRef('pk'))),
                 _has_fees=Exists(CourseFee.objects.filter(college=OuterRef('pk'))),
-            ).order_by('-_has_courses', '-_has_fees', '-rating', 'name')
+            ).order_by('-is_featured', '-_has_courses', '-_has_fees', '-rating', 'name')
 
         return qs
 
@@ -574,13 +582,23 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             qs = qs.filter(status__iexact=status_val)
         feat_val = params.get('is_featured')
         if feat_val in ('true', '1'):
-            qs = qs.filter(is_featured=True)
+            from sections.models import FeaturedInstitution
+            feat_school_ids = list(
+                FeaturedInstitution.objects.filter(is_active=True, boarding_school_id__isnull=False)
+                .values_list('boarding_school_id', flat=True)
+            )
+            if feat_school_ids:
+                qs = qs.filter(Q(is_featured=True) | Q(id__in=feat_school_ids))
+            else:
+                qs = qs.filter(is_featured=True)
         elif feat_val in ('false', '0'):
             qs = qs.filter(is_featured=False)
         if params.get('is_verified') in ('true', '1'):
             qs = qs.filter(is_verified=True)
         from sections.fee_tiers import apply_budget_filter
         qs = apply_budget_filter(qs, params.get('budget'), 'annual_fee_min_inr')
+        if self.action == 'list' and not params.get('ordering'):
+            qs = qs.order_by('-is_featured', '-rating', 'name')
         return qs
 
     @action(detail=False, methods=['get'], url_path='facets', permission_classes=[AllowAny])

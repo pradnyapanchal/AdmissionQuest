@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { api, CollegeItem, BoardingSchoolItem } from '@/lib/api';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { TicketCard } from '@/components/TicketCard';
+import { FeaturedListingCarousel } from '@/components/FeaturedListingCarousel';
 import { SiteFooter } from '@/components/SiteFooter';
 import { BelowListingSeoBlock } from '@/components/BelowListingSeoBlock';
 import { buildListingSEO } from '@/lib/seo';
@@ -431,6 +432,14 @@ export const ListingClient: React.FC<{
               </div>
             )}
           </div>
+
+          {/* FEATURED INSTITUTIONS / BOARDING SCHOOLS SHOWCASE CAROUSEL */}
+          <FeaturedListingCarousel
+            mode={mode}
+            section={section}
+            state={state}
+            city={city}
+          />
 
           {/* 12-COLUMN GRID: 3-COL LEFT RAIL + 9-COL FULL-WIDTH RESULTS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
