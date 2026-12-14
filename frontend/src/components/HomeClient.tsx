@@ -224,6 +224,7 @@ export const HomeClient: React.FC<{
   const [smartOpen, setSmartOpen] = useState(false);
   const [personalizedRecs, setPersonalizedRecs] = useState<any[]>([]);
   const [openFaqId, setOpenFaqId] = useState<number | string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSubNav, setActiveSubNav] = useState<string>('top');
   const jtRef = React.useRef<HTMLDivElement | null>(null);
   const subNavLockUntil = React.useRef<number>(0);
@@ -499,7 +500,7 @@ export const HomeClient: React.FC<{
             )}
           </span>
         </Link>
-        <nav className="nl" id="nl">
+        <nav className={`nl ${mobileMenuOpen ? 'open' : ''}`} id="nl" onClick={() => setMobileMenuOpen(false)}>
           <Link href="/">Home</Link>
           <Link href="/about">About Us</Link>
           <Link href="/top-schools">Top Schools</Link>
@@ -532,7 +533,15 @@ export const HomeClient: React.FC<{
               </svg>
             </b>
           </Link>
-          <button className="mb" id="mb" aria-label="Menu" aria-expanded="false" aria-controls="nl">
+          <button
+            type="button"
+            className="mb"
+            id="mb"
+            aria-label="Menu"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="nl"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+          >
             <span></span>
             <span></span>
             <span></span>
@@ -1092,40 +1101,54 @@ export const HomeClient: React.FC<{
         </div>
       </section>
 
-      <section id="eligibility">
+      <section id="eligibility" className="hxs">
+        <canvas className="hx-net" data-m="net" aria-hidden="true"></canvas>
         <div className="w el">
           <div className="rv">
             <span className="eb">Find your path</span>
             <h2>Where are you starting from?</h2>
-            <p className="sub">Pick your current stage to jump straight to relevant listings.</p>
-            <div className="ch">
+            <p className="sub">Choose your current academic stage to unlock curated institutions, entrance exams, and fee filters.</p>
+            <div className="ch elig-card-grid" role="radiogroup" aria-label="Academic stage">
               {[
-                { id: '10', label: 'Class 10 / Foundation', sub: 'Boarding & junior' },
-                { id: '12', label: 'Class 12 / Diploma', sub: 'B.Tech, B.E., BBA' },
-                { id: 'grad', label: 'Graduate', sub: 'MBA & PGDM' },
-                { id: 'bs', label: 'Residential School', sub: 'Grades 1–12' },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  className={eligChoice === opt.id ? 'on' : ''}
-                  onClick={() => setEligChoice(opt.id)}
-                >
-                  {opt.label}
-                  <span>{opt.sub}</span>
-                </button>
-              ))}
+                { id: '10', icon: '📘', tag: 'Foundation', label: 'Class 10 / Foundation', sub: 'Boarding & junior schools' },
+                { id: '12', icon: '🎓', tag: 'Undergraduate', label: 'Class 12 / Diploma', sub: 'B.Tech, B.E. & BBA' },
+                { id: 'grad', icon: '🏛️', tag: 'Postgraduate', label: 'Graduate', sub: 'MBA & PGDM programmes' },
+                { id: 'bs', icon: '🏫', tag: 'Residential', label: 'Residential School', sub: 'Grades 1–12 boarding' },
+              ].map((opt) => {
+                const active = eligChoice === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`elig-card ${active ? 'on' : ''}`}
+                    onClick={() => setEligChoice(opt.id)}
+                  >
+                    <div className="elig-card-top">
+                      <span className="elig-ic" aria-hidden="true">{opt.icon}</span>
+                      <span className="elig-check" aria-hidden="true">{active ? '✓' : '→'}</span>
+                    </div>
+                    <strong className="elig-title">{opt.label}</strong>
+                    <span className="elig-sub">{opt.sub}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
-          <div className="res rv">
+          <div className="res rv elig-res-card">
             <span className="eb">{elig.badge}</span>
             <h3>{elig.title}</h3>
             <p>{elig.desc}</p>
-            <div className="pl">
+            <div className="pl elig-pills">
               {elig.pills.map((p) => (
                 <span key={p}>{p}</span>
               ))}
             </div>
+            <ul className="elig-highlights">
+              <li>Verified fees, accreditation &amp; seat intake</li>
+              <li>Side-by-side comparison &amp; free counselling</li>
+            </ul>
             <Link className="btn" href={elig.to}>
               Explore matching options <i>→</i>
             </Link>
@@ -1653,7 +1676,7 @@ export const HomeClient: React.FC<{
       </section>
 
       <section id="blogs" className="hxs alt" data-hx="blogs">
-        <canvas className="hx-net" data-m="net" aria-hidden="true"></canvas>
+        <canvas className="plx" data-plx="blogs" aria-hidden="true"></canvas>
         <div className="w">
           <div className="hd rv">
             <div>
