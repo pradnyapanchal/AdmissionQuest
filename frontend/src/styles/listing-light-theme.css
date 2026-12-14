@@ -75,27 +75,48 @@ body.aq-listing-light .aq-listing-root aside span {
   color: #0e2140 !important;
 }
 
-/* TicketCards in Listing Page — matching Homepage white gradient-bordered cards */
+/* TicketCards in Listing Page — matching Exact Screenshot 1 */
 body.aq-listing-light .tw {
-  filter: drop-shadow(0 14px 22px rgba(37, 99, 235, 0.14)) !important;
+  filter: drop-shadow(0 16px 24px rgba(30, 64, 150, 0.15)) !important;
+  box-shadow: none !important;
 }
 body.aq-listing-light .tw:hover {
-  filter: drop-shadow(0 20px 28px rgba(37, 99, 235, 0.22)) !important;
+  filter: drop-shadow(0 22px 32px rgba(30, 64, 150, 0.24)) !important;
+  box-shadow: none !important;
 }
 body.aq-listing-light article.tk {
+  position: relative;
+  overflow: hidden;
   border-radius: 18px !important;
   background:
     linear-gradient(#ffffff, #ffffff) padding-box,
-    linear-gradient(135deg, rgba(37, 99, 235, 0.55), rgba(20, 184, 166, 0.45), rgba(249, 115, 22, 0.45)) border-box !important;
+    linear-gradient(135deg, rgba(37, 99, 235, 0.48), rgba(20, 184, 166, 0.38), rgba(249, 115, 22, 0.48)) border-box !important;
   border: 2px solid transparent !important;
   color: #0e2140 !important;
 }
+body.aq-listing-light article.tk::before {
+  content: '';
+  position: absolute;
+  right: -24px;
+  top: -24px;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.34), transparent 70%);
+  z-index: 0;
+  pointer-events: none;
+}
 body.aq-listing-light .tk-p {
-  background: linear-gradient(135deg, #bcd2ff, #c4f0ea) !important;
-  border-right-color: rgba(30, 70, 140, 0.22) !important;
+  background: linear-gradient(155deg, #0e2046, #0a1936) !important;
+  border-right: 2px dashed rgba(30, 70, 140, 0.22) !important;
+}
+body.aq-listing-light .tk-i {
+  position: relative;
+  z-index: 1;
 }
 body.aq-listing-light .tk-i h4 {
   color: #0b2a63 !important;
+  font-weight: 700 !important;
 }
 body.aq-listing-light .tk-i .lc,
 body.aq-listing-light article.tk p,
@@ -103,20 +124,25 @@ body.aq-listing-light article.tk small {
   color: #4d6288 !important;
 }
 body.aq-listing-light .tk-c span {
-  background: #eff4ff !important;
-  color: #1d4ed8 !important;
-  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+  background: #e6eefc !important;
+  color: #1d3f7a !important;
+  border: 1px solid rgba(30, 70, 140, 0.16) !important;
 }
 body.aq-listing-light .tk-f {
-  border-top-color: rgba(30, 70, 140, 0.18) !important;
+  border-top-color: rgba(30, 70, 140, 0.14) !important;
 }
 body.aq-listing-light .tk-f .v {
-  color: #0d9488 !important;
+  color: #0b2a63 !important;
+  font-weight: 700 !important;
+}
+body.aq-listing-light .tk-f .btn {
+  background: linear-gradient(135deg, #2563eb, #1e3a8a) !important;
+  color: #ffffff !important;
 }
 body.aq-listing-light .tk-h {
-  background: #eff4ff !important;
-  color: #1d4ed8 !important;
-  border-color: rgba(37, 99, 235, 0.25) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #0b2a63 !important;
+  border-color: rgba(30, 70, 140, 0.18) !important;
 }
 body.aq-listing-light .tk-bd {
   background: #e0f7f4 !important;

@@ -486,7 +486,7 @@ body.aq-home-light .pn-n {
   -webkit-text-stroke: 1px rgba(29, 78, 216, 0.22);
 }
 
-/* Gradient-Bordered Creative Cards (TicketCard, Browse, Rankings, Placements, Popular Courses) */
+/* Remove ALL black shadows & dark overlays from every section and window */
 body.aq-home-light section,
 body.aq-home-light section#browse,
 body.aq-home-light section#rankings,
@@ -496,43 +496,69 @@ body.aq-home-light section#featured,
 body.aq-home-light section#recommended,
 body.aq-home-light section#places,
 body.aq-home-light section#budget,
-body.aq-home-light section#blogs {
+body.aq-home-light section#blogs,
+body.aq-home-light .bl {
   box-shadow: none !important;
+  filter: none !important;
 }
 body.aq-home-light section#browse {
   background: transparent !important;
 }
+body.aq-home-light .win {
+  background: #dfe9fb !important;
+  box-shadow: 0 28px 50px -26px rgba(30, 64, 150, 0.35) !important;
+  border-color: rgba(30, 70, 140, 0.18) !important;
+}
+body.aq-home-light .win::after {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15) !important;
+}
+
+/* EXACT TicketCard Design Matching Screenshot 1 */
 body.aq-home-light .tw {
-  filter: none !important;
-  box-shadow: 0 22px 44px -24px rgba(43, 85, 209, 0.34) !important;
-  border-radius: 18px;
+  filter: drop-shadow(0 16px 24px rgba(30, 64, 150, 0.15)) !important;
+  box-shadow: none !important;
 }
 body.aq-home-light .tw:hover {
-  filter: none !important;
-  box-shadow: 0 28px 52px -22px rgba(43, 85, 209, 0.44) !important;
+  filter: drop-shadow(0 22px 32px rgba(30, 64, 150, 0.24)) !important;
+  box-shadow: none !important;
 }
 body.aq-home-light .tk-p {
-  background: linear-gradient(135deg, #bcd2ff, #c4f0ea) !important;
-  border-right-color: rgba(30, 70, 140, 0.22) !important;
+  background: linear-gradient(155deg, #0e2046, #0a1936) !important;
+  border-right: 2px dashed rgba(30, 70, 140, 0.22) !important;
+}
+body.aq-home-light .tk-i {
+  position: relative;
+  z-index: 1;
 }
 body.aq-home-light .tk-i h4 {
-  color: #0e2140 !important;
+  color: #0b2a63 !important;
+  font-weight: 700 !important;
 }
 body.aq-home-light .tk-c span {
-  background: #eff4ff !important;
-  color: #1d4ed8 !important;
-  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+  background: #e6eefc !important;
+  color: #1d3f7a !important;
+  border: 1px solid rgba(30, 70, 140, 0.16) !important;
 }
 body.aq-home-light .tk-f {
-  border-top-color: rgba(30, 70, 140, 0.18) !important;
+  border-top-color: rgba(30, 70, 140, 0.14) !important;
 }
 body.aq-home-light .tk-f .v {
-  color: #0d9488 !important;
+  color: #0b2a63 !important;
+  font-weight: 700 !important;
+}
+body.aq-home-light .tk-f .btn {
+  background: linear-gradient(135deg, #2563eb, #1e3a8a) !important;
+  color: #ffffff !important;
 }
 body.aq-home-light .tk-h {
-  background: #eff4ff !important;
-  color: #1d4ed8 !important;
-  border-color: rgba(37, 99, 235, 0.25) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #0b2a63 !important;
+  border: 1px solid rgba(30, 70, 140, 0.18) !important;
+}
+body.aq-home-light .tk-h.on {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
 }
 body.aq-home-light .empty {
   background: rgba(255, 255, 255, 0.92) !important;
@@ -587,10 +613,22 @@ body.aq-home-light article.tk {
   border-radius: 18px !important;
   background:
     linear-gradient(#ffffff, #ffffff) padding-box,
-    linear-gradient(135deg, rgba(37, 99, 235, 0.5), rgba(20, 184, 166, 0.42), rgba(249, 115, 22, 0.45)) border-box !important;
+    linear-gradient(135deg, rgba(37, 99, 235, 0.48), rgba(20, 184, 166, 0.38), rgba(249, 115, 22, 0.48)) border-box !important;
   border: 2px solid transparent !important;
-  box-shadow: 0 24px 46px -26px rgba(43, 85, 209, 0.36) !important;
+  box-shadow: none !important;
   color: #0e2140 !important;
+}
+body.aq-home-light article.tk::before {
+  content: '';
+  position: absolute;
+  right: -24px;
+  top: -24px;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.34), transparent 70%);
+  z-index: 0;
+  pointer-events: none;
 }
 body.aq-home-light article.tk h3,
 body.aq-home-light article.tk h4,
@@ -634,13 +672,14 @@ body.aq-home-light .tk-bd.f {
   border: 0 !important;
 }
 
-/* Tabs, Pills & Buttons */
+/* Tabs, Pills & Buttons — Deep Navy Unselected + Royal Blue Active (Screenshot 1) */
 body.aq-home-light .tb button,
 body.aq-home-light .chip,
 body.aq-home-light .pl {
-  background: #e6eefc;
-  color: #1d3f7a;
-  border-color: rgba(30, 70, 140, 0.2);
+  background: #142a52 !important;
+  color: #ffffff !important;
+  border-color: #142a52 !important;
+  font-weight: 600 !important;
 }
 body.aq-home-light .tb button.on,
 body.aq-home-light button.on,
@@ -653,7 +692,7 @@ body.aq-home-light .pl.on {
 body.aq-home-light .btn:not(.o) {
   background: linear-gradient(135deg, #2563eb, #1e3a8a) !important;
   color: #ffffff !important;
-  box-shadow: 0 14px 28px -12px rgba(43, 85, 209, 0.65) !important;
+  box-shadow: 0 14px 28px -12px rgba(43, 85, 209, 0.55) !important;
   border-radius: 12px;
 }
 body.aq-home-light .btn.o,
@@ -663,20 +702,38 @@ body.aq-home-light a.btn.o {
   border: 1.5px solid #2b55d1 !important;
 }
 
-/* Stats Strip (.sg) */
-body.aq-home-light .sg {
-  border-radius: 20px;
-  overflow: hidden;
-  background: linear-gradient(135deg, #1d4ed8, #0e7490 60%, #0d9488) !important;
-  box-shadow: 0 30px 60px -28px rgba(29, 78, 216, 0.7) !important;
+/* Why Us Section (#why) — Exact Screenshot 2 (Photo Background + White Text + Frosted Glass Stats Bar, NO black overlay) */
+body.aq-home-light section#why .zbg::before {
+  background: rgba(14, 34, 68, 0.22) !important;
+}
+body.aq-home-light section#why .eb {
+  background: transparent !important;
   border: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  color: #35d0c0 !important;
 }
-body.aq-home-light .sg div {
-  color: #d6e6ff !important;
-  border-color: rgba(255, 255, 255, 0.18) !important;
+body.aq-home-light section#why h2 {
+  color: #ffffff !important;
 }
-body.aq-home-light .sg b,
-body.aq-home-light .sg div b {
+body.aq-home-light section#why p,
+body.aq-home-light section#why .sub {
+  color: rgba(235, 243, 255, 0.9) !important;
+}
+body.aq-home-light section#why .sg {
+  border-radius: 20px !important;
+  overflow: hidden;
+  background: rgba(14, 30, 56, 0.62) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(216, 179, 106, 0.38) !important;
+  box-shadow: 0 24px 48px -26px rgba(14, 34, 68, 0.55) !important;
+}
+body.aq-home-light section#why .sg div {
+  color: rgba(214, 228, 255, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+body.aq-home-light section#why .sg b,
+body.aq-home-light section#why .sg div b {
   color: #ffffff !important;
 }
 
@@ -697,6 +754,30 @@ body.aq-home-light .mq.r2 span:not(.d) {
 }
 
 /* FAQ, Cards & Extra Sections — crisp dark-navy text for 100% visibility */
+/* Clean Light Cards for Journey, Eligibility, Locations, Exams, FAQ (Zero black backgrounds) */
+body.aq-home-light .st,
+body.aq-home-light .jr-r > div,
+body.aq-home-light .res,
+body.aq-home-light .hx-ch a {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid rgba(30, 70, 140, 0.16) !important;
+  color: #0e2140 !important;
+  box-shadow: 0 18px 36px -24px rgba(43, 85, 209, 0.28) !important;
+}
+body.aq-home-light .hx-ch a b {
+  background: #e6eefc !important;
+  color: #1d4ed8 !important;
+}
+body.aq-home-light .st h3,
+body.aq-home-light .res h3,
+body.aq-home-light .xc h3 {
+  color: #0b2a63 !important;
+}
+body.aq-home-light .st p,
+body.aq-home-light .res p,
+body.aq-home-light .xc p {
+  color: #4d6288 !important;
+}
 body.aq-home-light .fq details,
 body.aq-home-light details,
 body.aq-home-light #faq details,
