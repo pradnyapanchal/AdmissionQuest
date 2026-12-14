@@ -164,22 +164,35 @@
       cleanups.push(function () { alive = false; cancelAnimationFrame(rafId); });
     })();
 
-    /* 4. Budget section light rain */
-    (function () {
-      var s = document.getElementById('budget');
+    /* 4. Vivid light rain animation on Refine by attributes (#budget) and Latest blogs (#blogs) */
+    ['budget', 'blogs'].forEach(function (secId) {
+      var s = document.getElementById(secId);
       if (!s || s.querySelector('canvas.aq-rain')) return;
       var cv = document.createElement('canvas'); cv.className = 'aq-rain'; cv.setAttribute('aria-hidden', 'true');
       s.insertBefore(cv, s.firstChild);
       var cx = cv.getContext('2d'); if (!cx) return;
-      var W = 0, H = 0, P = [], vis = false, run = false, alive = true, rafId = 0;
-      function mk(i) { return { x: Math.random() * W, y: i ? Math.random() * (H + 200) - 200 : -(Math.random() * 200 + 20), v: (3 + Math.random() * 5) * (H / 900 + 0.5), l: 60 + Math.random() * 170, w: 0.6 + Math.random() * 1.1, a: 0.16 + Math.random() * 0.34, t: Math.random() < 0.2 }; }
+      var W = 0, H = 0, P = [], vis = true, run = false, alive = true, rafId = 0;
+      function mk(i) {
+        return {
+          x: Math.random() * W,
+          y: i ? Math.random() * (H + 220) - 220 : -(Math.random() * 200 + 20),
+          v: (3.2 + Math.random() * 4.8) * (H / 850 + 0.55),
+          l: 70 + Math.random() * 180,
+          w: 0.9 + Math.random() * 1.4,
+          a: 0.28 + Math.random() * 0.36,
+          t: Math.random() < 0.35
+        };
+      }
       function draw() {
         cx.clearRect(0, 0, W, H);
         for (var i = 0; i < P.length; i++) {
-          var a = P[i], c = a.t ? '13,148,136' : '43,85,209';
+          var a = P[i], c = a.t ? '13,148,136' : '37,99,235';
           var g = cx.createLinearGradient(0, a.y - a.l, 0, a.y);
-          g.addColorStop(0, 'rgba(' + c + ',0)'); g.addColorStop(1, 'rgba(' + c + ',' + a.a.toFixed(3) + ')');
+          g.addColorStop(0, 'rgba(' + c + ',0)');
+          g.addColorStop(1, 'rgba(' + c + ',' + a.a.toFixed(3) + ')');
           cx.strokeStyle = g; cx.lineWidth = a.w; cx.beginPath(); cx.moveTo(a.x, a.y - a.l); cx.lineTo(a.x, a.y); cx.stroke();
+          cx.fillStyle = 'rgba(' + c + ',' + Math.min(0.85, a.a * 1.15).toFixed(3) + ')';
+          cx.beginPath(); cx.arc(a.x, a.y, a.w * 1.25, 0, 6.283); cx.fill();
         }
       }
       function size() {
@@ -187,25 +200,103 @@
         if (!r.width || !r.height) return;
         W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d);
         cx.setTransform(d, 0, 0, d, 0, 0); P = [];
-        var n = Math.round(Math.min(120, Math.max(40, W / 12)));
+        var n = Math.round(Math.min(130, Math.max(45, W / 11)));
         for (var i = 0; i < n; i++) P.push(mk(true));
         draw();
       }
       function step() {
         if (!alive || !vis) { run = false; return; }
-        for (var i = 0; i < P.length; i++) { P[i].y += P[i].v; if (P[i].y - P[i].l > H) P[i] = mk(false); }
+        for (var i = 0; i < P.length; i++) {
+          P[i].y += P[i].v;
+          if (P[i].y - P[i].l > H) P[i] = mk(false);
+        }
         draw(); rafId = requestAnimationFrame(step);
       }
+      size();
+      if (!RM) { run = true; rafId = requestAnimationFrame(step); }
       window.addEventListener('resize', size);
+      var ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null;
+      if (ro) ro.observe(s);
       var io = new IntersectionObserver(function (en) {
         vis = en[0].isIntersecting;
         if (!vis) return;
-        if (!W) size();
+        if (!W || Math.abs(s.getBoundingClientRect().height - H) > 20) size();
         if (!RM && !run) { run = true; rafId = requestAnimationFrame(step); }
       });
       io.observe(s);
       cleanups.push(function () {
-        alive = false; cancelAnimationFrame(rafId); io.disconnect(); window.removeEventListener('resize', size);
+        alive = false; cancelAnimationFrame(rafId); io.disconnect(); if (ro) ro.disconnect();
+        window.removeEventListener('resize', size);
+        if (cv.parentNode) cv.parentNode.removeChild(cv);
+      });
+    });
+
+    /* 5. Waterfall light streams from #exams through #scholarships */
+    (function () {
+      var ex = document.getElementById('exams'), sc = document.getElementById('scholarships');
+      if (!ex || !sc || document.getElementById('aq-wf')) return;
+      function rng(a) {
+        return function () {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          var t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      var cv = document.createElement('canvas'); cv.id = 'aq-wf'; cv.setAttribute('aria-hidden', 'true');
+      document.body.insertBefore(cv, document.body.firstChild);
+      var cx = cv.getContext('2d'); if (!cx) return;
+      var W = 0, H = 0, D = 1, S = [], topY = 0, botY = 0, y0 = 0, t0 = performance.now(), alive = true, rafId = 0;
+      function geo() {
+        var a = ex.getBoundingClientRect(), b = sc.getBoundingClientRect();
+        topY = a.top + window.scrollY; botY = b.bottom + window.scrollY; y0 = b.top + window.scrollY + b.height * 0.45;
+      }
+      function size() {
+        D = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth; H = window.innerHeight;
+        cv.width = Math.round(W * D); cv.height = Math.round(H * D);
+        geo();
+        var R = rng(7), n = Math.round(Math.min(260, Math.max(110, W / 5))); S = [];
+        for (var i = 0; i < n; i++) {
+          var c = (R() + R() + R()) / 3;
+          S.push({ x: 0.5 + (c - 0.5) * 0.8, w: 0.5 + R() * 1.2, a: 0.05 + R() * 0.09, p: [topY - 300 + R() * (botY - topY + 300), topY - 300 + R() * (botY - topY + 300)], v: 220 + R() * 480, l: 140 + R() * 320 });
+        }
+      }
+      function xAt(a, y) {
+        if (y <= y0) return a.x * W;
+        var u = Math.min(1, (y - y0) / Math.max(1, botY - y0)), m = 0.5 * W, e = 1.1 * Math.pow(u, 2.3);
+        return m + (a.x * W - m) * (1 + 4 * e);
+      }
+      function seg(a, y1) {
+        var y0_ = y1 - a.l; if (y1 < topY || y0_ > botY) return;
+        var g = cx.createLinearGradient(0, y0_, 0, y1);
+        g.addColorStop(0, 'rgba(110,160,245,0)'); g.addColorStop(0.7, 'rgba(110,160,245,.22)'); g.addColorStop(1, 'rgba(70,170,230,.6)');
+        cx.strokeStyle = g; cx.lineWidth = a.w * 0.8 + 0.3; cx.beginPath();
+        var N = Math.max(12, Math.ceil((y1 - y0_) / 10));
+        for (var i = 0; i <= N; i++) { var y = y0_ + (y1 - y0_) * i / N; if (i) cx.lineTo(xAt(a, y), y); else cx.moveTo(xAt(a, y), y); }
+        cx.stroke();
+      }
+      function frame(t) {
+        if (!alive) return;
+        var dt = Math.min(0.05, (t - t0) / 1000 || 0.016); t0 = t; geo();
+        var sy = window.scrollY;
+        cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
+        if (sy + H > topY && sy < botY) {
+          cx.save(); cx.translate(0, -sy); cx.lineCap = 'round';
+          for (var i = 0; i < S.length; i++) {
+            var a = S[i];
+            for (var k = 0; k < 2; k++) {
+              if (!RM) { a.p[k] += a.v * dt; if (a.p[k] - a.l > botY) a.p[k] = topY - 250 - Math.random() * 200; }
+              if (a.p[k] - a.l < sy + H + 50 && a.p[k] > sy - 50) seg(a, a.p[k]);
+            }
+          }
+          cx.restore();
+        }
+        rafId = requestAnimationFrame(frame);
+      }
+      window.addEventListener('resize', size); size(); rafId = requestAnimationFrame(frame);
+      cleanups.push(function () {
+        alive = false; cancelAnimationFrame(rafId); window.removeEventListener('resize', size);
         if (cv.parentNode) cv.parentNode.removeChild(cv);
       });
     })();

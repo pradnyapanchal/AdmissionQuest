@@ -368,6 +368,25 @@ body.aq-home-light .girl-art .gb {
 }
 
 /* Sections & Headings */
+body.aq-home-light #paths {
+  display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+body.aq-home-light .hero14 {
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+}
+body.aq-home-light .hero14 .hw14 {
+  padding-top: 24px !important;
+  padding-bottom: 24px !important;
+}
+body.aq-home-light article.pn {
+  min-height: 0 !important;
+  padding: 36px 0 !important;
+}
 body.aq-home-light section {
   position: relative;
   isolation: isolate;
@@ -411,7 +430,83 @@ body.aq-home-light .pn-n {
   -webkit-text-stroke: 1px rgba(29, 78, 216, 0.22);
 }
 
-/* Gradient-Bordered Creative Cards (TicketCard & Browse Cards) */
+/* Gradient-Bordered Creative Cards (TicketCard, Browse, Rankings, Placements, Popular Courses) */
+body.aq-home-light .tw {
+  filter: drop-shadow(0 14px 22px rgba(37, 99, 235, 0.14)) !important;
+}
+body.aq-home-light .tw:hover {
+  filter: drop-shadow(0 20px 28px rgba(37, 99, 235, 0.22)) !important;
+}
+body.aq-home-light .tk-p {
+  background: linear-gradient(135deg, #bcd2ff, #c4f0ea) !important;
+  border-right-color: rgba(30, 70, 140, 0.22) !important;
+}
+body.aq-home-light .tk-i h4 {
+  color: #0e2140 !important;
+}
+body.aq-home-light .tk-c span {
+  background: #eff4ff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+}
+body.aq-home-light .tk-f {
+  border-top-color: rgba(30, 70, 140, 0.18) !important;
+}
+body.aq-home-light .tk-f .v {
+  color: #0d9488 !important;
+}
+body.aq-home-light .tk-h {
+  background: #eff4ff !important;
+  color: #1d4ed8 !important;
+  border-color: rgba(37, 99, 235, 0.25) !important;
+}
+body.aq-home-light .empty {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #4d6288 !important;
+  border: 1px dashed rgba(37, 99, 235, 0.3) !important;
+  box-shadow: none !important;
+}
+/* Popular Courses light cards (removing dark navy background & black shadow) */
+body.aq-home-light .aq-course-shadow {
+  background:
+    linear-gradient(#ffffff, #f3f8ff) padding-box,
+    linear-gradient(135deg, rgba(37, 99, 235, 0.5), rgba(20, 184, 166, 0.4)) border-box !important;
+  border: 2px solid transparent !important;
+  box-shadow: 0 18px 34px -20px rgba(37, 99, 235, 0.32) !important;
+  color: #0e2140 !important;
+}
+body.aq-home-light .aq-course-shadow:hover {
+  background:
+    linear-gradient(#ffffff, #ebf3ff) padding-box,
+    linear-gradient(135deg, rgba(37, 99, 235, 0.75), rgba(13, 148, 136, 0.65)) border-box !important;
+  box-shadow: 0 22px 40px -18px rgba(37, 99, 235, 0.42) !important;
+}
+body.aq-home-light .aq-course-img {
+  background: linear-gradient(135deg, #dce9ff, #d7f5f0) !important;
+}
+body.aq-home-light .aq-course-top small {
+  color: #0d9488 !important;
+}
+body.aq-home-light .aq-course-cnt {
+  background: #e6eefc !important;
+  color: #1d4ed8 !important;
+}
+body.aq-home-light .aq-course-shadow h4 {
+  color: #0b2a63 !important;
+}
+body.aq-home-light .aq-course-shadow p {
+  color: #4d6288 !important;
+}
+body.aq-home-light .aq-course-foot {
+  color: #1d4ed8 !important;
+}
+body.aq-home-light .aq-city-card {
+  box-shadow: 0 12px 24px -12px rgba(37, 99, 235, 0.28) !important;
+}
+body.aq-home-light .aq-marquee::before,
+body.aq-home-light .aq-marquee::after {
+  display: none !important;
+}
 body.aq-home-light article.tk {
   position: relative;
   overflow: hidden;
@@ -548,6 +643,13 @@ body.aq-home-light section#help {
 }
 
 /* Section Canvas Animations */
+body.aq-home-light #budget,
+body.aq-home-light #blogs,
+body.aq-home-light #help,
+body.aq-home-light #about {
+  position: relative;
+  overflow: hidden;
+}
 body.aq-home-light .aq-rain {
   position: absolute;
   inset: 0;
@@ -562,7 +664,7 @@ body.aq-home-light #blogs > .w,
 body.aq-home-light #help > .w,
 body.aq-home-light #about > .w {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 body.aq-home-light #aq-wf {
   position: fixed;
