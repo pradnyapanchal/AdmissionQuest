@@ -622,11 +622,25 @@ export const HomeClient: React.FC<{
               </button>
             </form>
             <div className="hero-pop-row">
-              <span className="hero-pop-lbl">Popular:</span>
-              <Link className="hero-pop-pill" href="/colleges?section=management&course=MBA">MBA</Link>
-              <Link className="hero-pop-pill" href="/colleges?section=engineering&course=B.Tech">B.Tech</Link>
-              <Link className="hero-pop-pill" href="/colleges?section=management&exam=CAT">CAT</Link>
-              <Link className="hero-pop-pill" href="/colleges?section=engineering&exam=JEE%20Main">JEE Main</Link>
+              <span className="hero-pop-lbl">Popular courses:</span>
+              {((homepage?.popular_courses || []).length > 0
+                ? (homepage.popular_courses as any[]).slice(0, 6)
+                : [
+                    { degree: 'MBA', total: null },
+                    { degree: 'B.Tech', total: null },
+                    { degree: 'PGDM', total: null },
+                    { degree: 'BBA', total: null },
+                  ]
+              ).map((c: any, idx: number) => (
+                <Link
+                  key={`${c.degree}-${idx}`}
+                  className="hero-pop-pill"
+                  href={`/colleges?course=${encodeURIComponent(String(c.degree || ''))}`}
+                >
+                  <span>{c.degree}</span>
+                  {Number(c.total) > 0 && <small className="hero-pop-cnt">{c.total}</small>}
+                </Link>
+              ))}
             </div>
             {smartOpen && searchQ.trim().length > 0 && (
               <div

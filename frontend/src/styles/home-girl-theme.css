@@ -343,20 +343,30 @@ body.aq-home-light .hero-pop-lbl {
 body.aq-home-light .hero-pop-pill {
   display: inline-flex;
   align-items: center;
-  padding: 5px 15px;
+  gap: 6px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: #ffffff;
   border: 1px solid rgba(30, 70, 140, 0.16);
   color: #1d4ed8 !important;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 4px 12px -6px rgba(30, 64, 150, 0.22);
-  transition: border-color 0.2s, background 0.2s;
+  box-shadow: 0 6px 14px -8px rgba(30, 64, 150, 0.24);
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
 }
 body.aq-home-light .hero-pop-pill:hover {
   border-color: #2563eb;
   background: #eff4ff;
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.35);
+}
+body.aq-home-light .hero-pop-cnt {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #0d9488;
+  background: #e6f7f5;
+  padding: 1px 6px;
+  border-radius: 999px;
 }
 @media (max-width: 640px) {
   body.aq-home-light .hero14 form.hs14 {
@@ -526,8 +536,8 @@ body.aq-home-light article.pn h3 {
 body.aq-home-light section h2::after {
   content: '';
   display: block;
-  width: 72px;
-  height: 4px;
+  width: 54px;
+  height: 3.5px;
   border-radius: 4px;
   margin-top: 10px;
   background: linear-gradient(90deg, #f97316, #0d9488);
@@ -536,16 +546,20 @@ body.aq-home-light section > .w p,
 body.aq-home-light section .sub,
 body.aq-home-light article.pn p,
 body.aq-home-light article.pn .chk li {
-  color: #17325f;
+  color: #36507a;
 }
 body.aq-home-light .eb {
   display: inline-block;
-  background: #ffffff;
-  border: 1px solid rgba(29, 78, 216, 0.2);
-  padding: 5px 12px;
-  border-radius: 99px;
-  color: #1d4ed8 !important;
-  box-shadow: 0 8px 18px -12px rgba(29, 78, 216, 0.6);
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  color: #0d9488 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  font-size: 0.72rem !important;
+  box-shadow: none !important;
 }
 body.aq-home-light .pn-n {
   -webkit-text-stroke: 1px rgba(29, 78, 216, 0.22);
@@ -843,6 +857,7 @@ body.aq-home-light .res p,
 body.aq-home-light .xc p {
   color: #4d6288 !important;
 }
+body.aq-home-light #about #faq details,
 body.aq-home-light .fq details,
 body.aq-home-light details,
 body.aq-home-light #faq details,
@@ -850,33 +865,46 @@ body.aq-home-light #about details,
 body.aq-home-light .xc,
 body.aq-home-light .el-card,
 body.aq-home-light .why-card {
-  background: rgba(255, 255, 255, 0.96) !important;
-  border: 1px solid rgba(30, 70, 140, 0.18) !important;
-  border-radius: 18px !important;
-  color: #0e2140 !important;
-  box-shadow: 0 18px 36px -22px rgba(43, 85, 209, 0.3) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(30, 70, 140, 0.16) !important;
+  border-radius: 16px !important;
+  color: #0b2a63 !important;
+  box-shadow: 0 14px 30px -20px rgba(30, 64, 150, 0.22) !important;
+}
+body.aq-home-light #about #faq details::before {
+  background: #2563eb !important;
 }
 body.aq-home-light #faq,
 body.aq-home-light #about {
   color: #0e2140 !important;
 }
+body.aq-home-light #about #faq summary,
+body.aq-home-light #about #faq details summary,
 body.aq-home-light #faq details summary,
 body.aq-home-light #about details summary,
 body.aq-home-light details summary {
   color: #0b2a63 !important;
-  font-weight: 600 !important;
+  font-weight: 650 !important;
 }
+body.aq-home-light #about #faq summary::after,
+body.aq-home-light #faq details summary::after,
+body.aq-home-light #about details summary::after {
+  background: #e6eefc !important;
+  color: #1d4ed8 !important;
+}
+body.aq-home-light #about #faq details[open] summary::after {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+body.aq-home-light #about #faq details p,
+body.aq-home-light #about #faq details div,
 body.aq-home-light #faq details p,
 body.aq-home-light #faq details div,
 body.aq-home-light #faq details span,
 body.aq-home-light #about details p,
 body.aq-home-light #about details div,
 body.aq-home-light details p {
-  color: #2c446e !important;
-}
-body.aq-home-light #faq details summary::after,
-body.aq-home-light #about details summary::after {
-  color: #1d4ed8 !important;
+  color: #334155 !important;
 }
 
 /* Counselling Section (#help): Homepage sky-blue/teal theme background (NO purple);
