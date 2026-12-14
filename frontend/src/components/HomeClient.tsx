@@ -788,6 +788,51 @@ export const HomeClient: React.FC<{
           </div>
           <HeroGirlStage />
         </div>
+        <div className="hero-ogee-cutout" aria-hidden="true">
+          <svg
+            className="hero-ogee-svg"
+            viewBox="0 0 1440 84"
+            preserveAspectRatio="none"
+            fill="none"
+          >
+            <defs>
+              <linearGradient id="aqOgeeStroke" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#1d4ed8" stopOpacity="0.65" />
+                <stop offset="30%" stopColor="#2563eb" />
+                <stop offset="50%" stopColor="#f97316" />
+                <stop offset="70%" stopColor="#0d9488" />
+                <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.65" />
+              </linearGradient>
+              <linearGradient id="aqOgeeFill" x1="0" y1="14" x2="0" y2="84" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#f2f7ff" />
+                <stop offset="100%" stopColor="#eaf2ff" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0,12 Q320,46 610,46 C672,46 700,54 720,76 C740,54 768,46 830,46 Q1120,46 1440,12 L1440,84 L0,84 Z"
+              fill="url(#aqOgeeFill)"
+            />
+            <path
+              d="M0,12 Q320,46 610,46 C672,46 700,54 720,76 C740,54 768,46 830,46 Q1120,46 1440,12"
+              stroke="rgba(37, 99, 235, 0.2)"
+              strokeWidth="7"
+              strokeLinecap="round"
+            />
+            <path
+              d="M0,12 Q320,46 610,46 C672,46 700,54 720,76 C740,54 768,46 830,46 Q1120,46 1440,12"
+              stroke="url(#aqOgeeStroke)"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+            />
+            <path
+              d="M0,15.5 Q320,49.5 610,49.5 C672,49.5 700,57.5 720,79.5 C740,57.5 768,49.5 830,49.5 Q1120,49.5 1440,15.5"
+              stroke="rgba(255, 255, 255, 0.85)"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span className="hero-ogee-diamond" />
+        </div>
       </div>
 
       <section id="paths" style={{ padding: 0, minHeight: 0 }}></section>
