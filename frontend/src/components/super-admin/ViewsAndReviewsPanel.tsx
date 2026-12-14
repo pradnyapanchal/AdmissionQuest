@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
+import { ViewTrackingSettingsCard } from './ViewTrackingSettingsCard';
 
 interface InstitutionRow {
   id: number;
@@ -619,6 +620,8 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg, initialS
 
   return (
     <div className="space-y-4">
+      <ViewTrackingSettingsCard />
+
       <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>

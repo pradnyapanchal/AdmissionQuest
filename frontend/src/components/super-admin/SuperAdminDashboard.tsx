@@ -39,6 +39,7 @@ import { PlansBillingAdmin } from './PlansBillingAdmin';
 import { ChangeHistoryRevertPanel } from '../shared/ChangeHistoryRevertPanel';
 import { ApprovalsCrmAdmin } from './ApprovalsCrmAdmin';
 import { ViewsAndReviewsPanel } from './ViewsAndReviewsPanel';
+import { ViewTrackingSettingsCard } from './ViewTrackingSettingsCard';
 import { SeoSuiteAdmin } from './SeoSuiteAdmin';
 import { LandingPagesSeoAdmin } from './LandingPagesSeoAdmin';
 import { RichTextEditor } from '../RichTextEditor';
@@ -2837,6 +2838,7 @@ export const SuperAdminDashboard: React.FC = () => {
 
         {tab === 'security' && (
           <div className="space-y-4">
+            <ViewTrackingSettingsCard />
             <SecurityAccountAdmin />
             <ChangeHistoryRevertPanel />
           </div>

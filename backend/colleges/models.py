@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
+from django.utils import timezone
 from django.utils.text import slugify
 
 
@@ -954,3 +955,47 @@ class PaymentGatewayConfig(models.Model):
     class Meta:
         db_table = 'payment_gateway_configs'
         ordering = ['-is_active', '-updated_at']
+
+
+class ViewTrackingSetting(models.Model):
+    """Live Super Admin configuration for unique view tracking (daily IP cap 1..1000)."""
+    key = models.CharField(max_length=64, primary_key=True, default='default')
+    daily_ip_limit = models.PositiveIntegerField(default=20)
+    updated_by = models.CharField(max_length=160, blank=True, default='')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'view_tracking_settings'
+
+    def __str__(self) -> str:
+        return f'{self.key}={self.daily_ip_limit}'
+
+
+class InstitutionDailyView(models.Model):
+    """Unique daily view log for Colleges and Boarding Schools using httpOnly vid cookie and HMAC-hashed IP."""
+    entity_type = models.CharField(max_length=24, db_index=True)  # 'college' or 'boarding_school'
+    entity_id = models.PositiveIntegerField(db_index=True)
+    vid = models.CharField(max_length=64, db_index=True)
+    ip_hash = models.CharField(max_length=64, db_index=True)
+    view_date = models.DateField(default=timezone.localdate, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'institution_daily_views'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['entity_type', 'entity_id', 'vid', 'view_date'],
+                name='uniq_aq_inst_daily_vid',
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=['entity_type', 'entity_id', 'view_date', 'ip_hash'],
+                name='idv_ent_date_ip_idx',
+            ),
+            models.Index(fields=['view_date'], name='idv_view_date_idx'),
+        ]
+
+    def __str__(self) -> str:
+        return f'{self.entity_type}:{self.entity_id} {self.view_date}'
+

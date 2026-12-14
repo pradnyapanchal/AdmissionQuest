@@ -285,21 +285,22 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
 
     @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny], authentication_classes=[])
     def record_view(self, request, *args, **kwargs):
-        from django.db.models import Value
-        from django.db.models.functions import Coalesce
         from .serializers import _apply_aq_display_counts, clear_aq_request_display_cache
+        from .view_tracking import attach_vid_cookie, record_institution_view
         obj = self.get_object()
-        # Coalesce handles NULL view_count safely; authentication_classes=[] prevents stale JWT 401s
-        College.objects.filter(pk=obj.pk).update(view_count=Coalesce(F('view_count'), Value(0)) + 1)
-        obj.refresh_from_db(fields=['view_count'])
+        result = record_institution_view(request, 'college', obj)
         clear_aq_request_display_cache()
-        actual_views = int(obj.view_count or 0)
+        actual_views = int(result['actual_views'])
         rep = _apply_aq_display_counts({'view_count': actual_views}, 'college', obj.pk, instance=obj)
         resp = Response({
             'view_count': int(rep.get('view_count') or 0),
             'actual_views': actual_views,
             'views_mode': rep.get('views_mode', 'dynamic'),
+            'counted': bool(result['counted']),
+            'reason': result['reason'],
+            'ip_limit': int(result['ip_limit']),
         })
+        attach_vid_cookie(resp, request, result['vid'])
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
 
@@ -628,21 +629,22 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
 
     @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny], authentication_classes=[])
     def record_view(self, request, *args, **kwargs):
-        from django.db.models import Value
-        from django.db.models.functions import Coalesce
         from .serializers import _apply_aq_display_counts, clear_aq_request_display_cache
+        from .view_tracking import attach_vid_cookie, record_institution_view
         obj = self.get_object()
-        # Coalesce handles NULL view_count safely; authentication_classes=[] prevents stale JWT 401s
-        BoardingSchool.objects.filter(pk=obj.pk).update(view_count=Coalesce(F('view_count'), Value(0)) + 1)
-        obj.refresh_from_db(fields=['view_count'])
+        result = record_institution_view(request, 'boarding_school', obj)
         clear_aq_request_display_cache()
-        actual_views = int(obj.view_count or 0)
+        actual_views = int(result['actual_views'])
         rep = _apply_aq_display_counts({'view_count': actual_views}, 'boarding_school', obj.pk, instance=obj)
         resp = Response({
             'view_count': int(rep.get('view_count') or 0),
             'actual_views': actual_views,
             'views_mode': rep.get('views_mode', 'dynamic'),
+            'counted': bool(result['counted']),
+            'reason': result['reason'],
+            'ip_limit': int(result['ip_limit']),
         })
+        attach_vid_cookie(resp, request, result['vid'])
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
 

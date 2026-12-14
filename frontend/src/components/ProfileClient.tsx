@@ -116,20 +116,35 @@ export const ProfileClient: React.FC<{
     }
   }, [kind, data?.id]);
 
-  // Increment real dynamic view count exactly once per page visit
+  // Record unique daily view via first-party proxy (httpOnly vid cookie + hashed IP daily cap)
   useEffect(() => {
     if (!slug) return;
     const visitKey = `${kind}:${slug}`;
     if (recordedViewKeyRef.current === visitKey) return;
     recordedViewKeyRef.current = visitKey;
-    const viewEp = kind === 'boarding_school'
-      ? `/boarding-schools/${encodeURIComponent(slug)}/view/?_t=${Date.now()}`
-      : `/colleges/${encodeURIComponent(slug)}/view/?_t=${Date.now()}`;
-    api
-      .post(viewEp)
+
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    try {
+      const token =
+        localStorage.getItem('aq_admin_access_token') ||
+        localStorage.getItem('aq_owner_access_token') ||
+        localStorage.getItem('aq_access_token');
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+    } catch {}
+
+    fetch('/api/track-view', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers,
+      body: JSON.stringify({ kind, slug }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
-        if (typeof res.data?.view_count === 'number') {
-          setViewCount(res.data.view_count);
+        if (res && typeof res.view_count === 'number') {
+          setViewCount(res.view_count);
         }
       })
       .catch(() => {});

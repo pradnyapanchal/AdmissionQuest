@@ -59,6 +59,7 @@ from .parity_views import (
     SubscriptionCouponView,
     PaymentRefundView,
 )
+from .view_tracking import ViewSettingsAPIView
 
 router = DefaultRouter()
 router.register(r'colleges', CollegeViewSet, basename='college')
@@ -130,6 +131,7 @@ urlpatterns = [
     path('billing/coupons/', SubscriptionCouponView.as_view(), name='sub_coupons'),
     path('billing/payments/<int:pk>/refund/', PaymentRefundView.as_view(), name='payment_refund'),
     path('display-counts/', DisplayCountsView.as_view(), name='display_counts'),
+    path('view-settings/', ViewSettingsAPIView.as_view(), name='view_settings'),
     path('all-important-dates/', AllImportantDatesAPIView.as_view(), name='all_important_dates'),
     path('', include(router.urls)),
 ]
