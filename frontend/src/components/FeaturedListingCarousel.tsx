@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, MapPin, Pause, Play, Sparkles, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MapPin, Sparkles, Star } from 'lucide-react';
 import { api, type BoardingSchoolItem, type CollegeItem } from '@/lib/api';
 
 interface FeaturedListingCarouselProps {
@@ -34,7 +34,6 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const [items, setItems] = useState<FeaturedItem[]>([]);
   const [scopeLabel, setScopeLabel] = useState<string>('');
   const [loaded, setLoaded] = useState(false);
-  const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [isScrolling, setIsScrolling] = useState(false);
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -122,14 +121,14 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
     };
   }, [mode, section, state, city]);
 
-  // Smooth continuous auto-scroll; pauses automatically on hover or when user clicks Stop
+  // Smooth continuous auto-scroll; pauses automatically on hover
   useEffect(() => {
-    if (!loaded || items.length < 2 || paused || hovered) return;
+    if (!loaded || items.length < 2 || hovered) return;
     const el = trackRef.current;
     if (!el) return;
     let rafId = 0;
     let last = performance.now();
-    const speedPxPerSec = 38;
+    const speedPxPerSec = 36;
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -146,12 +145,12 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [loaded, items.length, paused, hovered]);
+  }, [loaded, items.length, hovered]);
 
   if (!loaded || items.length === 0) return null;
 
   const scrollTrack = (dir: -1 | 1) => {
-    trackRef.current?.scrollBy({ left: dir * 310, behavior: 'smooth' });
+    trackRef.current?.scrollBy({ left: dir * 290, behavior: 'smooth' });
   };
 
   const handleUserScroll = () => {
@@ -164,60 +163,49 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const displayItems = items.length > 1 ? [...items, ...items] : items;
 
   return (
-    <section
+    <div
+      role="region"
       aria-label={title}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="mb-6 rounded-2xl border border-[#2563eb]/20 bg-gradient-to-br from-white via-[#f3f8ff] to-[#e9f4ff] p-4 sm:p-5 shadow-[0_18px_38px_-22px_rgba(37,99,235,0.28)]"
+      className="mb-5 rounded-2xl border border-[#2563eb]/20 bg-[#fffdf9]/95 px-4 py-3.5 shadow-[0_14px_30px_-20px_rgba(37,99,235,0.26)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#f59a0b] to-[#ea580c] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
-              <Sparkles className="w-3 h-3" />
-              Featured
-            </span>
-            <h2
-              className="text-base sm:text-lg font-bold text-[#0b2a63]"
-              style={{ fontFamily: "'Source Serif 4', Georgia, serif" }}
-            >
-              {title}
-            </h2>
-          </div>
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-xs"
+            style={{ background: 'linear-gradient(90deg, #f59a0b, #ea580c)', color: '#ffffff' }}
+          >
+            <Sparkles className="w-3 h-3" />
+            Featured
+          </span>
+          <h2
+            className="text-sm sm:text-base font-bold text-[#0b2a63] m-0"
+            style={{ fontFamily: "'Source Serif 4', Georgia, serif" }}
+          >
+            {title}
+          </h2>
           {scopeLabel && (
-            <p className="text-xs text-[#4d6288] mt-0.5">
-              Verified partner listings · {scopeLabel}
-            </p>
+            <span className="hidden sm:inline text-xs text-[#4d6288]">· {scopeLabel}</span>
           )}
         </div>
 
         <div className="flex items-center gap-1.5">
-          {items.length > 1 && (
-            <button
-              type="button"
-              onClick={() => setPaused((p) => !p)}
-              aria-label={paused ? 'Resume moving featured cards' : 'Stop moving featured cards'}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-[#2563eb]/25 bg-white hover:border-[#2563eb] text-[#1d4ed8] text-xs font-semibold cursor-pointer transition shadow-xs"
-            >
-              {paused ? <Play className="w-3 h-3 fill-current" /> : <Pause className="w-3 h-3 fill-current" />}
-              <span>{paused ? 'Play' : 'Stop'}</span>
-            </button>
-          )}
           <button
             type="button"
             onClick={() => scrollTrack(-1)}
             aria-label="Scroll featured left"
-            className="h-8 w-8 rounded-full border border-[#2563eb]/25 bg-white hover:bg-[#eff4ff] text-[#1d4ed8] flex items-center justify-center cursor-pointer transition"
+            className="h-7 w-7 rounded-full border border-[#2563eb]/25 bg-white hover:bg-[#eff4ff] text-[#1d4ed8] flex items-center justify-center cursor-pointer transition"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
             onClick={() => scrollTrack(1)}
             aria-label="Scroll featured right"
-            className="h-8 w-8 rounded-full border border-[#2563eb]/25 bg-white hover:bg-[#eff4ff] text-[#1d4ed8] flex items-center justify-center cursor-pointer transition"
+            className="h-7 w-7 rounded-full border border-[#2563eb]/25 bg-white hover:bg-[#eff4ff] text-[#1d4ed8] flex items-center justify-center cursor-pointer transition"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -225,7 +213,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
       <div
         ref={trackRef}
         onScroll={handleUserScroll}
-        className={`aq-featured-track flex gap-4 overflow-x-auto pb-1.5 ${isScrolling ? 'is-scrolling' : ''}`}
+        className={`aq-featured-track flex gap-3.5 overflow-x-auto pb-1 ${isScrolling ? 'is-scrolling' : ''}`}
       >
         {displayItems.map((item, idx) => {
           const href =
@@ -242,13 +230,9 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           return (
             <article
               key={`${mode}-${item.id}-${idx}`}
-              className="shrink-0 w-[268px] sm:w-[290px] rounded-2xl border-2 border-transparent bg-white shadow-[0_14px_28px_-18px_rgba(37,99,235,0.32)] hover:shadow-[0_18px_36px_-16px_rgba(37,99,235,0.45)] transition overflow-hidden flex flex-col"
-              style={{
-                background:
-                  'linear-gradient(#ffffff, #ffffff) padding-box, linear-gradient(135deg, rgba(37,99,235,0.45), rgba(13,148,136,0.35), rgba(249,115,22,0.4)) border-box',
-              }}
+              className="shrink-0 w-[240px] sm:w-[258px] rounded-xl border border-[#2563eb]/20 bg-white shadow-[0_10px_22px_-16px_rgba(37,99,235,0.28)] hover:border-[#2563eb]/50 transition overflow-hidden flex flex-col"
             >
-              <Link href={href} className="relative block h-32 bg-gradient-to-br from-[#dce9ff] to-[#d8f5f0] overflow-hidden">
+              <Link href={href} className="relative block h-28 bg-gradient-to-br from-[#dce9ff] to-[#d8f5f0] overflow-hidden">
                 {imgSrc ? (
                   <img
                     src={imgSrc}
@@ -257,42 +241,46 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                     className="h-full w-full object-cover transition duration-300 hover:scale-105"
                   />
                 ) : (
-                  <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-[#2563eb] to-[#0d9488] text-xl font-extrabold text-white">
+                  <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-[#2563eb] to-[#0d9488] text-lg font-extrabold text-white">
                     {item.name.slice(0, 2).toUpperCase()}
                   </div>
                 )}
-                <span className="absolute top-2.5 left-2.5 rounded-full bg-gradient-to-r from-[#f59a0b] to-[#ea580c] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow">
+                <span
+                  className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide shadow"
+                  style={{ background: 'linear-gradient(90deg, #f59a0b, #ea580c)', color: '#ffffff' }}
+                >
                   ★ Featured
                 </span>
                 {ratingNum > 0 && (
-                  <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-bold text-[#0b2a63] shadow">
-                    <Star className="w-3 h-3 fill-[#f59a0b] text-[#f59a0b]" />
+                  <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-[#0b2a63] shadow">
+                    <Star className="w-2.5 h-2.5 fill-[#f59a0b] text-[#f59a0b]" />
                     {ratingNum.toFixed(1)}
                   </span>
                 )}
               </Link>
 
-              <div className="p-3.5 flex flex-col flex-1 justify-between gap-2.5">
+              <div className="p-3 flex flex-col flex-1 justify-between gap-2">
                 <div>
                   <Link
                     href={href}
-                    className="block text-sm font-bold text-[#0b2a63] hover:text-[#1d4ed8] line-clamp-1 transition"
+                    className="block text-xs sm:text-sm font-bold text-[#0b2a63] hover:text-[#1d4ed8] line-clamp-1 transition"
                   >
                     {item.name}
                   </Link>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-[#4d6288] line-clamp-1">
+                  <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#4d6288] line-clamp-1">
                     <MapPin className="w-3 h-3 shrink-0 text-[#0d9488]" />
                     <span>{[item.city, item.state].filter(Boolean).join(', ')}</span>
                   </p>
                 </div>
 
                 <div className="pt-2 border-t border-[#2563eb]/12 flex items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-[#1d4ed8] truncate">
+                  <div className="text-[11px] font-semibold text-[#1d4ed8] truncate">
                     {feeLabel || (item.ownership ? item.ownership : 'Verified Profile')}
                   </div>
                   <Link
                     href={href}
-                    className="shrink-0 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#1e3a8a] hover:brightness-110 px-3 py-1.5 text-[11px] font-bold text-white transition"
+                    className="shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition"
+                    style={{ background: '#1d4ed8', color: '#ffffff' }}
                   >
                     Explore →
                   </Link>
@@ -302,6 +290,6 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           );
         })}
       </div>
-    </section>
+    </div>
   );
 };

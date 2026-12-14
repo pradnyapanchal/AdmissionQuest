@@ -25,6 +25,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" type="image/png" href="/logo.png" />
       </head>
       <body>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var p=location.pathname||'/';if(p==='/'){document.body.classList.add('aq-home-light');}else if(p.indexOf('/colleges')===0||p.indexOf('/boarding-schools')===0||p.indexOf('/top-schools')===0){document.body.classList.add('aq-listing-light');}}catch(e){}})();`,
+          }}
+        />
         <DynamicFavicon />
         {children}
         <WebVitalsReporter />

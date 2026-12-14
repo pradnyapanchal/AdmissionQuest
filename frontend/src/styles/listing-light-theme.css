@@ -153,6 +153,13 @@ body.aq-listing-light .tk-bd.f {
   border-radius: 999px;
 }
 
+/* Fix Back button & primary action buttons visibility */
+body.aq-listing-light .aq-listing-root button.bg-gradient-to-r,
+body.aq-listing-light .aq-listing-root a.bg-gradient-to-r {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+}
 /* Segmented pills, SEO tables & BelowListingSeoBlock on Light Theme */
 body.aq-listing-light .aq-listing-root .inline-flex.rounded-full {
   background: #e6eefc !important;

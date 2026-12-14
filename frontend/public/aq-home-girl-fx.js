@@ -164,74 +164,7 @@
       cleanups.push(function () { alive = false; cancelAnimationFrame(rafId); });
     })();
 
-    /* 4. Vivid light rain animation on Refine by attributes (#budget) and Latest blogs (#blogs) */
-    ['budget', 'blogs'].forEach(function (secId) {
-      var s = document.getElementById(secId);
-      if (!s || s.querySelector('canvas.aq-rain')) return;
-      var cv = document.createElement('canvas'); cv.className = 'aq-rain'; cv.setAttribute('aria-hidden', 'true');
-      s.insertBefore(cv, s.firstChild);
-      var cx = cv.getContext('2d'); if (!cx) return;
-      var W = 0, H = 0, P = [], vis = true, run = false, alive = true, rafId = 0;
-      function mk(i) {
-        return {
-          x: Math.random() * W,
-          y: i ? Math.random() * (H + 220) - 220 : -(Math.random() * 200 + 20),
-          v: (3.2 + Math.random() * 4.8) * (H / 850 + 0.55),
-          l: 70 + Math.random() * 180,
-          w: 0.9 + Math.random() * 1.4,
-          a: 0.28 + Math.random() * 0.36,
-          t: Math.random() < 0.35
-        };
-      }
-      function draw() {
-        cx.clearRect(0, 0, W, H);
-        for (var i = 0; i < P.length; i++) {
-          var a = P[i], c = a.t ? '13,148,136' : '37,99,235';
-          var g = cx.createLinearGradient(0, a.y - a.l, 0, a.y);
-          g.addColorStop(0, 'rgba(' + c + ',0)');
-          g.addColorStop(1, 'rgba(' + c + ',' + a.a.toFixed(3) + ')');
-          cx.strokeStyle = g; cx.lineWidth = a.w; cx.beginPath(); cx.moveTo(a.x, a.y - a.l); cx.lineTo(a.x, a.y); cx.stroke();
-          cx.fillStyle = 'rgba(' + c + ',' + Math.min(0.85, a.a * 1.15).toFixed(3) + ')';
-          cx.beginPath(); cx.arc(a.x, a.y, a.w * 1.25, 0, 6.283); cx.fill();
-        }
-      }
-      function size() {
-        var r = s.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
-        if (!r.width || !r.height) return;
-        W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d);
-        cx.setTransform(d, 0, 0, d, 0, 0); P = [];
-        var n = Math.round(Math.min(130, Math.max(45, W / 11)));
-        for (var i = 0; i < n; i++) P.push(mk(true));
-        draw();
-      }
-      function step() {
-        if (!alive || !vis) { run = false; return; }
-        for (var i = 0; i < P.length; i++) {
-          P[i].y += P[i].v;
-          if (P[i].y - P[i].l > H) P[i] = mk(false);
-        }
-        draw(); rafId = requestAnimationFrame(step);
-      }
-      size();
-      if (!RM) { run = true; rafId = requestAnimationFrame(step); }
-      window.addEventListener('resize', size);
-      var ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null;
-      if (ro) ro.observe(s);
-      var io = new IntersectionObserver(function (en) {
-        vis = en[0].isIntersecting;
-        if (!vis) return;
-        if (!W || Math.abs(s.getBoundingClientRect().height - H) > 20) size();
-        if (!RM && !run) { run = true; rafId = requestAnimationFrame(step); }
-      });
-      io.observe(s);
-      cleanups.push(function () {
-        alive = false; cancelAnimationFrame(rafId); io.disconnect(); if (ro) ro.disconnect();
-        window.removeEventListener('resize', size);
-        if (cv.parentNode) cv.parentNode.removeChild(cv);
-      });
-    });
-
-    /* 5. Waterfall light streams from #exams through #scholarships */
+    /* 4. Exact waterfall/rain animation ONLY on Popular entrance exams (#exams) and Scholarships (#scholarships) */
     (function () {
       var ex = document.getElementById('exams'), sc = document.getElementById('scholarships');
       if (!ex || !sc || document.getElementById('aq-wf')) return;
@@ -256,10 +189,10 @@
         W = window.innerWidth; H = window.innerHeight;
         cv.width = Math.round(W * D); cv.height = Math.round(H * D);
         geo();
-        var R = rng(7), n = Math.round(Math.min(260, Math.max(110, W / 5))); S = [];
+        var R = rng(7), n = Math.round(Math.min(340, Math.max(130, W / 4.2))); S = [];
         for (var i = 0; i < n; i++) {
           var c = (R() + R() + R()) / 3;
-          S.push({ x: 0.5 + (c - 0.5) * 0.8, w: 0.5 + R() * 1.2, a: 0.05 + R() * 0.09, p: [topY - 300 + R() * (botY - topY + 300), topY - 300 + R() * (botY - topY + 300)], v: 220 + R() * 480, l: 140 + R() * 320 });
+          S.push({ x: 0.5 + (c - 0.5) * 0.8, w: 0.5 + R() * 1.2, a: 0.06 + R() * 0.1, p: [topY - 300 + R() * (botY - topY + 300), topY - 300 + R() * (botY - topY + 300)], v: 220 + R() * 520, l: 140 + R() * 340 });
         }
       }
       function xAt(a, y) {
@@ -270,11 +203,12 @@
       function seg(a, y1) {
         var y0_ = y1 - a.l; if (y1 < topY || y0_ > botY) return;
         var g = cx.createLinearGradient(0, y0_, 0, y1);
-        g.addColorStop(0, 'rgba(110,160,245,0)'); g.addColorStop(0.7, 'rgba(110,160,245,.22)'); g.addColorStop(1, 'rgba(70,170,230,.6)');
+        g.addColorStop(0, 'rgba(110,160,245,0)'); g.addColorStop(0.7, 'rgba(110,160,245,.25)'); g.addColorStop(1, 'rgba(70,170,230,.65)');
         cx.strokeStyle = g; cx.lineWidth = a.w * 0.8 + 0.3; cx.beginPath();
-        var N = Math.max(12, Math.ceil((y1 - y0_) / 10));
+        var N = Math.max(14, Math.ceil((y1 - y0_) / 8));
         for (var i = 0; i <= N; i++) { var y = y0_ + (y1 - y0_) * i / N; if (i) cx.lineTo(xAt(a, y), y); else cx.moveTo(xAt(a, y), y); }
         cx.stroke();
+        cx.fillStyle = 'rgba(70,170,230,.55)'; cx.beginPath(); cx.arc(xAt(a, y1), y1, a.w * 0.7 + 0.3, 0, 6.283); cx.fill();
       }
       function frame(t) {
         if (!alive) return;
@@ -282,15 +216,31 @@
         var sy = window.scrollY;
         cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
         if (sy + H > topY && sy < botY) {
-          cx.save(); cx.translate(0, -sy); cx.lineCap = 'round';
+          cx.save(); cx.translate(0, -sy); cx.lineCap = 'round'; cx.lineJoin = 'round';
+          var ya = Math.max(topY, sy - 20), yb = Math.min(botY, sy + H + 20);
           for (var i = 0; i < S.length; i++) {
             var a = S[i];
+            cx.strokeStyle = 'rgba(90,130,230,' + a.a.toFixed(3) + ')'; cx.lineWidth = a.w; cx.beginPath();
+            var first = true;
+            for (var y = Math.floor(ya / 10) * 10; y <= yb + 10; y += 10) {
+              var yy = Math.min(y, yb), xx = xAt(a, yy);
+              if (first) { cx.moveTo(xx, yy); first = false; } else cx.lineTo(xx, yy);
+            }
+            cx.stroke();
+          }
+          for (var j = 0; j < S.length; j++) {
+            var b = S[j];
             for (var k = 0; k < 2; k++) {
-              if (!RM) { a.p[k] += a.v * dt; if (a.p[k] - a.l > botY) a.p[k] = topY - 250 - Math.random() * 200; }
-              if (a.p[k] - a.l < sy + H + 50 && a.p[k] > sy - 50) seg(a, a.p[k]);
+              if (!RM) { b.p[k] += b.v * dt; if (b.p[k] - b.l > botY) b.p[k] = topY - 250 - Math.random() * 200; }
+              if (b.p[k] - b.l < sy + H + 50 && b.p[k] > sy - 50) seg(b, b.p[k]);
             }
           }
           cx.restore();
+          var len = Math.max(1, botY - topY), g = cx.createLinearGradient(0, topY - sy, 0, botY - sy);
+          g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(Math.min(0.4, 260 / len), '#000');
+          g.addColorStop(Math.max(0.6, 1 - 340 / len), '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+          cx.globalCompositeOperation = 'destination-in'; cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+          cx.globalCompositeOperation = 'source-over';
         }
         rafId = requestAnimationFrame(frame);
       }
