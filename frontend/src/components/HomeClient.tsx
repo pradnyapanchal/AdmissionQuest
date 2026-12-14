@@ -217,6 +217,55 @@ export const HomeClient: React.FC<{
     return raw.filter((item) => item.section === featTab).slice(0, 12);
   }, [homepage, featTab]);
   const featTrackRef = React.useRef<HTMLDivElement | null>(null);
+  const featPausedRef = React.useRef<boolean>(false);
+  const featResumeTimerRef = React.useRef<number | null>(null);
+
+  useEffect(() => {
+    const el = featTrackRef.current;
+    if (!el || featuredItems.length < 2) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+    const speedPxPerSec = 34;
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (!featPausedRef.current && !document.hidden) {
+        const half = el.scrollWidth / 2;
+        if (half > el.clientWidth) {
+          el.scrollLeft += speedPxPerSec * dt;
+          if (el.scrollLeft >= half) {
+            el.scrollLeft -= half;
+          }
+        }
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (featResumeTimerRef.current) window.clearTimeout(featResumeTimerRef.current);
+    };
+  }, [featuredItems.length, featTab]);
+
+  const pauseFeatAuto = (resumeAfterMs?: number) => {
+    featPausedRef.current = true;
+    if (featResumeTimerRef.current) {
+      window.clearTimeout(featResumeTimerRef.current);
+      featResumeTimerRef.current = null;
+    }
+    if (resumeAfterMs) {
+      featResumeTimerRef.current = window.setTimeout(() => {
+        featPausedRef.current = false;
+      }, resumeAfterMs);
+    }
+  };
 
   const [smartHits, setSmartHits] = useState<any[]>([]);
   const [smartSeoPages, setSmartSeoPages] = useState<any[]>([]);
@@ -1163,25 +1212,51 @@ export const HomeClient: React.FC<{
             <div className="feat-atlas-left rv">
               <span className="eb">{secHead('featured', 'Featured', 'Featured campuses', 'Curated institutions verified for admissions, fees and placements.').eb}</span>
               <h2>{secHead('featured', 'Featured', 'Featured campuses', 'Curated institutions verified for admissions, fees and placements.').title}</h2>
-              <p className="sub">{secHead('featured', 'Featured', 'Featured campuses', 'Curated institutions verified for admissions, fees and placements.').sub}</p>
-              {renderTabBar(featTab, setFeatTab)}
+              <p className="sub">
+                {secHead(
+                  'featured',
+                  'Featured',
+                  'Featured campuses',
+                  'Explore handpicked institutions verified for academics, campus life, transparent fees, and strong placement outcomes.'
+                ).sub}
+              </p>
+              <div className="feat-tab-row" role="tablist" aria-label="Featured categories">
+                {TAB_LABELS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={featTab === t.id}
+                    className={`feat-tab-btn ${featTab === t.id ? 'on' : ''}`}
+                    onClick={() => setFeatTab(t.id)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
               <div className="feat-atlas-actions">
                 <Link className="btn o feat-atlas-cta" href={featTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${featTab}`}>
                   View all {featTab === 'boarding_school' ? 'Boarding Schools' : featTab === 'engineering' ? 'Engineering' : 'Management'} →
                 </Link>
-                {featuredItems.length > 2 && (
+                {featuredItems.length > 1 && (
                   <div className="feat-atlas-arrows">
                     <button
                       type="button"
                       aria-label="Scroll featured left"
-                      onClick={() => featTrackRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}
+                      onClick={() => {
+                        pauseFeatAuto(2200);
+                        featTrackRef.current?.scrollBy({ left: -270, behavior: 'smooth' });
+                      }}
                     >
                       ‹
                     </button>
                     <button
                       type="button"
                       aria-label="Scroll featured right"
-                      onClick={() => featTrackRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}
+                      onClick={() => {
+                        pauseFeatAuto(2200);
+                        featTrackRef.current?.scrollBy({ left: 270, behavior: 'smooth' });
+                      }}
                     >
                       ›
                     </button>
@@ -1192,8 +1267,18 @@ export const HomeClient: React.FC<{
 
             <div className="feat-atlas-right">
               {featuredItems.length > 0 ? (
-                <div className="feat-atlas-track" ref={featTrackRef}>
-                  {featuredItems.map((entry: any, idx: number) => {
+                <div
+                  className="feat-atlas-track"
+                  ref={featTrackRef}
+                  onMouseEnter={() => pauseFeatAuto()}
+                  onMouseLeave={() => {
+                    featPausedRef.current = false;
+                  }}
+                  onTouchStart={() => pauseFeatAuto()}
+                  onTouchEnd={() => pauseFeatAuto(2200)}
+                  onWheel={() => pauseFeatAuto(2200)}
+                >
+                  {(featuredItems.length > 1 ? [...featuredItems, ...featuredItems] : featuredItems).map((entry: any, idx: number) => {
                     const bs = entry.boarding_school_detail;
                     const col = entry.college_detail;
                     const obj = bs || col || entry;
@@ -1207,7 +1292,21 @@ export const HomeClient: React.FC<{
                         : (entry.streams || entry.sections || [isBs ? 'Boarding' : 'College']).slice(0, 2);
                     const feeVal = bs?.annual_fee_min_inr || col?.min_fee_inr || entry.annual_fee_inr;
                     const feeStr = feeVal ? `₹${(Number(feeVal) / 100000).toFixed(1)}L/yr` : '';
-                    const subParts = [cityState, tags[0], feeStr].filter(Boolean);
+                    const ratingVal = Number(obj?.rating || entry?.rating || 0);
+                    const descRaw = (
+                      obj?.short_description ||
+                      obj?.tagline ||
+                      obj?.description ||
+                      ''
+                    )
+                      .replace(/<[^>]+>/g, ' ')
+                      .replace(/\s+/g, ' ')
+                      .trim();
+                    const shortDesc = descRaw
+                      ? descRaw.slice(0, 82) + (descRaw.length > 82 ? '…' : '')
+                      : isBs
+                        ? `Residential campus in ${obj?.city || 'India'} offering ${tags.join(' & ')}.`
+                        : `Verified ${tags[0] || 'programme'} institution in ${obj?.city || 'India'}.`;
                     const imgUrl = obj?.cover_image || obj?.cover_image_url || '';
                     const href = bs
                       ? `/boarding-school/${bs.slug}`
@@ -1216,29 +1315,40 @@ export const HomeClient: React.FC<{
                         : entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`);
 
                     return (
-                      <Link key={`feat-arch-${entry.id || idx}`} href={href} className="feat-arch-card">
+                      <Link key={`feat-arch-${entry.id || idx}-${idx}`} href={href} className="feat-arch-card">
                         <div className="feat-arch-media">
                           {imgUrl ? (
                             <img src={imgUrl} alt={`${name} campus`} loading="lazy" />
                           ) : (
-                            <svg viewBox="0 0 240 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                            <svg viewBox="0 0 240 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                               <defs>
                                 <linearGradient id={`featArchG${idx}`} x1="0" y1="0" x2="1" y2="1">
                                   <stop offset="0%" stopColor="#1e40af" />
                                   <stop offset="100%" stopColor="#0b1f44" />
                                 </linearGradient>
                               </defs>
-                              <rect width="240" height="320" fill={`url(#featArchG${idx})`} />
-                              <circle cx="170" cy="78" r="34" fill="rgba(53,208,192,0.22)" />
-                              <path d="M26 260 L26 145 L88 112 L150 145 L150 260 Z" fill="rgba(96,165,250,0.24)" />
-                              <path d="M108 260 L108 128 L168 96 L220 128 L220 260 Z" fill="rgba(255,255,255,0.12)" />
+                              <rect width="240" height="340" fill={`url(#featArchG${idx})`} />
+                              <circle cx="170" cy="84" r="34" fill="rgba(53,208,192,0.22)" />
+                              <path d="M26 280 L26 155 L88 122 L150 155 L150 280 Z" fill="rgba(96,165,250,0.24)" />
+                              <path d="M108 280 L108 138 L168 106 L220 138 L220 280 Z" fill="rgba(255,255,255,0.12)" />
                             </svg>
                           )}
                           <div className="feat-arch-scrim" />
                         </div>
+                        <div className="feat-arch-top-badge">
+                          <span>{entry.badge || 'Featured'}</span>
+                          {ratingVal > 0 && <span className="feat-arch-rating">★ {ratingVal.toFixed(1)}</span>}
+                        </div>
                         <div className="feat-arch-info">
                           <h4>{name}</h4>
-                          <p>{subParts.join(' · ')}</p>
+                          {cityState && <div className="feat-arch-loc">{cityState}</div>}
+                          <p className="feat-arch-desc">{shortDesc}</p>
+                          <div className="feat-arch-meta">
+                            {tags.slice(0, 2).map((tg: string, i: number) => (
+                              <span key={i}>{tg}</span>
+                            ))}
+                            {feeStr && <span className="feat-arch-fee">{feeStr}</span>}
+                          </div>
                         </div>
                       </Link>
                     );
