@@ -1676,7 +1676,7 @@ export const HomeClient: React.FC<{
       </section>
 
       <section id="blogs" className="hxs alt" data-hx="blogs">
-        <canvas className="plx" data-plx="blogs" aria-hidden="true"></canvas>
+        <canvas id="aq-blogs-hex" className="aq-blogs-hex" aria-hidden="true"></canvas>
         <div className="w">
           <div className="hd rv">
             <div>

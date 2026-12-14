@@ -1061,7 +1061,7 @@ body.aq-home-light #eligibility .elig-highlights li::before {
   font-size: 0.72rem;
   font-weight: 800;
 }
-body.aq-home-light section#blogs > canvas.plx {
+body.aq-home-light section#blogs > canvas.aq-blogs-hex {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
@@ -1069,6 +1069,63 @@ body.aq-home-light section#blogs > canvas.plx {
   z-index: 0 !important;
   pointer-events: none !important;
   display: block !important;
+  filter: none !important;
+  opacity: 0.95 !important;
+}
+
+/* Exact Zip Card Hover Animations (Lift + Slight Tilt + Glossy Diagonal Sheen + Thumbnail Zoom) */
+body.aq-home-light .tw {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+body.aq-home-light .tw:hover {
+  transform: translateY(-6px) !important;
+}
+body.aq-home-light .tw .tk-p img,
+body.aq-home-light .tw .tk-p svg {
+  transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+body.aq-home-light .tw:hover .tk-p img,
+body.aq-home-light .tw:hover .tk-p svg {
+  transform: scale(1.08) !important;
+}
+body.aq-home-light .tk,
+body.aq-home-light article.tk,
+body.aq-home-light a.bc,
+body.aq-home-light .bc {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease !important;
+}
+body.aq-home-light .tk::after,
+body.aq-home-light article.tk::after,
+body.aq-home-light a.bc::after,
+body.aq-home-light .bc::after {
+  content: '' !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: -65% !important;
+  width: 42% !important;
+  height: 100% !important;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.72), transparent) !important;
+  transform: skewX(-18deg) !important;
+  transition: left 0.7s ease !important;
+  pointer-events: none !important;
+  z-index: 3 !important;
+}
+body.aq-home-light .tk:hover,
+body.aq-home-light article.tk:hover,
+body.aq-home-light a.bc:hover,
+body.aq-home-light .bc:hover {
+  transform: translateY(-8px) rotate(-0.4deg) !important;
+  box-shadow: 0 36px 60px -24px rgba(37, 99, 235, 0.62) !important;
+}
+body.aq-home-light .tk:hover::after,
+body.aq-home-light article.tk:hover::after,
+body.aq-home-light a.bc:hover::after,
+body.aq-home-light .bc:hover::after {
+  left: 135% !important;
+}
+body.aq-home-light a.bc:hover .rm i,
+body.aq-home-light .bc:hover .rm i {
+  transform: translateX(5px) !important;
 }
 body.aq-home-light .aq-city-card {
   box-shadow: 0 14px 26px -14px rgba(43, 85, 209, 0.28) !important;
