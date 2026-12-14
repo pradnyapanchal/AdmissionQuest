@@ -84,6 +84,7 @@ body.aq-listing-light .tw:hover {
   filter: drop-shadow(0 22px 32px rgba(30, 64, 150, 0.24)) !important;
   box-shadow: none !important;
 }
+body.aq-listing-light .tk,
 body.aq-listing-light article.tk {
   position: relative;
   overflow: hidden;
@@ -94,6 +95,7 @@ body.aq-listing-light article.tk {
   border: 2px solid transparent !important;
   color: #0e2140 !important;
 }
+body.aq-listing-light .tk::before,
 body.aq-listing-light article.tk::before {
   content: '';
   position: absolute;
@@ -116,9 +118,12 @@ body.aq-listing-light .tk-i {
 }
 body.aq-listing-light .tk-i h4 {
   color: #0b2a63 !important;
+  font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif !important;
   font-weight: 700 !important;
 }
 body.aq-listing-light .tk-i .lc,
+body.aq-listing-light .tk p,
+body.aq-listing-light .tk small,
 body.aq-listing-light article.tk p,
 body.aq-listing-light article.tk small {
   color: #4d6288 !important;

@@ -284,6 +284,30 @@ body.aq-home-light .hero14 form.hs14 {
   align-items: center !important;
   gap: 8px !important;
   padding: 6px 6px 6px 18px !important;
+  overflow: visible !important;
+  position: relative !important;
+  z-index: 50 !important;
+}
+body.aq-home-light .hero14 form.hs14 .sb-p {
+  background: #ffffff !important;
+  border: 1px solid rgba(30, 70, 140, 0.18) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 18px 36px -12px rgba(20, 50, 130, 0.28) !important;
+  z-index: 9999 !important;
+  padding: 6px !important;
+  right: 0 !important;
+  left: auto !important;
+}
+body.aq-home-light .hero14 form.hs14 .sb-o {
+  color: #0b2a63 !important;
+  background: transparent !important;
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+}
+body.aq-home-light .hero14 form.hs14 .sb-o:hover,
+body.aq-home-light .hero14 form.hs14 .sb-o.on {
+  background: #eff4ff !important;
+  color: #1d4ed8 !important;
 }
 body.aq-home-light .hero14 form.hs14 input {
   background: transparent !important;
@@ -565,23 +589,36 @@ body.aq-home-light .pn-n {
   -webkit-text-stroke: 1px rgba(29, 78, 216, 0.22);
 }
 
-/* Remove ALL black shadows & dark overlays from every section and window */
+/* Remove ALL dark/black section backgrounds & shadows (overrides home.css ID rules!) */
 body.aq-home-light section,
-body.aq-home-light section#browse,
-body.aq-home-light section#rankings,
-body.aq-home-light section#packages,
-body.aq-home-light section#courses,
-body.aq-home-light section#featured,
-body.aq-home-light section#recommended,
-body.aq-home-light section#places,
-body.aq-home-light section#budget,
-body.aq-home-light section#blogs,
+body.aq-home-light #browse,
+body.aq-home-light #journey,
+body.aq-home-light #elig,
+body.aq-home-light #eligibility,
+body.aq-home-light #featured,
+body.aq-home-light #recommended,
+body.aq-home-light #rankings,
+body.aq-home-light #packages,
+body.aq-home-light #locations,
+body.aq-home-light #places,
+body.aq-home-light #courses,
+body.aq-home-light #exams,
+body.aq-home-light #scholarships,
+body.aq-home-light #budget,
+body.aq-home-light #blogs,
+body.aq-home-light #about,
 body.aq-home-light .bl {
+  background: transparent !important;
   box-shadow: none !important;
   filter: none !important;
 }
-body.aq-home-light section#browse {
-  background: transparent !important;
+body.aq-home-light section.alt:not(#why):not(#exams):not(#scholarships),
+body.aq-home-light #rankings.alt,
+body.aq-home-light #packages.alt,
+body.aq-home-light #courses.alt,
+body.aq-home-light #recommended.alt,
+body.aq-home-light #blogs.alt {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.045), rgba(13, 148, 136, 0.025)) !important;
 }
 body.aq-home-light .win {
   background: #dfe9fb !important;
@@ -686,6 +723,7 @@ body.aq-home-light .aq-marquee::before,
 body.aq-home-light .aq-marquee::after {
   display: none !important;
 }
+body.aq-home-light .tk,
 body.aq-home-light article.tk {
   position: relative;
   overflow: hidden;
@@ -697,6 +735,7 @@ body.aq-home-light article.tk {
   box-shadow: none !important;
   color: #0e2140 !important;
 }
+body.aq-home-light .tk::before,
 body.aq-home-light article.tk::before {
   content: '';
   position: absolute;
@@ -709,12 +748,20 @@ body.aq-home-light article.tk::before {
   z-index: 0;
   pointer-events: none;
 }
+body.aq-home-light .tk h3,
+body.aq-home-light .tk h4,
+body.aq-home-light .tk b,
+body.aq-home-light .tk strong,
 body.aq-home-light article.tk h3,
 body.aq-home-light article.tk h4,
 body.aq-home-light article.tk b,
 body.aq-home-light article.tk strong {
-  color: #0e2140 !important;
+  color: #0b2a63 !important;
+  font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif !important;
 }
+body.aq-home-light .tk p,
+body.aq-home-light .tk small,
+body.aq-home-light .tk .m,
 body.aq-home-light article.tk p,
 body.aq-home-light article.tk small,
 body.aq-home-light article.tk .m {

@@ -566,56 +566,17 @@ export const HomeClient: React.FC<{
               />
               <span className="sb-sep"></span>
               <div className="sb-chips">
-                <div className={`sb-dd ${ddOpen === 'hc' ? 'open' : ''}`} data-dd="hc">
-                  <button
-                    type="button"
-                    className={`sb-b ${searchSec ? 'set' : ''}`}
-                    onClick={() => setDdOpen(ddOpen === 'hc' ? null : 'hc')}
-                  >
-                    <span>
-                      {searchSec === 'management'
-                        ? 'Management'
-                        : searchSec === 'engineering'
-                          ? 'Engineering'
-                          : 'Boarding'}
-                    </span>
-                    <svg viewBox="0 0 12 12" aria-hidden="true">
-                      <path d="M2 4.2l4 4 4-4" />
-                    </svg>
-                  </button>
-                  <div className="sb-p" role="listbox">
-                    <button
-                      type="button"
-                      className={`sb-o ${searchSec === 'management' ? 'on' : ''}`}
-                      onClick={() => {
-                        setSearchSec('management');
-                        setDdOpen(null);
-                      }}
-                    >
-                      Management
-                    </button>
-                    <button
-                      type="button"
-                      className={`sb-o ${searchSec === 'engineering' ? 'on' : ''}`}
-                      onClick={() => {
-                        setSearchSec('engineering');
-                        setDdOpen(null);
-                      }}
-                    >
-                      Engineering
-                    </button>
-                    <button
-                      type="button"
-                      className={`sb-o ${searchSec === 'boarding_school' ? 'on' : ''}`}
-                      onClick={() => {
-                        setSearchSec('boarding_school');
-                        setDdOpen(null);
-                      }}
-                    >
-                      Boarding Schools
-                    </button>
-                  </div>
-                </div>
+                <select
+                  aria-label="Category"
+                  value={searchSec}
+                  onChange={(e) => setSearchSec(e.target.value as SectionTab)}
+                  className="sb-b"
+                  style={{ cursor: 'pointer', outline: 'none' }}
+                >
+                  <option value="management">Management</option>
+                  <option value="engineering">Engineering</option>
+                  <option value="boarding_school">Boarding Schools</option>
+                </select>
               </div>
               <button className="sb-go" id="hgo" type="submit">
                 <span>Search</span>
