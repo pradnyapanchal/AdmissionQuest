@@ -57,14 +57,14 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
         aria-label={`${brandName} home`}
       >
         <img
-          className="lg-mark h-[24px] sm:h-[36px] w-auto object-contain shrink-0"
+          className="lg-mark h-[20px] sm:h-[36px] w-auto object-contain shrink-0"
           src={brandLogoUrl}
           alt={brandName}
           width={83}
           height={42}
         />
         <span
-          className="brand-txt text-[12.5px] sm:text-[17px] font-bold tracking-[-0.02em] whitespace-nowrap text-white"
+          className="brand-txt text-[11.5px] sm:text-[17px] font-bold tracking-[-0.02em] whitespace-nowrap text-white shrink-0"
           style={{ color: brandNameColor || '#ffffff' }}
         >
           {brandName === 'AdmissionQuest' ? (
@@ -125,7 +125,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
         ) : (
           <>
             <Link
-              className="lg hl header-login inline-flex items-center justify-center gap-1.5 h-[28px] sm:h-[38px] px-2 sm:px-3.5 rounded-lg sm:rounded-xl border border-white/35 bg-white/10 hover:bg-white/20 text-[11px] sm:text-[13px] font-semibold text-white transition whitespace-nowrap no-underline"
+              className="lg hl header-login inline-flex items-center justify-center gap-1 h-[28px] sm:h-[38px] px-2 sm:px-3.5 rounded-lg sm:rounded-xl border border-white/35 bg-white/10 hover:bg-white/20 text-[10.5px] sm:text-[13px] font-semibold text-white transition whitespace-nowrap no-underline"
               href="/login"
             >
               <span
@@ -140,7 +140,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
               <span>Login</span>
             </Link>
             <Link
-              className="gs inline-flex items-center justify-center gap-2 h-[28px] sm:h-[38px] px-2.5 sm:pl-4 sm:pr-2 rounded-lg sm:rounded-xl bg-white hover:bg-[#f0f7ff] text-[#173a96] text-[11px] sm:text-[13px] font-bold shadow-sm transition whitespace-nowrap no-underline"
+              className="gs inline-flex items-center justify-center gap-1.5 h-[28px] sm:h-[38px] px-2 sm:pl-4 sm:pr-2 rounded-lg sm:rounded-xl bg-[#2563eb] sm:bg-white hover:brightness-110 text-white sm:text-[#173a96] text-[10.5px] sm:text-[13px] font-bold shadow-sm transition whitespace-nowrap no-underline"
               href="/register"
             >
               <span>Get Started</span>

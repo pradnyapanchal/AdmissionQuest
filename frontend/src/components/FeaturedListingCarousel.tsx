@@ -321,7 +321,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
   return (
     <section
-      className="aq-featured-showcase relative overflow-hidden rounded-3xl px-3 sm:px-6 py-4 sm:py-5"
+      className="aq-featured-showcase relative overflow-hidden rounded-3xl px-3 sm:px-6 py-2.5 sm:py-3.5 my-0"
       onTouchStart={(e) => {
         pauseBriefly();
         touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -461,8 +461,8 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                     {snippet}
                   </p>
 
-                  {/* Rating + Real DB View Count */}
-                  <div className="mt-2.5 flex items-center gap-2.5 text-[11px] font-semibold">
+                  {/* Rating + Real DB View Count + Packages */}
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
                     {ratingVal > 0 ? (
                       <span className="inline-flex items-center gap-1 text-[#1d4ed8]">
                         <GraduationCap className="w-3.5 h-3.5 text-[#1d4ed8]" />
@@ -471,10 +471,13 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                     ) : (
                       <span className="text-[#64748b] font-medium">Verified</span>
                     )}
-                    {viewsVal !== null && viewsVal >= 0 && (
-                      <span className="inline-flex items-center gap-1 text-[#1d4ed8]">
-                        <Eye className="w-3.5 h-3.5" />
-                        {viewsVal >= 1000 ? `${(viewsVal / 1000).toFixed(1)}k` : viewsVal}
+                    <span className="inline-flex items-center gap-1 text-[#1d4ed8]">
+                      <Eye className="w-3.5 h-3.5" />
+                      {(viewsVal ?? 0) >= 1000 ? `${((viewsVal ?? 0) / 1000).toFixed(1)}k` : (viewsVal ?? 0)}
+                    </span>
+                    {Boolean((item as any).highest_package_lpa) && (
+                      <span className="text-[#0f766e]">
+                        Top ₹{(item as any).highest_package_lpa} LPA
                       </span>
                     )}
                   </div>

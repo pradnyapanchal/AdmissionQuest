@@ -1075,22 +1075,22 @@
 }
 .pf-sc-back-pill {
   position: absolute;
-  top: 18px;
+  top: 16px;
   left: 16px;
-  z-index: 5;
+  z-index: 6;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 7px 15px;
   border-radius: 999px;
-  background: rgba(11, 30, 77, 0.78);
+  background: rgba(11, 30, 77, 0.9);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #ffffff !important;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(4, 12, 34, 0.35);
+  box-shadow: 0 6px 18px rgba(4, 12, 34, 0.45);
   transition: background 0.2s ease, transform 0.2s ease;
 }
 .pf-sc-back-pill:hover {
@@ -1227,12 +1227,17 @@
 }
 .pf-sc-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   align-items: center;
-  gap: 10px;
-  margin: 18px clamp(16px, 2.2vw, 28px) 0;
-  padding-top: 16px;
+  gap: 8px;
+  margin: 16px clamp(12px, 2.2vw, 28px) 0;
+  padding-top: 14px;
   border-top: 1px solid rgba(37, 99, 235, 0.12);
+}
+.pf-sc-actions::-webkit-scrollbar {
+  display: none;
 }
 .pf-sc-btn {
   display: inline-flex;
@@ -1373,19 +1378,24 @@
     padding: 0 0 14px;
   }
   .pf-sc-banner {
-    height: clamp(180px, 46vw, 240px);
+    height: clamp(190px, 48vw, 250px);
     border-radius: 0;
   }
   .pf-sc-back-pill,
   .pf-sc-views-pill {
-    top: 10px;
-    padding: 5px 10px;
+    top: 12px;
+    padding: 5px 11px;
     font-size: 11px;
   }
   .pf-sc-body {
     flex-direction: column;
-    gap: 12px;
-    margin-top: 12px;
+    gap: 10px;
+    margin-top: -22px;
+    padding: 16px 14px 6px;
+    background: #ffffff;
+    border-radius: 22px 22px 0 0;
+    position: relative;
+    z-index: 5;
   }
   .pf-sc-title {
     font-size: 1.18rem !important;
@@ -1398,15 +1408,26 @@
     height: 48px;
   }
   .pf-sc-actions {
-    gap: 8px;
-    margin-top: 12px;
-    padding-top: 12px;
+    gap: 6px;
+    margin: 10px 12px 0;
+    padding-top: 10px;
   }
   .pf-sc-btn {
-    flex: 1 1 calc(50% - 6px);
-    min-height: 36px;
-    padding: 7px 10px;
-    font-size: 11.5px;
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 11px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .pf-ribbon .pg-wrap {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  .pf-ribbon .pg main > div > section {
+    border-radius: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
   }
   .pf-ribbon .tk-i h4 {
     font-size: 0.94rem !important;

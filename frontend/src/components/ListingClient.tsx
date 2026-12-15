@@ -318,34 +318,34 @@ export const ListingClient: React.FC<{
 
           {/* STICKY UPPER FILTER BAR — USER-FRIENDLY, MOBILE-RESPONSIVE PILL LAYOUT */}
           <div className="sticky top-[58px] sm:top-[62px] z-30 bg-[#0c2042]/88 backdrop-blur-md border-y border-[#3d7bff]/30 py-2.5 sm:py-3 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Enhanced Search Pill with Search Button */}
+            <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
+              {/* Enhanced Search Pill with Search Button (One-Line Mobile) */}
               <form
                 onSubmit={(e) => e.preventDefault()}
-                className="relative flex items-center w-full sm:w-auto sm:flex-1 sm:min-w-[230px] sm:max-w-[340px] rounded-full bg-white border border-[#2563eb]/25 shadow-sm focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15 transition"
+                className="relative flex flex-nowrap items-center flex-1 min-w-0 sm:max-w-[340px] rounded-full bg-white border border-[#2563eb]/30 shadow-sm focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15 transition"
               >
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => updateParam('search', e.target.value)}
                   placeholder="Search college, course, or city..."
-                  className="w-full bg-transparent rounded-full pl-4 pr-2 py-2 text-xs sm:text-sm text-[#0b2249] placeholder-[#64748b] outline-none"
+                  className="w-full min-w-0 bg-transparent rounded-full pl-3 sm:pl-4 pr-1.5 py-1.5 sm:py-2 text-[11.5px] sm:text-sm text-[#0b2249] placeholder-[#64748b] outline-none"
                 />
                 <button
                   type="submit"
-                  className="mr-1 shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#2563eb] to-[#173a96] text-white text-xs font-semibold shadow-sm hover:brightness-110 transition cursor-pointer"
+                  className="mr-1 shrink-0 inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full !bg-[#1d4ed8] !text-white text-[11px] sm:text-xs font-semibold shadow-sm hover:brightness-110 transition cursor-pointer"
                 >
                   <span>Search</span>
                 </button>
               </form>
 
-              {/* Mobile Filters Toggle Button */}
+              {/* Sidebar Filters Toggle Button (Open/Close) */}
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen((v) => !v)}
-                className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0e2247] border border-[#3d7bff]/40 text-xs font-medium text-[#dbeafe] cursor-pointer"
+                className="lg:hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full !bg-[#0b1e4d] !text-white border border-[#38bdf8]/40 text-[11px] font-semibold cursor-pointer"
               >
-                <span>{mobileFiltersOpen ? 'Hide Filters ▴' : 'Filters ▾'}</span>
+                <span>{mobileFiltersOpen ? 'Close ✕' : 'Filters ▾'}</span>
               </button>
 
               {/* Segmented Stream / Board pill buttons */}

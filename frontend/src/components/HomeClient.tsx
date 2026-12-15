@@ -248,10 +248,21 @@ export const HomeClient: React.FC<{
   const featPausedRef = React.useRef<boolean>(false);
   const featResumeTimerRef = React.useRef<number | null>(null);
   const [featCenterIdx, setFeatCenterIdx] = useState(0);
+  const [featHoverPaused, setFeatHoverPaused] = useState(false);
 
   useEffect(() => {
     setFeatCenterIdx(0);
   }, [featTab]);
+
+  useEffect(() => {
+    if (featuredItems.length < 2 || featHoverPaused) return;
+    const id = window.setInterval(() => {
+      if (!document.hidden) {
+        setFeatCenterIdx((prev) => (prev + 1) % featuredItems.length);
+      }
+    }, 3600);
+    return () => window.clearInterval(id);
+  }, [featuredItems.length, featHoverPaused, featTab]);
 
   useEffect(() => {
     const el = featTrackRef.current;
@@ -1253,7 +1264,13 @@ export const HomeClient: React.FC<{
 
                 {total > 0 ? (
                   <>
-                    <div className="aq-artfy-stage">
+                    <div
+                      className="aq-artfy-stage"
+                      onMouseEnter={() => setFeatHoverPaused(true)}
+                      onMouseLeave={() => setFeatHoverPaused(false)}
+                      onTouchStart={() => setFeatHoverPaused(true)}
+                      onTouchEnd={() => setFeatHoverPaused(false)}
+                    >
                       {visibleOffsets.map((offset) => {
                         const idx = ((activeIdx + offset) % total + total) % total;
                         const entry = featuredItems[idx];

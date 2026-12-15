@@ -102,7 +102,13 @@ export const TicketCard: React.FC<TicketCardProps> = ({
   };
   const metaParts: string[] = [];
   if (establishedYear) metaParts.push(`Est. ${establishedYear}`);
-  if (accreditation?.length) metaParts.push(accreditation.slice(0, 3).join(' · '));
+  if (accreditation?.length) {
+    const cleanAcc = accreditation
+      .flatMap((a) => String(a || '').replace(/[\[\]'"]/g, '').split(','))
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (cleanAcc.length) metaParts.push(cleanAcc.slice(0, 3).join(' · '));
+  }
   if (gradesOffered) metaParts.push(`Classes: ${gradesOffered}`);
   addMeta(metaParts, genderType);
   addMeta(metaParts, medium);
