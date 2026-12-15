@@ -1778,8 +1778,12 @@ export const HomeClient: React.FC<{
                 const examHref = ex.is_highlight ? '/counselling' : `/colleges?exam=${encodeURIComponent(ex.title || '')}`;
                 return (
                   <Link key={ex.id} href={examHref} className="aq-blog-pin-card rv">
-                    <svg className="aq-blog-paperclip" viewBox="0 0 36 58" fill="none" aria-hidden="true">
-                      <path d="M24 16V40C24 46.6274 18.6274 52 12 52C5.37258 52 0 46.6274 0 40V12C0 6.47715 4.47715 2 10 2C15.5228 2 20 6.47715 20 12V36C20 39.3137 17.3137 42 14 42C10.6863 42 8 39.3137 8 36V14" transform="translate(6 2)" stroke="#1e3a8a" strokeWidth="2.8" strokeLinecap="round" />
+                    <svg className="aq-blog-paperclip" viewBox="0 0 48 38" fill="none" aria-hidden="true">
+                      <path d="M18 14 C18 6, 30 6, 30 14" stroke="#1e3a8a" strokeWidth="2.2" strokeLinecap="round" />
+                      <path d="M14 14 C14 2, 34 2, 34 14" stroke="#3b82f6" strokeWidth="2.2" strokeLinecap="round" />
+                      <rect x="10" y="13" width="28" height="15" rx="3" fill="#1e3a8a" stroke="#93c5fd" strokeWidth="1.5" />
+                      <path d="M12 28 L8 35 H40 L36 28 Z" fill="#173a96" />
+                      <line x1="14" y1="18" x2="34" y2="18" stroke="#bfdbfe" strokeWidth="1.4" strokeLinecap="round" />
                     </svg>
                     <svg className="aq-blog-corner-bloom" viewBox="0 0 48 48" fill="none" aria-hidden="true">
                       <path d="M24 6C28 14 34 20 42 24C34 28 28 34 24 42C20 34 14 28 6 24C14 20 20 14 24 6Z" fill="#60a5fa" />
@@ -2019,8 +2023,12 @@ export const HomeClient: React.FC<{
                 : b.category || 'Editorial';
               return (
                 <Link key={b.id} className="aq-blog-pin-card rv" href={b.slug ? `/blogs/${b.slug}` : '/blogs'} style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>
-                  <svg className="aq-blog-paperclip" viewBox="0 0 36 58" fill="none" aria-hidden="true">
-                    <path d="M24 16V40C24 46.6274 18.6274 52 12 52C5.37258 52 0 46.6274 0 40V12C0 6.47715 4.47715 2 10 2C15.5228 2 20 6.47715 20 12V36C20 39.3137 17.3137 42 14 42C10.6863 42 8 39.3137 8 36V14" transform="translate(6 2)" stroke="#1e3a8a" strokeWidth="2.8" strokeLinecap="round" />
+                  <svg className="aq-blog-paperclip" viewBox="0 0 48 38" fill="none" aria-hidden="true">
+                    <path d="M18 14 C18 6, 30 6, 30 14" stroke="#1e3a8a" strokeWidth="2.2" strokeLinecap="round" />
+                    <path d="M14 14 C14 2, 34 2, 34 14" stroke="#3b82f6" strokeWidth="2.2" strokeLinecap="round" />
+                    <rect x="10" y="13" width="28" height="15" rx="3" fill="#1e3a8a" stroke="#93c5fd" strokeWidth="1.5" />
+                    <path d="M12 28 L8 35 H40 L36 28 Z" fill="#173a96" />
+                    <line x1="14" y1="18" x2="34" y2="18" stroke="#bfdbfe" strokeWidth="1.4" strokeLinecap="round" />
                   </svg>
                   <svg className="aq-blog-corner-bloom" viewBox="0 0 48 48" fill="none" aria-hidden="true">
                     <path d="M24 6C28 14 34 20 42 24C34 28 28 34 24 42C20 34 14 28 6 24C14 20 20 14 24 6Z" fill="#60a5fa" />

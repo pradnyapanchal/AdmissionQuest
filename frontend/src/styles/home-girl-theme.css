@@ -3552,12 +3552,12 @@ body.aq-home-light .aq-course-fold-marquee-card {
   white-space: normal;
 }
 
-/* ── Torn-Paper Layered Collage + Paperclip Letter Cards (Website Theme Colors) ── */
+/* ── Layered Binder-Clip Letter Cards (Website Theme Colors, Clean Edges) ── */
 body.aq-home-light .aq-blog-pin-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 32px;
-  padding: 14px 8px 20px;
+  gap: 34px;
+  padding: 22px 8px 18px;
 }
 body.aq-home-light .aq-blog-pin-card {
   position: relative;
@@ -3565,27 +3565,26 @@ body.aq-home-light .aq-blog-pin-card {
   grid-template-columns: 155px 1fr;
   gap: 20px;
   align-items: center;
-  padding: 24px 24px 32px;
-  border-radius: 10px 10px 16px 12px;
-  background: linear-gradient(160deg, #ffffff 0%, #f4f8ff 65%, #e8f1ff 100%);
+  padding: 28px 24px 26px;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(90deg, rgba(29, 78, 216, 0.08) 0 10px, transparent 10px 20px) top / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, rgba(29, 78, 216, 0.08) 0 10px, transparent 10px 20px) bottom / 100% 10px no-repeat,
+    linear-gradient(160deg, #ffffff 0%, #f4f8ff 65%, #e8f1ff 100%);
   border: 1.5px solid rgba(29, 78, 216, 0.22);
   box-shadow: 0 18px 36px -18px rgba(14, 33, 64, 0.28);
   text-decoration: none;
   isolation: isolate;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-  clip-path: polygon(
-    0% 0%, 100% 0%, 100% 94%,
-    95% 97%, 89% 93%, 83% 98%, 76% 94%, 69% 98%, 62% 93%, 55% 98%, 48% 94%, 41% 99%, 34% 94%, 27% 98%, 20% 93%, 13% 98%, 6% 94%, 0% 97%
-  );
 }
 body.aq-home-light .aq-blog-pin-card::before {
   content: '';
   position: absolute;
-  inset: -4px -8px -6px -8px;
+  inset: -6px -8px -6px -8px;
   background: linear-gradient(145deg, #dbeafe 0%, #c7dcff 100%);
-  border: 1px solid rgba(37, 99, 235, 0.24);
-  border-radius: 12px;
-  transform: rotate(-2.4deg);
+  border: 1px solid rgba(37, 99, 235, 0.26);
+  border-radius: 10px;
+  transform: rotate(-2.8deg);
   z-index: -1;
   box-shadow: 0 12px 24px -14px rgba(14, 33, 64, 0.22);
   pointer-events: none;
@@ -3613,12 +3612,13 @@ body.aq-home-light .aq-blog-pin-img-wrap img {
 }
 body.aq-home-light .aq-blog-paperclip {
   position: absolute;
-  top: -10px;
-  right: 22px;
-  width: 28px;
-  height: 52px;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 34px;
   z-index: 6;
-  filter: drop-shadow(0 3px 5px rgba(14, 33, 64, 0.28));
+  filter: drop-shadow(0 4px 6px rgba(14, 33, 64, 0.28));
   pointer-events: none;
 }
 body.aq-home-light .aq-blog-corner-bloom {
@@ -3756,6 +3756,95 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
   margin-top: -10px;
   position: relative;
   z-index: 2;
+}
+
+/* ── Global Mobile Responsiveness (Small Fonts, Compact Cards, Zero Overlap) ── */
+@media (max-width: 640px) {
+  body.aq-home-light section {
+    padding: 40px 0 !important;
+  }
+  body.aq-home-light .hero14 h1 {
+    font-size: 1.55rem !important;
+    line-height: 1.18 !important;
+  }
+  body.aq-home-light .hero14 p {
+    font-size: 0.82rem !important;
+  }
+  body.aq-home-light .aq-artfy-title,
+  body.aq-home-light .aq-sec-title {
+    font-size: 1.32rem !important;
+    line-height: 1.15 !important;
+  }
+  body.aq-home-light .aq-artfy-title-line2,
+  body.aq-home-light .aq-sec-title-line2 {
+    padding-left: 12px !important;
+  }
+  body.aq-home-light .aq-artfy-title .aq-script-accent,
+  body.aq-home-light .aq-sec-title .aq-script-accent {
+    font-size: 1.62rem !important;
+    padding-left: 22px !important;
+    margin-top: -3px !important;
+  }
+  body.aq-home-light .aq-artfy-sub {
+    font-size: 0.8rem !important;
+  }
+  body.aq-home-light .aq-artfy-stage {
+    height: 340px !important;
+  }
+  body.aq-home-light .aq-artfy-card {
+    width: 215px !important;
+    height: 300px !important;
+    border-radius: 18px !important;
+  }
+  body.aq-home-light .aq-artfy-pill-bar {
+    gap: 8px !important;
+    padding: 6px 10px !important;
+  }
+  body.aq-home-light .aq-artfy-pill-arrow {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 13px !important;
+  }
+  body.aq-home-light .aq-course-fold-marquee-card {
+    flex: 0 0 232px !important;
+    width: 232px !important;
+    padding: 16px 16px 14px !important;
+  }
+  body.aq-home-light .aq-course-fold-card h3 {
+    font-size: 1.04rem !important;
+  }
+  body.aq-home-light .aq-course-fold-card p {
+    font-size: 0.78rem !important;
+  }
+  body.aq-home-light .aq-blog-pin-grid {
+    grid-template-columns: 1fr !important;
+    gap: 28px !important;
+  }
+  body.aq-home-light .aq-blog-pin-card {
+    grid-template-columns: 1fr !important;
+    padding: 24px 16px 18px !important;
+    gap: 12px !important;
+  }
+  body.aq-home-light .aq-blog-pin-img-wrap {
+    width: 100% !important;
+    height: 145px !important;
+  }
+  body.aq-home-light .aq-blog-pin-body h4 {
+    font-size: 1.06rem !important;
+  }
+  body.aq-home-light .aq-blog-pin-body p {
+    font-size: 0.78rem !important;
+  }
+  body.aq-home-light .tk-i h4 {
+    font-size: 0.94rem !important;
+  }
+  body.aq-home-light .tk-i {
+    padding: 12px 12px 10px !important;
+  }
+  body.aq-home-light .tk-f .btn {
+    padding: 6px 10px !important;
+    font-size: 0.72rem !important;
+  }
 }
 body.aq-home-light .aq-course-fold-card {
   position: relative;

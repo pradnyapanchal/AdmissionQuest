@@ -1370,37 +1370,46 @@
   }
   .pf-showcase-card {
     border-radius: 0;
-    padding: 0 0 18px;
+    padding: 0 0 14px;
   }
   .pf-sc-banner {
-    height: clamp(200px, 52vw, 275px);
+    height: clamp(180px, 46vw, 240px);
     border-radius: 0;
   }
   .pf-sc-back-pill,
   .pf-sc-views-pill {
-    top: 12px;
-    padding: 6px 12px;
-    font-size: 11.5px;
+    top: 10px;
+    padding: 5px 10px;
+    font-size: 11px;
   }
   .pf-sc-body {
     flex-direction: column;
-    gap: 14px;
-    margin-top: 14px;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .pf-sc-title {
+    font-size: 1.18rem !important;
+  }
+  .pf-sc-desc {
+    font-size: 12.5px !important;
   }
   .pf-sc-circle {
-    width: 54px;
-    height: 54px;
+    width: 48px;
+    height: 48px;
   }
   .pf-sc-actions {
     gap: 8px;
-    margin-top: 14px;
-    padding-top: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
   }
   .pf-sc-btn {
     flex: 1 1 calc(50% - 6px);
-    min-height: 40px;
-    padding: 9px 12px;
-    font-size: 12.5px;
+    min-height: 36px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+  }
+  .pf-ribbon .tk-i h4 {
+    font-size: 0.94rem !important;
   }
   .pf-ribbon nav.tabs {
     top: 58px !important;

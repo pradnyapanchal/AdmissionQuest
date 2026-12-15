@@ -590,3 +590,22 @@ body.aq-listing-light .aq-listing-root .tk-p {
 body.aq-listing-light .aq-listing-root .tk-i {
   padding: 20px 24px 18px !important;
 }
+
+@media (max-width: 640px) {
+  body.aq-listing-light .aq-listing-root .tk,
+  body.aq-listing-light .aq-listing-root .tk-p {
+    min-height: 0 !important;
+  }
+  body.aq-listing-light .aq-listing-root .tk-i {
+    padding: 12px 14px !important;
+  }
+  body.aq-listing-light .aq-listing-root .tk-i h4 {
+    font-size: 0.94rem !important;
+  }
+  .aq-slide-row-stage {
+    height: 295px !important;
+  }
+  .aq-slide-row-card {
+    width: 215px !important;
+  }
+}
