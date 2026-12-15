@@ -14,28 +14,28 @@ type SolarPlanetKind =
   | 'neptune';
 
 /**
- * Exact safe horizontal bounds [minX, maxX] inside the studio anime girl's midnight-indigo hair
- * for any normalized y in [0.06..0.35] on the 1024x402 desktop canvas.
+ * Exact safe horizontal bounds [minX, maxX] inside the exact reading girl's midnight-indigo hair
+ * for any normalized y in [0.04..0.36] on the 1024x402 desktop canvas.
  */
 function getDesktopHairSpan(ny: number): [number, number] {
-  const y = Math.max(0.06, Math.min(0.35, ny));
-  if (y < 0.12) {
-    const t = (y - 0.06) / 0.06;
-    return [0.805 - t * 0.085, 0.905 + t * 0.015];
+  const y = Math.max(0.04, Math.min(0.36, ny));
+  if (y < 0.14) {
+    const t = (y - 0.04) / 0.10;
+    return [0.635 - t * 0.005, 0.945 - t * 0.015];
   }
-  if (y < 0.22) {
-    const t = (y - 0.12) / 0.10;
-    return [0.720 - t * 0.065, 0.920 - t * 0.025];
+  if (y < 0.24) {
+    const t = (y - 0.14) / 0.10;
+    return [0.630 + t * 0.028, 0.930 - t * 0.028];
   }
-  const t = (y - 0.22) / 0.13;
-  return [0.655 - t * 0.015, 0.895 - t * 0.085];
+  const t = (y - 0.24) / 0.12;
+  return [0.658 + t * 0.032, 0.902 - t * 0.022];
 }
 
 function clampToDesktopHair(x: number, y: number, padX = 0.022): { x: number; y: number; hitX: number; hitY: number } {
   let hitY = 0;
   let ny = y;
-  if (ny < 0.08) { ny = 0.08; hitY = 1; }
-  else if (ny > 0.31) { ny = 0.31; hitY = -1; }
+  if (ny < 0.06) { ny = 0.06; hitY = 1; }
+  else if (ny > 0.34) { ny = 0.34; hitY = -1; }
   const [rawMin, rawMax] = getDesktopHairSpan(ny);
   const minX = rawMin + padX;
   const maxX = Math.max(minX + 0.02, rawMax - padX);
@@ -82,17 +82,13 @@ export const MobileGalaxyOverlay: React.FC = () => {
     resize();
 
     const getMobileSpan = (ny: number): [number, number] => {
-      const y = Math.max(0.08, Math.min(0.36, ny));
-      if (y < 0.16) {
-        const t = (y - 0.08) / 0.08;
-        return [0.56 - t * 0.22, 0.80 + t * 0.04];
+      const y = Math.max(0.05, Math.min(0.35, ny));
+      if (y < 0.18) {
+        const t = (y - 0.05) / 0.13;
+        return [0.16 + t * 0.04, 0.88 - t * 0.06];
       }
-      if (y < 0.26) {
-        const t = (y - 0.16) / 0.10;
-        return [0.34 - t * 0.10, 0.84 - t * 0.08];
-      }
-      const t = (y - 0.26) / 0.10;
-      return [0.24 + t * 0.04, 0.76 - t * 0.16];
+      const t = (y - 0.18) / 0.17;
+      return [0.20 + t * 0.10, 0.82 - t * 0.12];
     };
 
     const mStars = [
@@ -131,13 +127,13 @@ export const MobileGalaxyOverlay: React.FC = () => {
         const t = now * 0.001;
         cx.clearRect(0, 0, W, H);
         cx.save();
-        // Clip strictly inside the anime girl's billowing cosmic hair silhouette
+        // Clip strictly inside the exact girl's wide billowing galaxy hair
         cx.beginPath();
-        cx.moveTo(W * 0.56, H * 0.08);
-        cx.bezierCurveTo(W * 0.70, H * 0.05, W * 0.84, H * 0.09, W * 0.86, H * 0.18);
-        cx.bezierCurveTo(W * 0.84, H * 0.27, W * 0.74, H * 0.34, W * 0.58, H * 0.36);
-        cx.bezierCurveTo(W * 0.40, H * 0.37, W * 0.22, H * 0.36, W * 0.19, H * 0.28);
-        cx.bezierCurveTo(W * 0.20, H * 0.18, W * 0.38, H * 0.12, W * 0.56, H * 0.08);
+        cx.moveTo(W * 0.13, 0);
+        cx.lineTo(W * 0.90, 0);
+        cx.bezierCurveTo(W * 0.91, H * 0.14, W * 0.85, H * 0.26, W * 0.75, H * 0.34);
+        cx.bezierCurveTo(W * 0.64, H * 0.41, W * 0.36, H * 0.41, W * 0.25, H * 0.34);
+        cx.bezierCurveTo(W * 0.15, H * 0.25, W * 0.11, H * 0.12, W * 0.13, 0);
         cx.closePath();
         cx.clip();
 
@@ -400,17 +396,17 @@ export const ExactHeroBackdrop: React.FC = () => {
     };
     const fogPuffs: FogPuff[] = [];
 
-    // Exact pixel-locked clip polygon following the anime girl's flowing midnight-indigo hair
+    // Exact pixel-locked clip polygon following the exact previous girl's wide billowing galaxy hair
     const clipHair = (offX: number, offY: number, drawW: number, drawH: number) => {
       const px = (nx: number) => offX + nx * drawW;
       const py = (ny: number) => offY + ny * drawH;
       cx.beginPath();
-      cx.moveTo(px(0.795), py(0.052));
-      cx.bezierCurveTo(px(0.865), py(0.042), px(0.935), py(0.075), px(0.938), py(0.165));
-      cx.bezierCurveTo(px(0.932), py(0.245), px(0.888), py(0.305), px(0.818), py(0.335));
-      cx.bezierCurveTo(px(0.755), py(0.352), px(0.675), py(0.355), px(0.625), py(0.325));
-      cx.bezierCurveTo(px(0.602), py(0.285), px(0.618), py(0.215), px(0.668), py(0.165));
-      cx.bezierCurveTo(px(0.712), py(0.120), px(0.755), py(0.075), px(0.795), py(0.052));
+      cx.moveTo(px(0.625), py(0));
+      cx.lineTo(px(0.955), py(0));
+      cx.bezierCurveTo(px(0.962), py(0.13), px(0.935), py(0.24), px(0.896), py(0.325));
+      cx.bezierCurveTo(px(0.86), py(0.39), px(0.82), py(0.42), px(0.77), py(0.42));
+      cx.bezierCurveTo(px(0.715), py(0.42), px(0.675), py(0.37), px(0.652), py(0.285));
+      cx.bezierCurveTo(px(0.625), py(0.19), px(0.615), py(0.095), px(0.625), py(0));
       cx.closePath();
       cx.clip();
     };
@@ -1012,16 +1008,6 @@ export const ExactHeroBackdrop: React.FC = () => {
         decoding="async"
         fetchPriority="high"
       />
-
-      {/* Layer 0.5: Responsive Floating Geometric Circles & Soft Shapes (Visible on Desktop, Tablet & Mobile!) */}
-      <div className="aq-geo-shapes" aria-hidden="true">
-        <span className="aq-geo aq-geo-1" />
-        <span className="aq-geo aq-geo-2" />
-        <span className="aq-geo aq-geo-3" />
-        <span className="aq-geo aq-geo-4" />
-        <span className="aq-geo aq-geo-5" />
-        <span className="aq-geo aq-geo-6" />
-      </div>
 
       {/* Layer 1: Visible Animated Sky Waves, Dashed Trails & Crisp Vector Icons (Strictly Behind Girl) */}
       <svg
