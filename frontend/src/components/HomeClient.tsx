@@ -8,7 +8,8 @@ import { TicketCard } from '../components/TicketCard';
 import { SiteFooter } from '../components/SiteFooter';
 import { NotificationBell } from '../components/NotificationBell';
 import { EntryPromoModal } from '../components/EntryPromoModal';
-import { HeroExactBackdrop, HeroExactMobileGirl } from './HeroExactBackdrop';
+import { HeroGirlStage } from './HeroGirlStage';
+import { HeroSkyVectors } from './HeroSkyVectors';
 import '@/styles/home-girl-theme.css';
 
 declare global {
@@ -674,7 +675,7 @@ export const HomeClient: React.FC<{
       </div>
 
       <div
-        className={`hero14 ${!siteConfig.hero_banner_url ? 'hero-exact-mode' : ''}`}
+        className="hero14 hero-refined-mode"
         id="top"
         style={
           siteConfig.hero_banner_url
@@ -686,7 +687,7 @@ export const HomeClient: React.FC<{
             : undefined
         }
       >
-        {!siteConfig.hero_banner_url && <HeroExactBackdrop />}
+        {!siteConfig.hero_banner_url && <HeroSkyVectors />}
         <div className="w hw14">
           <div className="hc14">
             <span className="tag14" style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -845,7 +846,7 @@ export const HomeClient: React.FC<{
               </div>
             )}
           </div>
-          {!siteConfig.hero_banner_url && <HeroExactMobileGirl />}
+          <HeroGirlStage />
         </div>
         <div className="hero-arch-cutout" aria-hidden="true">
           <svg

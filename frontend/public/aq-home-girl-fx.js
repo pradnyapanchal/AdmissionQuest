@@ -145,6 +145,47 @@
       });
       function drawP() { P.forEach(function (p) { p.g.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')'); }); }
       drawP();
+
+      /* 3b. Continuously moving soaring rocket inside her galaxy hair */
+      var rocketG = E('g', { class: 'aq-hair-rocket' },
+        '<path class="aq-rk-flame" d="M0 24 C-6 36 -3 46 0 52 C3 46 6 36 0 24 Z" fill="#f97316"/>' +
+        '<path class="aq-rk-flame" d="M0 24 C-3.5 32 -1.5 40 0 45 C1.5 40 3.5 32 0 24 Z" fill="#fde047"/>' +
+        '<path d="M-10 10 L-22 24 L-8 20 Z" fill="#f97316"/>' +
+        '<path d="M10 10 L22 24 L8 20 Z" fill="#f97316"/>' +
+        '<path d="M0 -28 C11 -12 13 6 10 24 H-10 C-13 6 -11 -12 0 -28 Z" fill="#f8fafc"/>' +
+        '<path d="M0 -28 C5 -20 8 -13 9 -7 H-9 C-8 -13 -5 -20 0 -28 Z" fill="#ef4444"/>' +
+        '<circle cx="0" cy="4" r="5.5" fill="#38bdf8" stroke="#1e3a8a" stroke-width="2"/>' +
+        '<circle cx="-1.5" cy="2.5" r="1.6" fill="#fff"/>'
+      );
+      mg.appendChild(rocketG);
+
+      /* 3c. Independently animated small curved hair strands flowing organically around the galaxy hair */
+      var strands = [
+        { d: 'M148 16 C122 108 158 192 214 278 C246 328 288 380 338 418', w: 5.5, op: 0.72, cls: 'aq-hair-strand hs1' },
+        { d: 'M118 42 C96 138 144 236 202 316 C238 366 276 412 322 442', w: 3.5, op: 0.55, cls: 'aq-hair-strand hs2' },
+        { d: 'M176 28 C156 120 198 202 252 272 C282 312 318 348 362 374', w: 3.0, op: 0.45, cls: 'aq-hair-strand hs3' },
+        { d: 'M862 18 C886 112 850 196 794 282 C762 332 720 384 670 422', w: 5.5, op: 0.72, cls: 'aq-hair-strand hs4' },
+        { d: 'M892 48 C912 142 864 238 806 318 C770 368 732 414 686 444', w: 3.5, op: 0.55, cls: 'aq-hair-strand hs5' },
+        { d: 'M832 30 C852 122 810 204 756 274 C726 314 690 350 646 376', w: 3.0, op: 0.45, cls: 'aq-hair-strand hs6' }
+      ];
+      var strandGroup = E('g', { fill: 'none', 'stroke-linecap': 'round' });
+      strands.forEach(function (st) {
+        strandGroup.appendChild(E('path', { d: st.d, stroke: '#1b388f', 'stroke-width': st.w, opacity: st.op, class: st.cls }));
+      });
+      svg.insertBefore(strandGroup, mg.nextSibling);
+
+      var rkU = 0;
+      function updateRocket(u) {
+        /* Smooth curved diagonal flight path looping seamlessly across her galaxy hair */
+        var x = 140 + u * 760;
+        var y = 390 - u * 350 + Math.sin(u * Math.PI * 2) * 34;
+        var dx = 760;
+        var dy = -350 + Math.cos(u * Math.PI * 2) * 34 * Math.PI * 2;
+        var deg = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+        rocketG.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + deg.toFixed(1) + ') scale(1.15)');
+      }
+      updateRocket(0.62);
+
       if (RM) return;
       var last = performance.now(), alive = true, rafId = 0;
       function step(now) {
@@ -157,6 +198,8 @@
             if (p.y < WY[0] - p.R) p.y = WY[1] + p.R; else if (p.y > WY[1] + p.R) p.y = WY[0] - p.R;
           });
           drawP();
+          rkU = (rkU + dt * 0.085) % 1;
+          updateRocket(rkU);
         }
         rafId = requestAnimationFrame(step);
       }

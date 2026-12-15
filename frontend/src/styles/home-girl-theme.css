@@ -242,154 +242,176 @@ body.aq-home-light .hero-arch-svg {
   height: 100%;
 }
 
-/* ── Exact Reference Hero Artwork + Live Layered Animations (Zero Glitch) ── */
-body.aq-home-light .hero14.hero-exact-mode {
-  min-height: clamp(540px, 43vw, 665px) !important;
+/* ── Refined Crisp Vector Hero + Original Girl Galaxy & Hair Strand Animations ── */
+body.aq-home-light .hero14.hero-refined-mode {
+  min-height: 0 !important;
   padding-top: 0 !important;
-  padding-bottom: clamp(52px, 5.5vw, 78px) !important;
-  background: linear-gradient(135deg, #dcebff 0%, #eef5ff 50%, #e4f0ff 100%) !important;
-  display: flex !important;
-  align-items: center !important;
+  padding-bottom: clamp(46px, 5vw, 72px) !important;
+  background:
+    radial-gradient(640px 440px at 84% 16%, rgba(37, 99, 235, 0.16), transparent 64%),
+    radial-gradient(520px 380px at 8% 12%, rgba(96, 165, 250, 0.2), transparent 65%),
+    linear-gradient(160deg, #dcebff 0%, #edf4ff 52%, #f5f9ff 100%) !important;
   overflow: hidden !important;
 }
-body.aq-home-light .hero14.hero-exact-mode > .w.hw14 {
+body.aq-home-light .hero14.hero-refined-mode > canvas.plx {
+  display: none !important;
+}
+body.aq-home-light .hero14.hero-refined-mode > .w.hw14 {
   position: relative !important;
-  z-index: 5 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  justify-content: center !important;
-  padding-top: clamp(28px, 3.6vw, 48px) !important;
-  padding-bottom: clamp(18px, 2.5vw, 32px) !important;
+  z-index: 3 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr) !important;
+  align-items: start !important;
+  gap: clamp(16px, 2.8vw, 40px) !important;
+  padding-top: 0 !important;
+  padding-bottom: 12px !important;
 }
-body.aq-home-light .hero14.hero-exact-mode .hc14 {
-  max-width: 590px !important;
-  width: 100% !important;
+body.aq-home-light .hero14.hero-refined-mode .hc14 {
+  padding-top: clamp(22px, 3vw, 38px) !important;
+  padding-bottom: 10px !important;
+  max-width: 600px !important;
 }
-body.aq-home-light .hero-exact-backdrop {
+body.aq-home-light .hero14.hero-refined-mode h1 {
+  font-size: clamp(2.15rem, 3.6vw, 3.25rem) !important;
+  line-height: 1.08 !important;
+  margin: 12px 0 12px !important;
+}
+body.aq-home-light .hero14.hero-refined-mode .hart14.girl-stage {
+  height: clamp(380px, 33vw, 470px) !important;
+  min-height: 0 !important;
+  margin-top: -2px !important;
+  align-self: start !important;
+}
+body.aq-home-light .hero14.hero-refined-mode .girl-art {
+  max-width: 470px !important;
+}
+
+/* Pure-SVG Razor-Sharp Animated Organic Sky Background (Zero Square Boxes) */
+body.aq-home-light .hero-sky-vec {
   position: absolute !important;
   inset: 0 !important;
   z-index: 0 !important;
   pointer-events: none !important;
   overflow: hidden !important;
 }
-body.aq-home-light .hero-exact-base-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: right top;
+body.aq-home-light .hero-sky-svg {
   display: block;
-  user-select: none;
-}
-body.aq-home-light .hero-exact-fx-svg {
-  position: absolute;
-  inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 1;
 }
-@keyframes heroExWave {
-  0% { transform: translate3d(0, 0, 0); opacity: 0.3; }
-  100% { transform: translate3d(18px, -10px, 0); opacity: 0.56; }
+@keyframes heroVecWaveA {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(22px, -9px, 0); }
 }
-@keyframes heroExDash {
-  to { stroke-dashoffset: -240; }
+@keyframes heroVecWaveB {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-18px, 8px, 0); }
 }
-@keyframes heroExSpark {
-  0%, 100% { opacity: 0.3; transform: scale(0.72) rotate(0deg); }
-  50% { opacity: 1; transform: scale(1.24) rotate(22deg); }
+@keyframes heroVecDash {
+  to { stroke-dashoffset: -220; }
 }
-@keyframes heroExBook1 { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
-@keyframes heroExCap   { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-11px) rotate(5deg); } }
-@keyframes heroExBook2 { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-8px) rotate(-5deg); } }
-@keyframes heroExCampus { 0% { transform: translateX(0); opacity: 0.8; } 100% { transform: translateX(10px); opacity: 0.95; } }
-@keyframes heroExAura { 0%, 100% { opacity: 0.35; transform: scale(0.92); } 50% { opacity: 0.9; transform: scale(1.14); } }
+@keyframes heroVecBook1 {
+  0%, 100% { transform: translate(82px, 58px) rotate(-14deg); }
+  50% { transform: translate(82px, 48px) rotate(-9deg); }
+}
+@keyframes heroVecBook2 {
+  0%, 100% { transform: translate(868px, 338px) rotate(-10deg); }
+  50% { transform: translate(868px, 329px) rotate(-14deg); }
+}
+@keyframes heroVecCap {
+  0%, 100% { transform: translate(648px, 86px) rotate(-2deg); }
+  50% { transform: translate(648px, 76px) rotate(4deg); }
+}
+@keyframes heroVecTassel {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(9deg); }
+}
+@keyframes heroVecSpark {
+  0%, 100% { opacity: 0.32; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 0.96; transform: scale(1.22) rotate(18deg); }
+}
+@keyframes heroVecCampus {
+  0% { transform: translate(185px, 458px); opacity: 0.44; }
+  100% { transform: translate(195px, 458px); opacity: 0.58; }
+}
+body.aq-home-light .hero-vec-wave-a { animation: heroVecWaveA 15s ease-in-out infinite alternate; }
+body.aq-home-light .hero-vec-wave-b { animation: heroVecWaveB 17s ease-in-out infinite alternate; }
+body.aq-home-light .hero-vec-dash { stroke-dasharray: 5 7; animation: heroVecDash 20s linear infinite; }
+body.aq-home-light .hero-vec-book1 { animation: heroVecBook1 6.2s ease-in-out infinite; }
+body.aq-home-light .hero-vec-book2 { animation: heroVecBook2 6.8s ease-in-out -1.8s infinite; }
+body.aq-home-light .hero-vec-cap { animation: heroVecCap 6.5s ease-in-out -1s infinite; }
+body.aq-home-light .hero-vec-tassel { transform-origin: 39px -5px; animation: heroVecTassel 3.2s ease-in-out infinite; }
+body.aq-home-light .hero-vec-spark { transform-box: fill-box; transform-origin: center; animation: heroVecSpark 3s ease-in-out infinite; }
+body.aq-home-light .hero-vec-spark.s2 { animation-delay: -1.1s; animation-duration: 3.4s; }
+body.aq-home-light .hero-vec-spark.s3 { animation-delay: -1.9s; animation-duration: 2.6s; }
+body.aq-home-light .hero-vec-spark.s4 { animation-delay: -0.6s; animation-duration: 3.2s; }
+body.aq-home-light .hero-vec-campus { animation: heroVecCampus 14s ease-in-out infinite alternate; }
 
-body.aq-home-light .hero-ex-wave { animation: heroExWave 14s ease-in-out infinite alternate; }
-body.aq-home-light .hero-ex-dash { stroke-dasharray: 5 7; animation: heroExDash 20s linear infinite; }
-body.aq-home-light .hero-ex-spark { transform-box: fill-box; transform-origin: center; animation: heroExSpark 2.8s ease-in-out infinite; }
-body.aq-home-light .hero-ex-spark.s2 { animation-delay: -1s; animation-duration: 3.3s; }
-body.aq-home-light .hero-ex-spark.s3 { animation-delay: -1.8s; animation-duration: 2.5s; }
-body.aq-home-light .hero-ex-spark.s4 { animation-delay: -0.5s; animation-duration: 3.1s; }
+/* Independently Animated Curved Hair Strands, Soaring Rocket Flame & Swaying Leaves */
+@keyframes aqStrandLeftA {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(-7px, 4px, 0) rotate(-2.2deg); }
+}
+@keyframes aqStrandLeftB {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(6px, -5px, 0) rotate(2.6deg); }
+}
+@keyframes aqStrandRightA {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(7px, 4px, 0) rotate(2.2deg); }
+}
+@keyframes aqStrandRightB {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(-6px, -5px, 0) rotate(-2.6deg); }
+}
+@keyframes aqRocketFlame {
+  0%, 100% { transform: scaleY(0.84) scaleX(0.92); opacity: 0.88; }
+  50% { transform: scaleY(1.22) scaleX(1.08); opacity: 1; }
+}
+@keyframes aqPlantSway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(2deg); }
+}
+body.aq-home-light .girl-art .aq-hair-strand {
+  transform-box: fill-box;
+  will-change: transform;
+}
+body.aq-home-light .girl-art .aq-hair-strand.hs1 { transform-origin: 85% 95%; animation: aqStrandLeftA 4.6s ease-in-out infinite; }
+body.aq-home-light .girl-art .aq-hair-strand.hs2 { transform-origin: 80% 95%; animation: aqStrandLeftB 5.4s ease-in-out -1.4s infinite; }
+body.aq-home-light .girl-art .aq-hair-strand.hs3 { transform-origin: 90% 92%; animation: aqStrandLeftA 3.9s ease-in-out -2.2s infinite; }
+body.aq-home-light .girl-art .aq-hair-strand.hs4 { transform-origin: 15% 95%; animation: aqStrandRightA 4.8s ease-in-out -0.7s infinite; }
+body.aq-home-light .girl-art .aq-hair-strand.hs5 { transform-origin: 20% 95%; animation: aqStrandRightB 5.6s ease-in-out -1.9s infinite; }
+body.aq-home-light .girl-art .aq-hair-strand.hs6 { transform-origin: 10% 92%; animation: aqStrandRightA 4.1s ease-in-out -2.8s infinite; }
+body.aq-home-light .girl-art .aq-rk-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: aqRocketFlame 0.28s ease-in-out infinite;
+}
+body.aq-home-light .girl-art .plant {
+  animation: aqPlantSway 5.2s ease-in-out infinite;
+}
 
-body.aq-home-light .hero-ex-icon {
-  position: absolute;
-  z-index: 2;
-  pointer-events: none;
-  mix-blend-mode: multiply;
-  user-select: none;
-}
-body.aq-home-light .hero-ex-book1 { left: 2%; top: 1%; width: 8.2%; animation: heroExBook1 6s ease-in-out infinite; }
-body.aq-home-light .hero-ex-cap { left: 41.8%; top: 4.2%; width: 9%; animation: heroExCap 6.8s ease-in-out -1.2s infinite; }
-body.aq-home-light .hero-ex-book2 { left: 59.2%; top: 50%; width: 6%; animation: heroExBook2 6.4s ease-in-out -2.1s infinite; }
-body.aq-home-light .hero-ex-campus { left: 13.7%; bottom: 32px; width: 29%; animation: heroExCampus 12s ease-in-out infinite alternate; }
-
-body.aq-home-light .hero-ex-book-aura {
-  position: absolute;
-  left: 71.5%;
-  top: 66%;
-  width: 11%;
-  height: 15%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(255, 196, 226, 0.62), rgba(147, 197, 253, 0.18) 55%, transparent 75%);
-  filter: blur(11px);
-  z-index: 3;
-  animation: heroExAura 3.4s ease-in-out infinite;
-}
-body.aq-home-light .hero-ex-galaxy-cv {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 3;
-  pointer-events: none;
-}
-body.aq-home-light .hero-exact-mobile-girl {
-  display: none;
-}
 @media (max-width: 960px) {
-  body.aq-home-light .hero14.hero-exact-mode {
-    min-height: auto !important;
+  body.aq-home-light .hero14.hero-refined-mode {
     padding-bottom: 42px !important;
-    display: block !important;
   }
-  body.aq-home-light .hero-exact-backdrop {
-    display: none !important;
-  }
-  body.aq-home-light .hero14.hero-exact-mode > .w.hw14 {
-    padding-top: 18px !important;
-    padding-bottom: 0 !important;
+  body.aq-home-light .hero14.hero-refined-mode > .w.hw14 {
+    grid-template-columns: 1fr !important;
     gap: 0 !important;
+    padding-top: 12px !important;
+    padding-bottom: 0 !important;
   }
-  body.aq-home-light .hero14.hero-exact-mode .hc14 {
+  body.aq-home-light .hero14.hero-refined-mode .hc14 {
     max-width: 100% !important;
+    padding-top: 6px !important;
+    padding-bottom: 2px !important;
   }
-  body.aq-home-light .hero-exact-mobile-girl {
-    display: block;
-    position: relative;
-    width: 100%;
-    max-width: 440px;
-    margin: 6px auto 0;
-    border-radius: 20px;
-    overflow: hidden;
+  body.aq-home-light .hero14.hero-refined-mode .hart14.girl-stage {
+    height: clamp(310px, 84vw, 390px) !important;
+    margin-top: -6px !important;
   }
-  body.aq-home-light .hero-exact-mobile-girl img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-  body.aq-home-light .hero-ex-mobile-aura {
-    position: absolute;
-    left: 36%;
-    top: 64%;
-    width: 28%;
-    height: 18%;
-    border-radius: 50%;
-    background: radial-gradient(ellipse, rgba(255, 196, 226, 0.58), transparent 72%);
-    filter: blur(10px);
-    animation: heroExAura 3.4s ease-in-out infinite;
+  body.aq-home-light .hero14.hero-refined-mode .girl-art {
+    max-width: 390px !important;
   }
 }
 body.aq-home-light .hero14 > * {
