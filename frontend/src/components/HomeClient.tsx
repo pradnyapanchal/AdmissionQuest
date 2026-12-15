@@ -1230,13 +1230,6 @@ export const HomeClient: React.FC<{
 
                 {total > 0 ? (
                   <>
-                    <div className="aq-artfy-active-meta">
-                      <h3>{activeObj?.name || 'Featured Campus'}</h3>
-                      <p>
-                        {[activeCity, activeFeeStr].filter(Boolean).join(' · ') || 'Verified Campus'}
-                      </p>
-                    </div>
-
                     <div className="aq-artfy-stage">
                       {visibleOffsets.map((offset) => {
                         const idx = ((activeIdx + offset) % total + total) % total;
@@ -1246,6 +1239,7 @@ export const HomeClient: React.FC<{
                         const obj = bs || col || entry;
                         const isBs = Boolean(bs || entry.kind === 'boarding_school' || entry.section === 'boarding_school');
                         const name = obj?.name || 'Featured Campus';
+                        const cityState = [obj?.city, obj?.state].filter(Boolean).join(', ');
                         const imgUrl = obj?.cover_image || obj?.cover_image_url || '';
                         const href = bs
                           ? `/boarding-school/${bs.slug}`
@@ -1254,12 +1248,17 @@ export const HomeClient: React.FC<{
                             : entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`);
                         const feeVal = bs?.annual_fee_min_inr || col?.min_fee_inr || entry.annual_fee_inr;
                         const feeStr = feeVal ? `₹${(Number(feeVal) / 100000).toFixed(1)}L/yr` : '';
+                        const rawDesc = String(obj?.short_description || obj?.tagline || obj?.description || '')
+                          .replace(/<[^>]+>/g, ' ')
+                          .replace(/\s+/g, ' ')
+                          .trim();
+                        const desc = rawDesc || `Verified ${isBs ? 'residential school' : 'institution'} in ${obj?.city || 'India'} with transparent fees and admissions.`;
                         const absOff = Math.abs(offset);
-                        const tx = offset * (absOff === 2 ? 195 : 210);
-                        const scale = offset === 0 ? 1 : absOff === 1 ? 0.86 : 0.74;
-                        const rotY = offset === 0 ? 0 : offset < 0 ? (absOff === 1 ? 11 : 19) : (absOff === 1 ? -11 : -19);
-                        const zIdx = 10 - absOff * 3;
-                        const opacity = offset === 0 ? 1 : absOff === 1 ? 0.94 : 0.82;
+                        const tx = offset * (absOff === 2 ? 255 : 268);
+                        const scale = offset === 0 ? 1 : absOff === 1 ? 0.84 : 0.7;
+                        const rotY = offset === 0 ? 0 : offset < 0 ? (absOff === 1 ? 14 : 22) : (absOff === 1 ? -14 : -22);
+                        const zIdx = 12 - absOff * 4;
+                        const opacity = offset === 0 ? 1 : absOff === 1 ? 0.92 : 0.78;
 
                         return (
                           <Link
@@ -1300,40 +1299,57 @@ export const HomeClient: React.FC<{
                                 style={{
                                   position: 'absolute',
                                   inset: 0,
-                                  background: 'linear-gradient(180deg, rgba(14,33,64,0) 55%, rgba(14,33,64,0.72) 100%)',
+                                  background: offset === 0
+                                    ? 'linear-gradient(180deg, rgba(10,24,56,0.06) 28%, rgba(10,24,56,0.72) 62%, rgba(8,20,48,0.95) 100%)'
+                                    : 'linear-gradient(180deg, rgba(10,24,56,0.04) 48%, rgba(8,20,48,0.88) 100%)',
                                   pointerEvents: 'none',
                                 }}
                               />
-                              <span
-                                style={{
-                                  position: 'absolute',
-                                  top: 12,
-                                  left: 12,
-                                  padding: '3px 10px',
-                                  borderRadius: 999,
-                                  fontSize: 10,
-                                  fontWeight: 700,
-                                  letterSpacing: '0.06em',
-                                  textTransform: 'uppercase',
-                                  background: offset === 0 ? 'linear-gradient(90deg, #1d4ed8, #0d9488)' : 'rgba(14,33,64,0.72)',
-                                  color: '#ffffff',
-                                }}
-                              >
-                                {entry.badge || 'Featured'}
-                              </span>
-                              {feeStr && (
+                              {offset === 0 && (
                                 <span
                                   style={{
                                     position: 'absolute',
-                                    bottom: 12,
-                                    left: 14,
-                                    fontSize: 12,
-                                    fontWeight: 700,
+                                    top: 16,
+                                    left: '50%',
+                                    transform: 'translateX(-50%)',
+                                    padding: '5px 14px',
+                                    borderRadius: 999,
+                                    fontSize: 11,
+                                    fontWeight: 600,
+                                    background: 'rgba(255,255,255,0.2)',
+                                    backdropFilter: 'blur(10px)',
+                                    border: '1px solid rgba(255,255,255,0.35)',
                                     color: '#ffffff',
+                                    whiteSpace: 'nowrap',
                                   }}
                                 >
-                                  {feeStr}
+                                  {entry.badge || 'Featured'} · Explore
                                 </span>
+                              )}
+
+                              {offset === 0 ? (
+                                <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+                                  <div className="flex items-baseline justify-between gap-2">
+                                    <h3 className="text-lg sm:text-xl font-bold leading-snug line-clamp-1 m-0" style={{ color: '#ffffff' }}>
+                                      {name}
+                                    </h3>
+                                    <span className="text-xs font-semibold text-white/80 shrink-0 tabular-nums">
+                                      {idx + 1} / {total}
+                                    </span>
+                                  </div>
+                                  <p className="mt-1.5 text-xs leading-relaxed text-white/85 line-clamp-3">
+                                    {desc}
+                                  </p>
+                                  <div className="mt-2.5 pt-2 border-t border-white/15 flex items-center justify-between gap-2 text-[11px] text-white/90 font-medium">
+                                    <span className="truncate">{cityState || 'India'}</span>
+                                    {feeStr && <span className="font-bold text-[#93c5fd] shrink-0">{feeStr}</span>}
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+                                  <div className="text-sm font-bold leading-snug line-clamp-1">{name}</div>
+                                  <div className="text-[11px] text-white/75 truncate mt-0.5">{cityState || 'India'}</div>
+                                </div>
                               )}
                             </div>
                           </Link>
@@ -1342,23 +1358,49 @@ export const HomeClient: React.FC<{
                     </div>
 
                     {total > 1 && (
-                      <div className="aq-artfy-nav">
-                        <button
-                          type="button"
-                          className="aq-artfy-btn-prev"
-                          aria-label="Previous featured campus"
-                          onClick={() => setFeatCenterIdx((prev) => (prev - 1 + total) % total)}
-                        >
-                          ←
-                        </button>
-                        <button
-                          type="button"
-                          className="aq-artfy-btn-next"
-                          aria-label="Next featured campus"
-                          onClick={() => setFeatCenterIdx((prev) => (prev + 1) % total)}
-                        >
-                          →
-                        </button>
+                      <div className="flex flex-col items-center">
+                        <div className="aq-artfy-pill-bar">
+                          <button
+                            type="button"
+                            className="aq-artfy-pill-arrow"
+                            aria-label="Previous featured campus"
+                            onClick={() => setFeatCenterIdx((prev) => (prev - 1 + total) % total)}
+                          >
+                            ←
+                          </button>
+                          <div className="flex items-center gap-3 min-w-0 px-1">
+                            <img
+                              src={activeObj?.cover_image || activeObj?.cover_image_url || '/images/eng-panel.jpg'}
+                              alt=""
+                              className="w-10 h-10 rounded-full object-cover border border-white/30 shrink-0"
+                            />
+                            <div className="min-w-0 max-w-[200px]">
+                              <div className="text-xs font-bold text-white truncate">{activeObj?.name || 'Featured Campus'}</div>
+                              <div className="text-[11px] text-white/75 truncate">{[activeCity, activeFeeStr].filter(Boolean).join(' · ') || 'Verified Campus'}</div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="aq-artfy-pill-arrow"
+                            aria-label="Next featured campus"
+                            onClick={() => setFeatCenterIdx((prev) => (prev + 1) % total)}
+                          >
+                            →
+                          </button>
+                        </div>
+                        <div className="mt-3 flex items-center justify-center gap-1.5">
+                          {featuredItems.slice(0, 8).map((_, dotIdx) => (
+                            <button
+                              key={dotIdx}
+                              type="button"
+                              aria-label={`Select featured ${dotIdx + 1}`}
+                              onClick={() => setFeatCenterIdx(dotIdx)}
+                              className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                activeIdx === dotIdx ? 'w-5 bg-[#1d4ed8]' : 'w-1.5 bg-[#93c5fd]'
+                              }`}
+                            />
+                          ))}
+                        </div>
                       </div>
                     )}
                   </>
