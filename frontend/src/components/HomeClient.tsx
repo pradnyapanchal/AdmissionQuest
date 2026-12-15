@@ -8,8 +8,7 @@ import { TicketCard } from '../components/TicketCard';
 import { SiteFooter } from '../components/SiteFooter';
 import { NotificationBell } from '../components/NotificationBell';
 import { EntryPromoModal } from '../components/EntryPromoModal';
-import { HeroGirlStage } from './HeroGirlStage';
-import { HeroSkyVectors } from './HeroSkyVectors';
+import { ExactHeroBackdrop } from './ExactHeroBackdrop';
 import '@/styles/home-girl-theme.css';
 
 declare global {
@@ -675,7 +674,7 @@ export const HomeClient: React.FC<{
       </div>
 
       <div
-        className="hero14 hero-refined-mode"
+        className="hero14 aq-exact-hero"
         id="top"
         style={
           siteConfig.hero_banner_url
@@ -687,8 +686,8 @@ export const HomeClient: React.FC<{
             : undefined
         }
       >
-        {!siteConfig.hero_banner_url && <HeroSkyVectors />}
-        <div className="w hw14">
+        {!siteConfig.hero_banner_url && <ExactHeroBackdrop />}
+        <div className="w hw14 aq-exact-hw">
           <div className="hc14">
             <span className="tag14" style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {(content.hero_tag || 'Admissions open 2027–28').slice(0, 45)}
@@ -846,7 +845,9 @@ export const HomeClient: React.FC<{
               </div>
             )}
           </div>
-          <HeroGirlStage />
+          <div className="aq-mobile-girl-wrap" aria-hidden="true">
+            <img src="/hero/girl-mobile.png" alt="" className="aq-mobile-girl-img" decoding="async" />
+          </div>
         </div>
         <div className="hero-arch-cutout" aria-hidden="true">
           <svg
