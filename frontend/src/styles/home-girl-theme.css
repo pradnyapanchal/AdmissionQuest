@@ -3552,57 +3552,84 @@ body.aq-home-light .aq-course-fold-marquee-card {
   white-space: normal;
 }
 
-/* ── Image 2 Paperclip Blog Cards (Website Theme Colors) ── */
+/* ── Torn-Paper Layered Collage + Paperclip Letter Cards (Website Theme Colors) ── */
 body.aq-home-light .aq-blog-pin-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 24px;
+  gap: 32px;
+  padding: 14px 8px 20px;
 }
 body.aq-home-light .aq-blog-pin-card {
   position: relative;
   display: grid;
-  grid-template-columns: 165px 1fr;
+  grid-template-columns: 155px 1fr;
   gap: 20px;
   align-items: center;
-  padding: 22px;
-  border-radius: 22px;
-  background: linear-gradient(155deg, #ffffff 0%, #f4f8ff 100%);
-  border: 1.5px solid rgba(29, 78, 216, 0.16);
-  box-shadow: 0 18px 38px -22px rgba(14, 33, 64, 0.24);
+  padding: 24px 24px 32px;
+  border-radius: 10px 10px 16px 12px;
+  background: linear-gradient(160deg, #ffffff 0%, #f4f8ff 65%, #e8f1ff 100%);
+  border: 1.5px solid rgba(29, 78, 216, 0.22);
+  box-shadow: 0 18px 36px -18px rgba(14, 33, 64, 0.28);
   text-decoration: none;
+  isolation: isolate;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  clip-path: polygon(
+    0% 0%, 100% 0%, 100% 94%,
+    95% 97%, 89% 93%, 83% 98%, 76% 94%, 69% 98%, 62% 93%, 55% 98%, 48% 94%, 41% 99%, 34% 94%, 27% 98%, 20% 93%, 13% 98%, 6% 94%, 0% 97%
+  );
+}
+body.aq-home-light .aq-blog-pin-card::before {
+  content: '';
+  position: absolute;
+  inset: -4px -8px -6px -8px;
+  background: linear-gradient(145deg, #dbeafe 0%, #c7dcff 100%);
+  border: 1px solid rgba(37, 99, 235, 0.24);
+  border-radius: 12px;
+  transform: rotate(-2.4deg);
+  z-index: -1;
+  box-shadow: 0 12px 24px -14px rgba(14, 33, 64, 0.22);
+  pointer-events: none;
 }
 body.aq-home-light .aq-blog-pin-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(29, 78, 216, 0.38);
-  box-shadow: 0 24px 48px -20px rgba(29, 78, 216, 0.28);
+  transform: translateY(-5px);
+  border-color: rgba(29, 78, 216, 0.45);
+  box-shadow: 0 26px 50px -20px rgba(29, 78, 216, 0.34);
 }
 body.aq-home-light .aq-blog-pin-img-wrap {
   position: relative;
-  width: 165px;
-  height: 175px;
-  border-radius: 14px;
-  overflow: visible;
+  width: 155px;
+  height: 165px;
+  border-radius: 12px;
+  overflow: hidden;
   background: #e8f1ff;
-  box-shadow: 0 10px 22px -12px rgba(14, 33, 64, 0.35);
+  border: 2px solid #ffffff;
+  box-shadow: 0 10px 20px -10px rgba(14, 33, 64, 0.32);
 }
 body.aq-home-light .aq-blog-pin-img-wrap img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 14px;
   display: block;
 }
 body.aq-home-light .aq-blog-paperclip {
   position: absolute;
-  top: -18px;
-  left: -10px;
+  top: -10px;
+  right: 22px;
   width: 28px;
-  height: 46px;
-  z-index: 4;
-  filter: drop-shadow(0 3px 5px rgba(14, 33, 64, 0.22));
-  transform: rotate(-8deg);
+  height: 52px;
+  z-index: 6;
+  filter: drop-shadow(0 3px 5px rgba(14, 33, 64, 0.28));
   pointer-events: none;
+}
+body.aq-home-light .aq-blog-corner-bloom {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  width: 44px;
+  height: 44px;
+  opacity: 0.42;
+  pointer-events: none;
+  z-index: 2;
 }
 body.aq-home-light .aq-blog-pin-meta {
   display: block;
