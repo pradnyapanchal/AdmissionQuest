@@ -971,3 +971,320 @@
 .pf-ribbon .pg table tbody:not(.course-group-box) tr:nth-child(even) td {
   background-color: #ffffff !important;
 }
+
+
+/* ============================================================================
+   EDITORIAL FRAMED SHOWCASE PROFILE PAGE (ADMISSIONQUEST THEME COLORS)
+   Applies across ALL college & boarding school profile pages
+   ============================================================================ */
+
+.pf-ribbon {
+  background: linear-gradient(180deg, #e6f0ff 0%, #f4f8ff 36%, #edf5ff 100%) !important;
+  color: #0e2140 !important;
+}
+.pf-showcase-wrap {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 16px 14px;
+}
+.pf-showcase-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(37, 99, 235, 0.16);
+  border-radius: 28px;
+  padding: 18px 20px 22px;
+  box-shadow: 0 24px 56px -26px rgba(11, 30, 77, 0.22);
+}
+.pf-sc-banner {
+  position: relative;
+  width: 100%;
+  height: clamp(220px, 30vw, 360px);
+  border-radius: 20px;
+  overflow: hidden;
+  background: #dbeafe;
+}
+.pf-sc-banner-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pf-sc-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 22, 56, 0.22) 0%, rgba(8, 22, 56, 0) 38%, rgba(8, 22, 56, 0.36) 100%);
+  pointer-events: none;
+}
+.pf-sc-back-pill {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(11, 30, 77, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.pf-sc-back-pill:hover {
+  background: #173a96;
+  transform: translateY(-1px);
+}
+.pf-sc-views-pill {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(11, 30, 77, 0.74);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(147, 197, 253, 0.28);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pf-sc-id-pill {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 4;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 9px;
+  border-radius: 16px;
+  background: rgba(11, 30, 77, 0.82);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(147, 197, 253, 0.28);
+  box-shadow: 0 12px 26px -10px rgba(4, 12, 34, 0.55);
+}
+.pf-sc-id-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #ffffff;
+  color: #173a96;
+  font-weight: 800;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.pf-sc-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  margin-top: 20px;
+}
+.pf-sc-gallery-col {
+  flex-shrink: 0;
+}
+.pf-sc-circles-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.pf-sc-circles {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pf-sc-circle {
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 8px 18px -8px rgba(11, 30, 77, 0.32), 0 0 0 1px rgba(37, 99, 235, 0.18);
+  transition: transform 0.25s ease;
+  display: block;
+}
+.pf-sc-circles-btn:hover .pf-sc-circle {
+  transform: translateY(-3px) scale(1.04);
+}
+.pf-sc-gallery-lbl {
+  font-size: 12px;
+  font-weight: 600;
+  color: #36507a;
+}
+.pf-sc-info-col {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pf-sc-eyebrow {
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1d4ed8;
+}
+.pf-sc-title {
+  margin: 0 0 6px !important;
+  padding: 0 !important;
+  font-family: 'Fraunces', Georgia, serif !important;
+  font-size: clamp(1.35rem, 2.3vw, 1.95rem) !important;
+  font-weight: 600 !important;
+  line-height: 1.18 !important;
+  color: #0b2249 !important;
+}
+.pf-sc-loc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.pf-sc-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: #36507a;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pf-sc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(37, 99, 235, 0.12);
+}
+.pf-sc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease, background 0.2s ease;
+}
+.pf-sc-btn:hover {
+  transform: translateY(-1.5px);
+}
+.pf-sc-btn-blue {
+  background: linear-gradient(135deg, #2563eb, #173a96);
+  color: #ffffff !important;
+  border: 1px solid transparent;
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55);
+}
+.pf-sc-btn-teal {
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  color: #ffffff !important;
+  border: 1px solid transparent;
+  box-shadow: 0 8px 18px -8px rgba(13, 148, 136, 0.52);
+}
+.pf-sc-btn-outline {
+  background: #f8fbff;
+  color: #173a96 !important;
+  border: 1.5px solid rgba(37, 99, 235, 0.24);
+}
+.pf-sc-btn-outline:hover {
+  background: #eff6ff;
+  border-color: #2563eb;
+}
+
+/* Clean Pill Tab Bar Directly Below Showcase Card */
+.pf-ribbon nav.tabs {
+  margin-top: 0 !important;
+  background: rgba(244, 248, 255, 0.94) !important;
+  backdrop-filter: blur(12px);
+  border-top: 0 !important;
+  border-bottom: 1px solid rgba(37, 99, 235, 0.14) !important;
+  padding: 10px 12px !important;
+  top: 64px !important;
+  pointer-events: auto !important;
+}
+.pf-ribbon nav.tabs .tabtrack {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border: 1px solid rgba(37, 99, 235, 0.18) !important;
+  box-shadow: 0 10px 26px -16px rgba(11, 30, 77, 0.22) !important;
+}
+.pf-ribbon nav.tabs button {
+  color: #1e3a6d !important;
+}
+.pf-ribbon nav.tabs button:hover {
+  color: #0b2249 !important;
+  background: rgba(37, 99, 235, 0.08) !important;
+}
+.pf-ribbon nav.tabs button.on {
+  color: #ffffff !important;
+}
+.pf-ribbon nav.tabs .ind {
+  background: linear-gradient(135deg, #0d9488, #1d4ed8) !important;
+}
+
+/* Seamless AdmissionQuest Light Theme for Profile Content Area */
+.pf-ribbon .pg-wrap {
+  margin-top: 0 !important;
+  padding-top: 22px !important;
+  background:
+    radial-gradient(760px 360px at 90% 8%, rgba(56, 189, 248, 0.14) 0%, transparent 65%),
+    radial-gradient(640px 340px at 10% 70%, rgba(37, 99, 235, 0.1) 0%, transparent 68%),
+    linear-gradient(180deg, #eff6ff 0%, #f8fbff 42%, #edf4ff 100%) !important;
+}
+.pf-ribbon .pg-curves {
+  opacity: 0.18;
+}
+.pf-ribbon .pg main > div > section {
+  border: 1px solid rgba(37, 99, 235, 0.14) !important;
+  box-shadow: 0 12px 30px -18px rgba(11, 30, 77, 0.18) !important;
+}
+.pf-ribbon .pg table tbody tr:nth-child(even) {
+  background-color: #f4f8ff !important;
+}
+.pf-ribbon .pg table tbody tr:hover {
+  background-color: #e8f1ff !important;
+}
+
+@media (max-width: 768px) {
+  .pf-showcase-wrap {
+    padding: 12px 10px 10px;
+  }
+  .pf-showcase-card {
+    border-radius: 20px;
+    padding: 12px 14px 16px;
+  }
+  .pf-sc-body {
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .pf-sc-circle {
+    width: 54px;
+    height: 54px;
+  }
+  .pf-sc-btn {
+    padding: 8px 14px;
+    font-size: 12px;
+  }
+  .pf-ribbon nav.tabs {
+    top: 58px !important;
+  }
+}

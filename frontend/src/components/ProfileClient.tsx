@@ -912,305 +912,208 @@ export const ProfileClient: React.FC<{
       {/* Unified Shared AdmissionQuest Navigation Header */}
       <SiteHeader />
 
-      {/* CARD 2 RIBBON HERO — IDENTICAL SIZES & RESPONSIVENESS ACROSS ALL PROFILES */}
-      <section className="hero" ref={heroRef}>
-        <div className="w">
-          <div className="info" ref={infoRef}>
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="pf-prev rv"
-              style={{ '--i': 0 } as React.CSSProperties}
-            >
-              <ArrowLeft className="w-3 h-3" />
+      {/* EDITORIAL FRAMED SHOWCASE PROFILE HERO (ADMISSIONQUEST THEME) */}
+      <section className="pf-showcase-wrap" ref={heroRef}>
+        <div className="pf-showcase-card" ref={infoRef}>
+          {/* Wide Rounded Campus Banner with Floating Top-Left Back, Top-Right Views/Rating & Bottom-Right Identity Badge */}
+          <div className="pf-sc-banner" ref={rbxRef}>
+            {coverImg ? (
+              <img src={coverImg} alt={data.name} className="pf-sc-banner-img" />
+            ) : (
+              <svg className="pf-sc-banner-img" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                  <linearGradient id="aqPfSky" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#bfdbfe" />
+                    <stop offset="65%" stopColor="#dbeafe" />
+                    <stop offset="100%" stopColor="#e0f2fe" />
+                  </linearGradient>
+                  <linearGradient id="aqPfGrass" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#22c55e" />
+                    <stop offset="100%" stopColor="#15803d" />
+                  </linearGradient>
+                </defs>
+                <rect width="1000" height="310" fill="url(#aqPfSky)" />
+                <ellipse cx="220" cy="78" rx="74" ry="20" fill="#ffffff" opacity="0.75" />
+                <ellipse cx="720" cy="62" rx="88" ry="22" fill="#ffffff" opacity="0.7" />
+                <rect y="300" width="1000" height="120" fill="url(#aqPfGrass)" />
+                <rect x="275" y="138" width="450" height="172" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
+                <rect x="275" y="126" width="450" height="14" fill="#1d4ed8" />
+                <polygon points="410,126 500,66 590,126" fill="#173a96" />
+                <rect x="462" y="178" width="76" height="132" rx="4" fill="#1e3a8a" />
+                <polygon points="462,310 538,310 578,420 422,420" fill="#e2e8f0" />
+                {[308, 366, 578, 636].map((wx) => (
+                  <g key={wx}>
+                    <rect x={wx} y="168" width="38" height="44" rx="4" fill="#60a5fa" />
+                    <rect x={wx} y="232" width="38" height="44" rx="4" fill="#60a5fa" />
+                  </g>
+                ))}
+                <rect x="138" y="230" width="14" height="82" fill="#78350f" />
+                <circle cx="145" cy="202" r="46" fill="#166534" />
+                <circle cx="212" cy="285" r="24" fill="#15803d" />
+                <rect x="842" y="234" width="14" height="78" fill="#78350f" />
+                <circle cx="849" cy="206" r="44" fill="#166534" />
+                <circle cx="782" cy="288" r="22" fill="#15803d" />
+              </svg>
+            )}
+            <div className="pf-sc-banner-scrim" aria-hidden="true" />
+
+            <button type="button" onClick={() => router.back()} className="pf-sc-back-pill">
+              <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back</span>
             </button>
-            {eyebrowText && (
-              <p className="eyebrow rv" style={{ '--i': 0 } as React.CSSProperties}>
-                {eyebrowText}
-              </p>
-            )}
-            <h1 className="rv" style={{ '--i': 1 } as React.CSSProperties}>
-              {data.name}
-            </h1>
-            {(data.rating || viewCount >= 0) && (
-              <div className="rate rv" style={{ '--i': 2 } as React.CSSProperties}>
-                <span className="pf-views" title="Profile views">
-                  <Eye className="w-3.5 h-3.5 text-[#38c4d8]" />
-                  <span>{viewCount.toLocaleString('en-IN')} views</span>
-                </span>
-                <span className="pf-views" title="Total reviews">
-                  <span>
-                    {Number(data.reviews_count ?? 0) > 0
-                      ? `${Number(data.reviews_count).toLocaleString('en-IN')} ${Number(data.reviews_count) === 1 ? 'review' : 'reviews'}`
-                      : 'No reviews yet'}
+
+            <div className="pf-sc-views-pill">
+              <span className="inline-flex items-center gap-1.5" title="Profile views">
+                <Eye className="w-3.5 h-3.5 text-[#7dd3fc]" />
+                <span>{viewCount.toLocaleString('en-IN')} {viewCount === 1 ? 'view' : 'views'}</span>
+              </span>
+              {Number(data.rating) > 0 && (
+                <>
+                  <span className="opacity-40">•</span>
+                  <span className="inline-flex items-center gap-1 text-[#fde047] font-bold">
+                    <Star className="w-3.5 h-3.5 fill-[#fde047]" />
+                    {Number(data.rating).toFixed(1)}
                   </span>
-                </span>
-                {Number(data.rating) > 0 ? (
-                  <b>{Number(data.rating).toFixed(1)} ★</b>
+                </>
+              )}
+            </div>
+
+            <div className="pf-sc-id-pill hidden sm:flex">
+              <div className="pf-sc-id-avatar">
+                {data.logo || data.logo_url ? (
+                  <img src={data.logo || data.logo_url} alt="" className="w-full h-full object-contain p-1" />
                 ) : (
-                  <span className="text-xs font-medium text-white/75">No rating yet</span>
+                  <span>{(data.name || 'AQ').slice(0, 2).toUpperCase()}</span>
                 )}
               </div>
-            )}
-            <p className="desc rv" style={{ '--i': 3 } as React.CSSProperties}>
-              {shortDesc}
-            </p>
-            {topStats.length > 0 && (
-              <div className="stats rv" style={{ '--i': 4 } as React.CSSProperties}>
-                {topStats.slice(0, 3).map((s) => (
-                  <div className="st" key={s.label}>
-                    <small>{s.label}</small>
-                    <b>{s.value}</b>
-                  </div>
-                ))}
+              <div className="min-w-0">
+                <div className="text-[12px] font-bold text-white truncate max-w-[200px]">{data.name}</div>
+                <div className="text-[10.5px] text-[#bfdbfe] truncate">
+                  {[data.city, data.state].filter(Boolean).join(', ')}
+                </div>
               </div>
-            )}
-            <div className="acts rv" style={{ '--i': 5 } as React.CSSProperties}>
+            </div>
+          </div>
+
+          {/* Two-Column Editorial Strip: 3 Circular Gallery Thumbnails (Left) + Institution Details (Right) */}
+          <div className="pf-sc-body">
+            <div className="pf-sc-gallery-col">
               <button
                 type="button"
-                className="b b-sl"
-                aria-pressed={shortlisted}
-                onClick={toggleShortlist}
+                onClick={() => {
+                  selectTab('campus');
+                  setTimeout(() => {
+                    document.getElementById('gallery-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 80);
+                }}
+                className="pf-sc-circles-btn"
+                aria-label={`Open Gallery (${data.images?.length || 0} photos)`}
               >
-                <svg viewBox="0 0 24 24">
-                  <path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.8a4.3 4.3 0 0 1 7.5 2.7c0 5.4-7.5 10-7.5 10z" />
-                </svg>
-                {shortlisted ? 'Shortlisted' : 'Shortlist'}
+                <div className="pf-sc-circles">
+                  {[0, 1, 2].map((idx) => {
+                    const thumbUrl = data.images?.[idx]?.image || data.images?.[idx]?.url;
+                    const fallbackBgs = [
+                      'linear-gradient(135deg, #60a5fa, #2563eb)',
+                      'linear-gradient(135deg, #34d399, #0d9488)',
+                      'linear-gradient(135deg, #818cf8, #4f46e5)',
+                    ];
+                    return (
+                      <span
+                        key={idx}
+                        className="pf-sc-circle"
+                        style={
+                          thumbUrl
+                            ? { backgroundImage: `url(${thumbUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+                            : { background: fallbackBgs[idx] }
+                        }
+                      />
+                    );
+                  })}
+                </div>
+                <span className="pf-sc-gallery-lbl">Gallery ({data.images?.length || 0})</span>
               </button>
-              <Link
-                href={`/enquire?type=${kind === 'boarding_school' ? 'boarding_school' : 'college'}&slug=${encodeURIComponent(slug)}&id=${initialData?.id || ''}`}
-                className="b b-dl"
-                style={{ background: 'linear-gradient(90deg,#14b8a6,#2563eb)', color: '#fff', borderColor: 'transparent' }}
-              >
-                Enquire Now &rarr;
-              </Link>
-              {Boolean(brochureUrl) && (
-                <button
-                  type="button"
-                  className="b b-dl"
-                  onClick={() => window.open(brochureUrl, '_blank', 'noopener,noreferrer')}
-                >
-                  Brochure
-                  <svg viewBox="0 0 24 24">
-                    <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />
-                  </svg>
-                </button>
-              )}
-              <Link
-                href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
-                className="b b-cp"
-              >
-                <svg viewBox="0 0 24 24">
-                  <path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
-                </svg>
-                Compare
-              </Link>
-              <Link
-                href={`/institution/register?claim=1&id=${encodeURIComponent(String(data.id || ''))}&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
-                className="b b-cp"
-                title="Authorized representative? Claim & manage this institution profile"
-              >
-                <svg viewBox="0 0 24 24">
-                  <path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z" />
-                  <path d="M9 12l2 2 4-4" />
-                </svg>
-                Claim {kind === 'boarding_school' ? 'School' : 'College'}
-              </Link>
             </div>
-            <div className="meta2 rv" style={{ '--i': 6 } as React.CSSProperties}>
-              <span style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
-                <svg className="pin" viewBox="0 0 24 24">
-                  <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
-                  <circle cx="12" cy="9.5" r="2.5" />
-                </svg>
-                {[data.city, data.state ? `(${data.state})` : null].filter(Boolean).join(' ')}
-              </span>
-              {data.images?.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    selectTab('campus');
-                    setTimeout(() => {
-                      document.getElementById('gallery-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }, 80);
-                  }}
-                  className="bg-transparent border-0 p-0 text-inherit cursor-pointer hover:text-white inline-flex items-center gap-2"
-                  aria-label={`Open Gallery (${data.images.length} photos)`}
-                >
-                  <span className="thumbs">
-                    {[0, 1, 2, 3].map((idx) => {
-                      const thumbUrl = data.images[idx]?.image || data.images[idx]?.url;
-                      return (
-                        <i
-                          key={idx}
-                          style={
-                            thumbUrl
-                              ? {
-                                  backgroundImage: `url(${thumbUrl})`,
-                                  backgroundSize: 'cover',
-                                  backgroundPosition: 'center',
-                                }
-                              : undefined
-                          }
-                        />
-                      );
-                    })}
-                  </span>
-                  <span>Gallery ({data.images.length})</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
 
-        <div className="art">
-          <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
-            <defs>
-              <clipPath id="d0" clipPathUnits="objectBoundingBox">
-                <path d="M 0.5389 0 C 0.0449 0, 0.3668 1, 0 1 L 1 1 L 1 0 Z" />
-              </clipPath>
-              <clipPath id="d0-mob" clipPathUnits="objectBoundingBox">
-                <path d="M 0 0 L 1 0 L 1 0.78 C 0.78 0.96, 0.34 0.98, 0 0.82 Z" />
-              </clipPath>
-            </defs>
-          </svg>
-
-          <div className="rbx" ref={rbxRef}>
-            <div className="pic">
-              {coverImg ? (
-                <>
-                  <img src={coverImg} alt="" aria-hidden="true" className="scene-bg" />
-                  <img src={coverImg} alt={data.name} className="scene" />
-                </>
-              ) : (
-                <svg className="scene" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="nsk" gradientUnits="userSpaceOnUse" x1="0" y1="-300" x2="0" y2="340">
-                      <stop offset="0" stopColor="#071226" />
-                      <stop offset=".55" stopColor="#14356f" />
-                      <stop offset="1" stopColor="#2c8ba3" />
-                    </linearGradient>
-                    <linearGradient id="nwt" gradientUnits="userSpaceOnUse" x1="0" y1="340" x2="0" y2="900">
-                      <stop offset="0" stopColor="#1b5a78" />
-                      <stop offset=".35" stopColor="#0b2646" />
-                      <stop offset="1" stopColor="#040c1e" />
-                    </linearGradient>
-                    <filter id="bl" x="-5%" y="-5%" width="110%" height="110%">
-                      <feGaussianBlur stdDeviation="3 6" />
-                    </filter>
-                    <g id="skl">
-                      <rect x="405" y="239" width="64" height="101" fill="#0b1c38" />
-                      <rect x="470" y="255" width="65" height="85" fill="#0b1c38" />
-                      <rect x="539" y="169" width="65" height="171" fill="#0a1a34" />
-                      <rect x="604" y="259" width="42" height="81" fill="#0b1c38" />
-                      <rect x="650" y="196" width="36" height="144" fill="#09162e" />
-                      <rect x="689" y="132" width="37" height="208" fill="#0b1c38" />
-                      <rect x="726" y="192" width="64" height="148" fill="#0a1a34" />
-                      <rect x="794" y="244" width="39" height="96" fill="#09162e" />
-                      <rect x="837" y="222" width="64" height="118" fill="#09162e" />
-                      <rect x="903" y="130" width="34" height="210" fill="#09162e" />
-                      <rect x="942" y="126" width="32" height="214" fill="#0b1c38" />
-                      <rect x="974" y="143" width="41" height="197" fill="#0a1a34" />
-                      <polygon points="628,340 640,60 652,340" fill="#0c1f40" />
-                      <rect x="636" y="60" width="8" height="40" fill="#ffd98a" opacity=".9" className="tw" />
-                      <rect x="639" y="20" width="2" height="44" fill="#9fd8ff" />
-                      <circle cx="640" cy="18" r="4" fill="#ff7a6a" className="tw" />
-                    </g>
-                  </defs>
-                  <rect x="-800" y="-400" width="2600" height="740" fill="url(#nsk)" />
-                  <g className="stars">
-                    <circle cx="656" cy="106" r="1.3" fill="#fff" opacity="0.5" />
-                    <circle cx="732" cy="137" r="0.9" fill="#fff" opacity="0.7" />
-                    <circle cx="864" cy="111" r="1.3" fill="#fff" opacity="0.7" />
-                    <circle cx="929" cy="161" r="1.3" fill="#fff" opacity="0.9" />
-                    <circle cx="764" cy="83" r="0.8" fill="#fff" opacity="0.7" />
-                  </g>
-                  <rect x="-800" y="340" width="2600" height="900" fill="url(#nwt)" />
-                  <use href="#skl" transform="translate(0 680) scale(1 -1)" opacity=".34" filter="url(#bl)" />
-                  <g className="ripple" fill="#bfe6ff" opacity=".18">
-                    <rect x="480" y="392" width="340" height="2" />
-                    <rect x="620" y="450" width="260" height="2" />
-                  </g>
-                  <use href="#skl" />
-                </svg>
-              )}
-              <span className="shine" />
+            <div className="pf-sc-info-col">
+              {eyebrowText && <p className="pf-sc-eyebrow">{eyebrowText}</p>}
+              <h1 className="pf-sc-title">{data.name}</h1>
+              <div className="pf-sc-loc-row">
+                <span className="inline-flex items-center gap-1.5 text-[#36507a]">
+                  <MapPin className="w-3.5 h-3.5 text-[#2563eb] shrink-0" />
+                  <span>{[data.city, data.state].filter(Boolean).join(', ')}</span>
+                </span>
+                <span className="text-[#cbd5e1]">•</span>
+                <span className="text-[#4d6288]">
+                  {Number(data.reviews_count ?? 0) > 0
+                    ? `${Number(data.reviews_count).toLocaleString('en-IN')} ${Number(data.reviews_count) === 1 ? 'review' : 'reviews'}`
+                    : 'No reviews yet'}
+                </span>
+                {topStats.slice(0, 2).map((s) => (
+                  <React.Fragment key={s.label}>
+                    <span className="text-[#cbd5e1]">•</span>
+                    <span className="text-[#0f766e] font-semibold">
+                      {s.label}: {s.value}
+                    </span>
+                  </React.Fragment>
+                ))}
+              </div>
+              <p className="pf-sc-desc">{shortDesc}</p>
             </div>
           </div>
 
-          <svg className="edge" viewBox="0 0 1440 500" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <filter id="rbFeather" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="16" />
-              </filter>
-              <filter id="rbCurveShadow" x="-20%" y="-20%" width="150%" height="150%">
-                <feDropShadow dx="28" dy="4" stdDeviation="26" floodColor="#01091d" floodOpacity="0.90" />
-              </filter>
-              <linearGradient id="rbLeftNavy" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="540" y2="380">
-                <stop offset="0.00" stopColor="#031233" />
-                <stop offset="0.62" stopColor="#051c4a" />
-                <stop offset="0.90" stopColor="#062561" />
-                <stop offset="1.00" stopColor="#08327d" />
-              </linearGradient>
-              <linearGradient id="rbCrescent" gradientUnits="userSpaceOnUse" x1="350" y1="180" x2="660" y2="320">
-                <stop offset="0.00" stopColor="#041945" stopOpacity="0.98" />
-                <stop offset="0.58" stopColor="#062f78" stopOpacity="0.96" />
-                <stop offset="0.90" stopColor="#0b4ab3" stopOpacity="0.94" />
-                <stop offset="1.00" stopColor="#1666db" stopOpacity="0.90" />
-              </linearGradient>
-              <linearGradient id="rbSweep" gradientUnits="userSpaceOnUse" x1="500" y1="220" x2="730" y2="260">
-                <stop offset="0.00" stopColor="#052561" stopOpacity="0.90" />
-                <stop offset="0.58" stopColor="#0a44ab" stopOpacity="0.82" />
-                <stop offset="0.92" stopColor="#1c70eb" stopOpacity="0.84" />
-                <stop offset="1.00" stopColor="#3588fc" stopOpacity="0.72" />
-              </linearGradient>
-              <linearGradient id="rbMist" gradientUnits="userSpaceOnUse" x1="620" y1="120" x2="800" y2="360">
-                <stop offset="0.00" stopColor="#0b46ab" stopOpacity="0.34" />
-                <stop offset="1.00" stopColor="#083587" stopOpacity="0.00" />
-              </linearGradient>
-              <linearGradient id="rbSmallBottom" gradientUnits="userSpaceOnUse" x1="420" y1="490" x2="620" y2="410">
-                <stop offset="0.00" stopColor="#041945" stopOpacity="0.98" />
-                <stop offset="0.60" stopColor="#083b94" stopOpacity="0.95" />
-                <stop offset="1.00" stopColor="#196be6" stopOpacity="0.88" />
-              </linearGradient>
-            </defs>
-            <path fill="url(#rbLeftNavy)" filter="url(#rbCurveShadow)" d="M 0 0 L 340 0 C 495 135, 610 315, 470 500 L 0 500 Z" />
-            <path fill="url(#rbSmallBottom)" filter="url(#rbCurveShadow)" d="M 380 500 C 455 440, 540 400, 640 375 C 615 430, 590 470, 565 500 Z" />
-            <path fill="url(#rbCrescent)" filter="url(#rbCurveShadow)" d="M 330 0 L 560 0 C 675 155, 710 320, 495 500 L 445 500 C 605 315, 490 135, 330 0 Z" />
-            <path fill="url(#rbSweep)" filter="url(#rbCurveShadow)" d="M 545 0 L 720 0 C 660 185, 575 365, 455 500 L 385 500 C 545 340, 620 170, 545 0 Z" />
-            <path fill="url(#rbMist)" filter="url(#rbFeather)" d="M 705 0 L 790 0 C 730 190, 645 365, 535 500 L 445 500 C 575 360, 655 185, 705 0 Z" />
-          </svg>
+          {/* Clean Action Buttons Row */}
+          <div className="pf-sc-actions">
+            <button
+              type="button"
+              className={`pf-sc-btn pf-sc-btn-blue ${shortlisted ? 'is-saved' : ''}`}
+              aria-pressed={shortlisted}
+              onClick={toggleShortlist}
+            >
+              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2">
+                <path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.8a4.3 4.3 0 0 1 7.5 2.7c0 5.4-7.5 10-7.5 10z" />
+              </svg>
+              <span>{shortlisted ? 'Shortlisted' : 'Shortlist'}</span>
+            </button>
 
-          <svg className="edge-mob" viewBox="0 0 800 550" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="mobTopBlue" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#38a6ea" />
-                  <stop offset="1" stopColor="#125ca8" />
-                </linearGradient>
-                <linearGradient id="mobTopDark" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#0e3c76" />
-                  <stop offset="1" stopColor="#061c3d" />
-                </linearGradient>
-                <linearGradient id="mobWaveBright" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0" stopColor="#2ea1e8" />
-                  <stop offset="0.55" stopColor="#1467b8" />
-                  <stop offset="1" stopColor="#0c3c7a" />
-                </linearGradient>
-                <linearGradient id="mobWaveDeep" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0" stopColor="#124b8a" />
-                  <stop offset="0.5" stopColor="#0b2f63" />
-                  <stop offset="1" stopColor="#061a3b" />
-                </linearGradient>
-                <filter id="mobSh" x="-5%" y="-15%" width="110%" height="140%">
-                  <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#000" floodOpacity="0.45" />
-                </filter>
-              </defs>
-              <path d="M 450 0 C 625 25, 760 120, 800 245 L 800 0 Z" fill="url(#mobTopBlue)" opacity="0.9" />
-              <path d="M 520 0 C 675 30, 770 115, 800 215 L 800 0 Z" fill="url(#mobTopDark)" opacity="0.96" />
-              <path d="M 0 420 C 165 495, 480 530, 800 395 L 800 465 C 510 568, 175 540, 0 485 Z" fill="url(#mobWaveBright)" />
-              <path d="M 0 468 C 195 430, 455 575, 800 370 L 800 442 C 510 592, 175 495, 0 508 Z" fill="url(#mobWaveDeep)" filter="url(#mobSh)" />
-            </svg>
+            <Link
+              href={`/enquire?type=${kind === 'boarding_school' ? 'boarding_school' : 'college'}&slug=${encodeURIComponent(slug)}&id=${initialData?.id || ''}`}
+              className="pf-sc-btn pf-sc-btn-teal"
+            >
+              <span>Enquire Now</span>
+            </Link>
+
+            <Link
+              href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
+              className="pf-sc-btn pf-sc-btn-outline"
+            >
+              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2">
+                <path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+              </svg>
+              <span>Compare</span>
+            </Link>
+
+            <Link
+              href={`/institution/register?claim=1&id=${encodeURIComponent(String(data.id || ''))}&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
+              className="pf-sc-btn pf-sc-btn-outline"
+              title="Authorized representative? Claim & manage this institution profile"
+            >
+              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2">
+                <path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+              <span>Claim {kind === 'boarding_school' ? 'School' : 'College'}</span>
+            </Link>
+
+            {Boolean(brochureUrl) && (
+              <button
+                type="button"
+                className="pf-sc-btn pf-sc-btn-outline"
+                onClick={() => window.open(brochureUrl, '_blank', 'noopener,noreferrer')}
+              >
+                <span>Brochure</span>
+              </button>
+            )}
+          </div>
         </div>
       </section>
 
