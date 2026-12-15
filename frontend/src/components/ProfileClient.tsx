@@ -883,6 +883,33 @@ export const ProfileClient: React.FC<{
 
   return (
     <div className="pf-ribbon">
+      {/* Animated AdmissionQuest Blue Background Layer */}
+      <div className="pf-blue-bg-fx" aria-hidden="true">
+        <div className="pf-bg-orb pf-bg-orb-1" />
+        <div className="pf-bg-orb pf-bg-orb-2" />
+        <div className="pf-bg-orb pf-bg-orb-3" />
+        <svg className="pf-bg-waves" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none">
+          <defs>
+            <linearGradient id="pfWaveBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#1d4ed8" stopOpacity="0.06" />
+              <stop offset="50%" stopColor="#2563eb" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.08" />
+            </linearGradient>
+            <linearGradient id="pfPulseCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0" />
+              <stop offset="55%" stopColor="#2563eb" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#0ea5e9" stopOpacity="1" />
+            </linearGradient>
+          </defs>
+          <path d="M-80 180 C280 80, 620 290, 980 160 C1220 75, 1380 190, 1520 130" stroke="url(#pfWaveBlue)" strokeWidth="1.6" />
+          <path d="M-80 480 C300 370, 640 590, 1020 440 C1260 350, 1380 470, 1520 410" stroke="url(#pfWaveBlue)" strokeWidth="1.6" />
+          <path d="M-80 760 C260 660, 620 840, 1000 720 C1240 645, 1380 740, 1520 690" stroke="url(#pfWaveBlue)" strokeWidth="1.5" />
+          <path className="pf-bg-pulse pf-bg-pulse-1" d="M-80 180 C280 80, 620 290, 980 160 C1220 75, 1380 190, 1520 130" stroke="url(#pfPulseCyan)" strokeWidth="2.8" strokeLinecap="round" />
+          <path className="pf-bg-pulse pf-bg-pulse-2" d="M-80 480 C300 370, 640 590, 1020 440 C1260 350, 1380 470, 1520 410" stroke="url(#pfPulseCyan)" strokeWidth="2.6" strokeLinecap="round" />
+          <path className="pf-bg-pulse pf-bg-pulse-3" d="M-80 760 C260 660, 620 840, 1000 720 C1240 645, 1380 740, 1520 690" stroke="url(#pfPulseCyan)" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      </div>
+
       {/* Unified Shared AdmissionQuest Navigation Header */}
       <SiteHeader />
 
