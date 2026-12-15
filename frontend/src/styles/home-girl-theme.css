@@ -586,23 +586,37 @@ body.aq-home-light .aq-mobile-girl-wrap {
   }
 }
 
-/* Choose Your Path (#p-b, #p-e, #p-bs): Richer AdmissionQuest Sky-Indigo Palette (crystal moved to #recommended) */
+/* Choose Your Path (#p-b, #p-e, #p-bs): Rich Vibrant AdmissionQuest Multi-Tone Gradients */
 body.aq-home-light article.pn#p-b {
   padding-top: 20px !important;
   margin-top: 0 !important;
-  background: radial-gradient(1100px 560px at 10% 15%, rgba(37, 99, 235, 0.14), transparent 62%),
-    radial-gradient(880px 520px at 92% 85%, rgba(13, 148, 136, 0.12), transparent 60%),
-    linear-gradient(180deg, #eaf2ff 0%, #f3f8ff 52%, #e6f0ff 100%) !important;
+  background: radial-gradient(960px 520px at 6% 12%, rgba(37, 99, 235, 0.22), transparent 60%),
+    radial-gradient(840px 500px at 94% 86%, rgba(13, 148, 136, 0.2), transparent 58%),
+    linear-gradient(135deg, #dcebff 0%, #eff6ff 48%, #d7f0f5 100%) !important;
 }
 body.aq-home-light article.pn#p-e {
-  background: radial-gradient(960px 520px at 88% 18%, rgba(59, 130, 246, 0.15), transparent 60%),
-    radial-gradient(840px 460px at 12% 88%, rgba(99, 102, 241, 0.11), transparent 60%),
-    linear-gradient(180deg, #e6f0ff 0%, #eff5ff 50%, #e4eeff 100%) !important;
+  background: radial-gradient(920px 500px at 90% 15%, rgba(59, 130, 246, 0.22), transparent 58%),
+    radial-gradient(820px 460px at 10% 88%, rgba(99, 102, 241, 0.18), transparent 58%),
+    linear-gradient(135deg, #d7f0f5 0%, #ebf3ff 50%, #dde6ff 100%) !important;
 }
 body.aq-home-light article.pn#p-bs {
-  background: radial-gradient(960px 520px at 14% 20%, rgba(13, 148, 136, 0.13), transparent 60%),
-    radial-gradient(900px 520px at 88% 82%, rgba(37, 99, 235, 0.14), transparent 60%),
-    linear-gradient(180deg, #e4eeff 0%, #eef6ff 52%, #e8f2ff 100%) !important;
+  background: radial-gradient(900px 500px at 12% 18%, rgba(13, 148, 136, 0.2), transparent 58%),
+    radial-gradient(880px 500px at 90% 82%, rgba(37, 99, 235, 0.2), transparent 58%),
+    linear-gradient(135deg, #dde6ff 0%, #edf6ff 50%, #d8f2ee 100%) !important;
+}
+
+/* Popular Entrance Exams (#exams): Rich Gradient Color & Elevated Exam Cards */
+body.aq-home-light section#exams,
+body.aq-home-light section#exams.hz.alt {
+  background: radial-gradient(920px 480px at 12% 18%, rgba(37, 99, 235, 0.2), transparent 60%),
+    radial-gradient(840px 480px at 88% 82%, rgba(13, 148, 136, 0.18), transparent 60%),
+    linear-gradient(135deg, #e0ecff 0%, #eef6ff 48%, #daf1f0 100%) !important;
+}
+body.aq-home-light section#exams .xc {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid rgba(37, 99, 235, 0.18) !important;
+  border-top: 3px solid #2563eb !important;
+  box-shadow: 0 18px 36px -18px rgba(15, 38, 96, 0.24) !important;
 }
 body.aq-home-light article.pn .win {
   border-radius: 26px !important;
@@ -618,13 +632,7 @@ body.aq-home-light .hero14 > * {
   z-index: 1;
 }
 body.aq-home-light .hero14 > canvas.plx {
-  position: absolute !important;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0 !important;
-  pointer-events: none;
-  display: block;
+  display: none !important;
 }
 body.aq-home-light .hero14 h1 {
   color: #0b2249 !important;
@@ -2647,118 +2655,62 @@ body.aq-home-light section#places {
     linear-gradient(180deg, #f3f7ff 0%, #e9f1ff 50%, #f5f8ff 100%) !important;
   padding: 64px 0 !important;
 }
-/* Latest Blogs: Subtle Dark Navy-Blue Atmospheric Background with Minimal Hex Lattice */
+/* Latest Blogs: Clean Sky-Indigo Backdrop with Crisp Navy-Blue Hex Animations & High-Contrast Readable Fonts */
 body.aq-home-light section#blogs,
 body.aq-home-light section#blogs.hxs,
 body.aq-home-light section#blogs.hxs.alt {
-  background-color: #0a1938 !important;
-  background-image: radial-gradient(820px 460px at 20% 15%, rgba(37, 99, 235, 0.24), transparent 62%),
-    radial-gradient(760px 440px at 85% 85%, rgba(13, 148, 136, 0.18), transparent 60%),
-    linear-gradient(180deg, #0a1938 0%, #0f2450 52%, #091734 100%) !important;
-  padding: 68px 0 !important;
+  background-color: #e4eeff !important;
+  background-image: radial-gradient(860px 460px at 16% 14%, rgba(23, 58, 150, 0.14), transparent 62%),
+    radial-gradient(760px 440px at 86% 86%, rgba(13, 148, 136, 0.12), transparent 60%),
+    linear-gradient(180deg, #e5effe 0%, #edf4ff 52%, #e2ecff 100%) !important;
+  padding: 64px 0 !important;
 }
 body.aq-home-light section#blogs .eb {
-  color: #7dd3fc !important;
+  color: #173a96 !important;
 }
 body.aq-home-light section#blogs h2 {
-  color: #ffffff !important;
+  color: #0b2249 !important;
 }
 body.aq-home-light section#blogs .sub {
-  color: rgba(219, 234, 254, 0.85) !important;
+  color: #2f466b !important;
 }
 body.aq-home-light section#blogs .bc {
-  background: rgba(255, 255, 255, 0.97) !important;
-  border: 1px solid rgba(147, 197, 253, 0.32) !important;
-  box-shadow: 0 18px 36px -18px rgba(4, 12, 34, 0.55) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid rgba(23, 58, 150, 0.18) !important;
+  box-shadow: 0 16px 34px -18px rgba(11, 30, 77, 0.24) !important;
 }
 body.aq-home-light section#blogs .bc small {
   color: #1d4ed8 !important;
+  font-weight: 700 !important;
 }
 body.aq-home-light section#blogs .bc h4 {
   color: #0b2249 !important;
 }
 body.aq-home-light section#blogs .bc p {
-  color: #334a70 !important;
+  color: #2f466b !important;
 }
 body.aq-home-light section#blogs .bc .rm {
   color: #173a96 !important;
   font-weight: 600 !important;
 }
 
-/* 6. Free Counselling (#help) — Welcoming Backdrop & Crisp High-Contrast Form */
+/* 6. Free Counselling (#help) — Previous Clean Design (Zero Outline Border!) with Readable Input Text */
 body.aq-home-light section#help {
-  background: radial-gradient(900px 480px at 12% 20%, rgba(37, 99, 235, 0.15), transparent 60%),
-    radial-gradient(820px 460px at 88% 82%, rgba(13, 148, 136, 0.14), transparent 60%),
-    linear-gradient(180deg, #edf4ff 0%, #e3eeff 52%, #edf5ff 100%) !important;
-  padding: 68px 0 !important;
+  padding: 58px 0 !important;
 }
 body.aq-home-light section#help .cf {
-  background: #ffffff !important;
-  border: 1px solid rgba(37, 99, 235, 0.18) !important;
-  border-radius: 28px !important;
-  box-shadow: 0 26px 56px -24px rgba(11, 30, 77, 0.24) !important;
-  overflow: hidden;
-}
-body.aq-home-light section#help form.r {
-  background: #ffffff !important;
-  padding: 34px 36px !important;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-body.aq-home-light section#help form.r h2 {
-  color: #0b2249 !important;
-}
-body.aq-home-light section#help form.r p,
-body.aq-home-light section#help form.r .cf-perks li {
-  color: #2f466b !important;
-}
-body.aq-home-light section#help .cf-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  width: 100%;
-}
-body.aq-home-light section#help .cf-field > span {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #1e3a6d;
-  letter-spacing: 0.01em;
+  border: none !important;
+  outline: none !important;
 }
 body.aq-home-light section#help form.r input,
 body.aq-home-light section#help form.r select {
-  width: 100% !important;
-  background: #f8fbff !important;
   color: #0b2249 !important;
   -webkit-text-fill-color: #0b2249 !important;
-  border: 1.5px solid #cbd9f0 !important;
-  border-radius: 12px !important;
-  padding: 11px 14px !important;
-  font-size: 0.9rem !important;
-  font-weight: 500 !important;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
 }
 body.aq-home-light section#help form.r input::placeholder {
-  color: #64748b !important;
-  -webkit-text-fill-color: #64748b !important;
+  color: #5b6f91 !important;
+  -webkit-text-fill-color: #5b6f91 !important;
   opacity: 1 !important;
-}
-body.aq-home-light section#help form.r input:focus,
-body.aq-home-light section#help form.r select:focus {
-  outline: none !important;
-  background: #ffffff !important;
-  border-color: #2563eb !important;
-  box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.16) !important;
-}
-body.aq-home-light section#help form.r .cf-submit {
-  margin-top: 4px;
-  padding: 13px 24px !important;
-  border-radius: 12px !important;
-  background: linear-gradient(135deg, #2563eb, #173a96) !important;
-  color: #ffffff !important;
-  font-weight: 600 !important;
-  font-size: 0.94rem !important;
-  box-shadow: 0 12px 24px -10px rgba(37, 99, 235, 0.55) !important;
 }
 
 /* 7. FAQ (#about / #faq) — High-Contrast Readable Typography & Clean Accordion */

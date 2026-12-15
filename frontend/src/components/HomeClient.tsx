@@ -1984,53 +1984,39 @@ export const HomeClient: React.FC<{
                 </ul>
               </div>
               <div className="cf-row2">
-                <label className="cf-field">
-                  <span>Full Name *</span>
-                  <input
-                    name="n"
-                    placeholder="Enter your full name"
-                    value={leadForm.name}
-                    onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
-                    autoComplete="name"
-                    required
-                  />
-                </label>
-                <label className="cf-field">
-                  <span>Phone Number *</span>
-                  <input
-                    name="p"
-                    placeholder="Enter 10-digit mobile number"
-                    value={leadForm.phone}
-                    onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
-                    inputMode="tel"
-                    autoComplete="tel"
-                    required
-                  />
-                </label>
-              </div>
-              <label className="cf-field">
-                <span>Email Address</span>
                 <input
-                  name="e"
-                  placeholder="you@example.com"
-                  type="email"
-                  value={leadForm.email}
-                  onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
-                  autoComplete="email"
+                  name="n"
+                  placeholder="Your full name"
+                  value={leadForm.name}
+                  onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
+                  autoComplete="name"
                 />
-              </label>
-              <label className="cf-field">
-                <span>Interested Stream / Category</span>
-                <select
-                  name="c"
-                  value={leadForm.stream_interest}
-                  onChange={(e) => setLeadForm({ ...leadForm, stream_interest: e.target.value })}
-                >
-                  <option value="Management Colleges">Management Colleges (MBA / PGDM)</option>
-                  <option value="Engineering Colleges">Engineering Colleges (B.Tech / M.Tech)</option>
-                  <option value="Boarding Schools">Residential Boarding Schools</option>
-                </select>
-              </label>
+                <input
+                  name="p"
+                  placeholder="Phone number"
+                  value={leadForm.phone}
+                  onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
+                  inputMode="tel"
+                  autoComplete="tel"
+                />
+              </div>
+              <input
+                name="e"
+                placeholder="Email address"
+                type="email"
+                value={leadForm.email}
+                onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
+                autoComplete="email"
+              />
+              <select
+                name="c"
+                value={leadForm.stream_interest}
+                onChange={(e) => setLeadForm({ ...leadForm, stream_interest: e.target.value })}
+              >
+                <option value="Management Colleges">Management Colleges (MBA / PGDM)</option>
+                <option value="Engineering Colleges">Engineering Colleges (B.Tech / M.Tech)</option>
+                <option value="Boarding Schools">Residential Boarding Schools</option>
+              </select>
               <button className="btn cf-submit" type="submit">
                 Get Free Counselling &rarr;
               </button>
