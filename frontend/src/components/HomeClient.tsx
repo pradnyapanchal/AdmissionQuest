@@ -489,6 +489,29 @@ export const HomeClient: React.FC<{
     }
   };
 
+  const renderSteppedTitle = (rawTitle: string, id?: string) => {
+    const words = String(rawTitle || '').trim().split(/\s+/).filter(Boolean);
+    if (words.length <= 1) {
+      return (
+        <h2 id={id} className="aq-sec-title">
+          <span className="aq-script-accent">{rawTitle}</span>
+        </h2>
+      );
+    }
+    const splitEnd = Math.max(1, words.length - (words.length >= 4 ? 2 : 1));
+    const headWords = words.slice(0, splitEnd);
+    const accent = words.slice(splitEnd).join(' ');
+    const line1 = headWords.length >= 2 ? headWords.slice(0, Math.ceil(headWords.length / 2)).join(' ') : headWords[0];
+    const line2 = headWords.length >= 2 ? headWords.slice(Math.ceil(headWords.length / 2)).join(' ') : '';
+    return (
+      <h2 id={id} className="aq-sec-title">
+        {line1}
+        {line2 && <span className="aq-sec-title-line2">{line2}</span>}
+        <span className="aq-script-accent">{accent}</span>
+      </h2>
+    );
+  };
+
   const renderSectionEntryCard = (entry: any, rankFallback?: string) => {
     const col = entry.college_data || entry.college_detail;
     const bs = entry.boarding_school_data || entry.boarding_school_detail;
@@ -1418,7 +1441,7 @@ export const HomeClient: React.FC<{
           <div className="hd rv">
             <div>
               <span className="eb">{secHead('recommended', 'Recommended', 'Recommended for you', 'Top-rated institutions taking admissions right now.').eb}</span>
-              <h2>{secHead('recommended', 'Recommended', 'Recommended for you', 'Top-rated institutions taking admissions right now.').title}</h2>
+              {renderSteppedTitle(secHead('recommended', 'Recommended', 'Recommended for you', 'Top-rated institutions taking admissions right now.').title)}
               <p className="sub">{secHead('recommended', 'Recommended', 'Recommended for you', 'Top-rated institutions taking admissions right now.').sub}</p>
             </div>
             <Link className="btn o" href={recTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${recTab}`}>
@@ -1443,11 +1466,11 @@ export const HomeClient: React.FC<{
           <div className="hd rv">
             <div>
               <span className="eb">{secHead('rankings', 'Rankings', 'Top ranked colleges', 'Ranked by profile completeness, verified rating, results and popularity.').eb}</span>
-              <h2>{secHead('rankings', 'Rankings', 'Top ranked colleges', 'Ranked by profile completeness, verified rating, results and popularity.').title}</h2>
+              {renderSteppedTitle(secHead('rankings', 'Rankings', 'Top ranked colleges', 'Ranked by profile completeness, verified rating, results and popularity.').title)}
               <p className="sub">{secHead('rankings', 'Rankings', 'Top ranked colleges', 'Ranked by profile completeness, verified rating, results and popularity.').sub}</p>
             </div>
             <Link className="btn o" href={rankTab === 'boarding_school' ? '/boarding-schools?ordering=-rating' : `/colleges?section=${rankTab}&ordering=-rating`}>
-              ★ Top {rankTab === 'boarding_school' ? 'Boarding Schools' : rankTab === 'engineering' ? 'Engineering' : 'Management'} →
+              Top {rankTab === 'boarding_school' ? 'Boarding Schools' : rankTab === 'engineering' ? 'Engineering' : 'Management'} →
             </Link>
           </div>
           {renderTabBar(rankTab, setRankTab)}
@@ -1469,7 +1492,7 @@ export const HomeClient: React.FC<{
           <div className="hd">
             <div>
               <span className="eb">Placements</span>
-              <h2 id="hx-pk">Highest packages</h2>
+              {renderSteppedTitle('Highest packages', 'hx-pk')}
               <p className="sub">Top institutions by highest placement package reported.</p>
             </div>
             <Link className="btn o" href="/colleges?sort=highest_package">
@@ -1511,7 +1534,7 @@ export const HomeClient: React.FC<{
           <div className="hd">
             <div>
               <span className="eb">Explore</span>
-              <h2 id="hx-pt">Colleges by location</h2>
+              {renderSteppedTitle('Colleges by location', 'hx-pt')}
               <p className="sub">Pick a city or state. Each group reflects live database counts.</p>
             </div>
           </div>
@@ -1709,11 +1732,11 @@ export const HomeClient: React.FC<{
           <div className="w">
             <div className="rv">
               <span className="eb">{siteConfig.exams_eyebrow || 'Popular entrance exams'}</span>
-              <h2>{siteConfig.exams_heading || 'Know what you are preparing for.'}</h2>
+              {renderSteppedTitle(siteConfig.exams_heading || 'Know what you are preparing for.')}
             </div>
           </div>
-          <div className="hz-vp">
-            <div className="hz-track">
+          <div className="w" style={{ marginTop: '24px' }}>
+            <div className="aq-blog-pin-grid">
               {(homepage?.exams?.length
                 ? homepage.exams
                 : [
@@ -1749,23 +1772,29 @@ export const HomeClient: React.FC<{
                       footer_note: "Check each college's accepted exams",
                       is_highlight: false,
                     },
-                    {
-                      id: 5,
-                      stream: 'Good to know',
-                      title: 'Dates change every year',
-                      description: 'Registration windows, eligibility and syllabi are updated regularly. Always confirm on the official exam or institution website.',
-                      footer_note: 'Need help? Talk to a counsellor →',
-                      is_highlight: true,
-                    },
                   ]
-              ).map((ex: any) => (
-                <div key={ex.id} className="xc">
-                  <small>{ex.stream}</small>
-                  <h3>{ex.title}</h3>
-                  <p>{ex.description}</p>
-                  <em>{ex.is_highlight ? <Link href="/counselling">{ex.footer_note}</Link> : ex.footer_note}</em>
-                </div>
-              ))}
+              ).map((ex: any, i: number) => {
+                const examImg = i % 2 === 0 ? '/images/eng-panel.jpg' : '/images/bs-panel.jpg';
+                const examHref = ex.is_highlight ? '/counselling' : `/colleges?exam=${encodeURIComponent(ex.title || '')}`;
+                return (
+                  <Link key={ex.id} href={examHref} className="aq-blog-pin-card rv">
+                    <div className="aq-blog-pin-img-wrap">
+                      <svg className="aq-blog-paperclip" viewBox="0 0 36 58" fill="none" aria-hidden="true">
+                        <path d="M24 16V40C24 46.6274 18.6274 52 12 52C5.37258 52 0 46.6274 0 40V12C0 6.47715 4.47715 2 10 2C15.5228 2 20 6.47715 20 12V36C20 39.3137 17.3137 42 14 42C10.6863 42 8 39.3137 8 36V14" transform="translate(6 2)" stroke="#1d4ed8" strokeWidth="2.8" strokeLinecap="round" />
+                      </svg>
+                      <img src={examImg} alt={ex.title} loading="lazy" />
+                    </div>
+                    <div className="aq-blog-pin-body">
+                      <span className="aq-blog-pin-meta">{ex.stream || 'Entrance Exam'}</span>
+                      <h4>{ex.title}</h4>
+                      <p>{ex.description}</p>
+                      <span className="aq-blog-pin-btn">
+                        {ex.footer_note || 'Explore exam'} <i>→</i>
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -1776,7 +1805,7 @@ export const HomeClient: React.FC<{
           <div className="hd">
             <div>
               <span className="eb">{siteConfig.scholarships_eyebrow || 'Scholarships'}</span>
-              <h2 id="hx-sc">{siteConfig.scholarships_heading || 'Colleges offering scholarships'}</h2>
+              {renderSteppedTitle(siteConfig.scholarships_heading || 'Colleges offering scholarships', 'hx-sc')}
               <p className="sub">{siteConfig.scholarships_desc || 'Eligibility and details as published by each institution.'}</p>
             </div>
             {(() => {
@@ -1833,7 +1862,7 @@ export const HomeClient: React.FC<{
           <div className="zbg" id="zbg"></div>
           <div className="w zc" id="zc">
             <span className="eb">{secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').eb}</span>
-            <h2>{secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').title}</h2>
+            {renderSteppedTitle(secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').title)}
             <p className="sub">{secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').sub}</p>
             <div className="sg">
               <div>
@@ -1886,7 +1915,7 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="rv">
             <span className="eb">{secHead('budget', 'Refine by attributes', 'Search by budget and type').eb}</span>
-            <h2>{secHead('budget', 'Refine by attributes', 'Search by budget and type').title}</h2>
+            {renderSteppedTitle(secHead('budget', 'Refine by attributes', 'Search by budget and type').title)}
             {secHead('budget', 'Refine by attributes', 'Search by budget and type').sub && <p className="sub">{secHead('budget', 'Refine by attributes', 'Search by budget and type').sub}</p>}
           </div>
           {renderTabBar(budgetTab, setBudgetTab)}
@@ -1953,7 +1982,7 @@ export const HomeClient: React.FC<{
           <div className="hd rv">
             <div>
               <span className="eb">{secHead('blogs', 'Latest blogs', 'Guides for students & parents').eb}</span>
-              <h2>{secHead('blogs', 'Latest blogs', 'Guides for students & parents').title}</h2>
+              {renderSteppedTitle(secHead('blogs', 'Latest blogs', 'Guides for students & parents').title)}
               {secHead('blogs', 'Latest blogs', 'Guides for students & parents').sub && <p className="sub">{secHead('blogs', 'Latest blogs', 'Guides for students & parents').sub}</p>}
             </div>
           </div>
@@ -2030,7 +2059,7 @@ export const HomeClient: React.FC<{
             <form className="r" id="cform" onSubmit={handleLeadSubmit} noValidate>
               <div>
                 <span className="eb">{content.counselling_eyebrow || 'Free counselling'}</span>
-                <h2 style={{ marginTop: '6px', marginBottom: '6px' }}>{content.counselling_title || 'Your next campus is one conversation away.'}</h2>
+              {renderSteppedTitle(content.counselling_title || 'Your next campus is one conversation away.')}
                 <p style={{ marginBottom: '10px' }}>{content.counselling_desc || 'Share a few details and a counsellor will reach out to guide your shortlist.'}</p>
                 <ul className="cf-perks" style={{ marginBottom: '14px' }}>
                   {counsellingBullets.map((b, i) => (
@@ -2089,7 +2118,7 @@ export const HomeClient: React.FC<{
           <div className="abl">
             <div className="rl">
               <span className="eb">{content.about_eyebrow || 'About'}</span>
-              <h2>{content.about_title || 'Simplifying admissions in India'}</h2>
+                {renderSteppedTitle(content.about_title || 'Simplifying admissions in India')}
               <p className="sub">
                 {content.about_desc ||
                   'AdmissionQuest brings school and college discovery, comparison and admissions guidance together. Explore by category, state and city, compare options side by side and send enquiries from one place.'}
