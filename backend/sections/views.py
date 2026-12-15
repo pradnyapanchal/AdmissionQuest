@@ -893,7 +893,7 @@ class HomepageAggregateView(views.APIView):
         top_packages = list(
             College.objects.exclude(highest_package_lpa__isnull=True)
             .order_by('-highest_package_lpa')[:9]
-            .values('id', 'name', 'slug', 'city', 'state', 'sections', 'highest_package_lpa', 'average_package_lpa')
+            .values('id', 'name', 'slug', 'city', 'state', 'sections', 'highest_package_lpa', 'average_package_lpa', 'view_count', 'rating', 'cover_image_url', 'ownership')
         )
 
         # Scholarships (Super Admin pinned/ordered first, then featured/ranked institutions)

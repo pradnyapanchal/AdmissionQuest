@@ -551,6 +551,8 @@ body.aq-home-light .aq-mobile-girl-wrap {
   }
   body.aq-home-light header#nv a.lg.hl.header-login {
     height: 28px !important;
+    min-height: 0 !important;
+    line-height: 1 !important;
     padding: 0 8px !important;
     font-size: 11px !important;
     gap: 4px !important;
@@ -577,17 +579,30 @@ body.aq-home-light .aq-mobile-girl-wrap {
   }
 }
 
-/* Choose Your Path (#p-b, #p-e, #p-bs): Iridescent Crystal Background in AdmissionQuest Theme Colors (Zero Yellow) */
-body.aq-home-light article.pn#p-b,
-body.aq-home-light article.pn#p-e,
+/* Choose Your Path (#p-b, #p-e, #p-bs): Richer AdmissionQuest Sky-Indigo Palette (crystal moved to #recommended) */
+body.aq-home-light article.pn#p-b {
+  background: radial-gradient(1100px 560px at 10% 15%, rgba(37, 99, 235, 0.14), transparent 62%),
+    radial-gradient(880px 520px at 92% 85%, rgba(13, 148, 136, 0.12), transparent 60%),
+    linear-gradient(180deg, #eaf2ff 0%, #f3f8ff 52%, #e6f0ff 100%) !important;
+}
+body.aq-home-light article.pn#p-e {
+  background: radial-gradient(960px 520px at 88% 18%, rgba(59, 130, 246, 0.15), transparent 60%),
+    radial-gradient(840px 460px at 12% 88%, rgba(99, 102, 241, 0.11), transparent 60%),
+    linear-gradient(180deg, #e6f0ff 0%, #eff5ff 50%, #e4eeff 100%) !important;
+}
 body.aq-home-light article.pn#p-bs {
-  background-color: #eef5ff !important;
-  background-image:
-    linear-gradient(180deg, rgba(242, 247, 255, 0.42) 0%, rgba(235, 244, 255, 0.34) 50%, rgba(242, 247, 255, 0.48) 100%),
-    url('/hero/choose-path-crystal-bg.jpg') !important;
-  background-size: cover !important;
-  background-position: center center !important;
-  background-repeat: no-repeat !important;
+  background: radial-gradient(960px 520px at 14% 20%, rgba(13, 148, 136, 0.13), transparent 60%),
+    radial-gradient(900px 520px at 88% 82%, rgba(37, 99, 235, 0.14), transparent 60%),
+    linear-gradient(180deg, #e4eeff 0%, #eef6ff 52%, #e8f2ff 100%) !important;
+}
+body.aq-home-light article.pn .win {
+  border-radius: 26px !important;
+  box-shadow: 0 24px 54px -22px rgba(15, 38, 96, 0.34), 0 0 0 1px rgba(37, 99, 235, 0.16) !important;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.45s ease !important;
+}
+body.aq-home-light article.pn .win:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 32px 64px -22px rgba(15, 38, 96, 0.44), 0 0 0 1px rgba(37, 99, 235, 0.28) !important;
 }
 body.aq-home-light .hero14 > * {
   position: relative;
@@ -2293,8 +2308,557 @@ body.aq-home-light .feat-arch-meta .feat-arch-fee {
 /* Deep Royal Blue Footer */
 body.aq-home-light footer,
 body.aq-home-light footer.ft {
-  background: linear-gradient(180deg, #1b2f78, #10194a) !important;
-  color: #c9d4f5 !important;
+  background: linear-gradient(180deg, #0a1d52, #051238) !important;
+  color: #e8f0fb !important;
+}
+
+/* ============================================================================
+   COMPLETE HOMEPAGE REDESIGN: NAVY NAV, LEAF CARDS (REF 3), SECTION BACKGROUNDS,
+   FEATURED UNIFIED HEADING, REAL VIEW COUNTS, COUNSELLING FORM & FAQ CLARITY
+   ============================================================================ */
+
+/* 1. Subtle Professional Navy-Blue Navigation Bar */
+body.aq-home-light header#nv {
+  background: linear-gradient(90deg, #0b1e4d 0%, #132d6e 52%, #0e245c 100%) !important;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.22) !important;
+  box-shadow: 0 8px 26px -14px rgba(5, 16, 48, 0.65) !important;
+}
+body.aq-home-light header#nv nav.nl a {
+  color: rgba(235, 244, 255, 0.92) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.005em;
+  transition: color 0.2s ease, opacity 0.2s ease !important;
+}
+body.aq-home-light header#nv nav.nl a:hover {
+  color: #93c5fd !important;
+}
+
+/* 2. View Count Badges (TicketCard & Featured Campuses) */
+body.aq-home-light .tk-views-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  background: rgba(37, 99, 235, 0.1) !important;
+  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+  color: #1e40af !important;
+  font-weight: 600 !important;
+}
+body.aq-home-light .feat-arch-top-badge .feat-arch-views {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(11, 30, 77, 0.78);
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  color: #e0f2fe;
+}
+
+/* 3. Featured Campuses — Unified Typography & Consistent View All Button */
+body.aq-home-light .feat-unified-heading {
+  font-family: 'Fraunces', Georgia, serif !important;
+  font-size: clamp(2rem, 3.6vw, 3rem) !important;
+  font-weight: 600 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.025em !important;
+  color: #0b2249 !important;
+  margin: 10px 0 12px !important;
+}
+body.aq-home-light .feat-glass-cta {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 11px 22px !important;
+  border-radius: 999px !important;
+  font-family: Inter, system-ui, sans-serif !important;
+  font-size: 0.86rem !important;
+  font-weight: 600 !important;
+  color: #0f2d6e !important;
+  background: rgba(255, 255, 255, 0.74) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1.5px solid rgba(37, 99, 235, 0.32) !important;
+  box-shadow: 0 10px 24px -12px rgba(23, 58, 150, 0.28) !important;
+  text-decoration: none !important;
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+body.aq-home-light .feat-glass-cta:hover {
+  transform: translateY(-2px);
+  background: #173a96 !important;
+  color: #ffffff !important;
+  border-color: #173a96 !important;
+  box-shadow: 0 16px 32px -12px rgba(23, 58, 150, 0.45) !important;
+}
+
+/* 4. Reference 3 Asymmetric Leaf Cards — Find Your Path (#eligibility) & Popular Courses (#courses) */
+body.aq-home-light .aq-leaf-sec {
+  position: relative;
+  overflow: hidden;
+  padding: 68px 0 !important;
+  background: radial-gradient(900px 460px at 8% 12%, rgba(37, 99, 235, 0.11), transparent 62%),
+    radial-gradient(820px 480px at 94% 88%, rgba(13, 148, 136, 0.11), transparent 60%),
+    linear-gradient(180deg, #f3f7ff 0%, #ebf3ff 52%, #f4f8ff 100%) !important;
+}
+body.aq-home-light .aq-courses-leaf-sec {
+  background: radial-gradient(880px 460px at 90% 14%, rgba(37, 99, 235, 0.13), transparent 62%),
+    radial-gradient(760px 440px at 10% 88%, rgba(14, 165, 233, 0.11), transparent 60%),
+    linear-gradient(180deg, #eef4ff 0%, #e5effe 50%, #f1f6ff 100%) !important;
+}
+body.aq-home-light .aq-leaf-blob {
+  position: absolute;
+  border-radius: 58% 42% 62% 38% / 44% 56% 44% 56%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(2px);
+}
+body.aq-home-light .aq-leaf-blob-l {
+  width: 340px;
+  height: 290px;
+  left: -95px;
+  top: 72px;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.22), rgba(14, 165, 233, 0.08));
+  animation: aqBlobFloat 11s ease-in-out infinite alternate;
+}
+body.aq-home-light .aq-leaf-blob-r {
+  width: 310px;
+  height: 260px;
+  right: -85px;
+  top: 32px;
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.2), rgba(59, 130, 246, 0.08));
+  animation: aqBlobFloat 13s ease-in-out -3s infinite alternate;
+}
+@keyframes aqBlobFloat {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { transform: translate3d(16px, -14px, 0) rotate(7deg); }
+}
+body.aq-home-light .aq-leaf-head {
+  text-align: center;
+  max-width: 680px;
+  margin: 0 auto 36px;
+  position: relative;
+  z-index: 2;
+}
+body.aq-home-light .aq-leaf-head h2 {
+  margin: 8px 0 10px !important;
+}
+body.aq-home-light .aq-leaf-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+}
+body.aq-home-light .aq-leaf-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 56px 4px 56px 4px;
+  overflow: hidden;
+  cursor: pointer;
+  text-decoration: none;
+  background: #142c66;
+  box-shadow: 0 18px 40px -20px rgba(11, 30, 77, 0.36);
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.4s ease;
+  outline: none;
+}
+body.aq-home-light .aq-leaf-card:hover,
+body.aq-home-light .aq-leaf-card.is-active {
+  transform: translateY(-8px);
+  box-shadow: 0 28px 54px -20px rgba(15, 38, 100, 0.48), 0 0 0 2.5px rgba(59, 130, 246, 0.65);
+}
+body.aq-home-light .aq-course-leaf {
+  flex: 0 0 264px;
+  width: 264px;
+}
+body.aq-home-light .aq-tone-navy { background: #142c66; }
+body.aq-home-light .aq-tone-sapphire { background: #1d4ed8; }
+body.aq-home-light .aq-tone-teal { background: #0f6e68; }
+body.aq-home-light .aq-tone-indigo { background: #263372; }
+body.aq-home-light .aq-leaf-media {
+  position: relative;
+  height: 174px;
+  overflow: hidden;
+  background: #e6f0ff;
+  border-bottom-right-radius: 52px;
+}
+body.aq-home-light .aq-leaf-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+body.aq-home-light .aq-leaf-card:hover .aq-leaf-media img {
+  transform: scale(1.08);
+}
+body.aq-home-light .aq-leaf-pill {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0b2249;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 14px rgba(11, 30, 77, 0.18);
+}
+body.aq-home-light .aq-leaf-count-pill {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(11, 30, 77, 0.84);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+}
+body.aq-home-light .aq-leaf-body {
+  padding: 20px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  color: #ffffff;
+}
+body.aq-home-light .aq-leaf-body h3 {
+  margin: 0 0 8px !important;
+  font-family: 'Fraunces', Georgia, serif !important;
+  font-size: 1.28rem !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  color: #ffffff !important;
+}
+body.aq-home-light .aq-leaf-body p {
+  margin: 0 0 16px !important;
+  font-size: 0.8rem !important;
+  line-height: 1.48 !important;
+  color: rgba(226, 238, 255, 0.88) !important;
+  flex: 1 1 auto;
+}
+body.aq-home-light .aq-leaf-cta {
+  display: inline-block;
+  width: fit-content;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff !important;
+  text-decoration: none;
+  padding-bottom: 3px;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.8);
+  transition: border-color 0.2s ease, letter-spacing 0.2s ease;
+}
+body.aq-home-light .aq-leaf-card:hover .aq-leaf-cta {
+  border-color: #93c5fd;
+  letter-spacing: 0.1em;
+}
+body.aq-home-light .aq-elig-summary {
+  position: relative;
+  z-index: 2;
+  margin-top: 26px;
+  padding: 22px 26px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(37, 99, 235, 0.18);
+  box-shadow: 0 16px 34px -18px rgba(15, 38, 96, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+body.aq-home-light .aq-elig-sum-copy h3 {
+  margin: 6px 0 6px !important;
+  font-family: 'Fraunces', Georgia, serif !important;
+  font-size: 1.35rem !important;
+  color: #0b2249 !important;
+}
+body.aq-home-light .aq-elig-sum-copy p {
+  margin: 0 0 10px !important;
+  color: #2f466b !important;
+  font-size: 0.9rem !important;
+}
+body.aq-home-light .aq-elig-summary .elig-pills {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  background: transparent !important;
+  padding: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+body.aq-home-light .aq-elig-summary .elig-pills span {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  background: #eff6ff !important;
+  border: 1px solid rgba(37, 99, 235, 0.24) !important;
+  color: #1d4ed8 !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+}
+body.aq-home-light .aq-elig-sum-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* 5. Section-Specific Visual Backgrounds Across Homepage */
+/* Recommended for You: Iridescent Zero-Yellow Crystal Background moved from Choose Your Path */
+body.aq-home-light section#recommended,
+body.aq-home-light section#recommended.alt {
+  background-color: #eef5ff !important;
+  background-image:
+    linear-gradient(180deg, rgba(242, 247, 255, 0.36) 0%, rgba(235, 244, 255, 0.26) 50%, rgba(242, 247, 255, 0.42) 100%),
+    url('/hero/choose-path-crystal-bg.jpg') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  padding: 64px 0 !important;
+}
+/* Top Ranked Colleges: Premium Educational Editorial Sapphire-Sky Gradient */
+body.aq-home-light section#rankings {
+  background: radial-gradient(920px 440px at 14% 12%, rgba(29, 78, 216, 0.12), transparent 62%),
+    radial-gradient(840px 420px at 88% 85%, rgba(56, 189, 248, 0.12), transparent 60%),
+    linear-gradient(180deg, #f6f9ff 0%, #eaf2ff 54%, #f2f7ff 100%) !important;
+  padding: 64px 0 !important;
+}
+/* Highest Packages: Career Growth & Placement Success Teal-Sapphire Gradient */
+body.aq-home-light section#packages {
+  background: radial-gradient(860px 460px at 85% 18%, rgba(13, 148, 136, 0.16), transparent 62%),
+    radial-gradient(820px 460px at 12% 84%, rgba(37, 99, 235, 0.13), transparent 60%),
+    linear-gradient(180deg, #ecfdf8 0%, #eaf5ff 52%, #f0f9ff 100%) !important;
+  padding: 64px 0 !important;
+}
+/* Colleges by Location: Subtle Cartographic Atlas Sky Gradient */
+body.aq-home-light section#places {
+  background: radial-gradient(760px 420px at 18% 22%, rgba(59, 130, 246, 0.12), transparent 60%),
+    radial-gradient(780px 440px at 84% 78%, rgba(99, 102, 241, 0.1), transparent 60%),
+    linear-gradient(180deg, #f3f7ff 0%, #e9f1ff 50%, #f5f8ff 100%) !important;
+  padding: 64px 0 !important;
+}
+/* Latest Blogs: Subtle Dark Navy-Blue Atmospheric Background with Minimal Hex Lattice */
+body.aq-home-light section#blogs,
+body.aq-home-light section#blogs.hxs,
+body.aq-home-light section#blogs.hxs.alt {
+  background-color: #0a1938 !important;
+  background-image: radial-gradient(820px 460px at 20% 15%, rgba(37, 99, 235, 0.24), transparent 62%),
+    radial-gradient(760px 440px at 85% 85%, rgba(13, 148, 136, 0.18), transparent 60%),
+    linear-gradient(180deg, #0a1938 0%, #0f2450 52%, #091734 100%) !important;
+  padding: 68px 0 !important;
+}
+body.aq-home-light section#blogs .eb {
+  color: #7dd3fc !important;
+}
+body.aq-home-light section#blogs h2 {
+  color: #ffffff !important;
+}
+body.aq-home-light section#blogs .sub {
+  color: rgba(219, 234, 254, 0.85) !important;
+}
+body.aq-home-light section#blogs .bc {
+  background: rgba(255, 255, 255, 0.97) !important;
+  border: 1px solid rgba(147, 197, 253, 0.32) !important;
+  box-shadow: 0 18px 36px -18px rgba(4, 12, 34, 0.55) !important;
+}
+body.aq-home-light section#blogs .bc small {
+  color: #1d4ed8 !important;
+}
+body.aq-home-light section#blogs .bc h4 {
+  color: #0b2249 !important;
+}
+body.aq-home-light section#blogs .bc p {
+  color: #334a70 !important;
+}
+body.aq-home-light section#blogs .bc .rm {
+  color: #173a96 !important;
+  font-weight: 600 !important;
+}
+
+/* 6. Free Counselling (#help) — Welcoming Backdrop & Crisp High-Contrast Form */
+body.aq-home-light section#help {
+  background: radial-gradient(900px 480px at 12% 20%, rgba(37, 99, 235, 0.15), transparent 60%),
+    radial-gradient(820px 460px at 88% 82%, rgba(13, 148, 136, 0.14), transparent 60%),
+    linear-gradient(180deg, #edf4ff 0%, #e3eeff 52%, #edf5ff 100%) !important;
+  padding: 68px 0 !important;
+}
+body.aq-home-light section#help .cf {
+  background: #ffffff !important;
+  border: 1px solid rgba(37, 99, 235, 0.18) !important;
+  border-radius: 28px !important;
+  box-shadow: 0 26px 56px -24px rgba(11, 30, 77, 0.24) !important;
+  overflow: hidden;
+}
+body.aq-home-light section#help form.r {
+  background: #ffffff !important;
+  padding: 34px 36px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+body.aq-home-light section#help form.r h2 {
+  color: #0b2249 !important;
+}
+body.aq-home-light section#help form.r p,
+body.aq-home-light section#help form.r .cf-perks li {
+  color: #2f466b !important;
+}
+body.aq-home-light section#help .cf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+}
+body.aq-home-light section#help .cf-field > span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #1e3a6d;
+  letter-spacing: 0.01em;
+}
+body.aq-home-light section#help form.r input,
+body.aq-home-light section#help form.r select {
+  width: 100% !important;
+  background: #f8fbff !important;
+  color: #0b2249 !important;
+  -webkit-text-fill-color: #0b2249 !important;
+  border: 1.5px solid #cbd9f0 !important;
+  border-radius: 12px !important;
+  padding: 11px 14px !important;
+  font-size: 0.9rem !important;
+  font-weight: 500 !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+}
+body.aq-home-light section#help form.r input::placeholder {
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+  opacity: 1 !important;
+}
+body.aq-home-light section#help form.r input:focus,
+body.aq-home-light section#help form.r select:focus {
+  outline: none !important;
+  background: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.16) !important;
+}
+body.aq-home-light section#help form.r .cf-submit {
+  margin-top: 4px;
+  padding: 13px 24px !important;
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #2563eb, #173a96) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  font-size: 0.94rem !important;
+  box-shadow: 0 12px 24px -10px rgba(37, 99, 235, 0.55) !important;
+}
+
+/* 7. FAQ (#about / #faq) — High-Contrast Readable Typography & Clean Accordion */
+body.aq-home-light section#about {
+  background: radial-gradient(840px 440px at 85% 15%, rgba(37, 99, 235, 0.1), transparent 60%),
+    linear-gradient(180deg, #f4f8ff 0%, #ebf3ff 100%) !important;
+  padding: 68px 0 !important;
+}
+body.aq-home-light #faq details {
+  background: #ffffff !important;
+  border: 1px solid rgba(37, 99, 235, 0.16) !important;
+  border-radius: 16px !important;
+  padding: 16px 20px !important;
+  margin-bottom: 12px !important;
+  box-shadow: 0 8px 20px -14px rgba(11, 30, 77, 0.18) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+body.aq-home-light #faq details[open] {
+  border-color: rgba(37, 99, 235, 0.42) !important;
+  box-shadow: 0 14px 28px -16px rgba(23, 58, 150, 0.24) !important;
+}
+body.aq-home-light #faq details summary {
+  color: #0b2249 !important;
+  font-size: 0.98rem !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+body.aq-home-light #faq details summary::-webkit-details-marker {
+  display: none;
+}
+body.aq-home-light #faq details summary::after {
+  content: '+';
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+body.aq-home-light #faq details[open] summary::after {
+  content: '−';
+  background: #1d4ed8;
+  color: #ffffff;
+}
+body.aq-home-light #faq details p {
+  color: #2f466b !important;
+  font-size: 0.9rem !important;
+  line-height: 1.62 !important;
+  margin-top: 12px !important;
+  padding-top: 10px !important;
+  border-top: 1px solid rgba(37, 99, 235, 0.1) !important;
+}
+
+/* 8. Responsive Breakpoints (Tablet & Mobile) */
+@media (max-width: 1080px) {
+  body.aq-home-light .aq-leaf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+@media (max-width: 640px) {
+  body.aq-home-light .aq-leaf-sec,
+  body.aq-home-light section#recommended,
+  body.aq-home-light section#rankings,
+  body.aq-home-light section#packages,
+  body.aq-home-light section#places,
+  body.aq-home-light section#blogs,
+  body.aq-home-light section#help,
+  body.aq-home-light section#about {
+    padding: 44px 0 !important;
+  }
+  body.aq-home-light .aq-leaf-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  body.aq-home-light .aq-leaf-card {
+    border-radius: 38px 4px 38px 4px;
+  }
+  body.aq-home-light .aq-leaf-media {
+    height: 146px;
+    border-bottom-right-radius: 38px;
+  }
+  body.aq-home-light .aq-course-leaf {
+    flex: 0 0 228px;
+    width: 228px;
+  }
+  body.aq-home-light .aq-elig-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px;
+  }
+  body.aq-home-light section#help form.r {
+    padding: 22px 18px !important;
+  }
+  body.aq-home-light #faq details {
+    padding: 14px 16px !important;
+  }
 }
 body.aq-home-light footer a,
 body.aq-home-light footer h5,

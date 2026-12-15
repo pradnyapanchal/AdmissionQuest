@@ -21,6 +21,211 @@ type SolarPlanetKind =
  * - Two sleek aerospace rockets moving organically inside the hair with active anti-collision separation and broken-line + glowing fog trails
  * - Refined realistic twinkling diffraction-spike & pinpoint stars
  */
+export const MobileGalaxyOverlay: React.FC = () => {
+  const cvRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const cv = cvRef.current;
+    if (!cv) return;
+    const cx = cv.getContext('2d');
+    if (!cx) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let W = 0;
+    let H = 0;
+    let dpr = 1;
+    let alive = true;
+    let rafId = 0;
+
+    const resize = () => {
+      const r = cv.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(1, r.width);
+      H = Math.max(1, r.height);
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const mStars = [
+      { x: 0.22, y: 0.08, r: 1.3, p: 0.4, sp: 1.4, gold: true },
+      { x: 0.34, y: 0.16, r: 1.0, p: 1.8, sp: 1.7, gold: false },
+      { x: 0.48, y: 0.06, r: 1.4, p: 3.1, sp: 1.3, gold: false },
+      { x: 0.64, y: 0.14, r: 1.3, p: 0.9, sp: 1.5, gold: true },
+      { x: 0.78, y: 0.08, r: 1.2, p: 2.5, sp: 1.8, gold: false },
+      { x: 0.28, y: 0.28, r: 1.1, p: 4.2, sp: 1.4, gold: false },
+      { x: 0.56, y: 0.26, r: 1.2, p: 5.1, sp: 1.6, gold: true },
+      { x: 0.72, y: 0.24, r: 1.0, p: 1.1, sp: 1.7, gold: false },
+    ];
+
+    const mPlanets = [
+      { c0: '#e2e8f0', c1: '#64748b', r: 5.5, x: 0.24, y: 0.12, vx: 0.022, vy: 0.014, ring: 0 }, // Mercury
+      { c0: '#fef3c7', c1: '#d97706', r: 7.5, x: 0.36, y: 0.24, vx: 0.024, vy: -0.016, ring: 0 }, // Venus
+      { c0: '#60a5fa', c1: '#1d4ed8', r: 8.5, x: 0.48, y: 0.11, vx: -0.02, vy: 0.015, ring: 0 }, // Earth
+      { c0: '#fdba74', c1: '#b91c1c', r: 7.0, x: 0.62, y: 0.27, vx: -0.022, vy: -0.014, ring: 0 }, // Mars
+      { c0: '#fef3c7', c1: '#b45309', r: 11.0, x: 0.30, y: 0.19, vx: 0.018, vy: 0.012, ring: 0 }, // Jupiter
+      { c0: '#fef9c3', c1: '#a16207', r: 9.5, x: 0.68, y: 0.11, vx: -0.019, vy: 0.013, ring: 1 }, // Saturn
+      { c0: '#ecfeff', c1: '#0891b2', r: 8.0, x: 0.78, y: 0.20, vx: -0.021, vy: -0.012, ring: 2 }, // Uranus
+      { c0: '#93c5fd', c1: '#1e3a8a', r: 8.2, x: 0.52, y: 0.31, vx: 0.02, vy: -0.015, ring: 0 }, // Neptune
+    ];
+
+    const mRockets = [
+      { x: 0.28, y: 0.28, vx: 0.11, vy: -0.07, tx: 0.72, ty: 0.10 },
+      { x: 0.72, y: 0.15, vx: -0.1, vy: 0.06, tx: 0.30, ty: 0.24 },
+    ];
+
+    let last = performance.now();
+    const draw = (now: number) => {
+      if (!alive) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!document.hidden && W > 40) {
+        const t = now * 0.001;
+        cx.clearRect(0, 0, W, H);
+        cx.save();
+        // Clip strictly to the centered mobile girl's galaxy hair
+        cx.beginPath();
+        cx.moveTo(W * 0.14, 0);
+        cx.lineTo(W * 0.88, 0);
+        cx.bezierCurveTo(W * 0.90, H * 0.14, W * 0.84, H * 0.27, W * 0.74, H * 0.34);
+        cx.bezierCurveTo(W * 0.62, H * 0.42, W * 0.38, H * 0.42, W * 0.26, H * 0.34);
+        cx.bezierCurveTo(W * 0.16, H * 0.25, W * 0.12, H * 0.12, W * 0.14, 0);
+        cx.closePath();
+        cx.clip();
+
+        // Stars
+        for (const s of mStars) {
+          const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * s.sp + s.p));
+          const sx = s.x * W;
+          const sy = s.y * H;
+          cx.fillStyle = s.gold ? `rgba(254,240,138,${tw.toFixed(2)})` : `rgba(224,242,254,${tw.toFixed(2)})`;
+          cx.beginPath();
+          cx.arc(sx, sy, s.r, 0, 6.283);
+          cx.fill();
+        }
+
+        // 8 Solar System planets
+        for (const p of mPlanets) {
+          if (!prefersReduced) {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (p.x < 0.2) { p.x = 0.2; p.vx = Math.abs(p.vx); }
+            if (p.x > 0.8) { p.x = 0.8; p.vx = -Math.abs(p.vx); }
+            if (p.y < 0.07) { p.y = 0.07; p.vy = Math.abs(p.vy); }
+            if (p.y > 0.33) { p.y = 0.33; p.vy = -Math.abs(p.vy); }
+          }
+          const px = p.x * W;
+          const py = p.y * H;
+          const pr = p.r * Math.min(1.0, W / 360);
+          if (p.ring > 0) {
+            cx.save();
+            cx.translate(px, py);
+            cx.rotate(p.ring === 1 ? -0.34 : 1.15);
+            cx.strokeStyle = p.ring === 1 ? 'rgba(254,243,199,0.8)' : 'rgba(186,230,253,0.65)';
+            cx.lineWidth = p.ring === 1 ? 1.8 : 1.1;
+            cx.beginPath();
+            cx.ellipse(0, 0, pr * 1.9, pr * 0.45, 0, 0, 6.283);
+            cx.stroke();
+            cx.restore();
+          }
+          const g = cx.createRadialGradient(px - pr * 0.35, py - pr * 0.35, pr * 0.1, px, py, pr);
+          g.addColorStop(0, p.c0);
+          g.addColorStop(1, p.c1);
+          cx.fillStyle = g;
+          cx.beginPath();
+          cx.arc(px, py, pr, 0, 6.283);
+          cx.fill();
+        }
+
+        // 2 non-colliding rockets
+        for (let i = 0; i < mRockets.length; i++) {
+          const rk = mRockets[i];
+          const ot = mRockets[1 - i];
+          if (!prefersReduced) {
+            if (Math.hypot(rk.tx - rk.x, rk.ty - rk.y) < 0.06) {
+              rk.tx = 0.22 + Math.random() * 0.56;
+              rk.ty = 0.07 + Math.random() * 0.24;
+            }
+            let ax = (rk.tx - rk.x) * 0.35;
+            let ay = (rk.ty - rk.y) * 0.35;
+            const sepD = Math.hypot(rk.x - ot.x, rk.y - ot.y) || 0.01;
+            if (sepD < 0.22) {
+              ax += ((rk.x - ot.x) / sepD) * 0.5;
+              ay += ((rk.y - ot.y) / sepD) * 0.5;
+            }
+            rk.vx += ax * dt;
+            rk.vy += ay * dt;
+            const sp = Math.hypot(rk.vx, rk.vy) || 0.01;
+            const targetSp = i === 0 ? 0.14 : 0.12;
+            rk.vx = (rk.vx / sp) * targetSp;
+            rk.vy = (rk.vy / sp) * targetSp;
+            rk.x = Math.max(0.18, Math.min(0.82, rk.x + rk.vx * dt));
+            rk.y = Math.max(0.06, Math.min(0.32, rk.y + rk.vy * dt));
+          }
+          const rx = rk.x * W;
+          const ry = rk.y * H;
+          const ang = Math.atan2(rk.vy * H, rk.vx * W) + Math.PI / 2;
+          cx.save();
+          cx.translate(rx, ry);
+          cx.rotate(ang);
+          cx.scale(0.65, 0.65);
+          // Exhaust glow
+          cx.fillStyle = 'rgba(251,146,60,0.85)';
+          cx.beginPath();
+          cx.moveTo(-3.2, 12);
+          cx.quadraticCurveTo(0, 26, 3.2, 12);
+          cx.closePath();
+          cx.fill();
+          // Metallic hull
+          cx.fillStyle = '#f1f5f9';
+          cx.beginPath();
+          cx.moveTo(0, -18);
+          cx.quadraticCurveTo(5, -5, 4.5, 11);
+          cx.lineTo(-4.5, 11);
+          cx.quadraticCurveTo(-5, -5, 0, -18);
+          cx.closePath();
+          cx.fill();
+          cx.fillStyle = '#1e293b';
+          cx.beginPath();
+          cx.moveTo(0, -18);
+          cx.lineTo(3.5, -9);
+          cx.lineTo(-3.5, -9);
+          cx.closePath();
+          cx.fill();
+          cx.restore();
+        }
+
+        cx.restore();
+      }
+      if (!prefersReduced) rafId = window.requestAnimationFrame(draw);
+    };
+
+    const ro = 'ResizeObserver' in window ? new ResizeObserver(resize) : null;
+    if (ro) ro.observe(cv);
+    window.addEventListener('resize', resize);
+    draw(performance.now());
+    return () => {
+      alive = false;
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+      if (ro) ro.disconnect();
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={cvRef}
+      className="aq-mobile-galaxy-canvas"
+      aria-hidden="true"
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 3 }}
+    />
+  );
+};
+
 export const ExactHeroBackdrop: React.FC = () => {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

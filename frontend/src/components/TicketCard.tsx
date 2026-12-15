@@ -35,6 +35,8 @@ export interface TicketCardProps {
   compact?: boolean;
   /** Real verification flag from the database. Never set this from 'featured' or 'top'. */
   isVerified?: boolean;
+  /** Real view count from the database. */
+  viewCount?: number | null;
 }
 
 export const TicketCard: React.FC<TicketCardProps> = ({
@@ -65,6 +67,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
   medium,
   compact = false,
   isVerified = false,
+  viewCount = null,
 }) => {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
@@ -169,6 +172,15 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             ) : (
               <span style={{ background: 'rgba(148,163,184,0.14)', borderColor: 'rgba(148,163,184,0.32)', color: '#cbd5e1' }}>
                 No reviews yet
+              </span>
+            )}
+            {typeof viewCount === 'number' && viewCount >= 0 && (
+              <span className="tk-views-chip" title={`${viewCount.toLocaleString()} views`}>
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'inline', verticalAlign: '-1px', marginRight: '3px' }}>
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                {viewCount >= 1000 ? `${(viewCount / 1000).toFixed(1)}k` : viewCount}
               </span>
             )}
           </div>

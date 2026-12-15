@@ -145,47 +145,6 @@
       });
       function drawP() { P.forEach(function (p) { p.g.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')'); }); }
       drawP();
-
-      /* 3b. Continuously moving soaring rocket inside her galaxy hair */
-      var rocketG = E('g', { class: 'aq-hair-rocket' },
-        '<path class="aq-rk-flame" d="M0 24 C-6 36 -3 46 0 52 C3 46 6 36 0 24 Z" fill="#f97316"/>' +
-        '<path class="aq-rk-flame" d="M0 24 C-3.5 32 -1.5 40 0 45 C1.5 40 3.5 32 0 24 Z" fill="#fde047"/>' +
-        '<path d="M-10 10 L-22 24 L-8 20 Z" fill="#f97316"/>' +
-        '<path d="M10 10 L22 24 L8 20 Z" fill="#f97316"/>' +
-        '<path d="M0 -28 C11 -12 13 6 10 24 H-10 C-13 6 -11 -12 0 -28 Z" fill="#f8fafc"/>' +
-        '<path d="M0 -28 C5 -20 8 -13 9 -7 H-9 C-8 -13 -5 -20 0 -28 Z" fill="#ef4444"/>' +
-        '<circle cx="0" cy="4" r="5.5" fill="#38bdf8" stroke="#1e3a8a" stroke-width="2"/>' +
-        '<circle cx="-1.5" cy="2.5" r="1.6" fill="#fff"/>'
-      );
-      mg.appendChild(rocketG);
-
-      /* 3c. Independently animated small curved hair strands flowing organically around the galaxy hair */
-      var strands = [
-        { d: 'M148 16 C122 108 158 192 214 278 C246 328 288 380 338 418', w: 5.5, op: 0.72, cls: 'aq-hair-strand hs1' },
-        { d: 'M118 42 C96 138 144 236 202 316 C238 366 276 412 322 442', w: 3.5, op: 0.55, cls: 'aq-hair-strand hs2' },
-        { d: 'M176 28 C156 120 198 202 252 272 C282 312 318 348 362 374', w: 3.0, op: 0.45, cls: 'aq-hair-strand hs3' },
-        { d: 'M862 18 C886 112 850 196 794 282 C762 332 720 384 670 422', w: 5.5, op: 0.72, cls: 'aq-hair-strand hs4' },
-        { d: 'M892 48 C912 142 864 238 806 318 C770 368 732 414 686 444', w: 3.5, op: 0.55, cls: 'aq-hair-strand hs5' },
-        { d: 'M832 30 C852 122 810 204 756 274 C726 314 690 350 646 376', w: 3.0, op: 0.45, cls: 'aq-hair-strand hs6' }
-      ];
-      var strandGroup = E('g', { fill: 'none', 'stroke-linecap': 'round' });
-      strands.forEach(function (st) {
-        strandGroup.appendChild(E('path', { d: st.d, stroke: '#1b388f', 'stroke-width': st.w, opacity: st.op, class: st.cls }));
-      });
-      svg.insertBefore(strandGroup, mg.nextSibling);
-
-      var rkU = 0;
-      function updateRocket(u) {
-        /* Smooth curved diagonal flight path looping seamlessly across her galaxy hair */
-        var x = 140 + u * 760;
-        var y = 390 - u * 350 + Math.sin(u * Math.PI * 2) * 34;
-        var dx = 760;
-        var dy = -350 + Math.cos(u * Math.PI * 2) * 34 * Math.PI * 2;
-        var deg = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
-        rocketG.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + deg.toFixed(1) + ') scale(1.15)');
-      }
-      updateRocket(0.62);
-
       if (RM) return;
       var last = performance.now(), alive = true, rafId = 0;
       function step(now) {
@@ -198,8 +157,6 @@
             if (p.y < WY[0] - p.R) p.y = WY[1] + p.R; else if (p.y > WY[1] + p.R) p.y = WY[0] - p.R;
           });
           drawP();
-          rkU = (rkU + dt * 0.085) % 1;
-          updateRocket(rkU);
         }
         rafId = requestAnimationFrame(step);
       }
@@ -232,10 +189,10 @@
         W = window.innerWidth; H = window.innerHeight;
         cv.width = Math.round(W * D); cv.height = Math.round(H * D);
         geo();
-        var R = rng(7), n = Math.round(Math.min(340, Math.max(130, W / 4.2))); S = [];
+        var R = rng(7), n = Math.round(Math.min(68, Math.max(24, W / 20))); S = [];
         for (var i = 0; i < n; i++) {
-          var c = (R() + R() + R()) / 3;
-          S.push({ x: 0.5 + (c - 0.5) * 0.8, w: 0.5 + R() * 1.2, a: 0.06 + R() * 0.1, p: [topY - 300 + R() * (botY - topY + 300), topY - 300 + R() * (botY - topY + 300)], v: 220 + R() * 520, l: 140 + R() * 340 });
+          var c = R();
+          S.push({ x: 0.04 + c * 0.92, w: 0.55 + R() * 0.65, a: 0.04 + R() * 0.06, p: [topY - 240 + R() * (botY - topY + 240)], v: 130 + R() * 190, l: 75 + R() * 120 });
         }
       }
       function xAt(a, y) {
@@ -246,12 +203,12 @@
       function seg(a, y1) {
         var y0_ = y1 - a.l; if (y1 < topY || y0_ > botY) return;
         var g = cx.createLinearGradient(0, y0_, 0, y1);
-        g.addColorStop(0, 'rgba(110,160,245,0)'); g.addColorStop(0.7, 'rgba(110,160,245,.25)'); g.addColorStop(1, 'rgba(70,170,230,.65)');
-        cx.strokeStyle = g; cx.lineWidth = a.w * 0.8 + 0.3; cx.beginPath();
-        var N = Math.max(14, Math.ceil((y1 - y0_) / 8));
-        for (var i = 0; i <= N; i++) { var y = y0_ + (y1 - y0_) * i / N; if (i) cx.lineTo(xAt(a, y), y); else cx.moveTo(xAt(a, y), y); }
+        g.addColorStop(0, 'rgba(110,165,245,0)'); g.addColorStop(0.75, 'rgba(96,165,250,.18)'); g.addColorStop(1, 'rgba(56,189,248,.42)');
+        cx.strokeStyle = g; cx.lineWidth = a.w; cx.beginPath();
+        var x = a.x * W;
+        cx.moveTo(x, y0_); cx.lineTo(x, y1);
         cx.stroke();
-        cx.fillStyle = 'rgba(70,170,230,.55)'; cx.beginPath(); cx.arc(xAt(a, y1), y1, a.w * 0.7 + 0.3, 0, 6.283); cx.fill();
+        cx.fillStyle = 'rgba(56,189,248,.38)'; cx.beginPath(); cx.arc(x, y1, a.w * 0.75, 0, 6.283); cx.fill();
       }
       function frame(t) {
         if (!alive) return;
@@ -259,29 +216,16 @@
         var sy = window.scrollY;
         cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
         if (sy + H > topY && sy < botY) {
-          cx.save(); cx.translate(0, -sy); cx.lineCap = 'round'; cx.lineJoin = 'round';
-          var ya = Math.max(topY, sy - 20), yb = Math.min(botY, sy + H + 20);
-          for (var i = 0; i < S.length; i++) {
-            var a = S[i];
-            cx.strokeStyle = 'rgba(90,130,230,' + a.a.toFixed(3) + ')'; cx.lineWidth = a.w; cx.beginPath();
-            var first = true;
-            for (var y = Math.floor(ya / 10) * 10; y <= yb + 10; y += 10) {
-              var yy = Math.min(y, yb), xx = xAt(a, yy);
-              if (first) { cx.moveTo(xx, yy); first = false; } else cx.lineTo(xx, yy);
-            }
-            cx.stroke();
-          }
+          cx.save(); cx.translate(0, -sy); cx.lineCap = 'round';
           for (var j = 0; j < S.length; j++) {
             var b = S[j];
-            for (var k = 0; k < 2; k++) {
-              if (!RM) { b.p[k] += b.v * dt; if (b.p[k] - b.l > botY) b.p[k] = topY - 250 - Math.random() * 200; }
-              if (b.p[k] - b.l < sy + H + 50 && b.p[k] > sy - 50) seg(b, b.p[k]);
-            }
+            if (!RM) { b.p[0] += b.v * dt; if (b.p[0] - b.l > botY) b.p[0] = topY - 120 - Math.random() * 140; }
+            if (b.p[0] - b.l < sy + H + 40 && b.p[0] > sy - 40) seg(b, b.p[0]);
           }
           cx.restore();
           var len = Math.max(1, botY - topY), g = cx.createLinearGradient(0, topY - sy, 0, botY - sy);
-          g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(Math.min(0.4, 260 / len), '#000');
-          g.addColorStop(Math.max(0.6, 1 - 340 / len), '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+          g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(Math.min(0.35, 180 / len), '#000');
+          g.addColorStop(Math.max(0.65, 1 - 220 / len), '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
           cx.globalCompositeOperation = 'destination-in'; cx.fillStyle = g; cx.fillRect(0, 0, W, H);
           cx.globalCompositeOperation = 'source-over';
         }
@@ -321,9 +265,9 @@
         return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
       }
       var ST = [];
-      for (var i = 0; i < 16; i++) ST.push({ x: Math.random(), l: 0.2 + Math.random() * 0.35, s: 0.05 + Math.random() * 0.08, o: Math.random() });
+      for (var i = 0; i < 6; i++) ST.push({ x: Math.random(), l: 0.16 + Math.random() * 0.22, s: 0.03 + Math.random() * 0.05, o: Math.random() });
       var PR = [];
-      for (var j = 0; j < 70; j++) PR.push({ x: Math.random(), y: Math.random(), s: 0.01 + Math.random() * 0.02, p: Math.random() * 6.28, r: 0.8 + Math.random() * 1.6 });
+      for (var j = 0; j < 28; j++) PR.push({ x: Math.random(), y: Math.random(), s: 0.008 + Math.random() * 0.015, p: Math.random() * 6.28, r: 0.7 + Math.random() * 1.2 });
       function plane(t, sg) {
         var k = W / 1000, dz = t * 55, sh = Math.floor(dz / RH), off = dz % RH;
         for (var r = 0; r < 26; r++) {
@@ -344,13 +288,13 @@
             cx.closePath();
             var lit = id > 0.82, tw = 0.5 + 0.5 * Math.sin(t * 0.9 + id * 40);
             if (lit) {
-              cx.fillStyle = 'rgba(37,99,235,' + (fa * (0.14 + 0.22 * tw)).toFixed(3) + ')';
+              cx.fillStyle = 'rgba(56,189,248,' + (fa * (0.08 + 0.12 * tw)).toFixed(3) + ')';
               cx.fill();
             }
             cx.strokeStyle = lit
-              ? 'rgba(13,148,136,' + (fa * (0.55 + 0.35 * tw)).toFixed(3) + ')'
-              : (id > 0.5 ? 'rgba(37,99,235,' + (fa * 0.42).toFixed(3) + ')' : 'rgba(59,130,246,' + (fa * 0.28).toFixed(3) + ')');
-            cx.lineWidth = lit ? 1.5 : 1.05;
+              ? 'rgba(56,189,248,' + (fa * (0.36 + 0.24 * tw)).toFixed(3) + ')'
+              : (id > 0.5 ? 'rgba(96,165,250,' + (fa * 0.24).toFixed(3) + ')' : 'rgba(148,163,184,' + (fa * 0.14).toFixed(3) + ')');
+            cx.lineWidth = lit ? 1.25 : 0.85;
             cx.stroke();
           }
         }

@@ -8,7 +8,7 @@ import { TicketCard } from '../components/TicketCard';
 import { SiteFooter } from '../components/SiteFooter';
 import { NotificationBell } from '../components/NotificationBell';
 import { EntryPromoModal } from '../components/EntryPromoModal';
-import { ExactHeroBackdrop } from './ExactHeroBackdrop';
+import { ExactHeroBackdrop, MobileGalaxyOverlay } from './ExactHeroBackdrop';
 import '@/styles/home-girl-theme.css';
 
 declare global {
@@ -68,7 +68,6 @@ export const HomeClient: React.FC<{
   const [schools, setSchools] = useState<BoardingSchoolItem[]>(initialSchools);
   const [coursePage, setCoursePage] = useState(0);
   const [showAllScholarships, setShowAllScholarships] = useState(false);
-  const [browseTab, setBrowseTab] = useState<SectionTab>('management');
   const [featTab, setFeatTab] = useState<SectionTab>('management');
   const [recTab, setRecTab] = useState<SectionTab>('management');
   const [rankTab, setRankTab] = useState<SectionTab>('management');
@@ -222,15 +221,22 @@ export const HomeClient: React.FC<{
     boarding_school_count: 0,
   };
 
-  const browseItems = useMemo(() => {
-    if (browseTab === 'boarding_school') return schools.slice(0, 3);
-    return colleges.filter((c) => (c.sections || []).includes(browseTab)).slice(0, 3);
-  }, [browseTab, colleges, schools]);
-
   const featuredItems = useMemo(() => {
     const raw = (homepage?.featured || []) as any[];
-    return raw.filter((item) => item.section === featTab).slice(0, 12);
-  }, [homepage, featTab]);
+    const fromSection = raw.filter((item) => item.section === featTab);
+    if (fromSection.length > 0) return fromSection.slice(0, 12);
+    // Fallback strictly to real database records flagged is_featured=True (never dummy data)
+    if (featTab === 'boarding_school') {
+      return schools
+        .filter((s: any) => Boolean(s?.is_featured))
+        .slice(0, 12)
+        .map((s: any) => ({ id: `bs-${s.id}`, section: 'boarding_school', kind: 'boarding_school', boarding_school_data: s }));
+    }
+    return colleges
+      .filter((c: any) => Boolean(c?.is_featured) && (c.sections || []).includes(featTab))
+      .slice(0, 12)
+      .map((c: any) => ({ id: `col-${c.id}`, section: featTab, kind: 'college', college_data: c }));
+  }, [homepage, featTab, schools, colleges]);
   const featTrackRef = React.useRef<HTMLDivElement | null>(null);
   const featPausedRef = React.useRef<boolean>(false);
   const featResumeTimerRef = React.useRef<number | null>(null);
@@ -472,8 +478,8 @@ export const HomeClient: React.FC<{
   };
 
   const renderSectionEntryCard = (entry: any, rankFallback?: string) => {
-    const col = entry.college_data;
-    const bs = entry.boarding_school_data;
+    const col = entry.college_data || entry.college_detail;
+    const bs = entry.boarding_school_data || entry.boarding_school_detail;
     if (bs) {
       return (
         <TicketCard
@@ -484,8 +490,10 @@ export const HomeClient: React.FC<{
           city={bs.city}
           state={bs.state}
           badge={entry.badge || 'Boarding'}
-          isFeatured
+          isFeatured={Boolean(bs.is_featured ?? true)}
           rankLabel={entry.rank_display || rankFallback}
+          rating={bs.rating}
+          viewCount={typeof bs.view_count === 'number' ? bs.view_count : typeof bs.views === 'number' ? bs.views : null}
           chips={bs.boards?.length ? bs.boards : [bs.boarding_type || 'Full Boarding']}
           feeText={bs.annual_fee_min_inr ? `₹${(bs.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
           href={`/boarding-school/${bs.slug}`}
@@ -503,8 +511,10 @@ export const HomeClient: React.FC<{
           city={col.city}
           state={col.state}
           badge={entry.badge || 'Featured'}
-          isFeatured
+          isFeatured={Boolean(col.is_featured ?? true)}
           rankLabel={entry.rank_display || rankFallback}
+          rating={col.rating}
+          viewCount={typeof col.view_count === 'number' ? col.view_count : typeof col.views === 'number' ? col.views : null}
           chips={col.top_courses?.length ? col.top_courses : col.sections || ['College']}
           feeText={col.min_fee_inr ? `₹${(col.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
           href={`/college/${col.slug}`}
@@ -525,6 +535,8 @@ export const HomeClient: React.FC<{
           badge={entry.manual_rank ? `Rank #${entry.manual_rank}` : entry.is_featured ? 'Featured' : 'Recommended'}
           isFeatured={Boolean(entry.is_featured)}
           rankLabel={entry.manual_rank ? `#${entry.manual_rank}` : rankFallback}
+          rating={entry.rating}
+          viewCount={typeof entry.view_count === 'number' ? entry.view_count : typeof entry.views === 'number' ? entry.views : null}
           chips={entry.streams?.length ? entry.streams : entry.sections || [isBs ? 'Boarding' : 'College']}
           feeText={entry.annual_fee_inr ? `₹${(entry.annual_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
           href={entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`)}
@@ -619,10 +631,10 @@ export const HomeClient: React.FC<{
           {[
             ['top', 'Home'],
             ['paths', 'Choose a path'],
-            ['browse', 'Browse'],
             ['journey', 'Journey'],
-            ['eligibility', 'Eligibility'],
+            ['eligibility', 'Find your path'],
             ['featured', 'Featured'],
+            ['recommended', 'Recommended'],
             ['rankings', 'Rankings'],
             ['packages', 'Packages'],
             ['places', 'Locations'],
@@ -862,6 +874,7 @@ export const HomeClient: React.FC<{
           </div>
           <div className="aq-mobile-girl-wrap" aria-hidden="true">
             <img src="/hero/girl-mobile.png" alt="" className="aq-mobile-girl-img" decoding="async" />
+            <MobileGalaxyOverlay />
           </div>
         </div>
         <div className="hero-arch-cutout" aria-hidden="true">
@@ -1070,60 +1083,6 @@ export const HomeClient: React.FC<{
         </div>
       </article>
 
-      <section id="browse" style={{ paddingTop: '50px' }}>
-        <div className="w">
-          <div className="hd rv">
-            <div>
-              <span className="eb">{siteConfig.browse_eyebrow || 'Browse'}</span>
-              <h2>{siteConfig.browse_heading || 'Explore verified institutions'}</h2>
-            </div>
-            <Link className="btn o" href={browseTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${browseTab}`}>
-              View all →
-            </Link>
-          </div>
-          {renderTabBar(browseTab, setBrowseTab)}
-          <div className="gr">
-            {browseItems.length > 0 ? (
-              browseItems.map((item: any) =>
-                browseTab === 'boarding_school' ? (
-                  <TicketCard
-                    key={item.id}
-                    id={item.id}
-                    slug={item.slug}
-                    name={item.name}
-                    city={item.city}
-                    state={item.state}
-                    badge={item.boarding_type || 'Boarding'}
-                    chips={item.boards?.length ? item.boards : [item.gender_type || 'Co-ed']}
-                    feeText={item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
-                    href={`/boarding-school/${item.slug}`}
-                    imageUrl={item.cover_image || item.cover_image_url}
-                  />
-                ) : (
-                  <TicketCard
-                    key={item.id}
-                    id={item.id}
-                    slug={item.slug}
-                    name={item.name}
-                    city={item.city}
-                    state={item.state}
-                    badge={item.ownership || 'College'}
-                    chips={item.top_courses?.length ? item.top_courses : item.streams || ['Degree']}
-                    feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
-                    href={`/college/${item.slug}`}
-                    imageUrl={item.cover_image || item.cover_image_url}
-                  />
-                )
-              )
-            ) : (
-              <div className="empty" style={{ gridColumn: '1 / -1' }}>
-                No institutions in this section yet.
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
       <section id="journey" className="pin alt" data-pin>
         <div className="stick">
           <div className="w jr">
@@ -1168,55 +1127,107 @@ export const HomeClient: React.FC<{
         </div>
       </section>
 
-      <section id="eligibility" className="hxs">
+      <section id="eligibility" className="hxs aq-leaf-sec">
+        <div className="aq-leaf-blob aq-leaf-blob-l" aria-hidden="true" />
+        <div className="aq-leaf-blob aq-leaf-blob-r" aria-hidden="true" />
         <canvas className="hx-net" data-m="net" aria-hidden="true"></canvas>
-        <div className="w el">
-          <div className="rv">
+        <div className="w">
+          <div className="aq-leaf-head rv">
             <span className="eb">Find your path</span>
             <h2>Where are you starting from?</h2>
             <p className="sub">Choose your current academic stage to unlock curated institutions, entrance exams, and fee filters.</p>
-            <div className="ch elig-card-grid" role="radiogroup" aria-label="Academic stage">
-              {[
-                { id: '10', icon: '📘', tag: 'Foundation', label: 'Class 10 / Foundation', sub: 'Boarding & junior schools' },
-                { id: '12', icon: '🎓', tag: 'Undergraduate', label: 'Class 12 / Diploma', sub: 'B.Tech, B.E. & BBA' },
-                { id: 'grad', icon: '🏛️', tag: 'Postgraduate', label: 'Graduate', sub: 'MBA & PGDM programmes' },
-                { id: 'bs', icon: '🏫', tag: 'Residential', label: 'Residential School', sub: 'Grades 1–12 boarding' },
-              ].map((opt) => {
-                const active = eligChoice === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={`elig-card ${active ? 'on' : ''}`}
-                    onClick={() => setEligChoice(opt.id)}
-                  >
-                    <div className="elig-card-top">
-                      <span className="elig-ic" aria-hidden="true">{opt.icon}</span>
-                      <span className="elig-check" aria-hidden="true">{active ? '✓' : '→'}</span>
-                    </div>
-                    <strong className="elig-title">{opt.label}</strong>
-                    <span className="elig-sub">{opt.sub}</span>
-                  </button>
-                );
-              })}
-            </div>
           </div>
-          <div className="res rv elig-res-card">
-            <span className="eb">{elig.badge}</span>
-            <h3>{elig.title}</h3>
-            <p>{elig.desc}</p>
-            <div className="pl elig-pills">
-              {elig.pills.map((p) => (
-                <span key={p}>{p}</span>
-              ))}
+          <div className="aq-leaf-grid" role="radiogroup" aria-label="Academic stage">
+            {[
+              {
+                id: '10',
+                tone: 'navy',
+                badge: 'Foundation',
+                title: 'Class 10 & Foundation',
+                desc: 'Compare senior secondary & residential boarding campuses across CBSE, ICSE and IB.',
+                cta: 'Explore Foundation',
+                img: '/images/bs-panel.jpg',
+                to: '/boarding-schools',
+              },
+              {
+                id: '12',
+                tone: 'sapphire',
+                badge: 'Undergraduate',
+                title: 'Class 12 & Diploma',
+                desc: 'Filter B.Tech, B.E. and BBA colleges by JEE Main, CET cutoffs, branches and fees.',
+                cta: 'Explore UG Colleges',
+                img: '/images/eng-panel.jpg',
+                to: '/colleges?section=engineering',
+              },
+              {
+                id: 'grad',
+                tone: 'teal',
+                badge: 'Postgraduate',
+                title: 'MBA & PGDM',
+                desc: 'Compare CAT, XAT, CMAT and MAT business schools by ROI, packages and cities.',
+                cta: 'Explore B-Schools',
+                img: '/cities/mumbai.jpg',
+                to: '/colleges?section=management',
+              },
+              {
+                id: 'bs',
+                tone: 'indigo',
+                badge: 'Residential',
+                title: 'Boarding Schools',
+                desc: 'Verified hill-station and metro residential schools with 24×7 hostel care & sports.',
+                cta: 'Explore Boarding',
+                img: '/cities/bengaluru.jpg',
+                to: '/boarding-schools',
+              },
+            ].map((opt, idx) => {
+              const active = eligChoice === opt.id;
+              return (
+                <div
+                  key={opt.id}
+                  role="radio"
+                  aria-checked={active}
+                  tabIndex={0}
+                  onClick={() => setEligChoice(opt.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setEligChoice(opt.id);
+                    }
+                  }}
+                  className={`aq-leaf-card aq-tone-${opt.tone} ${active ? 'is-active' : ''}`}
+                  style={{ ['--li' as any]: idx }}
+                >
+                  <div className="aq-leaf-media">
+                    <img src={opt.img} alt={opt.title} loading="lazy" />
+                    <span className="aq-leaf-pill">{opt.badge}</span>
+                  </div>
+                  <div className="aq-leaf-body">
+                    <h3>{opt.title}</h3>
+                    <p>{opt.desc}</p>
+                    <Link
+                      href={opt.to}
+                      className="aq-leaf-cta"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {opt.cta}
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="aq-elig-summary rv">
+            <div className="aq-elig-sum-copy">
+              <span className="eb">{elig.badge}</span>
+              <h3>{elig.title}</h3>
+              <p>{elig.desc}</p>
+              <div className="pl elig-pills">
+                {elig.pills.map((p) => (
+                  <span key={p}>{p}</span>
+                ))}
+              </div>
             </div>
-            <ul className="elig-highlights">
-              <li>Verified fees, accreditation &amp; seat intake</li>
-              <li>Side-by-side comparison &amp; free counselling</li>
-            </ul>
-            <Link className="btn" href={elig.to}>
+            <Link className="btn aq-elig-sum-btn" href={elig.to}>
               Explore matching options <i>→</i>
             </Link>
           </div>
@@ -1235,46 +1246,14 @@ export const HomeClient: React.FC<{
               <span className="eb feat-eyebrow">
                 {secHead('featured', 'Curated Spotlight', 'Featured Campuses', 'Explore handpicked institutions verified for academics, campus life, transparent fees, and strong placement outcomes.').eb}
               </span>
-              {(() => {
-                const rawTitle = secHead(
+              <h2 className="feat-unified-heading">
+                {secHead(
                   'featured',
                   'Curated Spotlight',
                   'Featured Campuses',
                   'Explore handpicked institutions verified for academics, campus life, transparent fees, and strong placement outcomes.'
-                ).title;
-                const parts = rawTitle.trim().split(/\s+/);
-                const firstWord = parts[0] || 'Featured';
-                const restWords = parts.slice(1).join(' ') || 'Campuses';
-                return (
-                  <h2 className="feat-curved-heading">
-                    <span className="feat-curved-word">
-                      <svg className="feat-arc-top" viewBox="0 0 210 26" fill="none" aria-hidden="true">
-                        <defs>
-                          <linearGradient id="aqFeatArcTop" x1="0" y1="0" x2="210" y2="0" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stopColor="#2563eb" stopOpacity="0.15" />
-                            <stop offset="50%" stopColor="#0d9488" stopOpacity="0.85" />
-                            <stop offset="100%" stopColor="#f97316" stopOpacity="0.25" />
-                          </linearGradient>
-                        </defs>
-                        <path d="M8 22 Q105 -4 202 22" stroke="url(#aqFeatArcTop)" strokeWidth="2" strokeLinecap="round" />
-                        <circle cx="105" cy="9" r="3" fill="#f97316" />
-                      </svg>
-                      <em>{firstWord}</em>
-                      <svg className="feat-arc-flourish" viewBox="0 0 210 16" fill="none" aria-hidden="true">
-                        <defs>
-                          <linearGradient id="aqFeatArcBot" x1="0" y1="0" x2="210" y2="0" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stopColor="#2563eb" />
-                            <stop offset="52%" stopColor="#0d9488" />
-                            <stop offset="100%" stopColor="#f97316" />
-                          </linearGradient>
-                        </defs>
-                        <path d="M4 11 C64 2, 146 2, 206 10" stroke="url(#aqFeatArcBot)" strokeWidth="3.2" strokeLinecap="round" />
-                      </svg>
-                    </span>{' '}
-                    <span className="feat-rest-word">{restWords}</span>
-                  </h2>
-                );
-              })()}
+                ).title}
+              </h2>
               <p className="sub">
                 {secHead(
                   'featured',
@@ -1343,20 +1322,22 @@ export const HomeClient: React.FC<{
                   onWheel={() => pauseFeatAuto(2200)}
                 >
                   {(featuredItems.length > 1 ? [...featuredItems, ...featuredItems] : featuredItems).map((entry: any, idx: number) => {
-                    const bs = entry.boarding_school_detail;
-                    const col = entry.college_detail;
+                    const bs = entry.boarding_school_detail || entry.boarding_school_data;
+                    const col = entry.college_detail || entry.college_data;
                     const obj = bs || col || entry;
-                    const isBs = Boolean(bs || entry.kind === 'boarding_school');
+                    const isBs = Boolean(bs || entry.kind === 'boarding_school' || entry.section === 'boarding_school');
                     const name = obj?.name || 'Featured Campus';
                     const cityState = [obj?.city, obj?.state].filter(Boolean).join(', ');
                     const tags = bs
-                      ? bs.boards?.slice(0, 2) || ['Boarding']
+                      ? bs.boards?.slice(0, 2) || [bs.boarding_type || 'Boarding']
                       : col
                         ? (col.top_courses?.length ? col.top_courses : col.sections || ['College']).slice(0, 2)
                         : (entry.streams || entry.sections || [isBs ? 'Boarding' : 'College']).slice(0, 2);
                     const feeVal = bs?.annual_fee_min_inr || col?.min_fee_inr || entry.annual_fee_inr;
                     const feeStr = feeVal ? `₹${(Number(feeVal) / 100000).toFixed(1)}L/yr` : '';
                     const ratingVal = Number(obj?.rating || entry?.rating || 0);
+                    const viewsRaw = obj?.view_count ?? obj?.views ?? entry?.view_count ?? entry?.views;
+                    const viewsVal = typeof viewsRaw === 'number' ? viewsRaw : null;
                     const descRaw = (
                       obj?.short_description ||
                       obj?.tagline ||
@@ -1407,6 +1388,15 @@ export const HomeClient: React.FC<{
                         <div className="feat-arch-top-badge">
                           <span>{entry.badge || 'Featured'}</span>
                           {ratingVal > 0 && <span className="feat-arch-rating">★ {ratingVal.toFixed(1)}</span>}
+                          {viewsVal !== null && viewsVal >= 0 && (
+                            <span className="feat-arch-views" title={`${viewsVal.toLocaleString()} views`}>
+                              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>
+                              {viewsVal >= 1000 ? `${(viewsVal / 1000).toFixed(1)}k` : viewsVal}
+                            </span>
+                          )}
                         </div>
                         <div className="feat-arch-info">
                           <h4>{name}</h4>
@@ -1506,6 +1496,8 @@ export const HomeClient: React.FC<{
                   state={p.state}
                   badge={p.ownership || 'College'}
                   rankLabel={`#${idx + 1}`}
+                  rating={p.rating}
+                  viewCount={typeof p.view_count === 'number' ? p.view_count : typeof p.views === 'number' ? p.views : null}
                   chips={p.top_courses?.length ? p.top_courses : p.streams || ['Placements']}
                   feeText={`₹${p.highest_package_lpa} LPA`}
                   href={`/college/${p.slug}`}
@@ -1652,7 +1644,9 @@ export const HomeClient: React.FC<{
         </div>
       </section>
 
-      <section id="courses" data-hx="courses" className="hxs alt">
+      <section id="courses" data-hx="courses" className="hxs alt aq-leaf-sec aq-courses-leaf-sec">
+        <div className="aq-leaf-blob aq-leaf-blob-l" aria-hidden="true" />
+        <div className="aq-leaf-blob aq-leaf-blob-r" aria-hidden="true" />
         <canvas className="hx-net" data-m="orbs" aria-hidden="true"></canvas>
         <div className="w">
           <div className="hd">
@@ -1672,28 +1666,25 @@ export const HomeClient: React.FC<{
                   const customCourseImages: Record<string, string> = homepage?.content?.course_images || {};
                   const deg = String(c.degree || '');
                   const courseImg = customCourseImages[deg] || customCourseImages[deg.toLowerCase()];
+                  const tones = ['navy', 'sapphire', 'teal', 'indigo'] as const;
+                  const tone = tones[idx % tones.length];
+                  const fallbackImgs = ['/images/eng-panel.jpg', '/cities/mumbai.jpg', '/cities/bengaluru.jpg', '/images/bs-panel.jpg'];
+                  const mediaImg = courseImg || fallbackImgs[idx % fallbackImgs.length];
                   return (
                     <Link
                       key={`${c.degree}-${idx}`}
-                      className="aq-course-shadow"
+                      className={`aq-leaf-card aq-course-leaf aq-tone-${tone}`}
                       href={`/colleges?course=${encodeURIComponent(c.degree)}`}
                     >
-                      {courseImg && (
-                        <div className="aq-course-img">
-                          <img src={courseImg} alt={c.degree} />
-                        </div>
-                      )}
-                      <div className="aq-course-body">
-                        <div className="aq-course-top">
-                          <small>{c.stream || 'Programme'}</small>
-                          <span className="aq-course-cnt">{c.total}+</span>
-                        </div>
-                        <h4>{c.degree}</h4>
-                        <p>{c.total} verified colleges</p>
-                        <div className="aq-course-foot">
-                          <span>Explore programmes</span>
-                          <i>&rarr;</i>
-                        </div>
+                      <div className="aq-leaf-media">
+                        <img src={mediaImg} alt={c.degree} loading="lazy" />
+                        <span className="aq-leaf-pill">{c.stream || 'Programme'}</span>
+                        <span className="aq-leaf-count-pill">{c.total}+ Colleges</span>
+                      </div>
+                      <div className="aq-leaf-body">
+                        <h3>{c.degree}</h3>
+                        <p>{c.total} verified institutions offering {c.degree} with transparent fees &amp; cutoffs.</p>
+                        <span className="aq-leaf-cta">Explore Courses</span>
                       </div>
                     </Link>
                   );
@@ -1895,6 +1886,8 @@ export const HomeClient: React.FC<{
                     city={item.city}
                     state={item.state}
                     badge={item.boarding_type || 'Boarding'}
+                    rating={item.rating}
+                    viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : null}
                     chips={item.boards || ['CBSE']}
                     feeText={item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
                     href={`/boarding-school/${item.slug}`}
@@ -1909,6 +1902,8 @@ export const HomeClient: React.FC<{
                     city={item.city}
                     state={item.state}
                     badge={item.ownership || 'College'}
+                    rating={item.rating}
+                    viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : null}
                     chips={item.top_courses?.length ? item.top_courses : ['Degree']}
                     feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
                     href={`/college/${item.slug}`}
@@ -1989,39 +1984,53 @@ export const HomeClient: React.FC<{
                 </ul>
               </div>
               <div className="cf-row2">
-                <input
-                  name="n"
-                  placeholder="Your full name"
-                  value={leadForm.name}
-                  onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
-                  autoComplete="name"
-                />
-                <input
-                  name="p"
-                  placeholder="Phone number"
-                  value={leadForm.phone}
-                  onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
-                  inputMode="tel"
-                  autoComplete="tel"
-                />
+                <label className="cf-field">
+                  <span>Full Name *</span>
+                  <input
+                    name="n"
+                    placeholder="Enter your full name"
+                    value={leadForm.name}
+                    onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
+                    autoComplete="name"
+                    required
+                  />
+                </label>
+                <label className="cf-field">
+                  <span>Phone Number *</span>
+                  <input
+                    name="p"
+                    placeholder="Enter 10-digit mobile number"
+                    value={leadForm.phone}
+                    onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
+                    inputMode="tel"
+                    autoComplete="tel"
+                    required
+                  />
+                </label>
               </div>
-              <input
-                name="e"
-                placeholder="Email address"
-                type="email"
-                value={leadForm.email}
-                onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
-                autoComplete="email"
-              />
-              <select
-                name="c"
-                value={leadForm.stream_interest}
-                onChange={(e) => setLeadForm({ ...leadForm, stream_interest: e.target.value })}
-              >
-                <option value="Management Colleges">Management Colleges (MBA / PGDM)</option>
-                <option value="Engineering Colleges">Engineering Colleges (B.Tech / M.Tech)</option>
-                <option value="Boarding Schools">Residential Boarding Schools</option>
-              </select>
+              <label className="cf-field">
+                <span>Email Address</span>
+                <input
+                  name="e"
+                  placeholder="you@example.com"
+                  type="email"
+                  value={leadForm.email}
+                  onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
+                  autoComplete="email"
+                />
+              </label>
+              <label className="cf-field">
+                <span>Interested Stream / Category</span>
+                <select
+                  name="c"
+                  value={leadForm.stream_interest}
+                  onChange={(e) => setLeadForm({ ...leadForm, stream_interest: e.target.value })}
+                >
+                  <option value="Management Colleges">Management Colleges (MBA / PGDM)</option>
+                  <option value="Engineering Colleges">Engineering Colleges (B.Tech / M.Tech)</option>
+                  <option value="Boarding Schools">Residential Boarding Schools</option>
+                </select>
+              </label>
               <button className="btn cf-submit" type="submit">
                 Get Free Counselling &rarr;
               </button>
@@ -2099,7 +2108,11 @@ export const HomeClient: React.FC<{
         </div>
       </section>
 
-      <SiteFooter siteConfig={siteConfig} />
+      <SiteFooter
+        siteConfig={siteConfig}
+        places={homepage?.places}
+        popularCourses={homepage?.popular_courses}
+      />
       <EntryPromoModal />
     </>
   );
