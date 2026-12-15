@@ -247,6 +247,11 @@ export const HomeClient: React.FC<{
   const featTrackRef = React.useRef<HTMLDivElement | null>(null);
   const featPausedRef = React.useRef<boolean>(false);
   const featResumeTimerRef = React.useRef<number | null>(null);
+  const [featCenterIdx, setFeatCenterIdx] = useState(0);
+
+  useEffect(() => {
+    setFeatCenterIdx(0);
+  }, [featTab]);
 
   useEffect(() => {
     const el = featTrackRef.current;
@@ -1164,183 +1169,181 @@ export const HomeClient: React.FC<{
           <span className="feat-cloud-orb feat-cloud-orb-3" />
         </div>
         <div className="w">
-          <div className="feat-atlas">
-            <div className="feat-atlas-left rv">
-              <span className="eb feat-eyebrow">
-                {secHead('featured', 'Curated Spotlight', 'Featured Campuses', 'Explore handpicked institutions verified for academics, campus life, transparent fees, and strong placement outcomes.').eb}
-              </span>
-              <h2 className="feat-unified-heading">
-                {secHead(
-                  'featured',
-                  'Curated Spotlight',
-                  'Featured Campuses',
-                  'Explore handpicked institutions verified for academics, campus life, transparent fees, and strong placement outcomes.'
-                ).title}
-              </h2>
-              <p className="sub">
-                {secHead(
-                  'featured',
-                  'Curated Spotlight',
-                  'Featured Campuses',
-                  'Explore handpicked institutions verified for academics, campus life, transparent fees, and strong placement outcomes.'
-                ).sub}
-              </p>
-              <div className="feat-tab-row" role="tablist" aria-label="Featured categories">
-                {TAB_LABELS.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={featTab === t.id}
-                    className={`feat-tab-btn ${featTab === t.id ? 'on' : ''}`}
-                    onClick={() => setFeatTab(t.id)}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-              <div className="feat-atlas-actions">
-                <Link className="feat-glass-cta" href={featTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${featTab}`}>
-                  <span>View all {featTab === 'boarding_school' ? 'Boarding Schools' : featTab === 'engineering' ? 'Engineering' : 'Management'}</span>
-                  <i aria-hidden="true">→</i>
-                </Link>
-                {featuredItems.length > 1 && (
-                  <div className="feat-atlas-arrows">
-                    <button
-                      type="button"
-                      aria-label="Scroll featured left"
-                      onClick={() => {
-                        pauseFeatAuto(2200);
-                        featTrackRef.current?.scrollBy({ left: -270, behavior: 'smooth' });
-                      }}
-                    >
-                      ‹
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Scroll featured right"
-                      onClick={() => {
-                        pauseFeatAuto(2200);
-                        featTrackRef.current?.scrollBy({ left: 270, behavior: 'smooth' });
-                      }}
-                    >
-                      ›
-                    </button>
+          {(() => {
+            const head = secHead(
+              'featured',
+              'Curated Spotlight',
+              'Featured Campuses',
+              'Explore handpicked institutions verified for academics, campus life, transparent fees, and strong placement outcomes.'
+            );
+            const total = featuredItems.length;
+            const activeIdx = total > 0 ? ((featCenterIdx % total) + total) % total : 0;
+            const activeEntry = total > 0 ? featuredItems[activeIdx] : null;
+            const activeObj = activeEntry
+              ? activeEntry.boarding_school_detail || activeEntry.boarding_school_data || activeEntry.college_detail || activeEntry.college_data || activeEntry
+              : null;
+            const activeCity = [activeObj?.city, activeObj?.state].filter(Boolean).join(', ');
+            const activeFeeVal =
+              activeObj?.annual_fee_min_inr || activeObj?.min_fee_inr || activeEntry?.annual_fee_inr;
+            const activeFeeStr = activeFeeVal ? `₹${(Number(activeFeeVal) / 100000).toFixed(1)}L/yr` : '';
+
+            const visibleOffsets = total >= 5 ? [-2, -1, 0, 1, 2] : total === 4 ? [-1, 0, 1, 2] : total === 3 ? [-1, 0, 1] : total === 2 ? [0, 1] : [0];
+
+            return (
+              <>
+                <div className="aq-artfy-head rv">
+                  <div>
+                    <span className="eb feat-eyebrow">{head.eb}</span>
+                    <h2 className="aq-artfy-title">
+                      Explore our{' '}
+                      <span className="block aq-script-accent">featured campuses</span>
+                    </h2>
                   </div>
-                )}
-              </div>
-            </div>
-
-            <div className="feat-atlas-right">
-              {featuredItems.length > 0 ? (
-                <div
-                  className="feat-atlas-track"
-                  ref={featTrackRef}
-                  onMouseEnter={() => pauseFeatAuto()}
-                  onMouseLeave={() => {
-                    featPausedRef.current = false;
-                  }}
-                  onTouchStart={() => pauseFeatAuto()}
-                  onTouchEnd={() => pauseFeatAuto(2200)}
-                  onWheel={() => pauseFeatAuto(2200)}
-                >
-                  {(featuredItems.length > 1 ? [...featuredItems, ...featuredItems] : featuredItems).map((entry: any, idx: number) => {
-                    const bs = entry.boarding_school_detail || entry.boarding_school_data;
-                    const col = entry.college_detail || entry.college_data;
-                    const obj = bs || col || entry;
-                    const isBs = Boolean(bs || entry.kind === 'boarding_school' || entry.section === 'boarding_school');
-                    const name = obj?.name || 'Featured Campus';
-                    const cityState = [obj?.city, obj?.state].filter(Boolean).join(', ');
-                    const tags = bs
-                      ? bs.boards?.slice(0, 2) || [bs.boarding_type || 'Boarding']
-                      : col
-                        ? (col.top_courses?.length ? col.top_courses : col.sections || ['College']).slice(0, 2)
-                        : (entry.streams || entry.sections || [isBs ? 'Boarding' : 'College']).slice(0, 2);
-                    const feeVal = bs?.annual_fee_min_inr || col?.min_fee_inr || entry.annual_fee_inr;
-                    const feeStr = feeVal ? `₹${(Number(feeVal) / 100000).toFixed(1)}L/yr` : '';
-                    const ratingVal = Number(obj?.rating || entry?.rating || 0);
-                    const viewsRaw = obj?.view_count ?? obj?.views ?? entry?.view_count ?? entry?.views;
-                    const viewsVal = typeof viewsRaw === 'number' ? viewsRaw : null;
-                    const descRaw = (
-                      obj?.short_description ||
-                      obj?.tagline ||
-                      obj?.description ||
-                      ''
-                    )
-                      .replace(/<[^>]+>/g, ' ')
-                      .replace(/\s+/g, ' ')
-                      .trim();
-                    const shortDesc = descRaw
-                      ? descRaw.slice(0, 82) + (descRaw.length > 82 ? '…' : '')
-                      : isBs
-                        ? `Residential campus in ${obj?.city || 'India'} offering ${tags.join(' & ')}.`
-                        : `Verified ${tags[0] || 'programme'} institution in ${obj?.city || 'India'}.`;
-                    const imgUrl = obj?.cover_image || obj?.cover_image_url || '';
-                    const href = bs
-                      ? `/boarding-school/${bs.slug}`
-                      : col
-                        ? `/college/${col.slug}`
-                        : entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`);
-
-                    return (
+                  <div className="aq-artfy-subwrap">
+                    <p className="aq-artfy-sub">{head.sub}</p>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="feat-tab-row" role="tablist" aria-label="Featured categories" style={{ margin: 0 }}>
+                        {TAB_LABELS.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={featTab === t.id}
+                            className={`feat-tab-btn ${featTab === t.id ? 'on' : ''}`}
+                            onClick={() => setFeatTab(t.id)}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
                       <Link
-                        key={`feat-arch-${featTab}-${entry.id || idx}-${idx}`}
-                        href={href}
-                        className="feat-arch-card"
-                        style={{ ['--fi' as any]: idx % 6 }}
+                        className="feat-glass-cta"
+                        href={featTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${featTab}`}
                       >
-                        <div className="feat-arch-media">
-                          {imgUrl ? (
-                            <img src={imgUrl} alt={`${name} campus`} loading="lazy" />
-                          ) : (
-                            <svg viewBox="0 0 240 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                              <defs>
-                                <linearGradient id={`featArchG${idx}`} x1="0" y1="0" x2="1" y2="1">
-                                  <stop offset="0%" stopColor="#1e40af" />
-                                  <stop offset="100%" stopColor="#0b1f44" />
-                                </linearGradient>
-                              </defs>
-                              <rect width="240" height="340" fill={`url(#featArchG${idx})`} />
-                              <circle cx="170" cy="84" r="34" fill="rgba(53,208,192,0.22)" />
-                              <path d="M26 280 L26 155 L88 122 L150 155 L150 280 Z" fill="rgba(96,165,250,0.24)" />
-                              <path d="M108 280 L108 138 L168 106 L220 138 L220 280 Z" fill="rgba(255,255,255,0.12)" />
-                            </svg>
-                          )}
-                          <div className="feat-arch-scrim" />
-                        </div>
-                        <div className="feat-arch-top-badge">
-                          <span>{entry.badge || 'Featured'}</span>
-                          {ratingVal > 0 && <span className="feat-arch-rating">★ {ratingVal.toFixed(1)}</span>}
-                          {viewsVal !== null && viewsVal >= 0 && (
-                            <span className="feat-arch-views" title={`${viewsVal.toLocaleString()} views`}>
-                              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-                                <circle cx="12" cy="12" r="3" />
-                              </svg>
-                              {viewsVal >= 1000 ? `${(viewsVal / 1000).toFixed(1)}k` : viewsVal}
-                            </span>
-                          )}
-                        </div>
-                        <div className="feat-arch-info">
-                          <h4>{name}</h4>
-                          {cityState && <div className="feat-arch-loc">{cityState}</div>}
-                          <p className="feat-arch-desc">{shortDesc}</p>
-                          <div className="feat-arch-meta">
-                            {tags.slice(0, 2).map((tg: string, i: number) => (
-                              <span key={i}>{tg}</span>
-                            ))}
-                            {feeStr && <span className="feat-arch-fee">{feeStr}</span>}
-                          </div>
-                        </div>
+                        <span>Explore All</span>
+                        <i aria-hidden="true">→</i>
                       </Link>
-                    );
-                  })}
+                    </div>
+                  </div>
                 </div>
-              ) : (
-                <div className="empty">No featured institutions in this tab yet.</div>
-              )}
-            </div>
-          </div>
+
+                {total > 0 ? (
+                  <>
+                    <div className="aq-artfy-active-meta">
+                      <h3>{activeObj?.name || 'Featured Campus'}</h3>
+                      <p>
+                        {[activeCity, activeFeeStr].filter(Boolean).join(' · ') || 'Verified Campus'}
+                      </p>
+                    </div>
+
+                    <div className="aq-artfy-stage">
+                      {visibleOffsets.map((offset) => {
+                        const idx = ((activeIdx + offset) % total + total) % total;
+                        const entry = featuredItems[idx];
+                        const bs = entry.boarding_school_detail || entry.boarding_school_data;
+                        const col = entry.college_detail || entry.college_data;
+                        const obj = bs || col || entry;
+                        const isBs = Boolean(bs || entry.kind === 'boarding_school' || entry.section === 'boarding_school');
+                        const name = obj?.name || 'Featured Campus';
+                        const imgUrl = obj?.cover_image || obj?.cover_image_url || '';
+                        const href = bs
+                          ? `/boarding-school/${bs.slug}`
+                          : col
+                            ? `/college/${col.slug}`
+                            : entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`);
+                        const feeVal = bs?.annual_fee_min_inr || col?.min_fee_inr || entry.annual_fee_inr;
+                        const feeStr = feeVal ? `₹${(Number(feeVal) / 100000).toFixed(1)}L/yr` : 'View details';
+                        const ratingVal = Number(obj?.rating || entry?.rating || 0);
+                        const absOff = Math.abs(offset);
+                        const tx = offset * (absOff === 2 ? 195 : 210);
+                        const scale = offset === 0 ? 1 : absOff === 1 ? 0.86 : 0.74;
+                        const rotY = offset === 0 ? 0 : offset < 0 ? (absOff === 1 ? 11 : 19) : (absOff === 1 ? -11 : -19);
+                        const zIdx = 10 - absOff * 3;
+                        const opacity = offset === 0 ? 1 : absOff === 1 ? 0.94 : 0.82;
+
+                        return (
+                          <Link
+                            key={`artfy-${featTab}-${offset}-${idx}`}
+                            href={href}
+                            onClick={(e) => {
+                              if (offset !== 0) {
+                                e.preventDefault();
+                                setFeatCenterIdx(idx);
+                              }
+                            }}
+                            className={`aq-artfy-card ${offset === 0 ? 'is-center' : ''}`}
+                            style={{
+                              transform: `translate3d(${tx}px, ${absOff * 6}px, 0) scale(${scale}) rotateY(${rotY}deg)`,
+                              zIndex: zIdx,
+                              opacity,
+                            }}
+                          >
+                            <div className="aq-artfy-card-img">
+                              {imgUrl ? (
+                                <img src={imgUrl} alt={`${name} campus`} loading="lazy" />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-white/85 text-xs font-semibold px-4 text-center">
+                                  {name}
+                                </div>
+                              )}
+                              <span
+                                style={{
+                                  position: 'absolute',
+                                  top: 10,
+                                  left: 10,
+                                  padding: '3px 10px',
+                                  borderRadius: 999,
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  letterSpacing: '0.06em',
+                                  textTransform: 'uppercase',
+                                  background: offset === 0 ? 'linear-gradient(90deg, #1d4ed8, #f97316)' : 'rgba(14,33,64,0.72)',
+                                  color: '#ffffff',
+                                }}
+                              >
+                                {entry.badge || 'Featured'}
+                              </span>
+                            </div>
+                            <div className="aq-artfy-card-foot">
+                              <span className="text-xs font-bold text-[#0e2140] truncate">{feeStr}</span>
+                              {ratingVal > 0 && (
+                                <span className="text-[11px] font-bold text-[#b45309] whitespace-nowrap">
+                                  ★ {ratingVal.toFixed(1)}
+                                </span>
+                              )}
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    {total > 1 && (
+                      <div className="aq-artfy-nav">
+                        <button
+                          type="button"
+                          className="aq-artfy-btn-prev"
+                          aria-label="Previous featured campus"
+                          onClick={() => setFeatCenterIdx((prev) => (prev - 1 + total) % total)}
+                        >
+                          ←
+                        </button>
+                        <button
+                          type="button"
+                          className="aq-artfy-btn-next"
+                          aria-label="Next featured campus"
+                          onClick={() => setFeatCenterIdx((prev) => (prev + 1) % total)}
+                        >
+                          →
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="empty">No featured institutions in this tab yet.</div>
+                )}
+              </>
+            );
+          })()}
         </div>
       </section>
 

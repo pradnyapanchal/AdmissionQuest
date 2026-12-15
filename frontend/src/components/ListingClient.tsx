@@ -319,16 +319,25 @@ export const ListingClient: React.FC<{
           {/* STICKY UPPER FILTER BAR — USER-FRIENDLY, MOBILE-RESPONSIVE PILL LAYOUT */}
           <div className="sticky top-[58px] sm:top-[62px] z-30 bg-[#0c2042]/88 backdrop-blur-md border-y border-[#3d7bff]/30 py-2.5 sm:py-3 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              {/* Search pill */}
-              <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[190px] sm:max-w-[260px]">
+              {/* Enhanced Search Pill with Search Button */}
+              <form
+                onSubmit={(e) => e.preventDefault()}
+                className="relative flex items-center w-full sm:w-auto sm:flex-1 sm:min-w-[230px] sm:max-w-[340px] rounded-full bg-white border border-[#2563eb]/25 shadow-sm focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15 transition"
+              >
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => updateParam('search', e.target.value)}
-                  placeholder="Search college or school..."
-                  className="w-full bg-[#0a1d3d]/90 border border-[#3d7bff]/35 rounded-full px-3.5 py-1.5 text-xs sm:text-sm text-white placeholder-[#8cafeb]/70 outline-none focus:border-[#35d0c0]"
+                  placeholder="Search college, course, or city..."
+                  className="w-full bg-transparent rounded-full pl-4 pr-2 py-2 text-xs sm:text-sm text-[#0b2249] placeholder-[#64748b] outline-none"
                 />
-              </div>
+                <button
+                  type="submit"
+                  className="mr-1 shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#2563eb] to-[#173a96] text-white text-xs font-semibold shadow-sm hover:brightness-110 transition cursor-pointer"
+                >
+                  <span>Search</span>
+                </button>
+              </form>
 
               {/* Mobile Filters Toggle Button */}
               <button

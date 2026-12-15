@@ -991,8 +991,8 @@
   width: 100%;
   max-width: 100%;
   margin: 0 auto;
-  padding: 64px 0 0 !important;
-  background: #ffffff;
+  padding: 74px 0 0 !important;
+  background: #f4f8ff;
 }
 .pf-showcase-card {
   width: 100%;
@@ -1032,21 +1032,22 @@
 }
 .pf-sc-back-pill {
   position: absolute;
-  top: 14px;
-  left: 14px;
-  z-index: 4;
+  top: 18px;
+  left: 16px;
+  z-index: 5;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
+  padding: 7px 15px;
   border-radius: 999px;
-  background: rgba(11, 30, 77, 0.72);
+  background: rgba(11, 30, 77, 0.78);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 6px 18px rgba(4, 12, 34, 0.35);
   transition: background 0.2s ease, transform 0.2s ease;
 }
 .pf-sc-back-pill:hover {
@@ -1055,20 +1056,21 @@
 }
 .pf-sc-views-pill {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 4;
+  top: 18px;
+  right: 16px;
+  z-index: 5;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 7px 15px;
   border-radius: 999px;
-  background: rgba(11, 30, 77, 0.74);
+  background: rgba(11, 30, 77, 0.78);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(147, 197, 253, 0.28);
+  border: 1px solid rgba(147, 197, 253, 0.34);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
+  box-shadow: 0 6px 18px rgba(4, 12, 34, 0.35);
 }
 .pf-sc-id-pill {
   position: absolute;
@@ -1155,9 +1157,10 @@
 .pf-sc-title {
   margin: 0 0 6px !important;
   padding: 0 !important;
-  font-family: 'Fraunces', Georgia, serif !important;
-  font-size: clamp(1.35rem, 2.3vw, 1.95rem) !important;
-  font-weight: 600 !important;
+  font-family: 'Plus Jakarta Sans', Inter, sans-serif !important;
+  font-size: clamp(1.4rem, 2.4vw, 2.05rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
   line-height: 1.18 !important;
   color: #0b2249 !important;
 }
@@ -1276,22 +1279,37 @@
   display: none !important;
 }
 
-/* Solid White Full-Page Profile Content Area (No Floating Background / No Animations) */
+/* Theme-Aligned Profile Content Area with Professional Colors, Typography & Animations */
 .pf-ribbon .pg-wrap {
   position: relative;
   z-index: 2;
   margin-top: 0 !important;
-  padding-top: 22px !important;
-  background: #ffffff !important;
+  padding-top: 24px !important;
+  padding-bottom: 92px !important;
+  background: linear-gradient(180deg, #f4f8ff 0%, #ffffff 28%, #f8fbff 100%) !important;
 }
 .pf-ribbon .pg-curves {
   display: none !important;
 }
 .pf-ribbon .pg main > div > section {
   background: #ffffff !important;
-  border: 1px solid #e5ecf6 !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
+  border: 1px solid rgba(37, 99, 235, 0.14) !important;
+  border-top: 3px solid #2563eb !important;
+  border-radius: 16px !important;
+  box-shadow: 0 14px 32px -22px rgba(11, 30, 77, 0.22) !important;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease !important;
+  animation: pfUp 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.pf-ribbon .pg main > div > section:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 42px -22px rgba(29, 78, 216, 0.26) !important;
+  border-color: rgba(37, 99, 235, 0.28) !important;
+}
+.pf-ribbon .pg main > div > section h2,
+.pf-ribbon .pg main > div > section h3 {
+  font-family: 'Plus Jakarta Sans', Inter, sans-serif !important;
+  color: #0b2249 !important;
+  letter-spacing: -0.015em;
 }
 .pf-ribbon .pg table tbody tr:nth-child(even) {
   background-color: #f4f8ff !important;
@@ -1302,15 +1320,21 @@
 
 @media (max-width: 768px) {
   .pf-showcase-wrap {
-    padding: 58px 0 0 !important;
+    padding: 64px 0 0 !important;
   }
   .pf-showcase-card {
     border-radius: 0;
-    padding: 0 0 16px;
+    padding: 0 0 18px;
   }
   .pf-sc-banner {
-    height: clamp(210px, 54vw, 285px);
+    height: clamp(200px, 52vw, 275px);
     border-radius: 0;
+  }
+  .pf-sc-back-pill,
+  .pf-sc-views-pill {
+    top: 12px;
+    padding: 6px 12px;
+    font-size: 11.5px;
   }
   .pf-sc-body {
     flex-direction: column;
@@ -1321,9 +1345,16 @@
     width: 54px;
     height: 54px;
   }
+  .pf-sc-actions {
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 14px;
+  }
   .pf-sc-btn {
-    padding: 8px 14px;
-    font-size: 12px;
+    flex: 1 1 calc(50% - 6px);
+    min-height: 40px;
+    padding: 9px 12px;
+    font-size: 12.5px;
   }
   .pf-ribbon nav.tabs {
     top: 58px !important;

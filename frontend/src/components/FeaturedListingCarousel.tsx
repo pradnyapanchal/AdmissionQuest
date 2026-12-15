@@ -321,7 +321,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
   return (
     <section
-      className="aq-featured-showcase relative overflow-hidden rounded-3xl px-3 sm:px-6 py-6 sm:py-8"
+      className="aq-featured-showcase relative overflow-hidden rounded-3xl px-3 sm:px-6 py-4 sm:py-5"
       onTouchStart={(e) => {
         pauseBriefly();
         touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -343,120 +343,29 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         touchStartX.current = null;
       }}
     >
-      {/* Unique Luminous AdmissionQuest Animated Backdrop (Flowing Light-Ribbons & Comet Pulses) */}
+      {/* Soft Ambient Orbs & Floating Luminous Particles (No Moving Lines) */}
       <div className="aq-feat-bg-fx" aria-hidden="true">
         <div className="aq-feat-aurora aq-feat-aurora-1" />
         <div className="aq-feat-aurora aq-feat-aurora-2" />
-        <svg className="aq-feat-ribbons" viewBox="0 0 1440 540" preserveAspectRatio="none" fill="none">
-          <defs>
-            <linearGradient id="aqRibBase1" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#2563eb" stopOpacity="0.06" />
-              <stop offset="50%" stopColor="#0ea5e9" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#0d9488" stopOpacity="0.06" />
-            </linearGradient>
-            <linearGradient id="aqRibBase2" x1="100%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#0d9488" stopOpacity="0.06" />
-              <stop offset="50%" stopColor="#1d4ed8" stopOpacity="0.2" />
-              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.06" />
-            </linearGradient>
-            <linearGradient id="aqCometBlue" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0" />
-              <stop offset="55%" stopColor="#2563eb" stopOpacity="0.95" />
-              <stop offset="100%" stopColor="#0ea5e9" stopOpacity="1" />
-            </linearGradient>
-            <linearGradient id="aqCometTeal" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#5eead4" stopOpacity="0" />
-              <stop offset="55%" stopColor="#0d9488" stopOpacity="0.92" />
-              <stop offset="100%" stopColor="#2563eb" stopOpacity="1" />
-            </linearGradient>
-          </defs>
-
-          {/* Subtle base sweeping S-ribbons */}
-          <path d="M-60 95 C260 15, 540 245, 880 120 C1150 20, 1320 140, 1510 65" stroke="url(#aqRibBase1)" strokeWidth="1.5" />
-          <path d="M-60 445 C280 340, 560 510, 920 380 C1180 285, 1340 410, 1510 345" stroke="url(#aqRibBase2)" strokeWidth="1.5" />
-          <path d="M-60 275 C320 170, 660 390, 1020 250 C1240 165, 1380 280, 1510 215" stroke="url(#aqRibBase1)" strokeWidth="1.25" />
-          <path d="M120 -30 C210 180, 90 360, 260 570" stroke="url(#aqRibBase2)" strokeWidth="1.2" />
-          <path d="M1310 -30 C1190 190, 1340 360, 1180 570" stroke="url(#aqRibBase1)" strokeWidth="1.2" />
-
-          {/* Glowing animated comet light-trails racing along the ribbons */}
-          <path
-            className="aq-feat-comet aq-feat-comet-1"
-            d="M-60 95 C260 15, 540 245, 880 120 C1150 20, 1320 140, 1510 65"
-            stroke="url(#aqCometBlue)"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          />
-          <path
-            className="aq-feat-comet aq-feat-comet-2"
-            d="M-60 445 C280 340, 560 510, 920 380 C1180 285, 1340 410, 1510 345"
-            stroke="url(#aqCometTeal)"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          />
-          <path
-            className="aq-feat-comet aq-feat-comet-3"
-            d="M-60 275 C320 170, 660 390, 1020 250 C1240 165, 1380 280, 1510 215"
-            stroke="url(#aqCometBlue)"
-            strokeWidth="2.1"
-            strokeLinecap="round"
-          />
-          <path
-            className="aq-feat-comet aq-feat-comet-4"
-            d="M120 -30 C210 180, 90 360, 260 570"
-            stroke="url(#aqCometTeal)"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-          <path
-            className="aq-feat-comet aq-feat-comet-5"
-            d="M1310 -30 C1190 190, 1340 360, 1180 570"
-            stroke="url(#aqCometBlue)"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-        </svg>
-
-        {/* Subtle glowing floating glints */}
+        <div className="aq-feat-aurora aq-feat-aurora-3" />
         <span className="aq-feat-glint aq-feat-glint-1" />
         <span className="aq-feat-glint aq-feat-glint-2" />
         <span className="aq-feat-glint aq-feat-glint-3" />
         <span className="aq-feat-glint aq-feat-glint-4" />
+        <span className="aq-feat-glint aq-feat-glint-5" />
       </div>
 
-      {/* Centered Showcase Header with Subtle Curved Flourish */}
-      <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-7 relative z-10">
-        <span className="inline-block text-[11px] font-bold uppercase tracking-[0.16em] text-[#1d4ed8] mb-1">
+      {/* Compact Centered Showcase Header */}
+      <div className="text-center max-w-2xl mx-auto mb-3 sm:mb-4 relative z-10">
+        <span className="inline-block text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#1d4ed8] mb-0.5">
           Curated Spotlight {scopeLabel ? `· ${scopeLabel}` : ''}
         </span>
         <h2
-          className="text-2xl sm:text-3xl md:text-[2.1rem] font-semibold tracking-tight text-[#0b2249] leading-tight"
+          className="text-xl sm:text-2xl md:text-[1.85rem] font-semibold tracking-tight text-[#0b2249] leading-tight"
           style={{ fontFamily: "'Fraunces', Georgia, serif" }}
         >
           {titleText}
         </h2>
-        <svg
-          className="mx-auto mt-1.5 w-36 h-3"
-          viewBox="0 0 160 12"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M4 9 C48 2, 112 2, 156 9"
-            stroke="url(#aqFeatCurve)"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          />
-          <defs>
-            <linearGradient id="aqFeatCurve" x1="0" y1="0" x2="160" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#2563eb" stopOpacity="0.25" />
-              <stop offset="50%" stopColor="#1d4ed8" />
-              <stop offset="100%" stopColor="#0d9488" stopOpacity="0.4" />
-            </linearGradient>
-          </defs>
-        </svg>
-        <p className="mt-1.5 text-xs sm:text-sm text-[#36507a]">
-          Explore verified top-rated campuses with transparent fees, admissions info, and live popularity.
-        </p>
       </div>
 
       {/* Stepped-Scale Continuous Smooth Sliding Row Stage */}
@@ -525,7 +434,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                     }
                   }}
                 >
-                  <div className="aq-sc-media h-40 sm:h-44">
+                  <div className="aq-sc-media h-32 sm:h-36">
                     {img ? (
                       <img
                         src={img}

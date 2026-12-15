@@ -355,6 +355,14 @@ body.aq-listing-light .aq-listing-root > header#nv {
   background: radial-gradient(circle, rgba(13, 148, 136, 0.24) 0%, rgba(56, 189, 248, 0.12) 55%, transparent 75%);
   animation: aqFeatAuroraDrift2 15s ease-in-out infinite alternate;
 }
+.aq-feat-aurora-3 {
+  width: 280px;
+  height: 200px;
+  top: 20%;
+  left: 42%;
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.12) 0%, rgba(59, 130, 246, 0.08) 55%, transparent 75%);
+  animation: aqFeatAuroraDrift1 17s ease-in-out -4s infinite alternate-reverse;
+}
 @keyframes aqFeatAuroraDrift1 {
   0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.78; }
   100% { transform: translate3d(60px, 28px, 0) scale(1.14); opacity: 1; }
@@ -424,12 +432,13 @@ body.aq-listing-light .aq-listing-root > header#nv {
 .aq-feat-glint-2 { top: 22%; right: 12%; background: radial-gradient(circle, #ffffff 10%, #14b8a6 55%, transparent 78%); box-shadow: 0 0 12px 2px rgba(13, 148, 136, 0.45); animation-delay: -1.4s; }
 .aq-feat-glint-3 { bottom: 16%; left: 16%; animation-delay: -2.8s; }
 .aq-feat-glint-4 { bottom: 20%; right: 14%; background: radial-gradient(circle, #ffffff 10%, #2563eb 55%, transparent 78%); animation-delay: -3.5s; }
+.aq-feat-glint-5 { top: 48%; left: 52%; background: radial-gradient(circle, #ffffff 10%, #f97316 55%, transparent 78%); box-shadow: 0 0 12px 2px rgba(249, 115, 22, 0.35); animation-delay: -2.1s; }
 @keyframes aqFeatGlintPulse {
   0% { transform: translateY(0) scale(0.75); opacity: 0.35; }
   100% { transform: translateY(-10px) scale(1.3); opacity: 0.95; }
 }
 .aq-slide-row-stage {
-  height: 416px;
+  height: 348px;
 }
 .aq-sc-card {
   flex-direction: column;
@@ -547,4 +556,37 @@ body.aq-listing-light .aq-listing-root nav[aria-label="Pagination"] button.bg-\[
   background: linear-gradient(135deg, #2563eb, #173a96) !important;
   color: #ffffff !important;
   border-color: transparent !important;
+}
+
+/* Enhanced Filter Dropdowns & Taller Listing Cards */
+body.aq-listing-light .aq-listing-root aside select,
+body.aq-listing-light .aq-listing-root aside input[type="text"] {
+  background-color: #f8fbff !important;
+  border: 1.5px solid rgba(37, 99, 235, 0.2) !important;
+  border-radius: 12px !important;
+  padding: 9px 12px !important;
+  font-size: 0.84rem !important;
+  font-weight: 500 !important;
+  color: #0b2249 !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
+}
+body.aq-listing-light .aq-listing-root aside select:hover,
+body.aq-listing-light .aq-listing-root aside input[type="text"]:hover {
+  border-color: rgba(37, 99, 235, 0.45) !important;
+  background-color: #ffffff !important;
+}
+body.aq-listing-light .aq-listing-root aside select:focus,
+body.aq-listing-light .aq-listing-root aside input[type="text"]:focus {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
+  outline: none !important;
+}
+body.aq-listing-light .aq-listing-root .tk {
+  min-height: 224px !important;
+}
+body.aq-listing-light .aq-listing-root .tk-p {
+  min-height: 224px !important;
+}
+body.aq-listing-light .aq-listing-root .tk-i {
+  padding: 20px 24px 18px !important;
 }

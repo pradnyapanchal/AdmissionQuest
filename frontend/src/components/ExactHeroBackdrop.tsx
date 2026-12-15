@@ -1145,17 +1145,17 @@ export const ExactHeroBackdrop: React.FC = () => {
         />
         <path
           className="aq-dash-trail"
-          d="M250 96 C348 124, 412 88, 505 54"
+          d="M72 44 C168 92, 292 114, 434 62 C486 44, 535 56, 594 82"
           stroke="#6b9ae2"
-          strokeWidth="1.6"
-          opacity="0.72"
+          strokeWidth="1.65"
+          opacity="0.78"
         />
         <path
           className="aq-dash-trail"
-          d="M452 224 C535 236, 594 192, 622 106"
+          d="M276 266 C375 268, 488 258, 560 226 C598 206, 616 158, 626 106"
           stroke="#6b9ae2"
-          strokeWidth="1.6"
-          opacity="0.66"
+          strokeWidth="1.65"
+          opacity="0.72"
         />
         <g className="aq-bg-spark" transform="translate(560 95)">
           <path d="M0 -9 Q1.4 -1.4 9 0 Q1.4 1.4 0 9 Q-1.4 1.4 -9 0 Q-1.4 -1.4 0 -9 Z" fill="#6b9ce8" />
@@ -1165,6 +1165,9 @@ export const ExactHeroBackdrop: React.FC = () => {
         </g>
         <g className="aq-bg-spark s3" transform="translate(360 66)">
           <path d="M0 -6.5 Q1 -1 6.5 0 Q1 1 0 6.5 Q-1 1 -6.5 0 Q-1 -1 0 -6.5 Z" fill="#7aa7e8" />
+        </g>
+        <g className="aq-bg-spark s4" transform="translate(185 112)">
+          <path d="M0 -6 Q1 -1 6 0 Q1 1 0 6 Q-1 1 -6 0 Q-1 -1 0 -6 Z" fill="#60a5fa" />
         </g>
 
         {/* Crisp Vector Icon 1: Top-Left Tilted Open Book */}
@@ -1219,6 +1222,28 @@ export const ExactHeroBackdrop: React.FC = () => {
           <line x1="0" y1="-9" x2="0" y2="14" stroke="#8bb0e3" strokeWidth="1.3" />
           <path d="M-15 -4 Q-8 -7 -3 -3 M-14 2 Q-8 -1 -3 3" stroke="#9abce8" strokeWidth="1.05" strokeLinecap="round" />
           <path d="M3 -3 Q8 -7 15 -4 M3 3 Q8 -1 14 2" stroke="#9abce8" strokeWidth="1.05" strokeLinecap="round" />
+        </g>
+
+        {/* Crisp Vector Icon 5: Floating Globe (Upper-Center-Left) */}
+        <g className="aq-svg-ic aq-svg-globe" transform="translate(274 72)" opacity="0.72">
+          <circle cx="0" cy="0" r="18" fill="#dbeafe" fillOpacity="0.45" stroke="#7aa4de" strokeWidth="1.5" />
+          <ellipse cx="0" cy="0" rx="8.5" ry="18" fill="none" stroke="#8bb0e3" strokeWidth="1.25" />
+          <line x1="-18" y1="0" x2="18" y2="0" stroke="#8bb0e3" strokeWidth="1.2" />
+          <path d="M-15 -8 Q0 -4 15 -8 M-15 8 Q0 4 15 8" fill="none" stroke="#9abce8" strokeWidth="1.1" />
+        </g>
+
+        {/* Crisp Vector Icon 6: Floating Trophy / Merit Award (Mid-Center) */}
+        <g className="aq-svg-ic aq-svg-trophy" transform="translate(422 162)" opacity="0.74">
+          <path d="M-12 -14 H12 V-2 C12 7 6 12 0 12 C-6 12 -12 7 -12 -2 Z" fill="#fef3c7" fillOpacity="0.65" stroke="#7aa4de" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M-12 -10 H-18 C-18 -2 -14 2 -10 2 M12 -10 H18 C18 -2 14 2 10 2" fill="none" stroke="#7aa4de" strokeWidth="1.4" strokeLinecap="round" />
+          <line x1="0" y1="12" x2="0" y2="20" stroke="#7aa4de" strokeWidth="1.6" />
+          <rect x="-9" y="20" width="18" height="4" rx="2" fill="#dbeafe" stroke="#7aa4de" strokeWidth="1.3" />
+        </g>
+
+        {/* Crisp Vector Icon 7: Floating Compass / Discovery Star */}
+        <g className="aq-svg-ic aq-svg-compass" transform="translate(342 326)" opacity="0.7">
+          <circle cx="0" cy="0" r="15" fill="#e0f2fe" fillOpacity="0.55" stroke="#7aa4de" strokeWidth="1.4" />
+          <polygon points="0,-10 3.5,-1.5 10,0 3.5,1.5 0,10 -3.5,1.5 -10,0 -3.5,-1.5" fill="#93c5fd" stroke="#6b9ae2" strokeWidth="1.1" strokeLinejoin="round" />
         </g>
 
         {/* Crisp Vector Icon 4: Bottom-Left Classical University Campus */}
