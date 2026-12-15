@@ -36,10 +36,10 @@ function cleanSnippet(raw?: string | null): string {
 }
 
 /**
- * Stepped-Scale Sliding Row Featured Carousel (Exact Previous Card Design + Smooth Horizontal Slide)
- * - Center card large, flanking cards stepped medium & small
- * - Smoothly slides cards horizontally in a row (no popping/snapping, no wrap-around flyback)
- * - Automatic progression every 3.4s, pauses on hover/touch, Prev/Next arrows + swipe + pagination dots
+ * Stepped-Scale Continuous Smooth Sliding Row Carousel (Exact Previous Card Design)
+ * - Continuously glides cards horizontally in a row at 60fps (no 3.4s stop-and-jump, no snapping)
+ * - Center card is smoothly scaled large (1.0), flanking cards stepped medium (~0.87) & small (~0.75)
+ * - Pauses only while hovering a card or swiping, supports Prev/Next arrows, clicking side cards & dots
  * - Strictly database-driven (zero fake/hardcoded listings)
  */
 export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = ({
@@ -51,11 +51,17 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const [items, setItems] = useState<FeaturedItem[]>([]);
   const [scopeLabel, setScopeLabel] = useState<string>('');
   const [loaded, setLoaded] = useState(false);
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [centerPoolIdx, setCenterPoolIdx] = useState(0);
   const [viewportW, setViewportW] = useState<number>(1280);
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const posRef = useRef<number>(0);
+  const targetPosRef = useRef<number | null>(null);
+  const pausedRef = useRef<boolean>(false);
+  const resumeTimerRef = useRef<number | null>(null);
+  const lastCenterRef = useRef<number>(0);
   const touchStartX = useRef<number | null>(null);
-  const prevDiffsRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
     const updateW = () => setViewportW(window.innerWidth);
@@ -94,7 +100,9 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                 : 'Colleges',
           ].filter(Boolean);
           setScopeLabel(parts.join(' · '));
-          setActiveIdx(0);
+          posRef.current = 0;
+          targetPosRef.current = null;
+          setCenterPoolIdx(0);
           setLoaded(true);
           return;
         }
@@ -105,7 +113,9 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           if (bySection.length > 0) {
             setItems(bySection);
             setScopeLabel(`${section.charAt(0).toUpperCase() + section.slice(1)} · Across India`);
-            setActiveIdx(0);
+            posRef.current = 0;
+            targetPosRef.current = null;
+            setCenterPoolIdx(0);
             setLoaded(true);
             return;
           }
@@ -116,7 +126,9 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         if (nationwide.length > 0) {
           setItems(nationwide);
           setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
-          setActiveIdx(0);
+          posRef.current = 0;
+          targetPosRef.current = null;
+          setCenterPoolIdx(0);
           setLoaded(true);
           return;
         }
@@ -138,7 +150,9 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         }
         setItems(extracted);
         setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
-        setActiveIdx(0);
+        posRef.current = 0;
+        targetPosRef.current = null;
+        setCenterPoolIdx(0);
       } catch {
         // Keep main listing unaffected
       } finally {
@@ -152,7 +166,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
     };
   }, [mode, section, state, city]);
 
-  // Build ring pool of >= 7 cards whenever items.length >= 2 so wrapping happens off-screen smoothly
+  // Build ring pool of >= 7 cards whenever items.length >= 2 so wrapping always happens invisibly off-screen
   const pool = useMemo(() => {
     if (items.length === 0) return [] as Array<{ key: string; origIdx: number; item: FeaturedItem }>;
     if (items.length === 1) return [{ key: `${items[0].id}-0`, origIdx: 0, item: items[0] }];
@@ -168,31 +182,131 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
   const poolLen = pool.length;
 
-  // Smooth automatic row sliding every 3.4s (pauses on hover/touch)
+  // Continuous 60fps smooth horizontal sliding animation across the stepped row
   useEffect(() => {
-    if (paused || poolLen < 2) return;
+    if (poolLen === 0) return;
+
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-    const timer = window.setInterval(() => {
-      setActiveIdx((prev) => (prev + 1) % poolLen);
-    }, 3400);
-    return () => window.clearInterval(timer);
-  }, [paused, poolLen]);
+
+    const stepPx = viewportW < 640 ? 255 : viewportW < 1024 ? 250 : 262;
+    const outerLimit = viewportW < 768 ? 1.55 : viewportW < 1280 ? 1.95 : 2.65;
+    const speedCardsPerSec = 0.26; // Silky continuous glide (~3.8s per card, never stops/snaps)
+
+    const layoutAt = (pos: number) => {
+      for (let i = 0; i < poolLen; i++) {
+        const el = cardRefs.current[i];
+        if (!el) continue;
+
+        let diff = i - pos;
+        if (poolLen > 1) {
+          diff = ((diff % poolLen) + poolLen) % poolLen;
+          if (diff > poolLen / 2) diff -= poolLen;
+        }
+
+        const absDiff = Math.abs(diff);
+
+        // Smooth tapered horizontal spacing so outer smaller cards stay neatly tucked in a row
+        const tx = Math.sign(diff) * (absDiff * stepPx - Math.max(0, absDiff - 1) * 26);
+
+        // Smooth bell curve: 1.00 at dead-center -> ~0.87 at ±1 -> ~0.75 at ±2
+        const scale = 0.72 + 0.28 * Math.exp(-absDiff * absDiff * 0.58);
+
+        // Smooth edge fade-in/fade-out
+        let opacity = 1;
+        if (absDiff > outerLimit) {
+          opacity = 0;
+        } else if (absDiff > outerLimit - 0.65) {
+          opacity = Math.max(0, (outerLimit - absDiff) / 0.65);
+        } else {
+          opacity = 0.82 + 0.18 * Math.exp(-absDiff * absDiff * 0.6);
+        }
+
+        const zIndex = Math.max(1, Math.round(10 - absDiff * 3));
+        const isCenter = absDiff < 0.45;
+
+        el.style.transform = `translate3d(calc(-50% + ${tx.toFixed(2)}px), -50%, 0) scale(${scale.toFixed(4)})`;
+        el.style.opacity = opacity.toFixed(3);
+        el.style.zIndex = String(zIndex);
+        el.style.pointerEvents = opacity > 0.25 ? 'auto' : 'none';
+
+        if (isCenter) {
+          el.setAttribute('data-center', 'true');
+        } else {
+          el.removeAttribute('data-center');
+        }
+      }
+
+      const nearest = ((Math.round(pos) % poolLen) + poolLen) % poolLen;
+      if (nearest !== lastCenterRef.current) {
+        lastCenterRef.current = nearest;
+        setCenterPoolIdx(nearest);
+      }
+    };
+
+    layoutAt(posRef.current);
+
+    if (poolLen < 2 || prefersReduced) return;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (targetPosRef.current !== null) {
+        // Smooth ease toward clicked/arrow target
+        let delta = targetPosRef.current - posRef.current;
+        if (delta > poolLen / 2) delta -= poolLen;
+        if (delta < -poolLen / 2) delta += poolLen;
+        if (Math.abs(delta) < 0.008) {
+          posRef.current = ((targetPosRef.current % poolLen) + poolLen) % poolLen;
+          targetPosRef.current = null;
+        } else {
+          posRef.current = (posRef.current + delta * Math.min(1, dt * 7.5) + poolLen) % poolLen;
+        }
+      } else if (!pausedRef.current && !document.hidden) {
+        posRef.current = (posRef.current + speedCardsPerSec * dt) % poolLen;
+      }
+
+      layoutAt(posRef.current);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
+    };
+  }, [poolLen, viewportW]);
 
   if (!loaded || items.length === 0) return null;
 
   const n = items.length;
-  const goPrev = () => setActiveIdx((prev) => (prev - 1 + poolLen) % poolLen);
-  const goNext = () => setActiveIdx((prev) => (prev + 1) % poolLen);
 
-  // Responsive horizontal step spacing for the sliding row
-  const step1 = viewportW < 640 ? 255 : viewportW < 1024 ? 252 : 272;
-  const step2 = viewportW < 640 ? 480 : viewportW < 1024 ? 468 : 496;
-  const step3 = viewportW < 640 ? 680 : viewportW < 1024 ? 660 : 710;
-  const maxVisibleSlot = viewportW < 768 ? 1 : viewportW < 1280 ? 1 : 2;
+  const pauseBriefly = (ms?: number) => {
+    pausedRef.current = true;
+    if (resumeTimerRef.current) {
+      window.clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+    if (ms) {
+      resumeTimerRef.current = window.setTimeout(() => {
+        pausedRef.current = false;
+      }, ms);
+    }
+  };
+
+  const glideToPoolIdx = (idx: number) => {
+    targetPosRef.current = ((idx % poolLen) + poolLen) % poolLen;
+    pauseBriefly(1600);
+  };
+
+  const goPrev = () => glideToPoolIdx(Math.round(posRef.current) - 1);
+  const goNext = () => glideToPoolIdx(Math.round(posRef.current) + 1);
 
   const titleText =
     mode === 'boarding_school'
@@ -203,30 +317,13 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           ? 'Featured Engineering Colleges'
           : 'Featured Campuses';
 
-  const currentOrigIdx = pool[activeIdx % poolLen]?.origIdx ?? 0;
-
-  // Precompute signed circular offsets & detect off-screen wrap teleports
-  const nextDiffs: Record<string, number> = {};
-  const renderedCards = pool.map((entry, idx) => {
-    let diff = idx - (activeIdx % poolLen);
-    if (poolLen > 1) {
-      if (diff > poolLen / 2) diff -= poolLen;
-      if (diff < -poolLen / 2) diff += poolLen;
-    }
-    const prevDiff = prevDiffsRef.current[entry.key];
-    const wrapped = prevDiff !== undefined && Math.abs(diff - prevDiff) > 2;
-    nextDiffs[entry.key] = diff;
-    return { ...entry, poolIdx: idx, diff, wrapped };
-  });
-  prevDiffsRef.current = nextDiffs;
+  const currentOrigIdx = pool[centerPoolIdx % poolLen]?.origIdx ?? 0;
 
   return (
     <section
       className="aq-featured-showcase relative overflow-hidden rounded-3xl px-3 sm:px-6 py-6 sm:py-8"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => {
-        setPaused(true);
+        pauseBriefly();
         touchStartX.current = e.touches[0]?.clientX ?? null;
       }}
       onTouchEnd={(e) => {
@@ -237,10 +334,13 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           if (Math.abs(delta) > 36) {
             if (delta < 0) goNext();
             else goPrev();
+          } else {
+            pauseBriefly(1200);
           }
+        } else {
+          pauseBriefly(1200);
         }
         touchStartX.current = null;
-        window.setTimeout(() => setPaused(false), 2600);
       }}
     >
       {/* Centered Showcase Header with Subtle Curved Flourish */}
@@ -279,7 +379,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         </p>
       </div>
 
-      {/* Stepped-Scale Smooth Sliding Row Stage */}
+      {/* Stepped-Scale Continuous Smooth Sliding Row Stage */}
       <div className="relative flex items-center justify-center">
         {n > 1 && (
           <button
@@ -292,39 +392,9 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           </button>
         )}
 
-        <div className="aq-slide-row-stage relative w-full overflow-hidden">
-          {renderedCards.map(({ key, poolIdx, item, diff, wrapped }) => {
-            const absDiff = Math.abs(diff);
-            const isCenter = diff === 0;
-            const isVisible = absDiff <= maxVisibleSlot;
-
-            let tx = 0;
-            let scale = 1;
-            let opacity = 1;
-            let zIndex = 5;
-
-            if (absDiff === 0) {
-              tx = 0;
-              scale = 1;
-              opacity = 1;
-              zIndex = 6;
-            } else if (absDiff === 1) {
-              tx = Math.sign(diff) * step1;
-              scale = 0.87;
-              opacity = isVisible ? 0.95 : 0;
-              zIndex = 4;
-            } else if (absDiff === 2) {
-              tx = Math.sign(diff) * step2;
-              scale = 0.75;
-              opacity = isVisible ? 0.85 : 0;
-              zIndex = 3;
-            } else {
-              tx = Math.sign(diff) * step3;
-              scale = 0.65;
-              opacity = 0;
-              zIndex = 1;
-            }
-
+        <div ref={stageRef} className="aq-slide-row-stage relative w-full overflow-hidden">
+          {pool.map(({ key, item }, poolIdx) => {
+            const isCenter = poolIdx === centerPoolIdx;
             const href =
               mode === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`;
             const img = item.cover_image || item.cover_image_url || '';
@@ -337,27 +407,24 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
             const snippet =
               cleanSnippet(item.short_description || item.tagline || item.description) ||
               `Verified ${mode === 'boarding_school' ? 'residential campus' : 'institution'} in ${item.city || 'India'}.`;
-            const badgeText =
-              isCenter ? 'FEATURED' : absDiff === 1 ? 'POPULAR' : 'TOP PICK';
+            const badgeText = isCenter ? 'FEATURED' : poolIdx % 2 === 0 ? 'POPULAR' : 'TOP PICK';
 
             return (
               <div
                 key={key}
+                ref={(el) => {
+                  cardRefs.current[poolIdx] = el;
+                }}
+                onMouseEnter={() => {
+                  pausedRef.current = true;
+                }}
+                onMouseLeave={() => {
+                  pausedRef.current = false;
+                }}
                 onClick={() => {
-                  if (!isCenter && isVisible) setActiveIdx(poolIdx);
+                  if (!isCenter) glideToPoolIdx(poolIdx);
                 }}
-                aria-hidden={!isVisible}
-                data-center={isCenter ? 'true' : undefined}
-                className={`aq-sc-card aq-slide-row-card flex ${!isCenter && isVisible ? 'cursor-pointer' : ''}`}
-                style={{
-                  transform: `translate3d(calc(-50% + ${tx}px), -50%, 0) scale(${scale})`,
-                  opacity,
-                  zIndex,
-                  pointerEvents: isVisible ? 'auto' : 'none',
-                  transition: wrapped
-                    ? 'none'
-                    : 'transform 0.68s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.52s ease, box-shadow 0.45s ease, border-color 0.45s ease',
-                }}
+                className={`aq-sc-card aq-slide-row-card flex ${!isCenter ? 'cursor-pointer' : ''}`}
               >
                 {/* Top Row: Badge Pill + Heart Icon */}
                 <div className="flex items-center justify-between gap-2 px-3.5 pt-3.5 pb-2">
@@ -370,12 +437,11 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                 {/* Rounded Campus Photo */}
                 <Link
                   href={href}
-                  tabIndex={isVisible ? 0 : -1}
                   className="block px-3.5 group"
                   onClick={(e) => {
                     if (!isCenter) {
                       e.preventDefault();
-                      setActiveIdx(poolIdx);
+                      glideToPoolIdx(poolIdx);
                     }
                   }}
                 >
@@ -397,7 +463,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
                 {/* Card Details */}
                 <div className="px-4 pt-3 pb-4 flex flex-col flex-1">
-                  <Link href={href} tabIndex={isVisible ? 0 : -1} className="no-underline group">
+                  <Link href={href} className="no-underline group">
                     <h3
                       className="text-[1.06rem] font-semibold text-[#0b2249] group-hover:text-[#1d4ed8] transition line-clamp-1"
                       style={{ fontFamily: "'Fraunces', Georgia, serif" }}
@@ -443,7 +509,6 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                     {isCenter ? (
                       <Link
                         href={href}
-                        tabIndex={isVisible ? 0 : -1}
                         className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#173a96] text-white text-[11.5px] font-semibold shadow-sm hover:brightness-110 transition whitespace-nowrap no-underline"
                       >
                         Explore →
@@ -451,7 +516,6 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                     ) : (
                       <Link
                         href={href}
-                        tabIndex={isVisible ? 0 : -1}
                         aria-label={`View ${item.name}`}
                         className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#eff6ff] text-[#1d4ed8] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
                       >
@@ -489,7 +553,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
               aria-label={`Show featured item ${idx + 1}`}
               onClick={() => {
                 const targetPoolIdx = pool.findIndex((p) => p.origIdx === idx);
-                if (targetPoolIdx >= 0) setActiveIdx(targetPoolIdx);
+                if (targetPoolIdx >= 0) glideToPoolIdx(targetPoolIdx);
               }}
               className={`h-2 rounded-full transition-all cursor-pointer ${
                 currentOrigIdx === idx
