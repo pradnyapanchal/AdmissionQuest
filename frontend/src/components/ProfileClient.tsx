@@ -2643,33 +2643,33 @@ export const ProfileClient: React.FC<{
             )}
           </main>
 
-          {/* STICKY RIGHT SIDEBAR — INDEPENDENTLY SCROLLABLE WHEN TALLER THAN VIEWPORT */}
-          <aside className="lg:sticky lg:top-[84px] lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto space-y-4">
+          {/* COMPACT STICKY RIGHT SIDEBAR — CLEANLY BELOW SECONDARY NAV, ZERO CROPPING */}
+          <aside className="lg:sticky lg:top-[118px] space-y-3 pb-4">
             <form
               onSubmit={handleLeadSubmit}
-              className="bg-[#fbf7ef] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm"
+              className="bg-[#f8fbff] border border-[#c7d8f5] rounded-2xl overflow-hidden shadow-sm"
             >
               <div
-                className="px-5 py-3.5 text-white shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_4px_14px_rgba(8,17,34,0.24)]"
+                className="px-4 py-2.5 text-white shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_4px_12px_rgba(8,17,34,0.2)]"
                 style={{ background: 'linear-gradient(125deg, #142749 0%, #1c3a6b 38%, #275394 52%, #1a3561 68%, #142749 100%)' }}
               >
-                <div className="text-[10px] font-bold tracking-[0.12em] uppercase text-[#93c5fd]">
+                <div className="text-[9.5px] font-bold tracking-[0.12em] uppercase text-[#93c5fd]">
                   <span>FREE COUNSELLING</span>
                 </div>
-                <h2 className="text-base font-semibold text-white mt-0.5">
+                <h2 className="text-[14px] font-semibold text-white mt-0.5 leading-snug">
                   {kind === 'boarding_school'
                     ? 'Your next school is one conversation away'
                     : 'Talk to a counsellor'}
                 </h2>
-                <p className="text-xs text-blue-100 mt-0.5">
+                <p className="text-[11px] text-blue-100 mt-0.5 leading-snug">
                   Share a few details and a counsellor will reach out.
                 </p>
               </div>
-              <div className="p-5 space-y-3">
+              <div className="p-3.5 space-y-2">
 
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                  <label className="block text-[10.5px] font-semibold text-slate-700 mb-0.5">
                     {kind === 'boarding_school' ? 'Parent name' : 'Student name'}
                   </label>
                   <input
@@ -2677,44 +2677,44 @@ export const ProfileClient: React.FC<{
                     onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
                     placeholder="Full name"
                     aria-label="Full name"
-                    className="w-full h-9 px-3 text-xs text-[#0f1f3d] bg-[#e8f0fe] border border-[#bfdbfe] rounded-lg outline-none focus:border-[#3d7bff]"
+                    className="w-full h-8 px-2.5 text-[11.5px] text-[#0f1f3d] bg-white border border-[#bfdbfe] rounded-lg outline-none focus:border-[#2563eb]"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Phone</label>
+                    <label className="block text-[10.5px] font-semibold text-slate-700 mb-0.5">Phone</label>
                     <input
                       value={leadForm.phone}
                       onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
                       placeholder="+91"
                       aria-label="Phone"
                       inputMode="tel"
-                      className="w-full h-9 px-3 text-xs text-[#0f1f3d] bg-[#e8f0fe] border border-[#bfdbfe] rounded-lg outline-none focus:border-[#3d7bff]"
+                      className="w-full h-8 px-2.5 text-[11.5px] text-[#0f1f3d] bg-white border border-[#bfdbfe] rounded-lg outline-none focus:border-[#2563eb]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">Email</label>
+                    <label className="block text-[10.5px] font-semibold text-slate-700 mb-0.5">Email</label>
                     <input
                       type="email"
                       value={leadForm.email}
                       onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
                       placeholder="you@email.com"
                       aria-label="Email"
-                      className="w-full h-9 px-3 text-xs text-[#0f1f3d] bg-[#e8f0fe] border border-[#bfdbfe] rounded-lg outline-none focus:border-[#3d7bff]"
+                      className="w-full h-8 px-2.5 text-[11.5px] text-[#0f1f3d] bg-white border border-[#bfdbfe] rounded-lg outline-none focus:border-[#2563eb]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                  <label className="block text-[10.5px] font-semibold text-slate-700 mb-0.5">
                     {kind === 'boarding_school' ? 'Class' : 'Course / Stream'}
                   </label>
                   <select
                     value={leadForm.interest}
                     onChange={(e) => setLeadForm({ ...leadForm, interest: e.target.value })}
                     aria-label={kind === 'boarding_school' ? 'Select class' : 'Select course'}
-                    className="w-full h-9 px-3 text-xs text-[#0f1f3d] bg-[#e8f0fe] border border-[#bfdbfe] rounded-lg outline-none focus:border-[#3d7bff]"
+                    className="w-full h-8 px-2.5 text-[11.5px] text-[#0f1f3d] bg-white border border-[#bfdbfe] rounded-lg outline-none focus:border-[#2563eb]"
                   >
                     <option value="">{kind === 'boarding_school' ? 'Select class' : 'Select course'}</option>
                     {kind === 'boarding_school' ? (
@@ -2738,31 +2738,31 @@ export const ProfileClient: React.FC<{
                 </div>
               </div>
 
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[10px] leading-snug text-slate-500">
                 By submitting you agree to the <Link href="/#privacy" className="text-[#1d4ed8] hover:underline">Privacy Policy</Link> and <Link href="/#terms" className="text-[#1d4ed8] hover:underline">Terms</Link>.
               </p>
 
               <button
                 type="submit"
                 disabled={leadLoading}
-                className="w-full h-10 rounded-xl text-xs font-semibold text-[#0f1f3d] bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white hover:brightness-110 transition cursor-pointer inline-flex items-center justify-center gap-2 shadow-md"
+                className="w-full h-9 rounded-xl text-[11.5px] font-semibold bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white hover:brightness-110 transition cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-sm"
               >
                 <span>{leadLoading ? 'Submitting...' : 'Get free counselling'}</span>
                 <span>&rarr;</span>
               </button>
-              {leadStatus && <p className="text-xs text-[#0f766e] mt-1">{leadStatus}</p>}
+              {leadStatus && <p className="text-[11px] text-[#0f766e] mt-1">{leadStatus}</p>}
               </div>
             </form>
 
-            <div className="bg-[#fbf7ef] border border-[#93b4f5] rounded-2xl overflow-hidden shadow-sm">
+            <div className="bg-[#f8fbff] border border-[#c7d8f5] rounded-2xl overflow-hidden shadow-sm">
               <div
-                className="px-5 py-3 flex items-center justify-between shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_4px_14px_rgba(8,17,34,0.24)]"
+                className="px-4 py-2.5 flex items-center justify-between shadow-[inset_0_1px_0_rgba(147,197,253,0.35),0_4px_12px_rgba(8,17,34,0.2)]"
                 style={{ background: 'linear-gradient(125deg, #142749 0%, #1c3a6b 38%, #275394 52%, #1a3561 68%, #142749 100%)' }}
               >
-                <h2 className="text-base font-semibold text-white">Quick facts</h2>
+                <h2 className="text-[14px] font-semibold text-white">Quick facts</h2>
                 <span className="w-2 h-2 rounded-full bg-[#35d0c0]" />
               </div>
-              <div className="p-5 text-xs text-slate-500 divide-y divide-[#dbeafe]">
+              <div className="px-4 py-2.5 text-[11.5px] text-slate-500 divide-y divide-[#dbeafe]">
                 {[
                   ['Location', [data.city, data.state].filter(Boolean).join(', ')],
                   ['Type', data.ownership],
@@ -2774,10 +2774,10 @@ export const ProfileClient: React.FC<{
                   .map(([k, val]) => (
                     <div
                       key={String(k)}
-                      className="flex justify-between gap-3 py-2.5 first:pt-1 last:pb-1"
+                      className="flex items-start justify-between gap-3 py-1.5 first:pt-0.5 last:pb-0.5"
                     >
                       <span className="text-slate-500 shrink-0">{k}</span>
-                      <b className="text-[#0f1f3d] text-right font-semibold">{val}</b>
+                      <b className="text-[#0f1f3d] text-right font-semibold break-words min-w-0 leading-snug">{val}</b>
                     </div>
                   ))}
               </div>
