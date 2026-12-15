@@ -3551,6 +3551,110 @@ body.aq-home-light .aq-course-fold-marquee-card {
   width: 300px;
   white-space: normal;
 }
+
+/* ── Image 2 Paperclip Blog Cards (Website Theme Colors) ── */
+body.aq-home-light .aq-blog-pin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 24px;
+}
+body.aq-home-light .aq-blog-pin-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 165px 1fr;
+  gap: 20px;
+  align-items: center;
+  padding: 22px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, #ffffff 0%, #f4f8ff 100%);
+  border: 1.5px solid rgba(29, 78, 216, 0.16);
+  box-shadow: 0 18px 38px -22px rgba(14, 33, 64, 0.24);
+  text-decoration: none;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+body.aq-home-light .aq-blog-pin-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(29, 78, 216, 0.38);
+  box-shadow: 0 24px 48px -20px rgba(29, 78, 216, 0.28);
+}
+body.aq-home-light .aq-blog-pin-img-wrap {
+  position: relative;
+  width: 165px;
+  height: 175px;
+  border-radius: 14px;
+  overflow: visible;
+  background: #e8f1ff;
+  box-shadow: 0 10px 22px -12px rgba(14, 33, 64, 0.35);
+}
+body.aq-home-light .aq-blog-pin-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+  display: block;
+}
+body.aq-home-light .aq-blog-paperclip {
+  position: absolute;
+  top: -18px;
+  left: -10px;
+  width: 28px;
+  height: 46px;
+  z-index: 4;
+  filter: drop-shadow(0 3px 5px rgba(14, 33, 64, 0.22));
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+body.aq-home-light .aq-blog-pin-meta {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #4d6288;
+  margin-bottom: 6px;
+}
+body.aq-home-light .aq-blog-pin-body h4 {
+  margin: 0 0 8px;
+  font-family: 'Source Serif 4', Georgia, serif !important;
+  font-size: 1.32rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  color: #1d4ed8 !important;
+}
+body.aq-home-light .aq-blog-pin-body p {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #36507a;
+}
+body.aq-home-light .aq-blog-pin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 15px;
+  border-radius: 10px;
+  background: #e0ecff;
+  color: #1d4ed8;
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+body.aq-home-light .aq-blog-pin-card:hover .aq-blog-pin-btn {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+@media (max-width: 600px) {
+  body.aq-home-light .aq-blog-pin-grid {
+    grid-template-columns: 1fr;
+  }
+  body.aq-home-light .aq-blog-pin-card {
+    grid-template-columns: 1fr;
+  }
+  body.aq-home-light .aq-blog-pin-img-wrap {
+    width: 100%;
+    height: 180px;
+  }
+}
 body.aq-home-light .aq-course-fold-card {
   position: relative;
   display: flex;

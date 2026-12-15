@@ -985,13 +985,21 @@
   min-height: 100vh;
 }
 
-/* Exact Homepage Royal Blue Header (#214cb4) on Profile Pages */
+/* Exact Homepage Royal Blue Header (#214cb4), Font & Buttons on Profile Pages */
 .pf-ribbon header.nv,
 .pf-ribbon header.nv.s {
   background: #214cb4 !important;
   border-bottom: 3px solid #1a3d94 !important;
   border-image: none !important;
   box-shadow: 0 10px 28px -16px rgba(20, 50, 130, 0.7) !important;
+}
+.pf-ribbon header.nv nav.nl {
+  gap: clamp(10px, 1.3vw, 20px) !important;
+}
+.pf-ribbon header.nv nav.nl a {
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+  font-size: clamp(0.78rem, 0.92vw, 0.88rem) !important;
+  white-space: nowrap !important;
 }
 .pf-ribbon header.nv a,
 .pf-ribbon header.nv a span,
@@ -1000,6 +1008,47 @@
 }
 .pf-ribbon header.nv a.logo b {
   color: #cfe1ff !important;
+}
+.pf-ribbon header#nv .header-login,
+.pf-ribbon header#nv a.gs {
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+  border-radius: 12px !important;
+  height: 44px !important;
+}
+
+/* Light Homepage Card Color Combination on Profile Page (.tk) */
+.pf-ribbon .tk {
+  border-radius: 18px !important;
+  background:
+    linear-gradient(#ffffff, #ffffff) padding-box,
+    linear-gradient(135deg, rgba(37, 99, 235, 0.48), rgba(20, 184, 166, 0.38), rgba(249, 115, 22, 0.48)) border-box !important;
+  border: 2px solid transparent !important;
+  color: #0e2140 !important;
+}
+.pf-ribbon .tk-i h4 {
+  color: #0e2140 !important;
+  font-family: 'Fraunces', Georgia, serif !important;
+}
+.pf-ribbon .tk-i .lc,
+.pf-ribbon .tk p,
+.pf-ribbon .tk-i div[class*="text-"] {
+  color: #4d6288 !important;
+}
+.pf-ribbon .tk-c span {
+  background: #e6eefc !important;
+  color: #1e3a8a !important;
+  border-color: rgba(37, 99, 235, 0.22) !important;
+}
+.pf-ribbon .tk-f .v {
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
+}
+.pf-ribbon .tk-h {
+  background: #eef4ff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid rgba(37, 99, 235, 0.25) !important;
 }
 
 .pf-showcase-wrap {
@@ -1312,8 +1361,8 @@
   display: none !important;
 }
 .pf-ribbon .pg main > div > section {
-  background: #ffffff !important;
-  border: 1px solid rgba(37, 99, 235, 0.14) !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%) !important;
+  border: 1px solid rgba(37, 99, 235, 0.18) !important;
   border-top: 3px solid #2563eb !important;
   border-radius: 16px !important;
   box-shadow: 0 14px 32px -22px rgba(11, 30, 77, 0.22) !important;

@@ -83,6 +83,21 @@ export const ProfileClient: React.FC<{
   const [leadLoading, setLeadLoading] = useState(false);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('enquire') === '1' || window.location.hash === '#profile-counselling-form') {
+      window.setTimeout(() => {
+        const el = document.getElementById('profile-counselling-form');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const input = el.querySelector('input');
+          if (input instanceof HTMLInputElement) input.focus();
+        }
+      }, 220);
+    }
+  }, [slug]);
+
+  useEffect(() => {
     if (typeof window !== 'undefined') {
       const h = window.location.hash.replace('#', '') as TabKey;
       const q = new URLSearchParams(window.location.search).get('tab') as TabKey | null;
@@ -1070,12 +1085,13 @@ export const ProfileClient: React.FC<{
               <span>{shortlisted ? 'Shortlisted' : 'Shortlist'}</span>
             </button>
 
-            <Link
-              href={`/enquire?type=${kind === 'boarding_school' ? 'boarding_school' : 'college'}&slug=${encodeURIComponent(slug)}&id=${initialData?.id || ''}`}
+            <button
+              type="button"
+              onClick={() => document.getElementById('profile-counselling-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
               className="pf-sc-btn pf-sc-btn-teal"
             >
               <span>Enquire Now</span>
-            </Link>
+            </button>
 
             <Link
               href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
@@ -2654,6 +2670,7 @@ export const ProfileClient: React.FC<{
           {/* COMPACT STICKY RIGHT SIDEBAR — CLEANLY BELOW SECONDARY NAV, ZERO CROPPING */}
           <aside className="lg:sticky lg:top-[118px] space-y-3 pb-4">
             <form
+              id="profile-counselling-form"
               onSubmit={handleLeadSubmit}
               className="bg-[#f8fbff] border border-[#c7d8f5] rounded-2xl overflow-hidden shadow-sm"
             >
@@ -2830,7 +2847,7 @@ export const ProfileClient: React.FC<{
                       establishedYear={item.established_year}
                       coursesCount={item.courses_count}
                       shortDescription={item.short_description}
-                      compact
+                      viewCount={item.view_count ?? item.views ?? 0}
                     />
                   ))}
                 </div>
@@ -2863,7 +2880,7 @@ export const ProfileClient: React.FC<{
                       establishedYear={item.established_year}
                       coursesCount={item.courses_count}
                       shortDescription={item.short_description}
-                      compact
+                      viewCount={item.view_count ?? item.views ?? 0}
                     />
                   ))}
                 </div>

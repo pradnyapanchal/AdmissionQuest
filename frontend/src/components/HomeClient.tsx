@@ -1958,7 +1958,7 @@ export const HomeClient: React.FC<{
             </div>
           </div>
           <br />
-          <div className="bl">
+          <div className="aq-blog-pin-grid">
             {(homepage?.blogs?.length
               ? homepage.blogs
               : [
@@ -1967,24 +1967,52 @@ export const HomeClient: React.FC<{
                     category: 'Engineering',
                     title: 'JEE Main vs state CET at a glance',
                     snippet: 'Which exams open which doors, and how to plan your preparation.',
+                    image_url: '/images/eng-panel.jpg',
+                    published_at: '2026-12-10',
                   },
                   {
                     id: 2,
                     category: 'Management',
                     title: 'MBA vs PGDM: which to choose',
                     snippet: 'A plain comparison of recognition, fees and placements.',
+                    image_url: '/images/bs-panel.jpg',
+                    published_at: '2026-12-12',
                   },
                 ]
-            ).map((b: any, i: number) => (
-              <Link key={b.id} className="bc rv" href={b.slug ? `/blogs/${b.slug}` : '/blogs'} style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>
-                <small>{b.category}</small>
-                <h4>{b.title}</h4>
-                <p>{b.snippet}</p>
-                <span className="rm">
-                  Read article <i>→</i>
-                </span>
-              </Link>
-            ))}
+            ).map((b: any, i: number) => {
+              const blogImg = b.cover_image || b.image || b.image_url || (i % 2 === 0 ? '/images/eng-panel.jpg' : '/images/bs-panel.jpg');
+              const dateLabel = b.published_at || b.created_at
+                ? new Date(b.published_at || b.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                : b.category || 'Editorial';
+              return (
+                <Link key={b.id} className="aq-blog-pin-card rv" href={b.slug ? `/blogs/${b.slug}` : '/blogs'} style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>
+                  <div className="aq-blog-pin-img-wrap">
+                    <svg className="aq-blog-paperclip" viewBox="0 0 36 58" fill="none" aria-hidden="true">
+                      <path d="M24 16V40C24 46.6274 18.6274 52 12 52C5.37258 52 0 46.6274 0 40V12C0 6.47715 4.47715 2 10 2C15.5228 2 20 6.47715 20 12V36C20 39.3137 17.3137 42 14 42C10.6863 42 8 39.3137 8 36V14" transform="translate(6 2)" stroke="#1d4ed8" strokeWidth="2.8" strokeLinecap="round" />
+                    </svg>
+                    <img
+                      src={blogImg}
+                      alt={b.title}
+                      loading="lazy"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (img.dataset.fallbackApplied) return;
+                        img.dataset.fallbackApplied = '1';
+                        img.src = '/images/eng-panel.jpg';
+                      }}
+                    />
+                  </div>
+                  <div className="aq-blog-pin-body">
+                    <span className="aq-blog-pin-meta">{dateLabel} · {b.category || 'Guide'}</span>
+                    <h4>{b.title}</h4>
+                    <p>{b.snippet}</p>
+                    <span className="aq-blog-pin-btn">
+                      Read more <i>→</i>
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
