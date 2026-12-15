@@ -191,7 +191,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const stepPx = viewportW < 640 ? 276 : viewportW < 1024 ? 268 : 264;
+    const stepPx = viewportW < 640 ? 280 : viewportW < 1024 ? 276 : 274;
     const outerLimit = viewportW < 768 ? 1.55 : viewportW < 1280 ? 1.95 : 2.65;
     const speedCardsPerSec = 0.26; // Silky continuous glide (~3.8s per card, never stops/snaps)
 
@@ -343,6 +343,86 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         touchStartX.current = null;
       }}
     >
+      {/* Unique Luminous AdmissionQuest Animated Backdrop (Flowing Light-Ribbons & Comet Pulses) */}
+      <div className="aq-feat-bg-fx" aria-hidden="true">
+        <div className="aq-feat-aurora aq-feat-aurora-1" />
+        <div className="aq-feat-aurora aq-feat-aurora-2" />
+        <svg className="aq-feat-ribbons" viewBox="0 0 1440 540" preserveAspectRatio="none" fill="none">
+          <defs>
+            <linearGradient id="aqRibBase1" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#2563eb" stopOpacity="0.06" />
+              <stop offset="50%" stopColor="#0ea5e9" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#0d9488" stopOpacity="0.06" />
+            </linearGradient>
+            <linearGradient id="aqRibBase2" x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#0d9488" stopOpacity="0.06" />
+              <stop offset="50%" stopColor="#1d4ed8" stopOpacity="0.2" />
+              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.06" />
+            </linearGradient>
+            <linearGradient id="aqCometBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0" />
+              <stop offset="55%" stopColor="#2563eb" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#0ea5e9" stopOpacity="1" />
+            </linearGradient>
+            <linearGradient id="aqCometTeal" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#5eead4" stopOpacity="0" />
+              <stop offset="55%" stopColor="#0d9488" stopOpacity="0.92" />
+              <stop offset="100%" stopColor="#2563eb" stopOpacity="1" />
+            </linearGradient>
+          </defs>
+
+          {/* Subtle base sweeping S-ribbons */}
+          <path d="M-60 95 C260 15, 540 245, 880 120 C1150 20, 1320 140, 1510 65" stroke="url(#aqRibBase1)" strokeWidth="1.5" />
+          <path d="M-60 445 C280 340, 560 510, 920 380 C1180 285, 1340 410, 1510 345" stroke="url(#aqRibBase2)" strokeWidth="1.5" />
+          <path d="M-60 275 C320 170, 660 390, 1020 250 C1240 165, 1380 280, 1510 215" stroke="url(#aqRibBase1)" strokeWidth="1.25" />
+          <path d="M120 -30 C210 180, 90 360, 260 570" stroke="url(#aqRibBase2)" strokeWidth="1.2" />
+          <path d="M1310 -30 C1190 190, 1340 360, 1180 570" stroke="url(#aqRibBase1)" strokeWidth="1.2" />
+
+          {/* Glowing animated comet light-trails racing along the ribbons */}
+          <path
+            className="aq-feat-comet aq-feat-comet-1"
+            d="M-60 95 C260 15, 540 245, 880 120 C1150 20, 1320 140, 1510 65"
+            stroke="url(#aqCometBlue)"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+          <path
+            className="aq-feat-comet aq-feat-comet-2"
+            d="M-60 445 C280 340, 560 510, 920 380 C1180 285, 1340 410, 1510 345"
+            stroke="url(#aqCometTeal)"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+          <path
+            className="aq-feat-comet aq-feat-comet-3"
+            d="M-60 275 C320 170, 660 390, 1020 250 C1240 165, 1380 280, 1510 215"
+            stroke="url(#aqCometBlue)"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+          <path
+            className="aq-feat-comet aq-feat-comet-4"
+            d="M120 -30 C210 180, 90 360, 260 570"
+            stroke="url(#aqCometTeal)"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          <path
+            className="aq-feat-comet aq-feat-comet-5"
+            d="M1310 -30 C1190 190, 1340 360, 1180 570"
+            stroke="url(#aqCometBlue)"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+        </svg>
+
+        {/* Subtle glowing floating glints */}
+        <span className="aq-feat-glint aq-feat-glint-1" />
+        <span className="aq-feat-glint aq-feat-glint-2" />
+        <span className="aq-feat-glint aq-feat-glint-3" />
+        <span className="aq-feat-glint aq-feat-glint-4" />
+      </div>
+
       {/* Centered Showcase Header with Subtle Curved Flourish */}
       <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-7 relative z-10">
         <span className="inline-block text-[11px] font-bold uppercase tracking-[0.16em] text-[#1d4ed8] mb-1">
