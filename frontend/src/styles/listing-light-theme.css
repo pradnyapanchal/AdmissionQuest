@@ -342,7 +342,7 @@ body.aq-listing-light .aq-listing-root > header#nv {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(296px, 84vw);
+  width: min(256px, 78vw);
 }
 .aq-sc-card[data-center="true"] {
   border-color: rgba(37, 99, 235, 0.36);

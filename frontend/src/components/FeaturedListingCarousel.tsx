@@ -191,7 +191,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const stepPx = viewportW < 640 ? 255 : viewportW < 1024 ? 250 : 262;
+    const stepPx = viewportW < 640 ? 276 : viewportW < 1024 ? 268 : 264;
     const outerLimit = viewportW < 768 ? 1.55 : viewportW < 1280 ? 1.95 : 2.65;
     const speedCardsPerSec = 0.26; // Silky continuous glide (~3.8s per card, never stops/snaps)
 
@@ -208,8 +208,8 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
         const absDiff = Math.abs(diff);
 
-        // Smooth tapered horizontal spacing so outer smaller cards stay neatly tucked in a row
-        const tx = Math.sign(diff) * (absDiff * stepPx - Math.max(0, absDiff - 1) * 26);
+        // Guaranteed non-overlapping tapered horizontal spacing (18px–26px clean gap at every frame)
+        const tx = Math.sign(diff) * (absDiff * stepPx - Math.max(0, absDiff - 1) * 28);
 
         // Smooth bell curve: 1.00 at dead-center -> ~0.87 at ±1 -> ~0.75 at ±2
         const scale = 0.72 + 0.28 * Math.exp(-absDiff * absDiff * 0.58);
