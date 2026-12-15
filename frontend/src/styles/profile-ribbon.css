@@ -1014,8 +1014,62 @@
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
   font-size: 14.5px !important;
   font-weight: 600 !important;
+  letter-spacing: 0.005em !important;
+  line-height: 1 !important;
   border-radius: 12px !important;
   height: 44px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  text-decoration: none !important;
+  white-space: nowrap;
+}
+.pf-ribbon header#nv a.lg.hl.header-login {
+  padding: 0 18px 0 8px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+}
+.pf-ribbon header#nv a.lg.hl.header-login .av {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pf-ribbon header#nv a.gs {
+  padding: 0 8px 0 20px !important;
+  background: #ffffff !important;
+  background-image: none !important;
+  border: 1px solid #ffffff !important;
+  box-shadow: 0 1px 2px rgba(10, 30, 90, 0.25), 0 8px 20px -10px rgba(8, 25, 80, 0.6) !important;
+  color: #173a96 !important;
+}
+.pf-ribbon header#nv a.gs span:not(.ar) {
+  color: #173a96 !important;
+  font-weight: 650 !important;
+}
+.pf-ribbon header#nv a.gs .ar {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: #214cb4 !important;
+  background-image: linear-gradient(135deg, #2a62ee, #173a96) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pf-ribbon header#nv a.gs .ar svg {
+  width: 15px;
+  height: 15px;
+  fill: none !important;
+  stroke: #ffffff !important;
+  stroke-width: 2.2;
 }
 
 /* Light Homepage Card Color Combination on Profile Page (.tk) */
