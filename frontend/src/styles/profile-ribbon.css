@@ -9,7 +9,7 @@
   --ac2: #5b8cff;
   --teal: #38c4d8;
   --gold: #f4c95d;
-  --bar: 48px;
+  --bar: 64px;
   --serif: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   background: #041330;
   color: var(--ink);
@@ -97,9 +97,9 @@
 /* hero */
 .pf-ribbon .hero {
   display: block !important;
-  height: 432px !important;
+  height: auto !important;
   min-height: 432px !important;
-  padding: 0 !important;
+  padding: 24px 0 36px !important;
   margin: 0 !important;
   justify-content: flex-start !important;
   align-items: stretch !important;
@@ -176,8 +176,8 @@
 .pf-ribbon .eyebrow {
   margin: 0;
   align-self: flex-start;
-  padding-right: 76px;
-  font-size: clamp(0.5rem, 0.68vw, 0.62rem);
+  padding-right: 0;
+  font-size: clamp(0.56rem, 0.72vw, 0.68rem);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   font-weight: 600;
@@ -190,24 +190,23 @@
 }
 .pf-ribbon h1 {
   margin: 0;
-  padding-right: 76px;
+  padding-right: 0;
   font-family: var(--serif);
-  font-size: clamp(1.12rem, 1.95vw, 1.62rem);
-  line-height: 1.15;
+  font-size: clamp(1.18rem, 2vw, 1.7rem);
+  line-height: 1.16;
   font-weight: 700;
   color: #fff;
   letter-spacing: -0.01em;
 }
 .pf-ribbon .rate {
-  position: absolute;
-  top: 0;
-  left: calc(100% - 18px);
-  margin: 0;
+  position: static;
+  margin: 2px 0 4px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font-size: 0.72rem;
-  color: var(--mut);
+  gap: 8px 12px;
+  font-size: 0.76rem;
+  color: #cbd5e1;
   z-index: 2;
 }
 .pf-ribbon .rate b {

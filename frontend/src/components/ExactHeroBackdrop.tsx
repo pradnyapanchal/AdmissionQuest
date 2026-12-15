@@ -92,13 +92,22 @@ export const MobileGalaxyOverlay: React.FC = () => {
     };
 
     const mStars = [
-      { x: 0.62, y: 0.12, r: 1.3, p: 0.4, sp: 1.4, gold: true },
-      { x: 0.74, y: 0.17, r: 1.1, p: 1.8, sp: 1.7, gold: false },
-      { x: 0.48, y: 0.19, r: 1.4, p: 3.1, sp: 1.3, gold: false },
-      { x: 0.36, y: 0.25, r: 1.3, p: 0.9, sp: 1.5, gold: true },
-      { x: 0.66, y: 0.24, r: 1.2, p: 2.5, sp: 1.8, gold: false },
-      { x: 0.28, y: 0.31, r: 1.1, p: 4.2, sp: 1.4, gold: false },
-      { x: 0.54, y: 0.29, r: 1.2, p: 5.1, sp: 1.6, gold: true },
+      { x: 0.18, y: 0.06, r: 1.3, p: 0.2, sp: 1.4, gold: true },
+      { x: 0.30, y: 0.09, r: 1.0, p: 1.4, sp: 1.8, gold: false },
+      { x: 0.44, y: 0.05, r: 1.4, p: 2.8, sp: 1.3, gold: false },
+      { x: 0.60, y: 0.08, r: 1.3, p: 0.7, sp: 1.5, gold: true },
+      { x: 0.76, y: 0.06, r: 1.2, p: 2.1, sp: 1.7, gold: false },
+      { x: 0.86, y: 0.12, r: 1.1, p: 3.6, sp: 1.6, gold: true },
+      { x: 0.22, y: 0.18, r: 1.2, p: 4.1, sp: 1.4, gold: false },
+      { x: 0.38, y: 0.17, r: 1.0, p: 1.1, sp: 1.9, gold: false },
+      { x: 0.54, y: 0.16, r: 1.4, p: 2.9, sp: 1.3, gold: true },
+      { x: 0.70, y: 0.18, r: 1.1, p: 5.0, sp: 1.5, gold: false },
+      { x: 0.82, y: 0.22, r: 1.0, p: 0.9, sp: 1.7, gold: false },
+      { x: 0.26, y: 0.29, r: 1.2, p: 3.3, sp: 1.5, gold: true },
+      { x: 0.48, y: 0.27, r: 1.1, p: 4.7, sp: 1.6, gold: false },
+      { x: 0.66, y: 0.28, r: 1.2, p: 1.9, sp: 1.4, gold: true },
+      { x: 0.36, y: 0.34, r: 1.0, p: 2.4, sp: 1.8, gold: false },
+      { x: 0.58, y: 0.34, r: 1.1, p: 5.4, sp: 1.3, gold: false },
     ];
 
     const mPlanets = [
@@ -320,21 +329,43 @@ export const ExactHeroBackdrop: React.FC = () => {
     };
 
     const stars = [
-      { x: 0.825, y: 0.088, r: 1.5, p: 0.2, sp: 1.25, tint: '255,244,214', spike: true },
-      { x: 0.885, y: 0.115, r: 1.1, p: 1.8, sp: 1.65, tint: '224,242,254', spike: false },
-      { x: 0.745, y: 0.155, r: 1.4, p: 3.1, sp: 1.15, tint: '255,255,255', spike: true },
-      { x: 0.805, y: 0.178, r: 1.4, p: 0.9, sp: 1.45, tint: '254,243,199', spike: true },
-      { x: 0.865, y: 0.195, r: 1.0, p: 2.5, sp: 1.85, tint: '219,234,254', spike: false },
-      { x: 0.695, y: 0.225, r: 1.5, p: 4.2, sp: 1.35, tint: '255,255,255', spike: true },
-      { x: 0.775, y: 0.245, r: 1.2, p: 5.1, sp: 1.55, tint: '254,240,138', spike: false },
-      { x: 0.845, y: 0.258, r: 1.3, p: 1.1, sp: 1.75, tint: '224,242,254', spike: true },
-      { x: 0.665, y: 0.295, r: 1.1, p: 3.7, sp: 1.3, tint: '255,255,255', spike: false },
-      { x: 0.735, y: 0.305, r: 1.3, p: 2.2, sp: 1.5, tint: '254,243,199', spike: true },
-      { x: 0.798, y: 0.295, r: 1.0, p: 4.8, sp: 2.0, tint: '224,242,254', spike: false },
-      { x: 0.905, y: 0.155, r: 1.2, p: 0.6, sp: 1.4, tint: '255,255,255', spike: true },
+      { x: 0.632, y: 0.045, r: 1.6, p: 0.2, sp: 1.25, tint: '255,244,214', spike: true },
+      { x: 0.672, y: 0.085, r: 1.1, p: 1.4, sp: 1.75, tint: '224,242,254', spike: false },
+      { x: 0.715, y: 0.038, r: 1.5, p: 2.7, sp: 1.2, tint: '255,255,255', spike: true },
+      { x: 0.758, y: 0.072, r: 1.2, p: 0.9, sp: 1.6, tint: '254,243,199', spike: false },
+      { x: 0.805, y: 0.042, r: 1.7, p: 3.5, sp: 1.35, tint: '255,255,255', spike: true },
+      { x: 0.852, y: 0.068, r: 1.1, p: 4.8, sp: 1.85, tint: '219,234,254', spike: false },
+      { x: 0.898, y: 0.045, r: 1.6, p: 1.1, sp: 1.4, tint: '254,240,138', spike: true },
+      { x: 0.942, y: 0.078, r: 1.4, p: 2.2, sp: 1.65, tint: '224,242,254', spike: true },
+      { x: 0.625, y: 0.145, r: 1.3, p: 3.9, sp: 1.45, tint: '255,255,255', spike: false },
+      { x: 0.665, y: 0.168, r: 1.5, p: 0.6, sp: 1.3, tint: '254,243,199', spike: true },
+      { x: 0.708, y: 0.132, r: 1.1, p: 5.1, sp: 1.9, tint: '224,242,254', spike: false },
+      { x: 0.748, y: 0.165, r: 1.4, p: 1.8, sp: 1.5, tint: '255,255,255', spike: true },
+      { x: 0.795, y: 0.135, r: 1.0, p: 2.9, sp: 1.7, tint: '219,234,254', spike: false },
+      { x: 0.838, y: 0.158, r: 1.6, p: 4.3, sp: 1.25, tint: '254,240,138', spike: true },
+      { x: 0.882, y: 0.128, r: 1.2, p: 0.4, sp: 1.8, tint: '224,242,254', spike: false },
+      { x: 0.928, y: 0.152, r: 1.4, p: 3.1, sp: 1.4, tint: '255,255,255', spike: true },
+      { x: 0.642, y: 0.225, r: 1.5, p: 1.5, sp: 1.35, tint: '254,243,199', spike: true },
+      { x: 0.688, y: 0.242, r: 1.1, p: 4.0, sp: 1.75, tint: '224,242,254', spike: false },
+      { x: 0.732, y: 0.215, r: 1.3, p: 2.4, sp: 1.55, tint: '255,255,255', spike: false },
+      { x: 0.778, y: 0.238, r: 1.5, p: 5.3, sp: 1.3, tint: '254,240,138', spike: true },
+      { x: 0.822, y: 0.218, r: 1.0, p: 0.8, sp: 1.9, tint: '219,234,254', spike: false },
+      { x: 0.865, y: 0.235, r: 1.4, p: 3.7, sp: 1.45, tint: '224,242,254', spike: true },
+      { x: 0.905, y: 0.222, r: 1.1, p: 2.0, sp: 1.65, tint: '255,255,255', spike: false },
+      { x: 0.668, y: 0.298, r: 1.3, p: 4.5, sp: 1.5, tint: '255,255,255', spike: true },
+      { x: 0.712, y: 0.318, r: 1.1, p: 1.2, sp: 1.8, tint: '224,242,254', spike: false },
+      { x: 0.758, y: 0.295, r: 1.5, p: 3.3, sp: 1.25, tint: '254,243,199', spike: true },
+      { x: 0.802, y: 0.312, r: 1.2, p: 5.6, sp: 1.6, tint: '219,234,254', spike: false },
+      { x: 0.848, y: 0.292, r: 1.4, p: 0.5, sp: 1.4, tint: '255,255,255', spike: true },
+      { x: 0.885, y: 0.285, r: 1.0, p: 2.6, sp: 1.85, tint: '254,240,138', spike: false },
+      { x: 0.692, y: 0.358, r: 1.1, p: 4.2, sp: 1.55, tint: '224,242,254', spike: false },
+      { x: 0.742, y: 0.365, r: 1.3, p: 1.7, sp: 1.4, tint: '255,255,255', spike: true },
+      { x: 0.795, y: 0.355, r: 1.0, p: 3.8, sp: 1.7, tint: '254,243,199', spike: false },
+      { x: 0.838, y: 0.348, r: 1.2, p: 0.9, sp: 1.6, tint: '224,242,254', spike: false },
+      { x: 0.918, y: 0.098, r: 1.0, p: 4.9, sp: 1.95, tint: '255,255,255', spike: false },
     ];
 
-    // All 9 bright, unique Solar System bodies (Mercury, Venus, Earth, Moon, Mars, Jupiter, Saturn, Uranus, Neptune)
+    // All 9 bright, unique Solar System bodies spread cleanly across her ENTIRE wide billowing hair!
     type PlanetSpec = {
       kind: SolarPlanetKind;
       x: number;
@@ -344,16 +375,85 @@ export const ExactHeroBackdrop: React.FC = () => {
       r: number;
     };
     const planets: PlanetSpec[] = [
-      { kind: 'mercury', x: 0.822, y: 0.105, vx: 0.008, vy: 0.005, r: 6.2 },
-      { kind: 'venus', x: 0.728, y: 0.205, vx: 0.009, vy: -0.006, r: 8.8 },
-      { kind: 'earth', x: 0.792, y: 0.165, vx: -0.007, vy: 0.006, r: 10.6 },
-      { kind: 'moon', x: 0.752, y: 0.265, vx: 0.008, vy: -0.005, r: 5.8 },
-      { kind: 'mars', x: 0.855, y: 0.228, vx: -0.008, vy: -0.005, r: 8.4 },
-      { kind: 'jupiter', x: 0.688, y: 0.258, vx: 0.006, vy: 0.004, r: 13.4 },
-      { kind: 'saturn', x: 0.878, y: 0.132, vx: -0.0065, vy: 0.005, r: 11.4 },
-      { kind: 'uranus', x: 0.818, y: 0.268, vx: -0.007, vy: -0.0045, r: 9.2 },
-      { kind: 'neptune', x: 0.742, y: 0.302, vx: 0.007, vy: -0.005, r: 9.6 },
+      { kind: 'mercury', x: 0.652, y: 0.088, vx: 0.009, vy: 0.005, r: 6.4 },
+      { kind: 'venus', x: 0.715, y: 0.195, vx: 0.0085, vy: -0.0055, r: 9.2 },
+      { kind: 'earth', x: 0.782, y: 0.095, vx: -0.0075, vy: 0.006, r: 11.2 },
+      { kind: 'moon', x: 0.748, y: 0.275, vx: 0.008, vy: -0.005, r: 6.0 },
+      { kind: 'mars', x: 0.875, y: 0.238, vx: -0.0085, vy: -0.0055, r: 8.8 },
+      { kind: 'jupiter', x: 0.675, y: 0.248, vx: 0.0065, vy: 0.0045, r: 14.0 },
+      { kind: 'saturn', x: 0.892, y: 0.095, vx: -0.007, vy: 0.005, r: 12.2 },
+      { kind: 'uranus', x: 0.822, y: 0.295, vx: -0.0075, vy: -0.0045, r: 9.8 },
+      { kind: 'neptune', x: 0.728, y: 0.325, vx: 0.0075, vy: -0.005, r: 10.0 },
     ];
+
+    // Two orbiting space satellites gliding inside her galaxy hair!
+    const satellites = [
+      { x: 0.665, y: 0.145, vx: 0.016, vy: 0.007, rot: 0.28, scale: 0.92 },
+      { x: 0.865, y: 0.168, vx: -0.014, vy: 0.008, rot: -0.32, scale: 0.82 },
+    ];
+
+    const drawSatellite = (sx: number, sy: number, rot: number, t: number, scaleMul: number) => {
+      cx.save();
+      cx.translate(sx, sy);
+      cx.rotate(rot + Math.sin(t * 0.9) * 0.12);
+      const sc = Math.max(0.65, Math.min(1.0, W / 1280)) * scaleMul;
+      cx.scale(sc, sc);
+
+      // Solar panel wings (left & right royal-blue/cyan photovoltaic grids)
+      cx.strokeStyle = '#93c5fd';
+      cx.lineWidth = 1.0;
+      const drawWing = (x0: number) => {
+        const wg = cx.createLinearGradient(x0, -4.5, x0 + 13, 4.5);
+        wg.addColorStop(0, '#1d4ed8');
+        wg.addColorStop(0.5, '#38bdf8');
+        wg.addColorStop(1, '#1e40af');
+        cx.fillStyle = wg;
+        cx.fillRect(x0, -4.5, 13, 9);
+        cx.strokeRect(x0, -4.5, 13, 9);
+        cx.beginPath();
+        cx.moveTo(x0 + 4.3, -4.5); cx.lineTo(x0 + 4.3, 4.5);
+        cx.moveTo(x0 + 8.6, -4.5); cx.lineTo(x0 + 8.6, 4.5);
+        cx.moveTo(x0, 0); cx.lineTo(x0 + 13, 0);
+        cx.stroke();
+      };
+      drawWing(-18.5);
+      drawWing(5.5);
+
+      // Connecting struts
+      cx.strokeStyle = '#cbd5e1';
+      cx.lineWidth = 1.4;
+      cx.beginPath();
+      cx.moveTo(-5.5, 0); cx.lineTo(-4.2, 0);
+      cx.moveTo(4.2, 0); cx.lineTo(5.5, 0);
+      cx.stroke();
+
+      // Central metallic gold-foil satellite bus
+      const busG = cx.createLinearGradient(-4.5, -5, 4.5, 5);
+      busG.addColorStop(0, '#fef08a');
+      busG.addColorStop(0.5, '#f59e0b');
+      busG.addColorStop(1, '#92400e');
+      cx.fillStyle = busG;
+      cx.strokeStyle = '#e2e8f0';
+      cx.lineWidth = 0.9;
+      cx.fillRect(-4.5, -5, 9, 10);
+      cx.strokeRect(-4.5, -5, 9, 10);
+
+      // Parabolic dish antenna on top
+      cx.strokeStyle = '#e2e8f0';
+      cx.lineWidth = 1.1;
+      cx.beginPath();
+      cx.moveTo(0, -5); cx.lineTo(0, -8.5);
+      cx.arc(0, -9.5, 3.2, 0.25 * Math.PI, 0.75 * Math.PI, true);
+      cx.stroke();
+
+      // Blinking telemetry beacon
+      const blink = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 5.2));
+      cx.fillStyle = `rgba(56,189,248,${blink.toFixed(2)})`;
+      cx.beginPath();
+      cx.arc(0, -10.2, 1.8, 0, 6.283);
+      cx.fill();
+      cx.restore();
+    };
 
     type RocketAgent = {
       x: number;
@@ -948,6 +1048,21 @@ export const ExactHeroBackdrop: React.FC = () => {
           const rk = rockets[i];
           const angle = Math.atan2(rk.vy * drawH, rk.vx * drawW) + Math.PI / 2;
           drawAerospaceRocket(pxOf(rk.x), pyOf(rk.y), angle, t + i * 1.7, rk.scale);
+        }
+
+        // 4. Two orbiting space satellites gliding inside her galaxy hair
+        for (let sIdx = 0; sIdx < satellites.length; sIdx++) {
+          const sat = satellites[sIdx];
+          if (!prefersReduced) {
+            sat.x += sat.vx * dt;
+            sat.y += sat.vy * dt;
+            const cl = clampToDesktopHair(sat.x, sat.y, 0.032);
+            sat.x = cl.x;
+            sat.y = cl.y;
+            if (cl.hitX !== 0) sat.vx = cl.hitX * Math.abs(sat.vx);
+            if (cl.hitY !== 0) sat.vy = cl.hitY * Math.abs(sat.vy);
+          }
+          drawSatellite(pxOf(sat.x), pyOf(sat.y), sat.rot, t + sIdx * 2.1, sat.scale);
         }
 
         cx.restore();

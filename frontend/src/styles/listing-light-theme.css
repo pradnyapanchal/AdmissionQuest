@@ -212,13 +212,32 @@ body.aq-listing-light .aq-listing-root a.bg-gradient-to-r {
   color: #ffffff !important;
   border-color: #1d4ed8 !important;
 }
-/* Segmented pills, SEO tables & BelowListingSeoBlock on Light Theme */
-body.aq-listing-light .aq-listing-root .inline-flex.rounded-full {
+/* Segmented pills, SEO tables & BelowListingSeoBlock on Light Theme (scoped to main, NEVER footer!) */
+body.aq-listing-light .aq-listing-root main .inline-flex.rounded-full {
   background: #e6eefc !important;
   border-color: rgba(37, 99, 235, 0.22) !important;
 }
-body.aq-listing-light .aq-listing-root .inline-flex.rounded-full button:not(.bg-\[\#2563eb\]):not(.bg-\[\#3d7bff\]) {
+body.aq-listing-light .aq-listing-root main .inline-flex.rounded-full button:not(.bg-\[\#2563eb\]):not(.bg-\[\#3d7bff\]) {
   color: #1d3f7a !important;
+}
+body.aq-listing-light footer#footer a.rounded-full {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.26) !important;
+}
+body.aq-listing-light footer#footer a.rounded-full:hover {
+  background: rgba(47, 99, 232, 0.35) !important;
+  color: #7dd3fc !important;
+  border-color: #7dd3fc !important;
+}
+body.aq-listing-light footer#footer button.rounded-full {
+  background: rgba(47, 99, 232, 0.24) !important;
+  color: #e0f2fe !important;
+  border-color: rgba(96, 165, 250, 0.55) !important;
+}
+body.aq-listing-light footer#footer button.rounded-full:hover {
+  background: #2f63e8 !important;
+  color: #ffffff !important;
 }
 body.aq-listing-light .aq-listing-root section.below-seo,
 body.aq-listing-light .aq-listing-root [data-seo-block] {

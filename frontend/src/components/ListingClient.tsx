@@ -52,6 +52,9 @@ export const ListingClient: React.FC<{
   const [feeTiers, setFeeTiers] = useState<FeeTierOption[]>(DEFAULT_FEE_TIERS);
   useEffect(() => {
     document.body.classList.add('aq-listing-light');
+    if (typeof window !== 'undefined' && !window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
     return () => {
       document.body.classList.remove('aq-listing-light');
     };
@@ -238,7 +241,7 @@ export const ListingClient: React.FC<{
     >
       <SiteHeader />
 
-      <main className="w-full px-3 sm:px-4 md:px-8 py-4 sm:py-6 md:py-8">
+      <main className="w-full min-h-[82vh] px-3 sm:px-4 md:px-8 py-4 sm:py-6 md:py-8">
         <div className="w-full space-y-4 sm:space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs">
             <Breadcrumbs items={breadcrumbItems} />

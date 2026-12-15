@@ -132,6 +132,12 @@ export const HomeClient: React.FC<{
 
   useIsoLayoutEffect(() => {
     document.body.classList.add('aq-home-light');
+    if (typeof window !== 'undefined' && !window.location.hash) {
+      if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+      }
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
     return () => {
       document.body.classList.remove('aq-home-light');
     };
