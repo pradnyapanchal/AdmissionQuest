@@ -16,7 +16,8 @@ import {
   ArrowLeft,
   GraduationCap,
   IndianRupee,
-  Trophy,
+  Award,
+  BookOpen,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -29,7 +30,6 @@ import {
   ListOrdered,
   Mail,
   Eye,
-  Star,
 } from 'lucide-react';
 import { api, clearAuthSession, getAccessToken } from '@/lib/api';
 import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
@@ -983,7 +983,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   },
                   { id: 'review-queue', icon: <AlertTriangle className="w-3.5 h-3.5" />, label: `Data Review Queue (${flaggedColleges.length})` },
                   { id: 'photo-queue', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Photos & Media Approvals' },
-                  { id: 'manage-reviews', icon: <Star className="w-3.5 h-3.5" />, label: 'Manage Reviews' },
+                  { id: 'manage-reviews', icon: <BookOpen className="w-3.5 h-3.5" />, label: 'Manage Reviews' },
                 ],
               },
               {
@@ -995,10 +995,10 @@ export const SuperAdminDashboard: React.FC = () => {
                   { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
                   { id: 'seo-suite', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO Health & CWV Suite' },
                   { id: 'top-lists', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Top Schools & Curated Lists' },
-                  { id: 'featured-schools', icon: <Star className="w-3.5 h-3.5" />, label: `Featured Schools (${stats?.featured_count ?? 0})` },
+                  { id: 'featured-schools', icon: <GraduationCap className="w-3.5 h-3.5" />, label: `Featured Schools (${stats?.featured_count ?? 0})` },
                   { id: 'featured-views', icon: <Eye className="w-3.5 h-3.5" />, label: 'Featured Views & Counts' },
                   { id: 'featured-history', icon: <Clock className="w-3.5 h-3.5" />, label: 'Featured History & Revert' },
-                  { id: 'showcase', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Featured Placements (Showcase)' },
+                  { id: 'showcase', icon: <Award className="w-3.5 h-3.5" />, label: 'Featured Placements (Showcase)' },
                   { id: 'blogs-cms', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Blogs Management' },
                   { id: 'editorial-crud', icon: <Home className="w-3.5 h-3.5" />, label: 'About Us & Guides' },
                   { id: 'faqs-manager', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'FAQs Manager' },
@@ -1017,7 +1017,7 @@ export const SuperAdminDashboard: React.FC = () => {
                   { id: 'add-new', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add College / Import' },
                   { id: 'add-boarding', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add Boarding School' },
                   { id: 'all-institutions-full', icon: <Building2 className="w-3.5 h-3.5" />, label: 'All Data (Incl. Hidden)' },
-                  { id: 'rank-institutions', icon: <Trophy className="w-3.5 h-3.5" />, label: 'Rank Institutions' },
+                  { id: 'rank-institutions', icon: <Award className="w-3.5 h-3.5" />, label: 'Rank Institutions' },
                 ],
               },
               {

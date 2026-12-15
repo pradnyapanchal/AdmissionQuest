@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { BookOpen, GraduationCap } from 'lucide-react';
 import { api, getStoredUser } from '@/lib/api';
 import { FavouriteAuthModal } from '@/components/FavouriteAuthModal';
 
@@ -119,7 +120,14 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             <img
               src={imageUrl}
               alt={imageAlt || `${name}, ${city}, ${state} campus`}
+              loading="lazy"
               className="h-full w-full object-cover block"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (img.dataset.fallbackApplied) return;
+                img.dataset.fallbackApplied = '1';
+                img.src = isBoardingCard ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg';
+              }}
             />
           ) : (
             <svg viewBox="0 0 240 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -166,12 +174,12 @@ export const TicketCard: React.FC<TicketCardProps> = ({
               <span key={idx}>{c}</span>
             ))}
             {Number(rating) > 0 ? (
-              <span style={{ background: 'rgba(216,179,106,0.18)', borderColor: 'rgba(216,179,106,0.45)', color: '#fde68a' }}>
-                ★ {Number(rating).toFixed(1)}
+              <span style={{ background: 'rgba(29,78,216,0.16)', borderColor: 'rgba(59,130,246,0.45)', color: '#dbeafe', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <GraduationCap className="w-3 h-3" aria-hidden="true" /> {Number(rating).toFixed(1)}
               </span>
             ) : (
-              <span style={{ background: 'rgba(148,163,184,0.14)', borderColor: 'rgba(148,163,184,0.32)', color: '#cbd5e1' }}>
-                No reviews yet
+              <span style={{ background: 'rgba(148,163,184,0.14)', borderColor: 'rgba(148,163,184,0.32)', color: '#cbd5e1', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <BookOpen className="w-3 h-3" aria-hidden="true" /> Verified
               </span>
             )}
             {typeof viewCount === 'number' && viewCount >= 0 && (

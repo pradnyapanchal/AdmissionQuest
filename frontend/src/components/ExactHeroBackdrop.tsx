@@ -1143,6 +1143,18 @@ export const ExactHeroBackdrop: React.FC = () => {
           fill="#c4dfff"
           opacity="0.44"
         />
+        {/* Subtle Animated Interconnected Background Flow Lines (Flowing Leftward) */}
+        <g className="aq-hero-flow-lines" opacity="0.34">
+          <path className="aq-dash-trail" d="M740 48 C620 74, 480 42, 340 84 C210 122, 95 92, -10 118" stroke="#93c5fd" strokeWidth="1.2" />
+          <path className="aq-dash-trail" d="M680 186 C560 154, 430 198, 290 162 C165 130, 75 168, -10 150" stroke="#7dd3fc" strokeWidth="1.15" />
+          <path className="aq-dash-trail" d="M640 318 C510 292, 385 336, 240 296 C135 268, 55 298, -10 282" stroke="#93c5fd" strokeWidth="1.1" />
+          <path d="M480 62 L422 162 L340 84 M290 162 L240 296 L342 326" stroke="#bfdbfe" strokeWidth="0.9" strokeDasharray="3 5" />
+          <circle cx="480" cy="62" r="2.6" fill="#60a5fa" />
+          <circle cx="340" cy="84" r="2.6" fill="#60a5fa" />
+          <circle cx="290" cy="162" r="2.4" fill="#38bdf8" />
+          <circle cx="240" cy="296" r="2.4" fill="#60a5fa" />
+        </g>
+
         <path
           className="aq-dash-trail"
           d="M72 44 C168 92, 292 114, 434 62 C486 44, 535 56, 594 82"
@@ -1232,12 +1244,11 @@ export const ExactHeroBackdrop: React.FC = () => {
           <path d="M-15 -8 Q0 -4 15 -8 M-15 8 Q0 4 15 8" fill="none" stroke="#9abce8" strokeWidth="1.1" />
         </g>
 
-        {/* Crisp Vector Icon 6: Floating Trophy / Merit Award (Mid-Center) */}
-        <g className="aq-svg-ic aq-svg-trophy" transform="translate(422 162)" opacity="0.74">
-          <path d="M-12 -14 H12 V-2 C12 7 6 12 0 12 C-6 12 -12 7 -12 -2 Z" fill="#fef3c7" fillOpacity="0.65" stroke="#7aa4de" strokeWidth="1.5" strokeLinejoin="round" />
-          <path d="M-12 -10 H-18 C-18 -2 -14 2 -10 2 M12 -10 H18 C18 -2 14 2 10 2" fill="none" stroke="#7aa4de" strokeWidth="1.4" strokeLinecap="round" />
-          <line x1="0" y1="12" x2="0" y2="20" stroke="#7aa4de" strokeWidth="1.6" />
-          <rect x="-9" y="20" width="18" height="4" rx="2" fill="#dbeafe" stroke="#7aa4de" strokeWidth="1.3" />
+        {/* Crisp Vector Icon 6: Floating Study Lightbulb (Mid-Center) */}
+        <g className="aq-svg-ic aq-svg-lightbulb" transform="translate(422 162)" opacity="0.78">
+          <path d="M0 -16 C-9 -16 -15 -9 -15 -1 C-15 5 -11 9 -8 13 L-7 17 H7 L8 13 C11 9 15 5 15 -1 C15 -9 9 -16 0 -16 Z" fill="#fef3c7" fillOpacity="0.65" stroke="#7aa4de" strokeWidth="1.5" strokeLinejoin="round" />
+          <line x1="-5" y1="21" x2="5" y2="21" stroke="#7aa4de" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M-4 3 L0 -4 L4 3" fill="none" stroke="#7aa4de" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
         </g>
 
         {/* Crisp Vector Icon 7: Floating Compass / Discovery Star */}

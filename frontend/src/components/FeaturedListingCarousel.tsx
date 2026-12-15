@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Eye, Heart, MapPin, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, GraduationCap, Heart, MapPin } from 'lucide-react';
 import { api, type BoardingSchoolItem, type CollegeItem } from '@/lib/api';
 
 interface FeaturedListingCarouselProps {
@@ -475,8 +475,8 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                   {/* Rating + Real DB View Count */}
                   <div className="mt-2.5 flex items-center gap-2.5 text-[11px] font-semibold">
                     {ratingVal > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-[#b45309]">
-                        <Star className="w-3.5 h-3.5 fill-[#f59e0b] text-[#f59e0b]" />
+                      <span className="inline-flex items-center gap-1 text-[#1d4ed8]">
+                        <GraduationCap className="w-3.5 h-3.5 text-[#1d4ed8]" />
                         {ratingVal.toFixed(1)}
                       </span>
                     ) : (

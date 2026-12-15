@@ -823,7 +823,7 @@ export const HomeClient: React.FC<{
                       </div>
                     </div>
                     <span style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700 }}>
-                      {h.manual_rank ? `#${h.manual_rank}` : Number(h.rating) > 0 ? `★ ${Number(h.rating).toFixed(1)}` : 'No reviews yet'}
+                      {h.manual_rank ? `#${h.manual_rank}` : Number(h.rating) > 0 ? `Score ${Number(h.rating).toFixed(1)}` : 'Verified'}
                     </span>
                   </Link>
                 ))}
@@ -1229,114 +1229,90 @@ export const HomeClient: React.FC<{
 
                 {total > 0 ? (
                   <>
-                    <div className="aq-artfy-active-meta">
-                      <h3>{activeObj?.name || 'Featured Campus'}</h3>
-                      <p>
-                        {[activeCity, activeFeeStr].filter(Boolean).join(' · ') || 'Verified Campus'}
-                      </p>
-                    </div>
-
-                    <div className="aq-artfy-stage">
-                      {visibleOffsets.map((offset) => {
-                        const idx = ((activeIdx + offset) % total + total) % total;
-                        const entry = featuredItems[idx];
-                        const bs = entry.boarding_school_detail || entry.boarding_school_data;
-                        const col = entry.college_detail || entry.college_data;
-                        const obj = bs || col || entry;
-                        const isBs = Boolean(bs || entry.kind === 'boarding_school' || entry.section === 'boarding_school');
-                        const name = obj?.name || 'Featured Campus';
-                        const imgUrl = obj?.cover_image || obj?.cover_image_url || '';
-                        const href = bs
-                          ? `/boarding-school/${bs.slug}`
-                          : col
-                            ? `/college/${col.slug}`
-                            : entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`);
-                        const feeVal = bs?.annual_fee_min_inr || col?.min_fee_inr || entry.annual_fee_inr;
-                        const feeStr = feeVal ? `₹${(Number(feeVal) / 100000).toFixed(1)}L/yr` : 'View details';
-                        const ratingVal = Number(obj?.rating || entry?.rating || 0);
-                        const absOff = Math.abs(offset);
-                        const tx = offset * (absOff === 2 ? 195 : 210);
-                        const scale = offset === 0 ? 1 : absOff === 1 ? 0.86 : 0.74;
-                        const rotY = offset === 0 ? 0 : offset < 0 ? (absOff === 1 ? 11 : 19) : (absOff === 1 ? -11 : -19);
-                        const zIdx = 10 - absOff * 3;
-                        const opacity = offset === 0 ? 1 : absOff === 1 ? 0.94 : 0.82;
-
-                        return (
-                          <Link
-                            key={`artfy-${featTab}-${offset}-${idx}`}
-                            href={href}
-                            onClick={(e) => {
-                              if (offset !== 0) {
-                                e.preventDefault();
-                                setFeatCenterIdx(idx);
-                              }
-                            }}
-                            className={`aq-artfy-card ${offset === 0 ? 'is-center' : ''}`}
-                            style={{
-                              transform: `translate3d(${tx}px, ${absOff * 6}px, 0) scale(${scale}) rotateY(${rotY}deg)`,
-                              zIndex: zIdx,
-                              opacity,
-                            }}
-                          >
-                            <div className="aq-artfy-card-img">
-                              {imgUrl ? (
-                                <img src={imgUrl} alt={`${name} campus`} loading="lazy" />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center text-white/85 text-xs font-semibold px-4 text-center">
-                                  {name}
-                                </div>
-                              )}
-                              <span
-                                style={{
-                                  position: 'absolute',
-                                  top: 10,
-                                  left: 10,
-                                  padding: '3px 10px',
-                                  borderRadius: 999,
-                                  fontSize: 10,
-                                  fontWeight: 700,
-                                  letterSpacing: '0.06em',
-                                  textTransform: 'uppercase',
-                                  background: offset === 0 ? 'linear-gradient(90deg, #1d4ed8, #f97316)' : 'rgba(14,33,64,0.72)',
-                                  color: '#ffffff',
-                                }}
-                              >
-                                {entry.badge || 'Featured'}
-                              </span>
-                            </div>
-                            <div className="aq-artfy-card-foot">
-                              <span className="text-xs font-bold text-[#0e2140] truncate">{feeStr}</span>
-                              {ratingVal > 0 && (
-                                <span className="text-[11px] font-bold text-[#b45309] whitespace-nowrap">
-                                  ★ {ratingVal.toFixed(1)}
-                                </span>
-                              )}
-                            </div>
-                          </Link>
-                        );
-                      })}
-                    </div>
-
-                    {total > 1 && (
-                      <div className="aq-artfy-nav">
+                    <div className="aq-feat-scroll-wrap">
+                      {total > 1 && (
                         <button
                           type="button"
-                          className="aq-artfy-btn-prev"
-                          aria-label="Previous featured campus"
-                          onClick={() => setFeatCenterIdx((prev) => (prev - 1 + total) % total)}
+                          className="aq-feat-scroll-arrow left"
+                          aria-label="Scroll featured left"
+                          onClick={() => featTrackRef.current?.scrollBy({ left: -360, behavior: 'smooth' })}
                         >
                           ←
                         </button>
+                      )}
+                      <div className="aq-feat-scroll-track" ref={featTrackRef}>
+                        {featuredItems.map((entry: any, idx: number) => {
+                          const bs = entry.boarding_school_detail || entry.boarding_school_data;
+                          const col = entry.college_detail || entry.college_data;
+                          const obj = bs || col || entry;
+                          const isBs = Boolean(bs || entry.kind === 'boarding_school' || entry.section === 'boarding_school');
+                          const name = obj?.name || 'Featured Campus';
+                          const cityState = [obj?.city, obj?.state].filter(Boolean).join(', ');
+                          const imgUrl = obj?.cover_image || obj?.cover_image_url || '';
+                          const href = bs
+                            ? `/boarding-school/${bs.slug}`
+                            : col
+                              ? `/college/${col.slug}`
+                              : entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`);
+                          const feeVal = bs?.annual_fee_min_inr || col?.min_fee_inr || entry.annual_fee_inr;
+                          const feeStr = feeVal ? `₹${(Number(feeVal) / 100000).toFixed(1)}L/yr` : 'Fee on request';
+                          const ratingVal = Number(obj?.rating || entry?.rating || 0);
+
+                          return (
+                            <Link
+                              key={`feat-scroll-${featTab}-${entry.id || idx}-${idx}`}
+                              href={href}
+                              className="aq-feat-scroll-card"
+                            >
+                              <div className="aq-feat-scroll-media">
+                                {imgUrl ? (
+                                  <img
+                                    src={imgUrl}
+                                    alt={`${name} campus`}
+                                    loading="lazy"
+                                    onError={(e) => {
+                                      const img = e.currentTarget;
+                                      if (img.dataset.fallbackApplied) return;
+                                      img.dataset.fallbackApplied = '1';
+                                      img.src = isBs ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg';
+                                    }}
+                                  />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center text-[#1d4ed8] text-xs font-semibold px-4 text-center">
+                                    {name}
+                                  </div>
+                                )}
+                                <span className="aq-feat-scroll-badge">
+                                  {entry.badge || 'Featured'}
+                                </span>
+                              </div>
+                              <div className="aq-feat-scroll-body">
+                                <h3>{name}</h3>
+                                <p className="aq-feat-scroll-loc">{cityState || 'Verified Campus, India'}</p>
+                                <div className="aq-feat-scroll-foot">
+                                  <span className="text-sm font-bold text-[#0e2140]">{feeStr}</span>
+                                  {ratingVal > 0 && (
+                                    <span className="text-xs font-bold text-[#1d4ed8]">
+                                      Score {ratingVal.toFixed(1)}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                      {total > 1 && (
                         <button
                           type="button"
-                          className="aq-artfy-btn-next"
-                          aria-label="Next featured campus"
-                          onClick={() => setFeatCenterIdx((prev) => (prev + 1) % total)}
+                          className="aq-feat-scroll-arrow right"
+                          aria-label="Scroll featured right"
+                          onClick={() => featTrackRef.current?.scrollBy({ left: 360, behavior: 'smooth' })}
                         >
                           →
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </>
                 ) : (
                   <div className="empty">No featured institutions in this tab yet.</div>
@@ -1586,36 +1562,37 @@ export const HomeClient: React.FC<{
             </Link>
           </div>
           {(homepage?.popular_courses || []).length > 0 ? (
-            <div className="aq-marquee" id="hx-courses">
-              <div className="aq-marquee-track-right">
-                {[...(homepage.popular_courses as any[]), ...(homepage.popular_courses as any[])].map((c: any, idx: number) => {
-                  const customCourseImages: Record<string, string> = homepage?.content?.course_images || {};
-                  const deg = String(c.degree || '');
-                  const courseImg = customCourseImages[deg] || customCourseImages[deg.toLowerCase()];
-                  const tones = ['navy', 'sapphire', 'teal', 'indigo'] as const;
-                  const tone = tones[idx % tones.length];
-                  const fallbackImgs = ['/images/eng-panel.jpg', '/cities/mumbai.jpg', '/cities/bengaluru.jpg', '/images/bs-panel.jpg'];
-                  const mediaImg = courseImg || fallbackImgs[idx % fallbackImgs.length];
-                  return (
-                    <Link
-                      key={`${c.degree}-${idx}`}
-                      className={`aq-leaf-card aq-course-leaf aq-tone-${tone}`}
-                      href={`/colleges?course=${encodeURIComponent(c.degree)}`}
-                    >
-                      <div className="aq-leaf-media">
-                        <img src={mediaImg} alt={c.degree} loading="lazy" />
-                        <span className="aq-leaf-pill">{c.stream || 'Programme'}</span>
-                        <span className="aq-leaf-count-pill">{c.total}+ Colleges</span>
-                      </div>
-                      <div className="aq-leaf-body">
-                        <h3>{c.degree}</h3>
-                        <p>{c.total} verified institutions offering {c.degree} with transparent fees &amp; cutoffs.</p>
-                        <span className="aq-leaf-cta">Explore Courses</span>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
+            <div className="aq-course-fold-grid" id="hx-courses">
+              {(homepage.popular_courses as any[]).slice(0, 8).map((c: any, idx: number) => {
+                const deg = String(c.degree || '');
+                const upper = deg.toUpperCase();
+                const isPG = upper.includes('MBA') || upper.includes('PGDM') || upper.includes('M.TECH') || upper.includes('M.E') || upper.includes('M.ENG') || upper.includes('PG');
+                const isDip = upper.includes('DIPLOMA');
+                const level = isDip ? 'Diploma' : isPG ? 'Postgraduate' : 'Undergraduate';
+                const duration = isPG ? '2 Years' : upper.includes('B.TECH') || upper.includes('B.E') ? '4 Years' : '3 Years';
+                const cat = c.stream || (upper.includes('MBA') || upper.includes('BBA') || upper.includes('BMS') || upper.includes('MMS') ? 'Management' : 'Engineering');
+                return (
+                  <Link
+                    key={`${c.degree}-${idx}`}
+                    className="aq-course-fold-card"
+                    href={`/colleges?course=${encodeURIComponent(c.degree)}`}
+                  >
+                    <div className="aq-course-fold-cat">
+                      <span className="aq-course-fold-dot" aria-hidden="true" />
+                      <span>{cat}</span>
+                    </div>
+                    <h3>{c.degree}</h3>
+                    <p>{c.total} verified institutions offering {c.degree} with transparent fees &amp; cutoffs.</p>
+                    <div className="aq-course-fold-meta">
+                      <span>Duration: {duration}</span>
+                      <span>Level: {level}</span>
+                    </div>
+                    <div className="aq-course-fold-foot">
+                      <span>Explore course →</span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           ) : (
             <div className="empty">Popular courses will appear automatically when courses are imported.</div>

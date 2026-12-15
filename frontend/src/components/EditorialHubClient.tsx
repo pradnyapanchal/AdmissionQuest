@@ -98,8 +98,8 @@ export function EditorialHubClient({ title, subtitle, badge, contentType }: Edit
               onClick={() => setActiveCat(c)}
               className={`px-3.5 py-1.5 rounded-full border transition cursor-pointer ${
                 activeCat === c
-                  ? 'bg-blue-600 border-blue-500 text-white shadow-sm'
-                  : 'bg-[#08193d] border-blue-400/25 text-slate-200 hover:border-[#7db4ff]'
+                  ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white shadow-sm'
+                  : 'bg-white border-blue-200 text-[#1e3a8a] hover:border-[#1d4ed8] hover:bg-[#eff6ff]'
               }`}
             >
               {c}
@@ -107,13 +107,13 @@ export function EditorialHubClient({ title, subtitle, badge, contentType }: Edit
           ))}
         </div>
         <div className="relative w-full lg:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#4d6288] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={`Search ${title.toLowerCase()}...`}
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-blue-400/25 bg-[#08193d] text-white placeholder-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-[#7db4ff]"
+            className="w-full pl-10 pr-4 py-2 rounded-xl border border-blue-200 bg-white text-[#0e2140] placeholder-[#64748b] text-xs focus:outline-none focus:ring-2 focus:ring-[#1d4ed8]/25 focus:border-[#1d4ed8]"
           />
         </div>
       </div>
@@ -121,53 +121,73 @@ export function EditorialHubClient({ title, subtitle, badge, contentType }: Edit
       {loading ? (
         <PortalLoadingLogo inline label={`Loading ${title}...`} />
       ) : filtered.length === 0 ? (
-        <div className="bg-[#08193d] rounded-2xl border border-blue-400/25 p-10 text-center">
-          <BookOpen className="w-10 h-10 text-[#7db4ff] mx-auto mb-3" />
-          <h3 className="text-lg font-bold text-white">Published {title} Appear Here Automatically</h3>
-          <p className="text-sm text-slate-300 mt-1 max-w-md mx-auto">
+        <div className="bg-white rounded-2xl border border-blue-200 p-10 text-center shadow-sm">
+          <BookOpen className="w-10 h-10 text-[#1d4ed8] mx-auto mb-3" />
+          <h3 className="text-lg font-bold text-[#0e2140]">Published {title} Appear Here Automatically</h3>
+          <p className="text-sm text-[#4d6288] mt-1 max-w-md mx-auto">
             Add or schedule Engineering, Management &amp; Boarding School {title.toLowerCase()} from the AdmissionQuest Super Admin Panel.
           </p>
           <div className="mt-5 flex justify-center gap-3">
-            <Link href="/colleges" className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-sm font-semibold">Explore Colleges</Link>
-            <Link href="/boarding-schools" className="px-4 py-2 rounded-xl border border-blue-400/35 text-slate-200 text-sm font-semibold">Explore Boarding Schools</Link>
+            <Link href="/colleges" className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#0d9488] text-white text-sm font-semibold">Explore Colleges</Link>
+            <Link href="/boarding-schools" className="px-4 py-2 rounded-xl border border-blue-200 text-[#1e3a8a] text-sm font-semibold hover:bg-[#eff6ff]">Explore Boarding Schools</Link>
           </div>
         </div>
       ) : (
         <div className="space-y-8">
           {featuredPost && (
-            <article className="bg-[#08193d] rounded-3xl border border-blue-400/30 overflow-hidden shadow-2xl grid grid-cols-1 lg:grid-cols-2">
-              <div className="h-64 lg:h-full min-h-[260px] bg-gradient-to-br from-[#0B1C3D] to-[#1D4ED8] flex items-center justify-center overflow-hidden">
+            <article className="bg-[#f8fbff] rounded-3xl border border-blue-200/80 p-5 sm:p-8 shadow-[0_18px_40px_-24px_rgba(14,33,64,0.2)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div className="lg:col-span-5 h-60 sm:h-72 rounded-2xl overflow-hidden bg-gradient-to-br from-[#e0ecff] to-[#dbeafe] border border-blue-200/60 flex items-center justify-center">
                 {(featuredPost.cover_image || featuredPost.image || featuredPost.image_url) ? (
                   <img
                     src={featuredPost.cover_image || featuredPost.image || featuredPost.image_url}
                     alt={featuredPost.title}
+                    loading="lazy"
                     className="w-full h-full object-cover"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.dataset.fallbackApplied) return;
+                      img.dataset.fallbackApplied = '1';
+                      img.src = '/images/eng-panel.jpg';
+                    }}
                   />
                 ) : (
-                  <BookOpen className="w-14 h-14 text-white/75" />
+                  <img
+                    src="/images/eng-panel.jpg"
+                    alt={featuredPost.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
                 )}
               </div>
-              <div className="p-6 sm:p-8 flex flex-col justify-between space-y-4">
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
-                    <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-cyan-200 font-semibold">
+              <div className="lg:col-span-7 flex flex-col justify-between space-y-4">
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#4d6288] font-medium">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#e0ecff] text-[#1d4ed8] font-bold uppercase tracking-wider text-[10.5px]">
                       Featured · {featuredPost.category || 'Editorial'}
                     </span>
                     {(featuredPost.published_at || featuredPost.created_at) && (
-                      <span>{new Date(featuredPost.published_at || featuredPost.created_at || '').toLocaleDateString()}</span>
+                      <span>{new Date(featuredPost.published_at || featuredPost.created_at || '').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                    )}
+                    {(featuredPost.author || featuredPost.author_name) && (
+                      <span>· By {featuredPost.author || featuredPost.author_name}</span>
                     )}
                   </div>
-                  <h2 className="text-2xl font-extrabold text-white leading-snug">{featuredPost.title}</h2>
-                  <p className="text-sm text-slate-300 leading-relaxed line-clamp-3">
+                  <h2
+                    className="text-2xl sm:text-3xl font-semibold text-[#1d4ed8] leading-snug"
+                    style={{ fontFamily: "'Source Serif 4', Georgia, serif" }}
+                  >
+                    {featuredPost.title}
+                  </h2>
+                  <p className="text-sm text-[#36507a] leading-relaxed line-clamp-4">
                     {featuredPost.snippet || featuredPost.excerpt || featuredPost.summary || 'Explore comprehensive guides on admissions, fee structures, and top institutions.'}
                   </p>
                 </div>
                 <div>
                   <Link
                     href={featuredPost.slug ? `/blogs/${featuredPost.slug}` : '/blogs'}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold hover:brightness-110 transition"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#e0ecff] text-[#1d4ed8] hover:bg-[#1d4ed8] hover:text-white text-xs font-bold transition"
                   >
-                    Read Featured Article <ArrowRight className="w-3.5 h-3.5" />
+                    Read more <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
@@ -180,18 +200,25 @@ export function EditorialHubClient({ title, subtitle, badge, contentType }: Edit
             const imgSrc = item.cover_image || item.image || item.image_url;
             const href = item.slug ? `/blogs/${item.slug}` : '/blogs';
             return (
-              <article key={item.id} className="bg-[#08193d] rounded-2xl border border-blue-400/25 overflow-hidden shadow-lg hover:border-[#7db4ff]/60 transition-all flex flex-col">
-                {imgSrc ? (
-                  <img src={imgSrc} alt={item.title} className="w-full h-44 object-cover" />
-                ) : (
-                  <div className="w-full h-36 bg-gradient-to-br from-[#0B1C3D] to-[#1D4ED8] flex items-center justify-center text-white/80">
-                    {contentType === 'video' ? <PlayCircle className="w-10 h-10" /> : <BookOpen className="w-9 h-9" />}
-                  </div>
-                )}
+              <article key={item.id} className="bg-white rounded-2xl border border-blue-200/80 overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#1d4ed8]/45 transition-all flex flex-col">
+                <div className="h-44 w-full bg-[#e8f1ff] overflow-hidden">
+                  <img
+                    src={imgSrc || '/images/bs-panel.jpg'}
+                    alt={item.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.dataset.fallbackApplied) return;
+                      img.dataset.fallbackApplied = '1';
+                      img.src = '/images/bs-panel.jpg';
+                    }}
+                  />
+                </div>
                 <div className="p-5 flex-1 flex flex-col">
-                  <div className="flex items-center gap-2 text-xs text-slate-300 mb-2">
+                  <div className="flex items-center gap-2 text-xs text-[#4d6288] mb-2">
                     {item.category && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/20 text-[#7db4ff] font-semibold">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eef4ff] text-[#1d4ed8] font-semibold">
                         <Tag className="w-3 h-3" /> {item.category}
                       </span>
                     )}
@@ -201,16 +228,21 @@ export function EditorialHubClient({ title, subtitle, badge, contentType }: Edit
                       </span>
                     )}
                   </div>
-                  <h2 className="font-bold text-white text-lg leading-snug">{item.title}</h2>
-                  <p className="text-sm text-slate-300 mt-2 line-clamp-3 flex-1">
+                  <h2
+                    className="font-semibold text-[#0e2140] text-lg leading-snug"
+                    style={{ fontFamily: "'Source Serif 4', Georgia, serif" }}
+                  >
+                    {item.title}
+                  </h2>
+                  <p className="text-sm text-[#4d6288] mt-2 line-clamp-3 flex-1">
                     {item.snippet || item.excerpt || item.summary || 'Read detailed insights on admissions, fees, cutoffs, and campus life.'}
                   </p>
-                  <div className="mt-4 pt-3 border-t border-blue-400/15 flex items-center justify-between">
-                    <Link href={href} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#7db4ff] hover:underline">
-                      Read Full Article <ArrowRight className="w-3.5 h-3.5" />
+                  <div className="mt-4 pt-3 border-t border-blue-100 flex items-center justify-between">
+                    <Link href={href} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#eef4ff] text-xs font-bold text-[#1d4ed8] hover:bg-[#1d4ed8] hover:text-white transition">
+                      Read more <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                     {item.video_url && (
-                      <a href={item.video_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-300 hover:underline">
+                      <a href={item.video_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[#0d9488] hover:underline">
                         <PlayCircle className="w-3.5 h-3.5" /> Watch
                       </a>
                     )}

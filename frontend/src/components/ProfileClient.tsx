@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, BarChart3, BookOpen, Briefcase, Check, ChevronLeft, ChevronRight, Eye, Globe, Home, IndianRupee, Landmark, Mail, MapPin, Phone, Star, Trophy, X } from 'lucide-react';
+import { ArrowLeft, Award, BarChart3, BookOpen, Briefcase, Check, ChevronLeft, ChevronRight, Eye, Globe, GraduationCap, Home, IndianRupee, Landmark, Mail, MapPin, Phone, Plus, Trash2, X } from 'lucide-react';
 import { api, getStoredUser } from '@/lib/api';
 import { FavouriteAuthModal } from '@/components/FavouriteAuthModal';
 import { TicketCard } from './TicketCard';
@@ -35,9 +35,9 @@ const TAB_ICONS: Record<TabKey, React.ReactNode> = {
   admission: <Landmark className="w-3.5 h-3.5 shrink-0" />,
   cutoffs: <BarChart3 className="w-3.5 h-3.5 shrink-0" />,
   placements: <Briefcase className="w-3.5 h-3.5 shrink-0" />,
-  rankings: <Trophy className="w-3.5 h-3.5 shrink-0" />,
+  rankings: <Award className="w-3.5 h-3.5 shrink-0" />,
   scholarships: <Landmark className="w-3.5 h-3.5 shrink-0" />,
-  reviews: <Star className="w-3.5 h-3.5 shrink-0" />,
+  reviews: <GraduationCap className="w-3.5 h-3.5 shrink-0" />,
   campus: <MapPin className="w-3.5 h-3.5 shrink-0" />,
 };
 
@@ -71,6 +71,35 @@ export const ProfileClient: React.FC<{
   const [viewCount, setViewCount] = useState<number>(initialData?.view_count ?? 0);
   const [similarItems, setSimilarItems] = useState<any[]>([]);
   const [recommendedItems, setRecommendedItems] = useState<any[]>([]);
+  const [compareList, setCompareList] = useState<any[]>(() => (initialData ? [initialData] : []));
+  const [compareQuery, setCompareQuery] = useState('');
+  const [compareOptions, setCompareOptions] = useState<any[]>([]);
+  const [compareSearching, setCompareSearching] = useState(false);
+
+  useEffect(() => {
+    if (!compareQuery.trim()) {
+      setCompareOptions(similarItems.slice(0, 6));
+      return;
+    }
+    let active = true;
+    const t = window.setTimeout(async () => {
+      setCompareSearching(true);
+      try {
+        const ep = kind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
+        const res = await api.get(ep, { params: { search: compareQuery.trim(), page_size: '6' } });
+        const list = Array.isArray(res.data?.results) ? res.data.results : Array.isArray(res.data) ? res.data : [];
+        if (active) setCompareOptions(list);
+      } catch {
+        if (active) setCompareOptions([]);
+      } finally {
+        if (active) setCompareSearching(false);
+      }
+    }, 280);
+    return () => {
+      active = false;
+      window.clearTimeout(t);
+    };
+  }, [compareQuery, kind, similarItems]);
 
   const heroRef = useRef<HTMLElement | null>(null);
   const rbxRef = useRef<HTMLDivElement | null>(null);
@@ -965,8 +994,8 @@ export const ProfileClient: React.FC<{
               {Number(data.rating) > 0 && (
                 <>
                   <span className="opacity-40">•</span>
-                  <span className="inline-flex items-center gap-1 text-[#fde047] font-bold">
-                    <Star className="w-3.5 h-3.5 fill-[#fde047]" />
+                  <span className="inline-flex items-center gap-1 text-[#93c5fd] font-bold">
+                    <GraduationCap className="w-3.5 h-3.5 text-[#93c5fd]" />
                     {Number(data.rating).toFixed(1)}
                   </span>
                 </>
@@ -1077,15 +1106,16 @@ export const ProfileClient: React.FC<{
               <span>Enquire Now</span>
             </Link>
 
-            <Link
-              href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
+            <button
+              type="button"
+              onClick={() => document.getElementById('compare-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
               className="pf-sc-btn pf-sc-btn-outline"
             >
               <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2">
                 <path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
               </svg>
               <span>Compare</span>
-            </Link>
+            </button>
 
             <Link
               href={`/institution/register?claim=1&id=${encodeURIComponent(String(data.id || ''))}&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
@@ -2948,6 +2978,205 @@ export const ProfileClient: React.FC<{
           </div>
         );
       })()}
+
+      {/* SIDE-BY-SIDE COMPARE INSTITUTIONS SECTION (2–3 INSTITUTIONS) */}
+      <section id="compare-section" className="max-w-6xl mx-auto px-4 sm:px-6 pb-12">
+        <div className="bg-white rounded-2xl border border-blue-200/80 border-t-4 border-t-[#1d4ed8] p-5 sm:p-7 shadow-[0_14px_32px_-22px_rgba(11,30,77,0.22)]">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8]">Side-by-Side Comparison</span>
+              <h2 className="text-xl sm:text-2xl font-bold text-[#0b2249] mt-0.5">
+                Compare Institutions ({compareList.length}/3)
+              </h2>
+              <p className="text-xs sm:text-sm text-[#4d6288] mt-1">
+                Select 2–3 institutions to compare fees, location, ratings, courses, facilities, and placements.
+              </p>
+            </div>
+            <div className="w-full md:w-80 relative">
+              <input
+                type="search"
+                value={compareQuery}
+                onChange={(e) => setCompareQuery(e.target.value)}
+                placeholder="Search institution to add..."
+                disabled={compareList.length >= 3}
+                className="w-full rounded-xl border border-blue-200 bg-[#f8fbff] px-3.5 py-2 text-xs sm:text-sm text-[#0b2249] placeholder-[#64748b] outline-none focus:border-[#1d4ed8] focus:ring-2 focus:ring-[#1d4ed8]/15 disabled:opacity-60"
+              />
+              {compareList.length < 3 && compareOptions.length > 0 && (compareQuery.trim() || similarItems.length > 0) && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {compareOptions
+                    .filter((opt) => !compareList.some((c) => c.id === opt.id))
+                    .slice(0, 4)
+                    .map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          if (compareList.length < 3) {
+                            setCompareList((prev) => [...prev, opt]);
+                            setCompareQuery('');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eef4ff] hover:bg-[#1d4ed8] text-[#1d4ed8] hover:text-white text-[11px] font-semibold transition cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span className="truncate max-w-[160px]">{opt.name}</span>
+                      </button>
+                    ))}
+                  {compareSearching && <span className="text-[11px] text-[#4d6288] py-1">Searching...</span>}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {compareList.length < 2 ? (
+            <div className="rounded-xl border border-dashed border-blue-200 bg-[#f8fbff] p-8 text-center">
+              <GraduationCap className="w-9 h-9 text-[#1d4ed8] mx-auto mb-2" />
+              <p className="text-sm font-semibold text-[#0b2249]">
+                Add {2 - compareList.length} more institution{2 - compareList.length > 1 ? 's' : ''} above to compare side by side
+              </p>
+              <p className="text-xs text-[#4d6288] mt-1">
+                Best values for fees, ratings, and placements are automatically highlighted.
+              </p>
+            </div>
+          ) : (() => {
+            const feeVals = compareList.map((c) => Number(c.annual_fee_min_inr || c.min_fee_inr || 0));
+            const validFees = feeVals.filter((v) => v > 0);
+            const bestFee = validFees.length ? Math.min(...validFees) : null;
+            const ratingVals = compareList.map((c) => Number(c.rating || 0));
+            const bestRating = Math.max(...ratingVals, 0) > 0 ? Math.max(...ratingVals) : null;
+            const pkgVals = compareList.map((c) => Number(c.highest_package_lpa || 0));
+            const bestPkg = Math.max(...pkgVals, 0) > 0 ? Math.max(...pkgVals) : null;
+
+            const fmtFee = (c: any) => {
+              const v = Number(c.annual_fee_min_inr || c.min_fee_inr || 0);
+              return v > 0 ? `₹${(v / 100000).toFixed(2)}L/yr` : 'On request';
+            };
+
+            return (
+              <>
+                {/* Desktop Comparison Table */}
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-blue-100">
+                  <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                      <tr className="bg-[#f4f8ff] border-b border-blue-100">
+                        <th className="p-3.5 font-bold text-[#0b2249] w-40">Metric</th>
+                        {compareList.map((c) => (
+                          <th key={c.id} className="p-3.5 font-bold text-[#0b2249] min-w-[200px]">
+                            <div className="flex items-start justify-between gap-2">
+                              <Link href={kind === 'boarding_school' ? `/boarding-school/${c.slug}` : `/college/${c.slug}`} className="hover:text-[#1d4ed8] transition">
+                                {c.name}
+                              </Link>
+                              {compareList.length > 1 && (
+                                <button
+                                  type="button"
+                                  aria-label={`Remove ${c.name}`}
+                                  onClick={() => setCompareList((prev) => prev.filter((x) => x.id !== c.id))}
+                                  className="text-slate-400 hover:text-red-600 p-1 rounded cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-blue-50">
+                      <tr>
+                        <td className="p-3.5 font-semibold text-[#36507a]">Annual Fees</td>
+                        {compareList.map((c, idx) => {
+                          const isBest = bestFee !== null && feeVals[idx] === bestFee;
+                          return (
+                            <td key={c.id} className={`p-3.5 font-semibold ${isBest ? 'bg-emerald-50/70 text-emerald-700' : 'text-[#0b2249]'}`}>
+                              {fmtFee(c)} {isBest && <span className="ml-1.5 text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Best Value</span>}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                      <tr>
+                        <td className="p-3.5 font-semibold text-[#36507a]">Location</td>
+                        {compareList.map((c) => (
+                          <td key={c.id} className="p-3.5 text-[#36507a]">
+                            {[c.city, c.state].filter(Boolean).join(', ') || 'India'}
+                          </td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <td className="p-3.5 font-semibold text-[#36507a]">Rating</td>
+                        {compareList.map((c, idx) => {
+                          const isBest = bestRating !== null && ratingVals[idx] === bestRating;
+                          return (
+                            <td key={c.id} className={`p-3.5 font-semibold ${isBest ? 'bg-blue-50/80 text-[#1d4ed8]' : 'text-[#0b2249]'}`}>
+                              {ratingVals[idx] > 0 ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <GraduationCap className="w-3.5 h-3.5" /> {ratingVals[idx].toFixed(1)}
+                                </span>
+                              ) : 'Verified'}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                      <tr>
+                        <td className="p-3.5 font-semibold text-[#36507a]">Courses</td>
+                        {compareList.map((c) => (
+                          <td key={c.id} className="p-3.5 text-[#36507a]">
+                            {c.courses_count ? `${c.courses_count} Programmes` : (c.top_courses?.slice(0, 3).join(', ') || c.boards?.join(', ') || 'Multiple Streams')}
+                          </td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <td className="p-3.5 font-semibold text-[#36507a]">Facilities</td>
+                        {compareList.map((c) => (
+                          <td key={c.id} className="p-3.5 text-[#36507a]">
+                            {[c.ownership, c.campus_size, c.hostel ? 'Hostel Available' : null].filter(Boolean).join(' · ') || 'Library, Labs & Campus'}
+                          </td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <td className="p-3.5 font-semibold text-[#36507a]">Placements</td>
+                        {compareList.map((c, idx) => {
+                          const isBest = bestPkg !== null && pkgVals[idx] === bestPkg;
+                          return (
+                            <td key={c.id} className={`p-3.5 font-semibold ${isBest ? 'bg-emerald-50/70 text-emerald-700' : 'text-[#36507a]'}`}>
+                              {c.highest_package_lpa ? `Highest ₹${c.highest_package_lpa} LPA` : (c.average_package_lpa ? `Avg ₹${c.average_package_lpa} LPA` : 'Career Support')}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Swipeable Comparison Cards */}
+                <div className="md:hidden flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2">
+                  {compareList.map((c, idx) => (
+                    <div key={c.id} className="snap-center shrink-0 w-[84vw] rounded-2xl border border-blue-200 bg-[#f8fbff] p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="font-bold text-sm text-[#0b2249]">{c.name}</h3>
+                        {compareList.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setCompareList((prev) => prev.filter((x) => x.id !== c.id))}
+                            className="text-xs text-red-600 font-semibold cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div><span className="text-[#4d6288] block">Fees</span><b className="text-[#0b2249]">{fmtFee(c)}</b></div>
+                        <div><span className="text-[#4d6288] block">Location</span><b className="text-[#0b2249]">{[c.city, c.state].filter(Boolean).join(', ')}</b></div>
+                        <div><span className="text-[#4d6288] block">Rating</span><b className="text-[#1d4ed8]">{ratingVals[idx] > 0 ? ratingVals[idx].toFixed(1) : 'Verified'}</b></div>
+                        <div><span className="text-[#4d6288] block">Placements</span><b className="text-[#0b2249]">{c.highest_package_lpa ? `₹${c.highest_package_lpa} LPA` : 'Career Cell'}</b></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            );
+          })()}
+        </div>
+      </section>
 
       <SiteFooter />
 
