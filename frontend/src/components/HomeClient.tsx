@@ -830,36 +830,6 @@ export const HomeClient: React.FC<{
             <MobileGalaxyOverlay />
           </div>
         </div>
-        <div className="hero-arch-cutout" aria-hidden="true">
-          <svg
-            className="hero-arch-svg"
-            viewBox="0 0 1440 84"
-            preserveAspectRatio="none"
-            fill="none"
-          >
-            <defs>
-              <linearGradient id="aqArchFill" x1="0" y1="0" x2="0" y2="84" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#f2f7ff" />
-                <stop offset="100%" stopColor="#eaf2ff" />
-              </linearGradient>
-              <linearGradient id="aqArchEdge" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#2563eb" stopOpacity="0.35" />
-                <stop offset="50%" stopColor="#0d9488" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#2563eb" stopOpacity="0.42" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M0,84 L0,84 C0,54 24,38 64,38 L1376,38 C1416,38 1440,22 1440,0 L1440,84 Z"
-              fill="url(#aqArchFill)"
-            />
-            <path
-              d="M0,84 C0,54 24,38 64,38 L1376,38 C1416,38 1440,22 1440,0"
-              stroke="url(#aqArchEdge)"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
       </div>
 
       <section id="paths" style={{ padding: 0, minHeight: 0 }}></section>
@@ -1809,6 +1779,29 @@ export const HomeClient: React.FC<{
       </section>
 
       <section id="budget">
+        <div className="aq-budget-bg" aria-hidden="true">
+          <div className="aq-budget-grid" />
+          <div className="aq-budget-beam aq-budget-beam-1" />
+          <div className="aq-budget-beam aq-budget-beam-2" />
+          <svg className="aq-budget-waves" viewBox="0 0 1440 420" preserveAspectRatio="none" fill="none">
+            <path
+              className="aq-bw-line aq-bw-1"
+              d="M-80 280 C240 160, 520 360, 840 240 C1120 135, 1320 260, 1520 190"
+            />
+            <path
+              className="aq-bw-line aq-bw-2"
+              d="M-80 330 C280 230, 560 390, 900 285 C1180 198, 1340 310, 1520 245"
+            />
+            <path
+              className="aq-bw-line aq-bw-3"
+              d="M-80 140 C260 220, 620 70, 960 165 C1200 232, 1360 120, 1520 165"
+            />
+          </svg>
+          <span className="aq-budget-ring aq-budget-ring-1" />
+          <span className="aq-budget-ring aq-budget-ring-2" />
+          <span className="aq-budget-diamond aq-budget-diamond-1" />
+          <span className="aq-budget-diamond aq-budget-diamond-2" />
+        </div>
         <div className="w">
           <div className="rv">
             <span className="eb">{secHead('budget', 'Refine by attributes', 'Search by budget and type').eb}</span>

@@ -247,13 +247,13 @@ body.aq-home-light .hero-arch-svg {
 /* ── Approved Exact Hero Integration (Compact, Zero Blank Space, Zero Glitches) ── */
 body.aq-home-light .hero14.aq-exact-hero {
   position: relative !important;
-  min-height: clamp(470px, 38vw, 560px) !important;
-  padding: 0 0 18px !important;
+  min-height: clamp(460px, 37vw, 545px) !important;
+  padding: 0 !important;
   margin-bottom: 0 !important;
   display: flex !important;
   align-items: center !important;
   overflow: hidden !important;
-  background: #e8f2ff !important;
+  background: linear-gradient(180deg, #e8f2ff 0%, #e4f0ff 78%, #dcebff 100%) !important;
 }
 body.aq-home-light section#paths {
   display: none !important;
@@ -2694,23 +2694,264 @@ body.aq-home-light section#blogs .bc .rm {
   font-weight: 600 !important;
 }
 
-/* 6. Free Counselling (#help) — Previous Clean Design (Zero Outline Border!) with Readable Input Text */
+/* 6. Free Counselling (#help) — Rich Welcoming Background & High-Contrast Crisp Inputs */
 body.aq-home-light section#help {
-  padding: 58px 0 !important;
+  padding: 64px 0 !important;
+  background:
+    radial-gradient(760px 440px at 14% 22%, rgba(37, 99, 235, 0.18), transparent 62%),
+    radial-gradient(680px 420px at 88% 78%, rgba(13, 148, 136, 0.2), transparent 62%),
+    linear-gradient(135deg, #d8e9ff 0%, #ebf4ff 48%, #d7f1f0 100%) !important;
+  position: relative;
+  overflow: hidden;
+}
+body.aq-home-light section#help::before {
+  content: '';
+  position: absolute;
+  width: 360px;
+  height: 360px;
+  border-radius: 999px;
+  top: -110px;
+  right: -90px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.18) 0%, rgba(14, 165, 233, 0.06) 55%, transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+  animation: aqHelpOrbFloat 11s ease-in-out infinite alternate;
+}
+body.aq-home-light section#help::after {
+  content: '';
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border-radius: 999px;
+  bottom: -95px;
+  left: -80px;
+  background: radial-gradient(circle, rgba(13, 148, 136, 0.18) 0%, rgba(56, 189, 248, 0.05) 58%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+  animation: aqHelpOrbFloat 13s ease-in-out -3s infinite alternate-reverse;
+}
+@keyframes aqHelpOrbFloat {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-18px, 16px, 0) scale(1.08); }
 }
 body.aq-home-light section#help .cf {
   border: none !important;
   outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.aq-home-light section#help form.r .eb {
+  color: #0d9488 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.12em !important;
+}
+body.aq-home-light section#help form.r h2 {
+  color: #071c42 !important;
+  font-weight: 700 !important;
+}
+body.aq-home-light section#help form.r p {
+  color: #29446e !important;
+  font-size: 0.96rem !important;
+  font-weight: 500 !important;
+  line-height: 1.58 !important;
+  opacity: 1 !important;
+}
+body.aq-home-light section#help form.r .cf-perks {
+  list-style: none !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+body.aq-home-light section#help form.r .cf-perks li {
+  color: #143261 !important;
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  opacity: 1 !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 body.aq-home-light section#help form.r input,
 body.aq-home-light section#help form.r select {
+  background: #ffffff !important;
+  border: 1.5px solid rgba(37, 99, 235, 0.26) !important;
+  border-radius: 14px !important;
+  padding: 13px 16px !important;
+  font-size: 0.92rem !important;
+  font-weight: 500 !important;
   color: #0b2249 !important;
   -webkit-text-fill-color: #0b2249 !important;
+  box-shadow: 0 8px 20px -14px rgba(11, 34, 73, 0.24) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease !important;
+  opacity: 1 !important;
+}
+body.aq-home-light section#help form.r select option {
+  background: #ffffff !important;
+  color: #0b2249 !important;
+}
+body.aq-home-light section#help form.r input:focus,
+body.aq-home-light section#help form.r select:focus {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14), 0 10px 24px -14px rgba(37, 99, 235, 0.32) !important;
+  outline: none !important;
 }
 body.aq-home-light section#help form.r input::placeholder {
-  color: #5b6f91 !important;
-  -webkit-text-fill-color: #5b6f91 !important;
+  color: #546e96 !important;
+  -webkit-text-fill-color: #546e96 !important;
   opacity: 1 !important;
+}
+body.aq-home-light section#help form.r button[type="submit"],
+body.aq-home-light section#help form.r .btn {
+  background: linear-gradient(135deg, #2563eb 0%, #173a96 100%) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-radius: 14px !important;
+  padding: 13px 26px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 12px 26px -10px rgba(37, 99, 235, 0.55) !important;
+}
+
+/* 6B. Refine by Attributes (#budget) — Unique Architectural Prism-Wave Animated Background */
+body.aq-home-light section#budget {
+  position: relative !important;
+  overflow: hidden !important;
+  background:
+    radial-gradient(780px 420px at 8% 15%, rgba(14, 165, 233, 0.16), transparent 62%),
+    radial-gradient(720px 420px at 92% 85%, rgba(99, 102, 241, 0.16), transparent 64%),
+    linear-gradient(160deg, #e7f1ff 0%, #f5f9ff 46%, #e4f4f6 100%) !important;
+}
+body.aq-home-light section#budget > .w {
+  position: relative;
+  z-index: 2;
+}
+body.aq-home-light .aq-budget-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+body.aq-home-light .aq-budget-grid {
+  position: absolute;
+  inset: -40px;
+  background-image:
+    linear-gradient(rgba(37, 99, 235, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 148, 136, 0.055) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 72% at 50% 50%, #000 35%, transparent 100%);
+  animation: aqBudgetGridDrift 22s linear infinite;
+}
+@keyframes aqBudgetGridDrift {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(46px, 46px, 0); }
+}
+body.aq-home-light .aq-budget-beam {
+  position: absolute;
+  width: 58%;
+  height: 180px;
+  border-radius: 999px;
+  filter: blur(42px);
+  opacity: 0.45;
+  will-change: transform;
+}
+body.aq-home-light .aq-budget-beam-1 {
+  top: 8%;
+  left: -14%;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.28), rgba(14, 165, 233, 0.34), transparent);
+  transform: rotate(-10deg);
+  animation: aqBudgetBeamSweep1 14s ease-in-out infinite alternate;
+}
+body.aq-home-light .aq-budget-beam-2 {
+  bottom: 6%;
+  right: -14%;
+  background: linear-gradient(90deg, transparent, rgba(13, 148, 136, 0.3), rgba(99, 102, 241, 0.26));
+  transform: rotate(-8deg);
+  animation: aqBudgetBeamSweep2 16s ease-in-out infinite alternate;
+}
+@keyframes aqBudgetBeamSweep1 {
+  0% { transform: translate3d(-4%, 0, 0) rotate(-10deg); }
+  100% { transform: translate3d(18%, 22px, 0) rotate(-6deg); }
+}
+@keyframes aqBudgetBeamSweep2 {
+  0% { transform: translate3d(4%, 0, 0) rotate(-8deg); }
+  100% { transform: translate3d(-18%, -20px, 0) rotate(-12deg); }
+}
+body.aq-home-light .aq-budget-waves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.85;
+}
+body.aq-home-light .aq-bw-line {
+  stroke-linecap: round;
+  fill: none;
+  stroke-dasharray: 220 90;
+}
+body.aq-home-light .aq-bw-1 {
+  stroke: rgba(37, 99, 235, 0.22);
+  stroke-width: 2;
+  animation: aqBudgetWaveFlow 18s linear infinite;
+}
+body.aq-home-light .aq-bw-2 {
+  stroke: rgba(13, 148, 136, 0.24);
+  stroke-width: 1.8;
+  animation: aqBudgetWaveFlow 24s linear infinite reverse;
+}
+body.aq-home-light .aq-bw-3 {
+  stroke: rgba(99, 102, 241, 0.2);
+  stroke-width: 1.6;
+  animation: aqBudgetWaveFlow 21s linear infinite;
+}
+@keyframes aqBudgetWaveFlow {
+  0% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -620; }
+}
+body.aq-home-light .aq-budget-ring {
+  position: absolute;
+  border-radius: 999px;
+  border: 1.5px dashed rgba(37, 99, 235, 0.24);
+}
+body.aq-home-light .aq-budget-ring-1 {
+  width: 190px;
+  height: 190px;
+  top: 28px;
+  right: 6%;
+  animation: aqGeoSpin 32s linear infinite;
+}
+body.aq-home-light .aq-budget-ring-2 {
+  width: 130px;
+  height: 130px;
+  bottom: 24px;
+  left: 4%;
+  border-color: rgba(13, 148, 136, 0.26);
+  animation: aqGeoSpin 26s linear infinite reverse;
+}
+body.aq-home-light .aq-budget-diamond {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(37, 99, 235, 0.28);
+  background: rgba(255, 255, 255, 0.45);
+  transform: rotate(45deg);
+}
+body.aq-home-light .aq-budget-diamond-1 {
+  top: 24%;
+  left: 8%;
+  animation: aqBudgetDiamondFloat 7.5s ease-in-out infinite alternate;
+}
+body.aq-home-light .aq-budget-diamond-2 {
+  bottom: 20%;
+  right: 10%;
+  border-color: rgba(13, 148, 136, 0.34);
+  animation: aqBudgetDiamondFloat 9s ease-in-out -2.5s infinite alternate;
+}
+@keyframes aqBudgetDiamondFloat {
+  0% { transform: translateY(0) rotate(45deg) scale(1); }
+  100% { transform: translateY(-16px) rotate(68deg) scale(1.12); }
 }
 
 /* 7. FAQ (#about / #faq) — High-Contrast Readable Typography & Clean Accordion */

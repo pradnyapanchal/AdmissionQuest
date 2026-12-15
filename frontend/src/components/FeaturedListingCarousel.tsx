@@ -36,10 +36,11 @@ function cleanSnippet(raw?: string | null): string {
 }
 
 /**
- * Stepped-Scale Coverflow Featured Carousel (Center Card Large, Side Cards Stepped Medium & Small)
- * - Smooth automatic progression, pauses on hover/touch, zero scrollbar, manual prev/next + dots + swipe
+ * Smooth Continuous Gliding Coverflow Carousel
+ * - Glides smoothly via requestAnimationFrame in a seamless infinite loop (zero snapping/teleporting)
+ * - Dynamically scales whichever card passes through the center to be larger and elevated
+ * - Pauses smoothly on hover/touch, supports manual swipe & Prev/Next buttons, zero visible scrollbar
  * - Strictly database-driven (zero fake/hardcoded listings)
- * - AdmissionQuest navy / sapphire / ice-blue theme
  */
 export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = ({
   mode,
@@ -50,9 +51,11 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const [items, setItems] = useState<FeaturedItem[]>([]);
   const [scopeLabel, setScopeLabel] = useState<string>('');
   const [loaded, setLoaded] = useState(false);
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const touchStartX = useRef<number | null>(null);
+
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const pausedRef = useRef(false);
+  const resumeTimerRef = useRef<number | null>(null);
+  const scrollFloatRef = useRef<number>(0);
 
   useEffect(() => {
     let active = true;
@@ -84,7 +87,6 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                 : 'Colleges',
           ].filter(Boolean);
           setScopeLabel(parts.join(' · '));
-          setActiveIdx(0);
           setLoaded(true);
           return;
         }
@@ -95,7 +97,6 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           if (bySection.length > 0) {
             setItems(bySection);
             setScopeLabel(`${section.charAt(0).toUpperCase() + section.slice(1)} · Across India`);
-            setActiveIdx(0);
             setLoaded(true);
             return;
           }
@@ -106,7 +107,6 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         if (nationwide.length > 0) {
           setItems(nationwide);
           setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
-          setActiveIdx(0);
           setLoaded(true);
           return;
         }
@@ -128,7 +128,6 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         }
         setItems(extracted);
         setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
-        setActiveIdx(0);
       } catch {
         // Keep main listing unaffected
       } finally {
@@ -142,29 +141,115 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
     };
   }, [mode, section, state, city]);
 
-  // Smooth automatic horizontal progression (pauses on hover/touch)
+  // Smooth continuous horizontal glide + live center-card emphasis (zero snapping!)
   useEffect(() => {
-    if (paused || items.length < 2) return;
+    const el = trackRef.current;
+    if (!el || items.length === 0) return;
+
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-    const timer = window.setInterval(() => {
-      setActiveIdx((prev) => (prev + 1) % items.length);
-    }, 3600);
-    return () => window.clearInterval(timer);
-  }, [paused, items.length]);
+
+    const applyCenterEmphasis = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const centerX = rect.left + rect.width / 2;
+      const maxDist = Math.max(rect.width * 0.52, 260);
+      const cards = el.querySelectorAll<HTMLElement>('[data-aq-sc-card="1"]');
+      cards.forEach((card) => {
+        const cr = card.getBoundingClientRect();
+        const cardCenter = cr.left + cr.width / 2;
+        const norm = Math.min(1, Math.abs(cardCenter - centerX) / maxDist);
+        // Smooth cosine curve: 1.05 at center -> 0.86 at outer edges
+        const focus = Math.cos(norm * Math.PI * 0.5);
+        const scale = 0.85 + focus * 0.2;
+        const opacity = 0.78 + focus * 0.22;
+        const liftY = -focus * 6;
+        card.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        card.style.opacity = opacity.toFixed(3);
+        card.style.zIndex = String(Math.round(1 + focus * 10));
+        if (focus > 0.72) {
+          card.setAttribute('data-center', 'true');
+        } else {
+          card.removeAttribute('data-center');
+        }
+      });
+    };
+
+    scrollFloatRef.current = el.scrollLeft;
+    applyCenterEmphasis();
+
+    if (items.length < 2 || prefersReduced) {
+      el.addEventListener('scroll', applyCenterEmphasis, { passive: true });
+      window.addEventListener('resize', applyCenterEmphasis);
+      return () => {
+        el.removeEventListener('scroll', applyCenterEmphasis);
+        window.removeEventListener('resize', applyCenterEmphasis);
+      };
+    }
+
+    let rafId = 0;
+    let lastTs = performance.now();
+    const speedPxPerSec = 38;
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      const half = el.scrollWidth / 2;
+
+      if (!pausedRef.current && !document.hidden && half > el.clientWidth) {
+        scrollFloatRef.current += speedPxPerSec * dt;
+        if (scrollFloatRef.current >= half) {
+          scrollFloatRef.current -= half;
+        }
+        el.scrollLeft = scrollFloatRef.current;
+      } else {
+        scrollFloatRef.current = el.scrollLeft;
+      }
+
+      applyCenterEmphasis();
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    window.addEventListener('resize', applyCenterEmphasis);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', applyCenterEmphasis);
+      if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
+    };
+  }, [items]);
 
   if (!loaded || items.length === 0) return null;
 
-  const n = items.length;
-  const goPrev = () => setActiveIdx((prev) => (prev - 1 + n) % n);
-  const goNext = () => setActiveIdx((prev) => (prev + 1) % n);
+  const pauseAuto = (resumeAfterMs?: number) => {
+    pausedRef.current = true;
+    if (resumeTimerRef.current) {
+      window.clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+    if (resumeAfterMs) {
+      resumeTimerRef.current = window.setTimeout(() => {
+        pausedRef.current = false;
+      }, resumeAfterMs);
+    }
+  };
 
-  // Build visible stepped slots: [-2, -1, 0, +1, +2] (only as many slots as unique items up to 5)
-  const slotOffsets =
-    n >= 5 ? [-2, -1, 0, 1, 2] : n >= 3 ? [-1, 0, 1] : n === 2 ? [0, 1] : [0];
+  const scrollByCard = (dir: -1 | 1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    pauseAuto(2600);
+    const half = el.scrollWidth / 2;
+    if (dir === -1 && el.scrollLeft < 280 && half > el.clientWidth) {
+      el.scrollLeft += half;
+      scrollFloatRef.current = el.scrollLeft;
+    }
+    el.scrollBy({ left: dir * 290, behavior: 'smooth' });
+  };
+
+  // Seamless double list when >= 2 items so horizontal glide loops invisibly
+  const loopItems = items.length >= 2 ? [...items, ...items] : items;
 
   const titleText =
     mode === 'boarding_school'
@@ -177,29 +262,16 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
   return (
     <section
-      className="aq-featured-showcase relative overflow-hidden rounded-3xl px-3 sm:px-6 py-6 sm:py-8"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onTouchStart={(e) => {
-        setPaused(true);
-        touchStartX.current = e.touches[0]?.clientX ?? null;
+      className="aq-featured-showcase relative overflow-hidden rounded-3xl px-2 sm:px-5 py-6 sm:py-8"
+      onMouseEnter={() => pauseAuto()}
+      onMouseLeave={() => {
+        pausedRef.current = false;
       }}
-      onTouchEnd={(e) => {
-        const startX = touchStartX.current;
-        const endX = e.changedTouches[0]?.clientX ?? null;
-        if (startX !== null && endX !== null) {
-          const delta = endX - startX;
-          if (Math.abs(delta) > 36) {
-            if (delta < 0) goNext();
-            else goPrev();
-          }
-        }
-        touchStartX.current = null;
-        window.setTimeout(() => setPaused(false), 2600);
-      }}
+      onTouchStart={() => pauseAuto()}
+      onTouchEnd={() => pauseAuto(2400)}
     >
       {/* Centered Showcase Header with Subtle Curved Flourish */}
-      <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-7 relative z-10">
+      <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-6 relative z-10 px-2">
         <span className="inline-block text-[11px] font-bold uppercase tracking-[0.16em] text-[#1d4ed8] mb-1">
           Curated Spotlight {scopeLabel ? `· ${scopeLabel}` : ''}
         </span>
@@ -234,25 +306,24 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         </p>
       </div>
 
-      {/* Stepped-Scale Carousel Stage (Center Big, Side Medium, Outer Small) */}
-      <div className="relative flex items-center justify-center">
-        {n > 1 && (
+      {/* Smooth Continuous Horizontal Gliding Coverflow Track (Zero Scrollbar) */}
+      <div className="relative flex items-center">
+        {items.length > 1 && (
           <button
             type="button"
-            onClick={goPrev}
-            aria-label="Previous featured institution"
-            className="aq-showcase-arrow left-0 sm:left-2"
+            onClick={() => scrollByCard(-1)}
+            aria-label="Scroll featured institutions left"
+            className="aq-showcase-arrow left-1 sm:left-2"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
         )}
 
-        <div className="aq-showcase-stage flex items-center justify-center gap-3 sm:gap-4 w-full py-2 px-6 sm:px-10">
-          {slotOffsets.map((offset) => {
-            const idx = (activeIdx + offset + n) % n;
-            const item = items[idx];
-            const isCenter = offset === 0;
-            const absOff = Math.abs(offset);
+        <div
+          ref={trackRef}
+          className="aq-showcase-glide-track flex items-center gap-4 sm:gap-5 w-full overflow-x-auto py-5 px-8 sm:px-14"
+        >
+          {loopItems.map((item, loopIdx) => {
             const href =
               mode === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`;
             const img = item.cover_image || item.cover_image_url || '';
@@ -265,28 +336,17 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
             const snippet =
               cleanSnippet(item.short_description || item.tagline || item.description) ||
               `Verified ${mode === 'boarding_school' ? 'residential campus' : 'institution'} in ${item.city || 'India'}.`;
-            const badgeText =
-              offset === 0 ? 'FEATURED' : absOff === 1 ? 'POPULAR' : 'TOP PICK';
-
-            // Responsive visibility: outer ±2 shown on xl+, ±1 shown on md+, center always shown
-            const visClass =
-              absOff === 2
-                ? 'hidden xl:flex aq-sc-outer'
-                : absOff === 1
-                  ? 'hidden md:flex aq-sc-side'
-                  : 'flex aq-sc-center';
+            const badgeText = loopIdx % 3 === 0 ? 'FEATURED' : loopIdx % 3 === 1 ? 'POPULAR' : 'TOP PICK';
 
             return (
               <div
-                key={`${item.id}-${offset}`}
-                onClick={() => {
-                  if (!isCenter) setActiveIdx(idx);
-                }}
-                className={`aq-sc-card ${visClass}`}
+                key={`${item.id}-${loopIdx}`}
+                data-aq-sc-card="1"
+                className="aq-sc-card aq-sc-glide-card flex"
               >
                 {/* Top Row: Badge Pill + Heart Icon */}
                 <div className="flex items-center justify-between gap-2 px-3.5 pt-3.5 pb-2">
-                  <span className={`aq-sc-badge ${isCenter ? 'is-center' : ''}`}>{badgeText}</span>
+                  <span className="aq-sc-badge">{badgeText}</span>
                   <span className="text-[#4d6288] opacity-75" aria-hidden="true">
                     <Heart className="w-4 h-4" />
                   </span>
@@ -294,7 +354,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
                 {/* Rounded Campus Photo */}
                 <Link href={href} className="block px-3.5 group">
-                  <div className={`aq-sc-media ${isCenter ? 'h-40 sm:h-44' : absOff === 1 ? 'h-32' : 'h-28'}`}>
+                  <div className="aq-sc-media h-36 sm:h-40">
                     {img ? (
                       <img
                         src={img}
@@ -314,9 +374,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                 <div className="px-4 pt-3 pb-4 flex flex-col flex-1">
                   <Link href={href} className="no-underline group">
                     <h3
-                      className={`font-semibold text-[#0b2249] group-hover:text-[#1d4ed8] transition line-clamp-1 ${
-                        isCenter ? 'text-[1.08rem]' : 'text-[0.92rem]'
-                      }`}
+                      className="text-[1rem] font-semibold text-[#0b2249] group-hover:text-[#1d4ed8] transition line-clamp-1"
                       style={{ fontFamily: "'Fraunces', Georgia, serif" }}
                     >
                       {item.name}
@@ -357,22 +415,12 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                     <span className="text-[0.86rem] font-bold text-[#0b2249] truncate">
                       {fee || 'Fee on request'}
                     </span>
-                    {isCenter ? (
-                      <Link
-                        href={href}
-                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#173a96] text-white text-[11.5px] font-semibold shadow-sm hover:brightness-110 transition whitespace-nowrap no-underline"
-                      >
-                        Explore →
-                      </Link>
-                    ) : (
-                      <Link
-                        href={href}
-                        aria-label={`View ${item.name}`}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#eff6ff] text-[#1d4ed8] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </Link>
-                    )}
+                    <Link
+                      href={href}
+                      className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#173a96] text-white text-[11.5px] font-semibold shadow-sm hover:brightness-110 transition whitespace-nowrap no-underline"
+                    >
+                      Explore →
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -380,38 +428,17 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           })}
         </div>
 
-        {n > 1 && (
+        {items.length > 1 && (
           <button
             type="button"
-            onClick={goNext}
-            aria-label="Next featured institution"
-            className="aq-showcase-arrow right-0 sm:right-2"
+            onClick={() => scrollByCard(1)}
+            aria-label="Scroll featured institutions right"
+            className="aq-showcase-arrow right-1 sm:right-2"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
         )}
       </div>
-
-      {/* Pagination Dots */}
-      {n > 1 && (
-        <div className="mt-4 flex items-center justify-center gap-2" role="tablist" aria-label="Featured slides">
-          {items.slice(0, 8).map((it, idx) => (
-            <button
-              key={it.id}
-              type="button"
-              role="tab"
-              aria-selected={activeIdx === idx}
-              aria-label={`Show featured item ${idx + 1}`}
-              onClick={() => setActiveIdx(idx)}
-              className={`h-2 rounded-full transition-all cursor-pointer ${
-                activeIdx === idx
-                  ? 'w-6 bg-[#1d4ed8]'
-                  : 'w-2 bg-[#93c5fd] hover:bg-[#60a5fa]'
-              }`}
-            />
-          ))}
-        </div>
-      )}
     </section>
   );
 };
