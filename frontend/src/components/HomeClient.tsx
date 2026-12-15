@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, CollegeItem, BoardingSchoolItem } from '../lib/api';
@@ -128,6 +128,15 @@ export const HomeClient: React.FC<{
     }
   }, [homepage, colleges, schools]);
 
+  const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+  useIsoLayoutEffect(() => {
+    document.body.classList.add('aq-home-light');
+    return () => {
+      document.body.classList.remove('aq-home-light');
+    };
+  }, []);
+
   useEffect(() => {
     document.body.classList.add('aq-home-light');
     let cleanupGirlFx: (() => void) | undefined;
@@ -135,6 +144,7 @@ export const HomeClient: React.FC<{
     let attempts = 0;
     const tryInit = () => {
       if (cancelled) return;
+      document.body.classList.add('aq-home-light');
       if (typeof window.initAQHomeFX === 'function') {
         window.initAQHomeFX();
       }
@@ -142,7 +152,7 @@ export const HomeClient: React.FC<{
         const res = window.initAQGirlHomeFX();
         if (typeof res === 'function') cleanupGirlFx = res;
       }
-      if ((typeof window.initAQHomeFX !== 'function' || !cleanupGirlFx) && attempts < 200) {
+      if ((typeof window.initAQHomeFX !== 'function' || !cleanupGirlFx) && attempts < 120) {
         attempts += 1;
         setTimeout(tryInit, 50);
       }
@@ -150,8 +160,12 @@ export const HomeClient: React.FC<{
     tryInit();
 
     const onRestore = () => {
+      if (cancelled) return;
+      document.body.classList.add('aq-home-light');
       setTimeout(() => {
-        if (!cancelled && typeof window.initAQHomeFX === 'function') {
+        if (cancelled) return;
+        document.body.classList.add('aq-home-light');
+        if (typeof window.initAQHomeFX === 'function') {
           window.initAQHomeFX();
         }
         document.querySelectorAll('.rv, .rl, .rr, .rz').forEach((el) => {
@@ -159,17 +173,18 @@ export const HomeClient: React.FC<{
             el.classList.add('in');
           }
         });
-      }, 60);
+      }, 40);
     };
     window.addEventListener('popstate', onRestore);
     window.addEventListener('pageshow', onRestore);
+    document.addEventListener('visibilitychange', onRestore);
 
     return () => {
       cancelled = true;
-      document.body.classList.remove('aq-home-light');
       if (cleanupGirlFx) cleanupGirlFx();
       window.removeEventListener('popstate', onRestore);
       window.removeEventListener('pageshow', onRestore);
+      document.removeEventListener('visibilitychange', onRestore);
     };
   }, []);
 
@@ -542,7 +557,7 @@ export const HomeClient: React.FC<{
       <header className="nv" id="nv">
         <Link className="logo" href="/" aria-label={`${brandName} home`}>
           <img className="lg-mark" src={brandLogoUrl} alt={brandName} width={83} height={42} />
-          <span style={{ maxWidth: '210px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: siteConfig.logo_name_color || undefined }}>
+          <span className="brand-txt" style={{ whiteSpace: 'nowrap', color: siteConfig.logo_name_color || undefined }}>
             {brandName === 'AdmissionQuest' ? (
               <>Admission<b style={{ color: siteConfig.logo_name_color || undefined }}>Quest</b></>
             ) : (
@@ -564,7 +579,7 @@ export const HomeClient: React.FC<{
             <Link className="mx-gs" href="/register">Get Started</Link>
           </div>
         </nav>
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <div className="nv-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           <NotificationBell dark />
           <Link className="lg hl header-login" href="/login">
             <span className="av" aria-hidden="true">

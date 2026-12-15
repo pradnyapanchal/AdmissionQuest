@@ -819,14 +819,35 @@ export const ExactHeroBackdrop: React.FC = () => {
         : null;
     if (io) io.observe(host);
 
+    const ro =
+      'ResizeObserver' in window
+        ? new ResizeObserver(() => {
+            resize();
+          })
+        : null;
+    if (ro) ro.observe(host);
+
+    const onRecover = () => {
+      vis = true;
+      resize();
+      last = performance.now();
+    };
+
     window.addEventListener('resize', resize);
+    window.addEventListener('pageshow', onRecover);
+    window.addEventListener('popstate', onRecover);
+    document.addEventListener('visibilitychange', onRecover);
     draw(performance.now());
 
     return () => {
       alive = false;
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('pageshow', onRecover);
+      window.removeEventListener('popstate', onRecover);
+      document.removeEventListener('visibilitychange', onRecover);
       if (io) io.disconnect();
+      if (ro) ro.disconnect();
     };
   }, []);
 
