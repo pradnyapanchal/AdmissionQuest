@@ -6,6 +6,7 @@ type SolarPlanetKind =
   | 'mercury'
   | 'venus'
   | 'earth'
+  | 'moon'
   | 'mars'
   | 'jupiter'
   | 'saturn'
@@ -13,13 +14,42 @@ type SolarPlanetKind =
   | 'neptune';
 
 /**
- * AdmissionQuest Hero Backdrop & Animations:
- * - Crisp vector SVG background icons matching the exact reference illustrations (open book, graduation cap, side open book, classical campus) + visible animated sky waves & dashed trails (all strictly behind the girl)
- * - Original deep midnight-indigo galaxy hair color + crisp, vibrant, non-faded foreground girl (/hero/girl-fg.png)
- * - Swaying animated foliage leaves (/hero/leaves-left.png, /hero/leaves-right.png) & animated grass blades
- * - All 8 unique realistic Solar System planets (Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune) with zero duplicates & collision avoidance
- * - Two sleek aerospace rockets moving organically inside the hair with active anti-collision separation and broken-line + glowing fog trails
- * - Refined realistic twinkling diffraction-spike & pinpoint stars
+ * Exact safe horizontal bounds [minX, maxX] inside the studio anime girl's midnight-indigo hair
+ * for any normalized y in [0.06..0.35] on the 1024x402 desktop canvas.
+ */
+function getDesktopHairSpan(ny: number): [number, number] {
+  const y = Math.max(0.06, Math.min(0.35, ny));
+  if (y < 0.12) {
+    const t = (y - 0.06) / 0.06;
+    return [0.805 - t * 0.085, 0.905 + t * 0.015];
+  }
+  if (y < 0.22) {
+    const t = (y - 0.12) / 0.10;
+    return [0.720 - t * 0.065, 0.920 - t * 0.025];
+  }
+  const t = (y - 0.22) / 0.13;
+  return [0.655 - t * 0.015, 0.895 - t * 0.085];
+}
+
+function clampToDesktopHair(x: number, y: number, padX = 0.022): { x: number; y: number; hitX: number; hitY: number } {
+  let hitY = 0;
+  let ny = y;
+  if (ny < 0.08) { ny = 0.08; hitY = 1; }
+  else if (ny > 0.31) { ny = 0.31; hitY = -1; }
+  const [rawMin, rawMax] = getDesktopHairSpan(ny);
+  const minX = rawMin + padX;
+  const maxX = Math.max(minX + 0.02, rawMax - padX);
+  let hitX = 0;
+  let nx = x;
+  if (nx < minX) { nx = minX; hitX = 1; }
+  else if (nx > maxX) { nx = maxX; hitX = -1; }
+  return { x: nx, y: ny, hitX, hitY };
+}
+
+/**
+ * Mobile & Tablet Galaxy Overlay — strictly clipped inside the centered anime girl's hair (400x400)
+ * Shows all 9 bright Solar System bodies (Mercury, Venus, Earth, Moon, Mars, Jupiter, Saturn, Uranus, Neptune),
+ * 2 non-colliding sleek rockets, and twinkling stars on mobile & tablet screens!
  */
 export const MobileGalaxyOverlay: React.FC = () => {
   const cvRef = useRef<HTMLCanvasElement | null>(null);
@@ -51,31 +81,45 @@ export const MobileGalaxyOverlay: React.FC = () => {
     };
     resize();
 
+    const getMobileSpan = (ny: number): [number, number] => {
+      const y = Math.max(0.08, Math.min(0.36, ny));
+      if (y < 0.16) {
+        const t = (y - 0.08) / 0.08;
+        return [0.56 - t * 0.22, 0.80 + t * 0.04];
+      }
+      if (y < 0.26) {
+        const t = (y - 0.16) / 0.10;
+        return [0.34 - t * 0.10, 0.84 - t * 0.08];
+      }
+      const t = (y - 0.26) / 0.10;
+      return [0.24 + t * 0.04, 0.76 - t * 0.16];
+    };
+
     const mStars = [
-      { x: 0.22, y: 0.08, r: 1.3, p: 0.4, sp: 1.4, gold: true },
-      { x: 0.34, y: 0.16, r: 1.0, p: 1.8, sp: 1.7, gold: false },
-      { x: 0.48, y: 0.06, r: 1.4, p: 3.1, sp: 1.3, gold: false },
-      { x: 0.64, y: 0.14, r: 1.3, p: 0.9, sp: 1.5, gold: true },
-      { x: 0.78, y: 0.08, r: 1.2, p: 2.5, sp: 1.8, gold: false },
-      { x: 0.28, y: 0.28, r: 1.1, p: 4.2, sp: 1.4, gold: false },
-      { x: 0.56, y: 0.26, r: 1.2, p: 5.1, sp: 1.6, gold: true },
-      { x: 0.72, y: 0.24, r: 1.0, p: 1.1, sp: 1.7, gold: false },
+      { x: 0.62, y: 0.12, r: 1.3, p: 0.4, sp: 1.4, gold: true },
+      { x: 0.74, y: 0.17, r: 1.1, p: 1.8, sp: 1.7, gold: false },
+      { x: 0.48, y: 0.19, r: 1.4, p: 3.1, sp: 1.3, gold: false },
+      { x: 0.36, y: 0.25, r: 1.3, p: 0.9, sp: 1.5, gold: true },
+      { x: 0.66, y: 0.24, r: 1.2, p: 2.5, sp: 1.8, gold: false },
+      { x: 0.28, y: 0.31, r: 1.1, p: 4.2, sp: 1.4, gold: false },
+      { x: 0.54, y: 0.29, r: 1.2, p: 5.1, sp: 1.6, gold: true },
     ];
 
     const mPlanets = [
-      { c0: '#e2e8f0', c1: '#64748b', r: 5.5, x: 0.24, y: 0.12, vx: 0.022, vy: 0.014, ring: 0 }, // Mercury
-      { c0: '#fef3c7', c1: '#d97706', r: 7.5, x: 0.36, y: 0.24, vx: 0.024, vy: -0.016, ring: 0 }, // Venus
-      { c0: '#60a5fa', c1: '#1d4ed8', r: 8.5, x: 0.48, y: 0.11, vx: -0.02, vy: 0.015, ring: 0 }, // Earth
-      { c0: '#fdba74', c1: '#b91c1c', r: 7.0, x: 0.62, y: 0.27, vx: -0.022, vy: -0.014, ring: 0 }, // Mars
-      { c0: '#fef3c7', c1: '#b45309', r: 11.0, x: 0.30, y: 0.19, vx: 0.018, vy: 0.012, ring: 0 }, // Jupiter
-      { c0: '#fef9c3', c1: '#a16207', r: 9.5, x: 0.68, y: 0.11, vx: -0.019, vy: 0.013, ring: 1 }, // Saturn
-      { c0: '#ecfeff', c1: '#0891b2', r: 8.0, x: 0.78, y: 0.20, vx: -0.021, vy: -0.012, ring: 2 }, // Uranus
-      { c0: '#93c5fd', c1: '#1e3a8a', r: 8.2, x: 0.52, y: 0.31, vx: 0.02, vy: -0.015, ring: 0 }, // Neptune
+      { c0: '#f1f5f9', c1: '#64748b', r: 4.8, x: 0.60, y: 0.13, vx: 0.02, vy: 0.012, ring: 0 }, // Mercury
+      { c0: '#fef3c7', c1: '#f59e0b', r: 6.4, x: 0.42, y: 0.23, vx: 0.022, vy: -0.014, ring: 0 }, // Venus
+      { c0: '#60a5fa', c1: '#2563eb', r: 7.4, x: 0.55, y: 0.19, vx: -0.018, vy: 0.013, ring: 0, earth: true }, // Earth
+      { c0: '#f8fafc', c1: '#94a3b8', r: 4.2, x: 0.48, y: 0.28, vx: 0.019, vy: -0.012, ring: 0 }, // Moon
+      { c0: '#fdba74', c1: '#dc2626', r: 6.0, x: 0.68, y: 0.23, vx: -0.02, vy: -0.012, ring: 0 }, // Mars
+      { c0: '#fef3c7', c1: '#c26b2a', r: 9.2, x: 0.34, y: 0.27, vx: 0.016, vy: 0.01, ring: 0 }, // Jupiter
+      { c0: '#fef9c3', c1: '#d99b38', r: 7.8, x: 0.72, y: 0.15, vx: -0.017, vy: 0.011, ring: 1 }, // Saturn
+      { c0: '#ecfeff', c1: '#06b6d4', r: 6.6, x: 0.62, y: 0.29, vx: -0.018, vy: -0.011, ring: 2 }, // Uranus
+      { c0: '#93c5fd', c1: '#1d4ed8', r: 6.8, x: 0.46, y: 0.32, vx: 0.017, vy: -0.013, ring: 0 }, // Neptune
     ];
 
     const mRockets = [
-      { x: 0.28, y: 0.28, vx: 0.11, vy: -0.07, tx: 0.72, ty: 0.10 },
-      { x: 0.72, y: 0.15, vx: -0.1, vy: 0.06, tx: 0.30, ty: 0.24 },
+      { x: 0.38, y: 0.28, vx: 0.09, vy: -0.05, tx: 0.72, ty: 0.15 },
+      { x: 0.70, y: 0.18, vx: -0.08, vy: 0.04, tx: 0.36, ty: 0.28 },
     ];
 
     let last = performance.now();
@@ -87,19 +131,18 @@ export const MobileGalaxyOverlay: React.FC = () => {
         const t = now * 0.001;
         cx.clearRect(0, 0, W, H);
         cx.save();
-        // Clip strictly to the centered mobile girl's galaxy hair
+        // Clip strictly inside the anime girl's billowing cosmic hair silhouette
         cx.beginPath();
-        cx.moveTo(W * 0.14, 0);
-        cx.lineTo(W * 0.88, 0);
-        cx.bezierCurveTo(W * 0.90, H * 0.14, W * 0.84, H * 0.27, W * 0.74, H * 0.34);
-        cx.bezierCurveTo(W * 0.62, H * 0.42, W * 0.38, H * 0.42, W * 0.26, H * 0.34);
-        cx.bezierCurveTo(W * 0.16, H * 0.25, W * 0.12, H * 0.12, W * 0.14, 0);
+        cx.moveTo(W * 0.56, H * 0.08);
+        cx.bezierCurveTo(W * 0.70, H * 0.05, W * 0.84, H * 0.09, W * 0.86, H * 0.18);
+        cx.bezierCurveTo(W * 0.84, H * 0.27, W * 0.74, H * 0.34, W * 0.58, H * 0.36);
+        cx.bezierCurveTo(W * 0.40, H * 0.37, W * 0.22, H * 0.36, W * 0.19, H * 0.28);
+        cx.bezierCurveTo(W * 0.20, H * 0.18, W * 0.38, H * 0.12, W * 0.56, H * 0.08);
         cx.closePath();
         cx.clip();
 
-        // Stars
         for (const s of mStars) {
-          const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * s.sp + s.p));
+          const tw = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(t * s.sp + s.p));
           const sx = s.x * W;
           const sy = s.y * H;
           cx.fillStyle = s.gold ? `rgba(254,240,138,${tw.toFixed(2)})` : `rgba(224,242,254,${tw.toFixed(2)})`;
@@ -108,15 +151,15 @@ export const MobileGalaxyOverlay: React.FC = () => {
           cx.fill();
         }
 
-        // 8 Solar System planets
         for (const p of mPlanets) {
           if (!prefersReduced) {
             p.x += p.vx * dt;
             p.y += p.vy * dt;
-            if (p.x < 0.2) { p.x = 0.2; p.vx = Math.abs(p.vx); }
-            if (p.x > 0.8) { p.x = 0.8; p.vx = -Math.abs(p.vx); }
-            if (p.y < 0.07) { p.y = 0.07; p.vy = Math.abs(p.vy); }
+            if (p.y < 0.11) { p.y = 0.11; p.vy = Math.abs(p.vy); }
             if (p.y > 0.33) { p.y = 0.33; p.vy = -Math.abs(p.vy); }
+            const [lo, hi] = getMobileSpan(p.y);
+            if (p.x < lo + 0.03) { p.x = lo + 0.03; p.vx = Math.abs(p.vx); }
+            if (p.x > hi - 0.03) { p.x = hi - 0.03; p.vx = -Math.abs(p.vx); }
           }
           const px = p.x * W;
           const py = p.y * H;
@@ -125,46 +168,55 @@ export const MobileGalaxyOverlay: React.FC = () => {
             cx.save();
             cx.translate(px, py);
             cx.rotate(p.ring === 1 ? -0.34 : 1.15);
-            cx.strokeStyle = p.ring === 1 ? 'rgba(254,243,199,0.8)' : 'rgba(186,230,253,0.65)';
+            cx.strokeStyle = p.ring === 1 ? 'rgba(254,243,199,0.88)' : 'rgba(186,230,253,0.72)';
             cx.lineWidth = p.ring === 1 ? 1.8 : 1.1;
             cx.beginPath();
             cx.ellipse(0, 0, pr * 1.9, pr * 0.45, 0, 0, 6.283);
             cx.stroke();
             cx.restore();
           }
-          const g = cx.createRadialGradient(px - pr * 0.35, py - pr * 0.35, pr * 0.1, px, py, pr);
+          const g = cx.createRadialGradient(px - pr * 0.32, py - pr * 0.32, pr * 0.08, px, py, pr);
           g.addColorStop(0, p.c0);
           g.addColorStop(1, p.c1);
           cx.fillStyle = g;
           cx.beginPath();
           cx.arc(px, py, pr, 0, 6.283);
           cx.fill();
+          if ((p as any).earth) {
+            cx.fillStyle = 'rgba(74,222,128,0.85)';
+            cx.beginPath();
+            cx.arc(px - pr * 0.2, py - pr * 0.1, pr * 0.36, 0, 6.283);
+            cx.arc(px + pr * 0.24, py + pr * 0.15, pr * 0.28, 0, 6.283);
+            cx.fill();
+          }
         }
 
-        // 2 non-colliding rockets
         for (let i = 0; i < mRockets.length; i++) {
           const rk = mRockets[i];
           const ot = mRockets[1 - i];
           if (!prefersReduced) {
             if (Math.hypot(rk.tx - rk.x, rk.ty - rk.y) < 0.06) {
-              rk.tx = 0.22 + Math.random() * 0.56;
-              rk.ty = 0.07 + Math.random() * 0.24;
+              const wy = 0.12 + Math.random() * 0.20;
+              const [lo, hi] = getMobileSpan(wy);
+              rk.tx = lo + 0.04 + Math.random() * Math.max(0.06, hi - lo - 0.08);
+              rk.ty = wy;
             }
             let ax = (rk.tx - rk.x) * 0.35;
             let ay = (rk.ty - rk.y) * 0.35;
             const sepD = Math.hypot(rk.x - ot.x, rk.y - ot.y) || 0.01;
-            if (sepD < 0.22) {
-              ax += ((rk.x - ot.x) / sepD) * 0.5;
-              ay += ((rk.y - ot.y) / sepD) * 0.5;
+            if (sepD < 0.18) {
+              ax += ((rk.x - ot.x) / sepD) * 0.55;
+              ay += ((rk.y - ot.y) / sepD) * 0.55;
             }
             rk.vx += ax * dt;
             rk.vy += ay * dt;
             const sp = Math.hypot(rk.vx, rk.vy) || 0.01;
-            const targetSp = i === 0 ? 0.14 : 0.12;
+            const targetSp = i === 0 ? 0.12 : 0.10;
             rk.vx = (rk.vx / sp) * targetSp;
             rk.vy = (rk.vy / sp) * targetSp;
-            rk.x = Math.max(0.18, Math.min(0.82, rk.x + rk.vx * dt));
-            rk.y = Math.max(0.06, Math.min(0.32, rk.y + rk.vy * dt));
+            rk.y = Math.max(0.11, Math.min(0.32, rk.y + rk.vy * dt));
+            const [lo, hi] = getMobileSpan(rk.y);
+            rk.x = Math.max(lo + 0.04, Math.min(hi - 0.04, rk.x + rk.vx * dt));
           }
           const rx = rk.x * W;
           const ry = rk.y * H;
@@ -172,16 +224,14 @@ export const MobileGalaxyOverlay: React.FC = () => {
           cx.save();
           cx.translate(rx, ry);
           cx.rotate(ang);
-          cx.scale(0.65, 0.65);
-          // Exhaust glow
-          cx.fillStyle = 'rgba(251,146,60,0.85)';
+          cx.scale(0.62, 0.62);
+          cx.fillStyle = 'rgba(251,146,60,0.9)';
           cx.beginPath();
           cx.moveTo(-3.2, 12);
           cx.quadraticCurveTo(0, 26, 3.2, 12);
           cx.closePath();
           cx.fill();
-          // Metallic hull
-          cx.fillStyle = '#f1f5f9';
+          cx.fillStyle = '#f8fafc';
           cx.beginPath();
           cx.moveTo(0, -18);
           cx.quadraticCurveTo(5, -5, 4.5, 11);
@@ -260,29 +310,35 @@ export const ExactHeroBackdrop: React.FC = () => {
     };
     resize();
 
-    // Refined realistic stars (18 well-spaced pinpoint & 4-point diffraction stars)
+    // Map normalized 1024x402 coordinates identically to CSS `object-fit: cover; object-position: right top`
+    // so planets & rockets NEVER drift outside the girl's hair at ANY screen width or aspect ratio!
+    const getCoverMetrics = () => {
+      const imgRatio = 1024 / 402;
+      const boxRatio = W / Math.max(1, H);
+      const scale = boxRatio > imgRatio ? W / 1024 : H / 402;
+      const drawW = 1024 * scale;
+      const drawH = 402 * scale;
+      const offX = W - drawW; // right aligned
+      const offY = 0;         // top aligned
+      return { drawW, drawH, offX, offY, scale };
+    };
+
     const stars = [
-      { x: 0.652, y: 0.055, r: 1.5, p: 0.2, sp: 1.25, tint: '255,244,214', spike: true },
-      { x: 0.688, y: 0.135, r: 1.0, p: 1.8, sp: 1.65, tint: '224,242,254', spike: false },
-      { x: 0.722, y: 0.042, r: 1.3, p: 3.1, sp: 1.15, tint: '255,255,255', spike: true },
-      { x: 0.764, y: 0.185, r: 1.4, p: 0.9, sp: 1.45, tint: '254,243,199', spike: true },
-      { x: 0.802, y: 0.068, r: 1.0, p: 2.5, sp: 1.85, tint: '219,234,254', spike: false },
-      { x: 0.846, y: 0.038, r: 1.5, p: 4.2, sp: 1.35, tint: '255,255,255', spike: true },
-      { x: 0.895, y: 0.132, r: 1.2, p: 5.1, sp: 1.55, tint: '254,240,138', spike: false },
-      { x: 0.926, y: 0.058, r: 1.4, p: 1.1, sp: 1.75, tint: '224,242,254', spike: true },
-      { x: 0.664, y: 0.285, r: 1.1, p: 3.7, sp: 1.3, tint: '255,255,255', spike: false },
-      { x: 0.708, y: 0.355, r: 1.3, p: 2.2, sp: 1.5, tint: '254,243,199', spike: true },
-      { x: 0.752, y: 0.278, r: 0.9, p: 4.8, sp: 2.0, tint: '224,242,254', spike: false },
-      { x: 0.824, y: 0.335, r: 1.3, p: 0.6, sp: 1.4, tint: '255,255,255', spike: true },
-      { x: 0.868, y: 0.242, r: 1.0, p: 2.9, sp: 1.7, tint: '254,240,138', spike: false },
-      { x: 0.912, y: 0.218, r: 1.1, p: 5.5, sp: 1.2, tint: '224,242,254', spike: false },
-      { x: 0.786, y: 0.112, r: 0.9, p: 1.5, sp: 2.1, tint: '255,255,255', spike: false },
-      { x: 0.842, y: 0.162, r: 1.0, p: 3.9, sp: 1.6, tint: '219,234,254', spike: false },
-      { x: 0.735, y: 0.195, r: 0.9, p: 2.7, sp: 1.9, tint: '255,255,255', spike: false },
-      { x: 0.885, y: 0.305, r: 1.0, p: 4.4, sp: 1.5, tint: '224,242,254', spike: false },
+      { x: 0.825, y: 0.088, r: 1.5, p: 0.2, sp: 1.25, tint: '255,244,214', spike: true },
+      { x: 0.885, y: 0.115, r: 1.1, p: 1.8, sp: 1.65, tint: '224,242,254', spike: false },
+      { x: 0.745, y: 0.155, r: 1.4, p: 3.1, sp: 1.15, tint: '255,255,255', spike: true },
+      { x: 0.805, y: 0.178, r: 1.4, p: 0.9, sp: 1.45, tint: '254,243,199', spike: true },
+      { x: 0.865, y: 0.195, r: 1.0, p: 2.5, sp: 1.85, tint: '219,234,254', spike: false },
+      { x: 0.695, y: 0.225, r: 1.5, p: 4.2, sp: 1.35, tint: '255,255,255', spike: true },
+      { x: 0.775, y: 0.245, r: 1.2, p: 5.1, sp: 1.55, tint: '254,240,138', spike: false },
+      { x: 0.845, y: 0.258, r: 1.3, p: 1.1, sp: 1.75, tint: '224,242,254', spike: true },
+      { x: 0.665, y: 0.295, r: 1.1, p: 3.7, sp: 1.3, tint: '255,255,255', spike: false },
+      { x: 0.735, y: 0.305, r: 1.3, p: 2.2, sp: 1.5, tint: '254,243,199', spike: true },
+      { x: 0.798, y: 0.295, r: 1.0, p: 4.8, sp: 2.0, tint: '224,242,254', spike: false },
+      { x: 0.905, y: 0.155, r: 1.2, p: 0.6, sp: 1.4, tint: '255,255,255', spike: true },
     ];
 
-    // All 8 unique Solar System planets (Mercury -> Neptune), zero duplicates!
+    // All 9 bright, unique Solar System bodies (Mercury, Venus, Earth, Moon, Mars, Jupiter, Saturn, Uranus, Neptune)
     type PlanetSpec = {
       kind: SolarPlanetKind;
       x: number;
@@ -292,23 +348,23 @@ export const ExactHeroBackdrop: React.FC = () => {
       r: number;
     };
     const planets: PlanetSpec[] = [
-      { kind: 'mercury', x: 0.672, y: 0.115, vx: 0.0085, vy: 0.006, r: 7.2 },
-      { kind: 'venus', x: 0.728, y: 0.255, vx: 0.0095, vy: -0.0065, r: 10.2 },
-      { kind: 'earth', x: 0.768, y: 0.105, vx: -0.0075, vy: 0.007, r: 11.8 },
-      { kind: 'mars', x: 0.832, y: 0.285, vx: -0.009, vy: -0.006, r: 9.6 },
-      { kind: 'jupiter', x: 0.692, y: 0.205, vx: 0.0065, vy: 0.0055, r: 15.8 },
-      { kind: 'saturn', x: 0.858, y: 0.108, vx: -0.007, vy: 0.0055, r: 13.8 },
-      { kind: 'uranus', x: 0.896, y: 0.215, vx: -0.008, vy: -0.005, r: 11.0 },
-      { kind: 'neptune', x: 0.785, y: 0.325, vx: 0.008, vy: -0.0065, r: 11.4 },
+      { kind: 'mercury', x: 0.822, y: 0.105, vx: 0.008, vy: 0.005, r: 6.2 },
+      { kind: 'venus', x: 0.728, y: 0.205, vx: 0.009, vy: -0.006, r: 8.8 },
+      { kind: 'earth', x: 0.792, y: 0.165, vx: -0.007, vy: 0.006, r: 10.6 },
+      { kind: 'moon', x: 0.752, y: 0.265, vx: 0.008, vy: -0.005, r: 5.8 },
+      { kind: 'mars', x: 0.855, y: 0.228, vx: -0.008, vy: -0.005, r: 8.4 },
+      { kind: 'jupiter', x: 0.688, y: 0.258, vx: 0.006, vy: 0.004, r: 13.4 },
+      { kind: 'saturn', x: 0.878, y: 0.132, vx: -0.0065, vy: 0.005, r: 11.4 },
+      { kind: 'uranus', x: 0.818, y: 0.268, vx: -0.007, vy: -0.0045, r: 9.2 },
+      { kind: 'neptune', x: 0.742, y: 0.302, vx: 0.007, vy: -0.005, r: 9.6 },
     ];
 
-    // Two autonomous steering rockets inside galaxy hair that NEVER collide
     type RocketAgent = {
-      x: number; // normalized 0..1
-      y: number; // normalized 0..1
+      x: number;
+      y: number;
       vx: number;
       vy: number;
-      tx: number; // current random waypoint target
+      tx: number;
       ty: number;
       speed: number;
       scale: number;
@@ -316,42 +372,22 @@ export const ExactHeroBackdrop: React.FC = () => {
     };
 
     const pickHairWaypoint = (avoidX: number, avoidY: number) => {
-      for (let tries = 0; tries < 12; tries++) {
-        const wx = 0.665 + Math.random() * 0.245;
-        const wy = 0.068 + Math.random() * 0.255;
-        if (Math.hypot(wx - avoidX, wy - avoidY) > 0.11) {
+      for (let tries = 0; tries < 14; tries++) {
+        const wy = 0.095 + Math.random() * 0.205;
+        const [lo, hi] = getDesktopHairSpan(wy);
+        const wx = lo + 0.03 + Math.random() * Math.max(0.04, hi - lo - 0.06);
+        if (Math.hypot(wx - avoidX, wy - avoidY) > 0.09) {
           return { x: wx, y: wy };
         }
       }
-      return { x: 0.78, y: 0.18 };
+      return { x: 0.78, y: 0.20 };
     };
 
     const rockets: RocketAgent[] = [
-      {
-        x: 0.69,
-        y: 0.28,
-        vx: 0.055,
-        vy: -0.038,
-        tx: 0.88,
-        ty: 0.10,
-        speed: 0.068,
-        scale: 0.96,
-        trail: [],
-      },
-      {
-        x: 0.89,
-        y: 0.14,
-        vx: -0.05,
-        vy: 0.032,
-        tx: 0.70,
-        ty: 0.22,
-        speed: 0.06,
-        scale: 0.82,
-        trail: [],
-      },
+      { x: 0.70, y: 0.27, vx: 0.048, vy: -0.03, tx: 0.87, ty: 0.12, speed: 0.056, scale: 0.86, trail: [] },
+      { x: 0.87, y: 0.16, vx: -0.044, vy: 0.028, tx: 0.70, ty: 0.26, speed: 0.05, scale: 0.74, trail: [] },
     ];
 
-    // Luminous fog/smoke puffs behind the rockets
     type FogPuff = {
       x: number;
       y: number;
@@ -364,14 +400,17 @@ export const ExactHeroBackdrop: React.FC = () => {
     };
     const fogPuffs: FogPuff[] = [];
 
-    const clipHair = () => {
+    // Exact pixel-locked clip polygon following the anime girl's flowing midnight-indigo hair
+    const clipHair = (offX: number, offY: number, drawW: number, drawH: number) => {
+      const px = (nx: number) => offX + nx * drawW;
+      const py = (ny: number) => offY + ny * drawH;
       cx.beginPath();
-      cx.moveTo(W * 0.622, 0);
-      cx.lineTo(W * 0.955, 0);
-      cx.bezierCurveTo(W * 0.965, H * 0.13, W * 0.942, H * 0.24, W * 0.902, H * 0.33);
-      cx.bezierCurveTo(W * 0.862, H * 0.4, W * 0.83, H * 0.445, W * 0.77, H * 0.445);
-      cx.bezierCurveTo(W * 0.71, H * 0.445, W * 0.67, H * 0.39, W * 0.644, H * 0.3);
-      cx.bezierCurveTo(W * 0.618, H * 0.2, W * 0.608, H * 0.1, W * 0.622, 0);
+      cx.moveTo(px(0.795), py(0.052));
+      cx.bezierCurveTo(px(0.865), py(0.042), px(0.935), py(0.075), px(0.938), py(0.165));
+      cx.bezierCurveTo(px(0.932), py(0.245), px(0.888), py(0.305), px(0.818), py(0.335));
+      cx.bezierCurveTo(px(0.755), py(0.352), px(0.675), py(0.355), px(0.625), py(0.325));
+      cx.bezierCurveTo(px(0.602), py(0.285), px(0.618), py(0.215), px(0.668), py(0.165));
+      cx.bezierCurveTo(px(0.712), py(0.120), px(0.755), py(0.075), px(0.795), py(0.052));
       cx.closePath();
       cx.clip();
     };
@@ -379,48 +418,46 @@ export const ExactHeroBackdrop: React.FC = () => {
     const drawSolarPlanet = (p: PlanetSpec, px: number, py: number, pr: number) => {
       const isSaturn = p.kind === 'saturn';
       const isUranus = p.kind === 'uranus';
-      const ringTilt = isSaturn ? -0.34 : 1.18; // Saturn tilted horizontal, Uranus nearly vertical!
+      const ringTilt = isSaturn ? -0.34 : 1.18;
 
       cx.save();
 
-      // Subtle planetary atmospheric halo
       const haloMap: Record<SolarPlanetKind, string> = {
-        mercury: '203,213,225',
-        venus: '251,191,36',
+        mercury: '226,232,240',
+        venus: '253,224,71',
         earth: '56,189,248',
-        mars: '234,88,12',
-        jupiter: '217,119,6',
-        saturn: '253,224,71',
+        moon: '241,245,249',
+        mars: '251,146,60',
+        jupiter: '251,191,36',
+        saturn: '254,240,138',
         uranus: '103,232,249',
-        neptune: '59,130,246',
+        neptune: '96,165,250',
       };
-      const halo = cx.createRadialGradient(px, py, pr * 0.72, px, py, pr * 1.75);
-      halo.addColorStop(0, `rgba(${haloMap[p.kind]},0.24)`);
+      const halo = cx.createRadialGradient(px, py, pr * 0.75, px, py, pr * 1.72);
+      halo.addColorStop(0, `rgba(${haloMap[p.kind]},0.28)`);
       halo.addColorStop(1, `rgba(${haloMap[p.kind]},0)`);
       cx.fillStyle = halo;
       cx.beginPath();
-      cx.arc(px, py, pr * 1.75, 0, 6.283);
+      cx.arc(px, py, pr * 1.72, 0, 6.283);
       cx.fill();
 
-      // Back ring arc for Saturn & Uranus
       if (isSaturn || isUranus) {
         cx.save();
         cx.translate(px, py);
         cx.rotate(ringTilt);
         if (isSaturn) {
-          // Outer icy ring + inner ring with Cassini gap
-          cx.strokeStyle = 'rgba(254,243,199,0.72)';
-          cx.lineWidth = Math.max(2.2, pr * 0.2);
+          cx.strokeStyle = 'rgba(254,243,199,0.82)';
+          cx.lineWidth = Math.max(2.1, pr * 0.2);
           cx.beginPath();
-          cx.ellipse(0, 0, pr * 2.15, pr * 0.52, 0, Math.PI, Math.PI * 2);
+          cx.ellipse(0, 0, pr * 2.1, pr * 0.5, 0, Math.PI, Math.PI * 2);
           cx.stroke();
-          cx.strokeStyle = 'rgba(217,183,128,0.62)';
-          cx.lineWidth = Math.max(1.5, pr * 0.13);
+          cx.strokeStyle = 'rgba(234,195,120,0.7)';
+          cx.lineWidth = Math.max(1.4, pr * 0.12);
           cx.beginPath();
-          cx.ellipse(0, 0, pr * 1.65, pr * 0.39, 0, Math.PI, Math.PI * 2);
+          cx.ellipse(0, 0, pr * 1.62, pr * 0.38, 0, Math.PI, Math.PI * 2);
           cx.stroke();
         } else {
-          cx.strokeStyle = 'rgba(186,230,253,0.52)';
+          cx.strokeStyle = 'rgba(186,230,253,0.65)';
           cx.lineWidth = 1.25;
           cx.beginPath();
           cx.ellipse(0, 0, pr * 1.72, pr * 0.32, 0, Math.PI, Math.PI * 2);
@@ -429,206 +466,172 @@ export const ExactHeroBackdrop: React.FC = () => {
         cx.restore();
       }
 
-      // Clipped spherical body with NASA-inspired realistic planetary textures
       cx.save();
       cx.beginPath();
       cx.arc(px, py, pr, 0, 6.283);
       cx.clip();
 
-      const g = cx.createRadialGradient(px - pr * 0.36, py - pr * 0.34, pr * 0.08, px, py, pr * 1.15);
+      const g = cx.createRadialGradient(px - pr * 0.34, py - pr * 0.34, pr * 0.08, px, py, pr * 1.15);
       if (p.kind === 'mercury') {
-        g.addColorStop(0, '#e2e8f0');
-        g.addColorStop(0.5, '#94a3b8');
-        g.addColorStop(1, '#334155');
+        g.addColorStop(0, '#f1f5f9');
+        g.addColorStop(0.55, '#94a3b8');
+        g.addColorStop(1, '#475569');
       } else if (p.kind === 'venus') {
-        g.addColorStop(0, '#fef3c7');
-        g.addColorStop(0.45, '#f59e0b');
-        g.addColorStop(1, '#92400e');
+        g.addColorStop(0, '#fef9c3');
+        g.addColorStop(0.48, '#fbbf24');
+        g.addColorStop(1, '#b45309');
       } else if (p.kind === 'earth') {
-        g.addColorStop(0, '#60a5fa');
-        g.addColorStop(0.48, '#1d4ed8');
-        g.addColorStop(1, '#0f2557');
+        g.addColorStop(0, '#7dd3fc');
+        g.addColorStop(0.5, '#2563eb');
+        g.addColorStop(1, '#1e3a8a');
+      } else if (p.kind === 'moon') {
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.55, '#cbd5e1');
+        g.addColorStop(1, '#64748b');
       } else if (p.kind === 'mars') {
-        g.addColorStop(0, '#fdba74');
-        g.addColorStop(0.45, '#dc5a28');
-        g.addColorStop(1, '#6c220c');
+        g.addColorStop(0, '#fed7aa');
+        g.addColorStop(0.45, '#ea580c');
+        g.addColorStop(1, '#9a3412');
       } else if (p.kind === 'jupiter') {
         g.addColorStop(0, '#fef3c7');
-        g.addColorStop(0.55, '#d4a373');
-        g.addColorStop(1, '#7c4a21');
+        g.addColorStop(0.55, '#e0ac69');
+        g.addColorStop(1, '#9a5b28');
       } else if (p.kind === 'saturn') {
-        g.addColorStop(0, '#fef9c3');
-        g.addColorStop(0.5, '#e5c17b');
-        g.addColorStop(1, '#856229');
+        g.addColorStop(0, '#fefce8');
+        g.addColorStop(0.52, '#f2cf7e');
+        g.addColorStop(1, '#a1742c');
       } else if (p.kind === 'uranus') {
         g.addColorStop(0, '#ecfeff');
-        g.addColorStop(0.5, '#67e8f9');
-        g.addColorStop(1, '#0e7490');
+        g.addColorStop(0.52, '#67e8f9');
+        g.addColorStop(1, '#0891b2');
       } else {
-        // Neptune
         g.addColorStop(0, '#93c5fd');
-        g.addColorStop(0.46, '#2563eb');
-        g.addColorStop(1, '#172554');
+        g.addColorStop(0.5, '#3b82f6');
+        g.addColorStop(1, '#1d4ed8');
       }
       cx.fillStyle = g;
       cx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
 
-      // Unique surface features per planet
-      if (p.kind === 'mercury') {
-        cx.fillStyle = 'rgba(51,65,85,0.42)';
+      if (p.kind === 'mercury' || p.kind === 'moon') {
+        cx.fillStyle = p.kind === 'moon' ? 'rgba(100,116,139,0.38)' : 'rgba(51,65,85,0.42)';
         cx.beginPath();
-        cx.arc(px - pr * 0.25, py - pr * 0.12, pr * 0.24, 0, 6.283);
-        cx.arc(px + pr * 0.28, py + pr * 0.18, pr * 0.2, 0, 6.283);
-        cx.arc(px + pr * 0.05, py - pr * 0.42, pr * 0.14, 0, 6.283);
+        cx.arc(px - pr * 0.25, py - pr * 0.14, pr * 0.24, 0, 6.283);
+        cx.arc(px + pr * 0.26, py + pr * 0.18, pr * 0.2, 0, 6.283);
+        cx.arc(px + pr * 0.08, py - pr * 0.4, pr * 0.14, 0, 6.283);
         cx.fill();
       } else if (p.kind === 'venus') {
         cx.save();
         cx.translate(px, py);
         cx.rotate(-0.18);
-        cx.fillStyle = 'rgba(254,243,199,0.34)';
+        cx.fillStyle = 'rgba(255,251,235,0.42)';
         cx.fillRect(-pr, -pr * 0.42, pr * 2, pr * 0.22);
-        cx.fillStyle = 'rgba(180,83,9,0.28)';
-        cx.fillRect(-pr, pr * 0.02, pr * 2, pr * 0.24);
-        cx.fillStyle = 'rgba(253,230,138,0.28)';
-        cx.fillRect(-pr, pr * 0.36, pr * 2, pr * 0.18);
+        cx.fillStyle = 'rgba(217,119,6,0.28)';
+        cx.fillRect(-pr, pr * 0.04, pr * 2, pr * 0.22);
         cx.restore();
       } else if (p.kind === 'earth') {
-        // Green/ochre continents
-        cx.fillStyle = 'rgba(34,197,94,0.78)';
+        cx.fillStyle = 'rgba(74,222,128,0.88)';
         cx.beginPath();
-        cx.ellipse(px - pr * 0.26, py - pr * 0.18, pr * 0.38, pr * 0.24, -0.3, 0, 6.283);
+        cx.ellipse(px - pr * 0.26, py - pr * 0.16, pr * 0.38, pr * 0.24, -0.3, 0, 6.283);
+        cx.ellipse(px + pr * 0.28, py + pr * 0.16, pr * 0.32, pr * 0.26, 0.4, 0, 6.283);
         cx.fill();
-        cx.fillStyle = 'rgba(74,222,128,0.68)';
-        cx.beginPath();
-        cx.ellipse(px + pr * 0.28, py + pr * 0.16, pr * 0.32, pr * 0.28, 0.4, 0, 6.283);
-        cx.fill();
-        cx.fillStyle = 'rgba(234,179,8,0.35)';
-        cx.beginPath();
-        cx.ellipse(px + pr * 0.18, py - pr * 0.28, pr * 0.2, pr * 0.12, 0.2, 0, 6.283);
-        cx.fill();
-        // White swirling cloud wisps
-        cx.strokeStyle = 'rgba(255,255,255,0.62)';
+        cx.strokeStyle = 'rgba(255,255,255,0.72)';
         cx.lineWidth = Math.max(1.1, pr * 0.11);
         cx.lineCap = 'round';
         cx.beginPath();
-        cx.moveTo(px - pr * 0.6, py - pr * 0.02);
+        cx.moveTo(px - pr * 0.58, py - pr * 0.02);
         cx.quadraticCurveTo(px - pr * 0.1, py - pr * 0.22, px + pr * 0.45, py - pr * 0.04);
-        cx.moveTo(px - pr * 0.35, py + pr * 0.36);
-        cx.quadraticCurveTo(px + pr * 0.1, py + pr * 0.22, px + pr * 0.55, py + pr * 0.38);
         cx.stroke();
       } else if (p.kind === 'mars') {
-        // Dark volcanic basalt patches + white polar ice cap
-        cx.fillStyle = 'rgba(124,45,18,0.42)';
+        cx.fillStyle = 'rgba(154,52,18,0.38)';
         cx.beginPath();
-        cx.ellipse(px + pr * 0.2, py - pr * 0.06, pr * 0.34, pr * 0.2, 0.3, 0, 6.283);
-        cx.ellipse(px - pr * 0.28, py + pr * 0.24, pr * 0.24, pr * 0.16, -0.4, 0, 6.283);
+        cx.ellipse(px + pr * 0.2, py - pr * 0.06, pr * 0.32, pr * 0.2, 0.3, 0, 6.283);
         cx.fill();
-        cx.fillStyle = 'rgba(255,255,255,0.72)';
+        cx.fillStyle = 'rgba(255,255,255,0.82)';
         cx.beginPath();
-        cx.ellipse(px - pr * 0.08, py - pr * 0.84, pr * 0.34, pr * 0.14, -0.1, 0, 6.283);
+        cx.ellipse(px - pr * 0.06, py - pr * 0.84, pr * 0.36, pr * 0.15, -0.1, 0, 6.283);
         cx.fill();
       } else if (p.kind === 'jupiter') {
         cx.save();
         cx.translate(px, py);
         cx.rotate(-0.14);
         const bands = [
-          { y: -0.72, h: 0.18, c: 'rgba(161,98,53,0.52)' },
-          { y: -0.45, h: 0.16, c: 'rgba(254,243,199,0.48)' },
-          { y: -0.22, h: 0.2, c: 'rgba(180,83,35,0.55)' },
-          { y: 0.08, h: 0.16, c: 'rgba(254,240,200,0.44)' },
-          { y: 0.32, h: 0.2, c: 'rgba(146,64,28,0.52)' },
-          { y: 0.58, h: 0.16, c: 'rgba(217,179,130,0.42)' },
+          { y: -0.7, h: 0.18, c: 'rgba(180,108,58,0.52)' },
+          { y: -0.42, h: 0.16, c: 'rgba(255,248,220,0.52)' },
+          { y: -0.18, h: 0.2, c: 'rgba(194,95,42,0.54)' },
+          { y: 0.12, h: 0.16, c: 'rgba(254,243,199,0.48)' },
+          { y: 0.36, h: 0.18, c: 'rgba(161,74,34,0.5)' },
         ];
         for (const b of bands) {
           cx.fillStyle = b.c;
           cx.fillRect(-pr, b.y * pr, pr * 2, b.h * pr);
         }
-        // Iconic Great Red Spot
-        cx.fillStyle = 'rgba(194,65,24,0.88)';
+        cx.fillStyle = 'rgba(220,76,28,0.92)';
         cx.beginPath();
-        cx.ellipse(pr * 0.26, pr * 0.22, pr * 0.26, pr * 0.15, 0.05, 0, 6.283);
+        cx.ellipse(pr * 0.24, pr * 0.2, pr * 0.26, pr * 0.15, 0.05, 0, 6.283);
         cx.fill();
-        cx.strokeStyle = 'rgba(254,215,170,0.55)';
-        cx.lineWidth = 0.8;
-        cx.stroke();
         cx.restore();
       } else if (p.kind === 'saturn') {
         cx.save();
         cx.translate(px, py);
         cx.rotate(ringTilt);
-        cx.fillStyle = 'rgba(254,249,195,0.34)';
-        cx.fillRect(-pr, -pr * 0.5, pr * 2, pr * 0.2);
-        cx.fillStyle = 'rgba(161,118,52,0.34)';
-        cx.fillRect(-pr, -pr * 0.12, pr * 2, pr * 0.22);
-        cx.fillStyle = 'rgba(253,230,138,0.28)';
-        cx.fillRect(-pr, pr * 0.26, pr * 2, pr * 0.18);
+        cx.fillStyle = 'rgba(255,251,235,0.38)';
+        cx.fillRect(-pr, -pr * 0.48, pr * 2, pr * 0.2);
+        cx.fillStyle = 'rgba(180,132,60,0.3)';
+        cx.fillRect(-pr, -pr * 0.1, pr * 2, pr * 0.22);
         cx.restore();
-      } else if (p.kind === 'uranus') {
-        cx.fillStyle = 'rgba(207,250,254,0.32)';
-        cx.beginPath();
-        cx.arc(px - pr * 0.24, py - pr * 0.22, pr * 0.55, 0, 6.283);
-        cx.fill();
-      } else {
-        // Neptune methane streaks + dark storm spot
+      } else if (p.kind === 'neptune') {
         cx.save();
         cx.translate(px, py);
         cx.rotate(-0.2);
-        cx.fillStyle = 'rgba(30,58,138,0.52)';
-        cx.beginPath();
-        cx.ellipse(pr * 0.18, pr * 0.14, pr * 0.25, pr * 0.14, 0, 0, 6.283);
-        cx.fill();
-        cx.strokeStyle = 'rgba(191,219,254,0.62)';
+        cx.strokeStyle = 'rgba(224,242,254,0.72)';
         cx.lineWidth = 1.05;
         cx.beginPath();
-        cx.moveTo(-pr * 0.55, -pr * 0.25);
-        cx.lineTo(pr * 0.4, -pr * 0.2);
-        cx.moveTo(-pr * 0.2, pr * 0.36);
-        cx.lineTo(pr * 0.55, pr * 0.32);
+        cx.moveTo(-pr * 0.52, -pr * 0.22);
+        cx.lineTo(pr * 0.42, -pr * 0.18);
+        cx.moveTo(-pr * 0.18, pr * 0.32);
+        cx.lineTo(pr * 0.52, pr * 0.28);
         cx.stroke();
         cx.restore();
       }
 
-      // 3D crescent night-side terminator shadow
+      // Soft 3D terminator shadow (balanced so planets stay bright & clearly visible!)
       const shade = cx.createRadialGradient(
         px - pr * 0.42,
         py - pr * 0.4,
-        pr * 0.48,
-        px + pr * 0.16,
-        py + pr * 0.16,
+        pr * 0.55,
+        px + pr * 0.18,
+        py + pr * 0.18,
         pr * 1.15
       );
       shade.addColorStop(0, 'rgba(6,12,42,0)');
-      shade.addColorStop(0.72, 'rgba(6,12,42,0.34)');
-      shade.addColorStop(1, 'rgba(4,9,32,0.72)');
+      shade.addColorStop(1, 'rgba(6,14,48,0.38)');
       cx.fillStyle = shade;
       cx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
 
-      // Sunlit atmospheric limb highlight
-      cx.strokeStyle = p.kind === 'earth' ? 'rgba(125,211,252,0.75)' : 'rgba(255,255,255,0.44)';
+      cx.strokeStyle = p.kind === 'earth' ? 'rgba(125,211,252,0.82)' : 'rgba(255,255,255,0.52)';
       cx.lineWidth = 1.15;
       cx.beginPath();
       cx.arc(px, py, pr - 0.6, Math.PI * 0.92, Math.PI * 1.66);
       cx.stroke();
       cx.restore();
 
-      // Front ring arc crossing over planet
       if (isSaturn || isUranus) {
         cx.save();
         cx.translate(px, py);
         cx.rotate(ringTilt);
         if (isSaturn) {
-          cx.strokeStyle = 'rgba(254,243,199,0.9)';
-          cx.lineWidth = Math.max(2.3, pr * 0.2);
+          cx.strokeStyle = 'rgba(254,243,199,0.95)';
+          cx.lineWidth = Math.max(2.2, pr * 0.2);
           cx.beginPath();
-          cx.ellipse(0, 0, pr * 2.15, pr * 0.52, 0, 0, Math.PI);
+          cx.ellipse(0, 0, pr * 2.1, pr * 0.5, 0, 0, Math.PI);
           cx.stroke();
-          cx.strokeStyle = 'rgba(217,183,128,0.82)';
-          cx.lineWidth = Math.max(1.5, pr * 0.13);
+          cx.strokeStyle = 'rgba(234,195,120,0.85)';
+          cx.lineWidth = Math.max(1.4, pr * 0.12);
           cx.beginPath();
-          cx.ellipse(0, 0, pr * 1.65, pr * 0.39, 0, 0, Math.PI);
+          cx.ellipse(0, 0, pr * 1.62, pr * 0.38, 0, 0, Math.PI);
           cx.stroke();
         } else {
-          cx.strokeStyle = 'rgba(186,230,253,0.76)';
+          cx.strokeStyle = 'rgba(186,230,253,0.82)';
           cx.lineWidth = 1.3;
           cx.beginPath();
           cx.ellipse(0, 0, pr * 1.72, pr * 0.32, 0, 0, Math.PI);
@@ -640,125 +643,98 @@ export const ExactHeroBackdrop: React.FC = () => {
       cx.restore();
     };
 
-    // Sleek realistic aerospace rocket (metallic fuselage, carbon nose, plasma exhaust — NOT cartoon)
     const drawAerospaceRocket = (rx: number, ry: number, angle: number, t: number, scaleMul: number) => {
       cx.save();
       cx.translate(rx, ry);
       cx.rotate(angle);
-      const scale = Math.max(0.68, Math.min(1.04, W / 1280)) * scaleMul;
+      const scale = Math.max(0.62, Math.min(0.95, W / 1320)) * scaleMul;
       cx.scale(scale, scale);
 
-      // Realistic ion/plasma thruster plume (layered cyan-white core + warm amber outer glow)
       const fl = 0.88 + 0.2 * Math.sin(t * 28);
       cx.save();
       cx.scale(1, fl);
-      const outerPlume = cx.createLinearGradient(0, 14, 0, 36);
+      const outerPlume = cx.createLinearGradient(0, 14, 0, 34);
       outerPlume.addColorStop(0, 'rgba(251,146,60,0.95)');
       outerPlume.addColorStop(0.5, 'rgba(249,115,22,0.55)');
       outerPlume.addColorStop(1, 'rgba(249,115,22,0)');
       cx.fillStyle = outerPlume;
       cx.beginPath();
-      cx.moveTo(-4.2, 15);
-      cx.quadraticCurveTo(0, 36, 4.2, 15);
+      cx.moveTo(-4, 15);
+      cx.quadraticCurveTo(0, 34, 4, 15);
       cx.closePath();
       cx.fill();
 
-      const innerCore = cx.createLinearGradient(0, 14, 0, 27);
+      const innerCore = cx.createLinearGradient(0, 14, 0, 26);
       innerCore.addColorStop(0, '#ffffff');
       innerCore.addColorStop(0.45, '#bae6fd');
       innerCore.addColorStop(1, 'rgba(56,189,248,0)');
       cx.fillStyle = innerCore;
       cx.beginPath();
-      cx.moveTo(-2.1, 15);
-      cx.quadraticCurveTo(0, 27, 2.1, 15);
+      cx.moveTo(-2, 15);
+      cx.quadraticCurveTo(0, 26, 2, 15);
       cx.closePath();
       cx.fill();
       cx.restore();
 
-      // Engine nozzle bell
       cx.fillStyle = '#334155';
       cx.beginPath();
       cx.moveTo(-3.4, 12.5);
-      cx.lineTo(-4.6, 15.6);
-      cx.lineTo(4.6, 15.6);
+      cx.lineTo(-4.5, 15.5);
+      cx.lineTo(4.5, 15.5);
       cx.lineTo(3.4, 12.5);
       cx.closePath();
       cx.fill();
 
-      // Sculpted titanium aerodynamic fins
-      const finG = cx.createLinearGradient(-12, 6, 12, 14);
-      finG.addColorStop(0, '#475569');
-      finG.addColorStop(0.5, '#94a3b8');
-      finG.addColorStop(1, '#334155');
-      cx.fillStyle = finG;
+      cx.fillStyle = '#64748b';
       cx.beginPath();
       cx.moveTo(-4.8, 4.5);
-      cx.lineTo(-11.5, 14.2);
-      cx.lineTo(-5.2, 13.0);
+      cx.lineTo(-11, 14);
+      cx.lineTo(-5.2, 13);
       cx.closePath();
       cx.fill();
       cx.beginPath();
       cx.moveTo(4.8, 4.5);
-      cx.lineTo(11.5, 14.2);
-      cx.lineTo(5.2, 13.0);
+      cx.lineTo(11, 14);
+      cx.lineTo(5.2, 13);
       cx.closePath();
       cx.fill();
 
-      // Sleek brushed metallic fuselage
       const hullG = cx.createLinearGradient(-6, 0, 6, 0);
       hullG.addColorStop(0, '#cbd5e1');
-      hullG.addColorStop(0.32, '#f8fafc');
+      hullG.addColorStop(0.32, '#ffffff');
       hullG.addColorStop(0.7, '#e2e8f0');
       hullG.addColorStop(1, '#64748b');
       cx.fillStyle = hullG;
       cx.beginPath();
-      cx.moveTo(0, -23);
-      cx.bezierCurveTo(4.2, -15, 5.6, -5, 5.2, 13);
-      cx.lineTo(-5.2, 13);
-      cx.bezierCurveTo(-5.6, -5, -4.2, -15, 0, -23);
+      cx.moveTo(0, -22);
+      cx.bezierCurveTo(4.2, -14, 5.5, -5, 5.1, 13);
+      cx.lineTo(-5.1, 13);
+      cx.bezierCurveTo(-5.5, -5, -4.2, -14, 0, -22);
       cx.closePath();
       cx.fill();
 
-      // Carbon-slate aerodynamic nose cone + subtle orange mission stripe
-      const noseG = cx.createLinearGradient(-4, -23, 4, -12);
-      noseG.addColorStop(0, '#334155');
-      noseG.addColorStop(0.45, '#1e293b');
-      noseG.addColorStop(1, '#0f172a');
-      cx.fillStyle = noseG;
+      cx.fillStyle = '#1e293b';
       cx.beginPath();
-      cx.moveTo(0, -23);
-      cx.bezierCurveTo(2.7, -18, 3.8, -14, 4.2, -11.5);
-      cx.lineTo(-4.2, -11.5);
-      cx.bezierCurveTo(-3.8, -14, -2.7, -18, 0, -23);
+      cx.moveTo(0, -22);
+      cx.bezierCurveTo(2.7, -17, 3.8, -13, 4.2, -11);
+      cx.lineTo(-4.2, -11);
+      cx.bezierCurveTo(-3.8, -13, -2.7, -17, 0, -22);
       cx.closePath();
       cx.fill();
 
-      // Mission accent band
-      cx.fillStyle = '#ea580c';
-      cx.fillRect(-4.6, -9.8, 9.2, 2.0);
+      cx.fillStyle = '#f97316';
+      cx.fillRect(-4.5, -9.4, 9, 1.9);
 
-      // Subtle fuselage panel seam & metallic highlight
-      cx.strokeStyle = 'rgba(15,23,42,0.22)';
-      cx.lineWidth = 0.7;
-      cx.beginPath();
-      cx.moveTo(-5.1, 4.5);
-      cx.lineTo(5.1, 4.5);
-      cx.stroke();
-
-      // Sleek glowing cyan-blue aerospace cockpit visor
-      const visorG = cx.createLinearGradient(-2.4, -4, 2.4, 1);
-      visorG.addColorStop(0, '#7dd3fc');
-      visorG.addColorStop(1, '#0369a1');
-      cx.fillStyle = visorG;
+      cx.fillStyle = '#38bdf8';
       cx.strokeStyle = '#0f172a';
-      cx.lineWidth = 0.95;
+      cx.lineWidth = 0.9;
       cx.beginPath();
-      cx.ellipse(0, -2.5, 2.4, 3.4, 0, 0, 6.283);
+      cx.ellipse(0, -2.5, 2.3, 3.2, 0, 0, 6.283);
       cx.fill();
       cx.stroke();
       cx.fillStyle = 'rgba(255,255,255,0.85)';
       cx.beginPath();
-      cx.ellipse(-0.7, -3.7, 0.7, 1.1, -0.3, 0, 6.283);
+      cx.ellipse(-0.7, -3.6, 0.7, 1.0, -0.3, 0, 6.283);
       cx.fill();
 
       cx.restore();
@@ -775,35 +751,34 @@ export const ExactHeroBackdrop: React.FC = () => {
 
       if (vis && !document.hidden && W > 640) {
         const t = now * 0.001;
+        const { drawW, drawH, offX, offY } = getCoverMetrics();
+        const pxOf = (nx: number) => offX + nx * drawW;
+        const pyOf = (ny: number) => offY + ny * drawH;
+
         cx.clearRect(0, 0, W, H);
         cx.save();
-        clipHair();
+        clipHair(offX, offY, drawW, drawH);
 
-        // 1. Refined realistic stars (pinpoint + delicate 4-point diffraction spikes)
+        // 1. Stars strictly inside hair
         for (let i = 0; i < stars.length; i++) {
           const s = stars[i];
-          const tw = 0.22 + 0.78 * (0.5 + 0.5 * Math.sin(t * s.sp + s.p));
-          const sx = s.x * W;
-          const sy = s.y * H;
-
+          const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * s.sp + s.p));
+          const sx = pxOf(s.x);
+          const sy = pyOf(s.y);
           const gr = cx.createRadialGradient(sx, sy, 0, sx, sy, s.r * 3.4);
           gr.addColorStop(0, `rgba(${s.tint},${(0.95 * tw).toFixed(3)})`);
-          gr.addColorStop(0.35, `rgba(${s.tint},${(0.45 * tw).toFixed(3)})`);
           gr.addColorStop(1, `rgba(${s.tint},0)`);
           cx.fillStyle = gr;
           cx.beginPath();
           cx.arc(sx, sy, s.r * 3.4, 0, 6.283);
           cx.fill();
-
-          // Crisp bright pinpoint center
           cx.fillStyle = `rgba(255,255,255,${(0.95 * tw).toFixed(3)})`;
           cx.beginPath();
           cx.arc(sx, sy, Math.max(0.75, s.r * 0.55), 0, 6.283);
           cx.fill();
-
           if (s.spike) {
-            const L = s.r * 3.8 * (0.65 + 0.45 * tw);
-            cx.strokeStyle = `rgba(${s.tint},${(0.78 * tw).toFixed(3)})`;
+            const L = s.r * 3.6 * (0.65 + 0.45 * tw);
+            cx.strokeStyle = `rgba(${s.tint},${(0.8 * tw).toFixed(3)})`;
             cx.lineWidth = 0.75;
             cx.beginPath();
             cx.moveTo(sx - L, sy);
@@ -814,45 +789,32 @@ export const ExactHeroBackdrop: React.FC = () => {
           }
         }
 
-        // 2. All 8 unique realistic Solar System planets with gentle non-overlapping orbits
+        // 2. All 9 bright Solar System bodies strictly bounded inside hair polygon!
         if (!prefersReduced) {
           for (let j = 0; j < planets.length; j++) {
             const p = planets[j];
             p.x += p.vx * dt;
             p.y += p.vy * dt;
-            // Soft bounce inside galaxy hair bounds
-            if (p.x < 0.655) {
-              p.x = 0.655;
-              p.vx = Math.abs(p.vx);
-            } else if (p.x > 0.908) {
-              p.x = 0.908;
-              p.vx = -Math.abs(p.vx);
-            }
-            if (p.y < 0.068) {
-              p.y = 0.068;
-              p.vy = Math.abs(p.vy);
-            } else if (p.y > 0.345) {
-              p.y = 0.345;
-              p.vy = -Math.abs(p.vy);
-            }
+            const padX = p.kind === 'saturn' ? 0.032 : 0.022;
+            const c = clampToDesktopHair(p.x, p.y, padX);
+            p.x = c.x;
+            p.y = c.y;
+            if (c.hitX !== 0) p.vx = c.hitX * Math.abs(p.vx);
+            if (c.hitY !== 0) p.vy = c.hitY * Math.abs(p.vy);
           }
-          // Pairwise soft separation so planets never stack on each other
           for (let a = 0; a < planets.length; a++) {
             for (let b = a + 1; b < planets.length; b++) {
               const pa = planets[a];
               const pb = planets[b];
               const dx = pb.x - pa.x;
-              const dy = (pb.y - pa.y) * 0.55;
+              const dy = (pb.y - pa.y) * 0.52;
               const dist = Math.hypot(dx, dy) || 0.001;
-              const minD = 0.056;
-              if (dist < minD) {
-                const push = ((minD - dist) / minD) * 0.015 * dt;
-                const nx = dx / dist;
-                const ny = dy / dist;
-                pa.vx -= nx * push;
-                pa.vy -= ny * push;
-                pb.vx += nx * push;
-                pb.vy += ny * push;
+              if (dist < 0.044) {
+                const push = ((0.044 - dist) / 0.044) * 0.014 * dt;
+                pa.vx -= (dx / dist) * push;
+                pa.vy -= (dy / dist) * push;
+                pb.vx += (dx / dist) * push;
+                pb.vy += (dy / dist) * push;
               }
             }
           }
@@ -860,52 +822,41 @@ export const ExactHeroBackdrop: React.FC = () => {
 
         for (let j = 0; j < planets.length; j++) {
           const p = planets[j];
-          const pr = p.r * Math.max(0.72, Math.min(1.04, W / 1280));
-          drawSolarPlanet(p, p.x * W, p.y * H, pr);
+          const pr = p.r * Math.max(0.7, Math.min(1.0, drawW / 1280));
+          drawSolarPlanet(p, pxOf(p.x), pyOf(p.y), pr);
         }
 
-        // 3. Autonomous non-colliding rockets moving organically with broken-line + fog trails
+        // 3. Two non-colliding aerospace rockets strictly inside hair polygon
         if (!prefersReduced) {
           fogAcc += dt;
           trailAcc += dt;
-          const doFog = fogAcc > 0.042;
-          const doTrail = trailAcc > 0.032;
+          const doFog = fogAcc > 0.045;
+          const doTrail = trailAcc > 0.035;
           if (doFog) fogAcc = 0;
           if (doTrail) trailAcc = 0;
 
           for (let i = 0; i < rockets.length; i++) {
             const rk = rockets[i];
             const other = rockets[1 - i];
-
-            // Pick a fresh random hair waypoint when close to target
-            if (Math.hypot(rk.tx - rk.x, rk.ty - rk.y) < 0.035) {
+            if (Math.hypot(rk.tx - rk.x, rk.ty - rk.y) < 0.032) {
               const wp = pickHairWaypoint(other.x, other.y);
               rk.tx = wp.x;
               rk.ty = wp.y;
             }
-
-            // Desired steering vector toward waypoint
             const toX = rk.tx - rk.x;
             const toY = rk.ty - rk.y;
             const toD = Math.hypot(toX, toY) || 1;
             let ax = (toX / toD) * 0.14;
             let ay = (toY / toD) * 0.14;
 
-            // Active anti-collision repulsion between the two rockets!
             const sepX = rk.x - other.x;
             const sepY = rk.y - other.y;
             const sepD = Math.hypot(sepX, sepY) || 0.001;
-            if (sepD < 0.13) {
-              const rep = ((0.13 - sepD) / 0.13) * 0.34;
+            if (sepD < 0.11) {
+              const rep = ((0.11 - sepD) / 0.11) * 0.34;
               ax += (sepX / sepD) * rep;
               ay += (sepY / sepD) * rep;
             }
-
-            // Keep smoothly inside hair safe margin
-            if (rk.x < 0.665) ax += 0.22;
-            if (rk.x > 0.905) ax -= 0.22;
-            if (rk.y < 0.068) ay += 0.22;
-            if (rk.y > 0.325) ay -= 0.22;
 
             rk.vx += ax * dt;
             rk.vy += ay * dt;
@@ -913,45 +864,42 @@ export const ExactHeroBackdrop: React.FC = () => {
             rk.vx = (rk.vx / curSp) * rk.speed;
             rk.vy = (rk.vy / curSp) * rk.speed;
 
-            rk.x = Math.max(0.65, Math.min(0.92, rk.x + rk.vx * dt));
-            rk.y = Math.max(0.055, Math.min(0.34, rk.y + rk.vy * dt));
+            const cl = clampToDesktopHair(rk.x + rk.vx * dt, rk.y + rk.vy * dt, 0.028);
+            rk.x = cl.x;
+            rk.y = cl.y;
+            if (cl.hitX !== 0) rk.vx = cl.hitX * Math.abs(rk.vx);
+            if (cl.hitY !== 0) rk.vy = cl.hitY * Math.abs(rk.vy);
 
-            const rx = rk.x * W;
-            const ry = rk.y * H;
-            const dirLen = Math.hypot(rk.vx * W, rk.vy * H) || 1;
-            const ux = (rk.vx * W) / dirLen;
-            const uy = (rk.vy * H) / dirLen;
+            const rx = pxOf(rk.x);
+            const ry = pyOf(rk.y);
+            const dirLen = Math.hypot(rk.vx * drawW, rk.vy * drawH) || 1;
+            const ux = (rk.vx * drawW) / dirLen;
+            const uy = (rk.vy * drawH) / dirLen;
 
-            // Append broken-line trail point
             if (doTrail) {
-              rk.trail.push({ x: rx - ux * 16, y: ry - uy * 16, age: 0 });
-              if (rk.trail.length > 38) rk.trail.shift();
+              rk.trail.push({ x: rx - ux * 15, y: ry - uy * 15, age: 0 });
+              if (rk.trail.length > 34) rk.trail.shift();
             }
-
-            // Spawn soft glowing fog puff from thruster
             if (doFog) {
               fogPuffs.push({
-                x: rx - ux * 18,
-                y: ry - uy * 18,
-                vx: -ux * 12 + (Math.random() - 0.5) * 7,
-                vy: -uy * 12 + (Math.random() - 0.5) * 7,
-                r: (3.2 + Math.random() * 2.8) * rk.scale,
+                x: rx - ux * 16,
+                y: ry - uy * 16,
+                vx: -ux * 11 + (Math.random() - 0.5) * 6,
+                vy: -uy * 11 + (Math.random() - 0.5) * 6,
+                r: (3.0 + Math.random() * 2.6) * rk.scale,
                 age: 0,
-                life: 1.05,
+                life: 0.95,
                 warm: Math.random() < 0.42,
               });
             }
           }
         }
 
-        // Draw broken/dashed glowing vapor-line trail behind each rocket
         for (let i = 0; i < rockets.length; i++) {
           const rk = rockets[i];
           for (let k = rk.trail.length - 1; k >= 0; k--) {
             rk.trail[k].age += dt;
-            if (rk.trail[k].age > 1.45) {
-              rk.trail.splice(k, 1);
-            }
+            if (rk.trail[k].age > 1.35) rk.trail.splice(k, 1);
           }
           if (rk.trail.length > 2) {
             cx.save();
@@ -960,9 +908,9 @@ export const ExactHeroBackdrop: React.FC = () => {
             for (let k = 1; k < rk.trail.length; k++) {
               const p0 = rk.trail[k - 1];
               const p1 = rk.trail[k];
-              const fade = Math.max(0, 1 - p1.age / 1.45);
-              cx.strokeStyle = `rgba(186,230,253,${(fade * 0.52).toFixed(3)})`;
-              cx.lineWidth = 1.15 + fade * 0.9;
+              const fade = Math.max(0, 1 - p1.age / 1.35);
+              cx.strokeStyle = `rgba(186,230,253,${(fade * 0.55).toFixed(3)})`;
+              cx.lineWidth = 1.1 + fade * 0.85;
               cx.beginPath();
               cx.moveTo(p0.x, p0.y);
               cx.lineTo(p1.x, p1.y);
@@ -972,7 +920,6 @@ export const ExactHeroBackdrop: React.FC = () => {
           }
         }
 
-        // Update & draw glowing fog/smoke puffs
         for (let f = fogPuffs.length - 1; f >= 0; f--) {
           const puff = fogPuffs[f];
           puff.age += dt;
@@ -983,8 +930,8 @@ export const ExactHeroBackdrop: React.FC = () => {
           puff.x += puff.vx * dt;
           puff.y += puff.vy * dt;
           const k = puff.age / puff.life;
-          const rad = puff.r * (1 + k * 2.2);
-          const alpha = (1 - k) * (1 - k) * 0.36;
+          const rad = puff.r * (1 + k * 2.1);
+          const alpha = (1 - k) * (1 - k) * 0.35;
           const fg = cx.createRadialGradient(puff.x, puff.y, 0, puff.x, puff.y, rad);
           if (puff.warm) {
             fg.addColorStop(0, `rgba(254,240,138,${alpha.toFixed(3)})`);
@@ -1001,11 +948,10 @@ export const ExactHeroBackdrop: React.FC = () => {
           cx.fill();
         }
 
-        // Draw both aerospace rockets
         for (let i = 0; i < rockets.length; i++) {
           const rk = rockets[i];
-          const angle = Math.atan2(rk.vy * H, rk.vx * W) + Math.PI / 2;
-          drawAerospaceRocket(rk.x * W, rk.y * H, angle, t + i * 1.7, rk.scale);
+          const angle = Math.atan2(rk.vy * drawH, rk.vx * drawW) + Math.PI / 2;
+          drawAerospaceRocket(pxOf(rk.x), pyOf(rk.y), angle, t + i * 1.7, rk.scale);
         }
 
         cx.restore();
@@ -1058,7 +1004,7 @@ export const ExactHeroBackdrop: React.FC = () => {
 
   return (
     <div ref={hostRef} className="aq-exact-hero-bg" aria-hidden="true">
-      {/* Layer 0: Clean Sky-Wave Base with Original Hair Color */}
+      {/* Layer 0: Seamless Pure Sky Base (Zero duplicate character behind girl) */}
       <img
         className="aq-exact-base-img"
         src="/hero/base.png"
@@ -1067,14 +1013,23 @@ export const ExactHeroBackdrop: React.FC = () => {
         fetchPriority="high"
       />
 
-      {/* Layer 1: Visible Animated Sky Waves, Dashed Trails & Crisp Vector Same-to-Same Background Icons (ALL BEHIND GIRL!) */}
+      {/* Layer 0.5: Responsive Floating Geometric Circles & Soft Shapes (Visible on Desktop, Tablet & Mobile!) */}
+      <div className="aq-geo-shapes" aria-hidden="true">
+        <span className="aq-geo aq-geo-1" />
+        <span className="aq-geo aq-geo-2" />
+        <span className="aq-geo aq-geo-3" />
+        <span className="aq-geo aq-geo-4" />
+        <span className="aq-geo aq-geo-5" />
+        <span className="aq-geo aq-geo-6" />
+      </div>
+
+      {/* Layer 1: Visible Animated Sky Waves, Dashed Trails & Crisp Vector Icons (Strictly Behind Girl) */}
       <svg
         className="aq-exact-fx-svg"
         viewBox="0 0 1024 402"
-        preserveAspectRatio="xMaxYMin slice"
+        preserveAspectRatio="xMidYMin slice"
         fill="none"
       >
-        {/* Subtle visible flowing sky wave layers (full-width so zero vertical seam!) */}
         <path
           className="aq-wave-shimmer"
           d="M-20 74 C180 8, 395 162, 660 88 C820 42, 940 72, 1050 48 L1050 -20 L-20 -20 Z"
@@ -1087,14 +1042,6 @@ export const ExactHeroBackdrop: React.FC = () => {
           fill="#c4dfff"
           opacity="0.44"
         />
-        <path
-          className="aq-wave-shimmer"
-          d="M390 190 C505 148, 625 186, 750 132 C860 95, 960 120, 1050 96 L1050 270 C890 245, 560 255, 390 190 Z"
-          fill="#d6e8ff"
-          opacity="0.28"
-        />
-
-        {/* Animated dashed orbital curves */}
         <path
           className="aq-dash-trail"
           d="M250 96 C348 124, 412 88, 505 54"
@@ -1109,8 +1056,6 @@ export const ExactHeroBackdrop: React.FC = () => {
           strokeWidth="1.6"
           opacity="0.66"
         />
-
-        {/* Subtle sky sparkles */}
         <g className="aq-bg-spark" transform="translate(560 95)">
           <path d="M0 -9 Q1.4 -1.4 9 0 Q1.4 1.4 0 9 Q-1.4 1.4 -9 0 Q-1.4 -1.4 0 -9 Z" fill="#6b9ce8" />
         </g>
@@ -1121,7 +1066,7 @@ export const ExactHeroBackdrop: React.FC = () => {
           <path d="M0 -6.5 Q1 -1 6.5 0 Q1 1 0 6.5 Q-1 1 -6.5 0 Q-1 -1 0 -6.5 Z" fill="#7aa7e8" />
         </g>
 
-        {/* Crisp Real Vector Icon 1: Top-Left Tilted Open Book (same-to-same as reference) */}
+        {/* Crisp Vector Icon 1: Top-Left Tilted Open Book */}
         <g className="aq-svg-ic aq-svg-book1" transform="translate(40 28) rotate(-20)">
           <path
             d="M-30 -14 Q-15 -20 0 -12 Q15 -20 30 -14 L27 16 Q14 10 0 18 Q-14 10 -27 16 Z"
@@ -1136,7 +1081,7 @@ export const ExactHeroBackdrop: React.FC = () => {
           <path d="M4 -5 Q11 -10 21 -6 M4 2 Q11 -3 20 1 M4 9 Q11 4 19 8" stroke="#8ab0e2" strokeWidth="1.25" strokeLinecap="round" />
         </g>
 
-        {/* Crisp Real Vector Icon 2: Top-Center Graduation Cap with Swinging Tassel */}
+        {/* Crisp Vector Icon 2: Top-Center Graduation Cap with Swinging Tassel */}
         <g className="aq-svg-ic aq-svg-cap" transform="translate(476 46) rotate(4)">
           <polygon
             points="0,-20 38,-6 0,10 -38,-6"
@@ -1160,8 +1105,8 @@ export const ExactHeroBackdrop: React.FC = () => {
           </g>
         </g>
 
-        {/* Crisp Real Vector Icon 3: Mid-Right Floating Open Book beside Girl */}
-        <g className="aq-svg-ic aq-svg-book2" transform="translate(612 222) rotate(-14)">
+        {/* Crisp Vector Icon 3: Mid-Right Floating Open Book */}
+        <g className="aq-svg-ic aq-svg-book2" transform="translate(572 222) rotate(-14)">
           <path
             d="M-22 -11 Q-11 -16 0 -9 Q11 -16 22 -11 L19 12 Q10 8 0 14 Q-10 8 -19 12 Z"
             fill="#dbeafe"
@@ -1175,33 +1120,22 @@ export const ExactHeroBackdrop: React.FC = () => {
           <path d="M3 -3 Q8 -7 15 -4 M3 3 Q8 -1 14 2" stroke="#9abce8" strokeWidth="1.05" strokeLinecap="round" />
         </g>
 
-        {/* Crisp Real Vector Icon 4: Bottom-Left Classical University Campus Silhouette */}
+        {/* Crisp Vector Icon 4: Bottom-Left Classical University Campus */}
         <g className="aq-svg-ic aq-svg-campus" transform="translate(244 378)" opacity="0.62">
-          {/* Pediment roof */}
-          <polygon
-            points="-52,-28 0,-54 52,-28"
-            fill="#d4e5ff"
-            stroke="#8fb4e8"
-            strokeWidth="1.4"
-            strokeLinejoin="round"
-          />
+          <polygon points="-52,-28 0,-54 52,-28" fill="#d4e5ff" stroke="#8fb4e8" strokeWidth="1.4" strokeLinejoin="round" />
           <circle cx="0" cy="-38" r="4.5" fill="none" stroke="#8fb4e8" strokeWidth="1.2" />
-          {/* Architrave */}
           <rect x="-56" y="-28" width="112" height="6" rx="1" fill="#dbeafe" stroke="#8fb4e8" strokeWidth="1.2" />
-          {/* Side wings */}
           <rect x="-92" y="-14" width="38" height="30" fill="#dbeafe" fillOpacity="0.65" stroke="#9bbce8" strokeWidth="1.2" />
           <rect x="54" y="-14" width="38" height="30" fill="#dbeafe" fillOpacity="0.65" stroke="#9bbce8" strokeWidth="1.2" />
-          {/* 4 Classical Columns */}
           <rect x="-42" y="-22" width="10" height="38" fill="#e6f0ff" stroke="#8fb4e8" strokeWidth="1.2" />
           <rect x="-18" y="-22" width="10" height="38" fill="#e6f0ff" stroke="#8fb4e8" strokeWidth="1.2" />
           <rect x="8" y="-22" width="10" height="38" fill="#e6f0ff" stroke="#8fb4e8" strokeWidth="1.2" />
           <rect x="32" y="-22" width="10" height="38" fill="#e6f0ff" stroke="#8fb4e8" strokeWidth="1.2" />
-          {/* Base steps */}
           <rect x="-98" y="15" width="196" height="5" rx="1" fill="#cfe2ff" stroke="#8fb4e8" strokeWidth="1.1" />
         </g>
       </svg>
 
-      {/* Layer 2: Crisp, Non-Faded Foreground Reading Girl + Original Midnight-Indigo Hair + Grass */}
+      {/* Layer 2: Smooth Studio Anime Foreground Girl (Single clean layer, zero duplicates!) */}
       <img
         className="aq-girl-fg-img"
         src="/hero/girl-fg.png"
@@ -1210,49 +1144,11 @@ export const ExactHeroBackdrop: React.FC = () => {
         fetchPriority="high"
       />
 
-      {/* Layer 2.5: Animated Swaying Foliage Leaves & Grass Blades in Gentle Breeze */}
-      <img
-        className="aq-sway-leaf aq-sway-leaf-l"
-        src="/hero/leaves-left.png"
-        alt=""
-        decoding="async"
-      />
-      <img
-        className="aq-sway-leaf aq-sway-leaf-r"
-        src="/hero/leaves-right.png"
-        alt=""
-        decoding="async"
-      />
-      <svg
-        className="aq-grass-sway-svg"
-        viewBox="0 0 1024 402"
-        preserveAspectRatio="xMaxYMin slice"
-        fill="none"
-      >
-        <g className="aq-grass-blade b1" transform="translate(626 350)">
-          <path d="M0 0 Q-5 -12 -10 -22 Q-2 -12 3 0 Z" fill="#4ade80" opacity="0.82" />
-        </g>
-        <g className="aq-grass-blade b2" transform="translate(658 358)">
-          <path d="M0 0 Q-3 -14 -7 -24 Q1 -13 4 0 Z" fill="#22c55e" opacity="0.78" />
-        </g>
-        <g className="aq-grass-blade b3" transform="translate(696 364)">
-          <path d="M0 0 Q2 -12 6 -21 Q5 -10 2 0 Z" fill="#4ade80" opacity="0.76" />
-        </g>
-        <g className="aq-grass-blade b4" transform="translate(762 368)">
-          <path d="M0 0 Q3 -11 7 -19 Q5 -9 1 0 Z" fill="#22c55e" opacity="0.72" />
-        </g>
-        <g className="aq-grass-blade b2" transform="translate(832 362)">
-          <path d="M0 0 Q5 -13 10 -23 Q7 -11 2 0 Z" fill="#4ade80" opacity="0.8" />
-        </g>
-        <g className="aq-grass-blade b1" transform="translate(874 352)">
-          <path d="M0 0 Q6 -14 13 -24 Q8 -12 3 0 Z" fill="#22c55e" opacity="0.82" />
-        </g>
-        <g className="aq-grass-blade b3" transform="translate(902 344)">
-          <path d="M0 0 Q7 -11 14 -19 Q9 -9 3 0 Z" fill="#34d399" opacity="0.78" />
-        </g>
-      </svg>
+      {/* Layer 2.5: Swaying Foliage Leaves (with zero static duplicates underneath!) */}
+      <img className="aq-sway-leaf aq-sway-leaf-l" src="/hero/leaves-left.png" alt="" decoding="async" />
+      <img className="aq-sway-leaf aq-sway-leaf-r" src="/hero/leaves-right.png" alt="" decoding="async" />
 
-      {/* Layer 3: Subtle Book Aura + Galaxy Hair Canvas (8 Solar System Planets, Twin Aerospace Rockets + Fog Trails, Stars) */}
+      {/* Layer 3: Subtle Book Aura + Pixel-Locked Galaxy Hair Canvas (All 9 Solar System Bodies + 2 Rockets) */}
       <div className="aq-book-aura" />
       <canvas ref={canvasRef} className="aq-galaxy-canvas" />
     </div>

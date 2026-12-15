@@ -232,7 +232,7 @@ body.aq-home-light .hero-arch-cutout {
   left: 0;
   right: 0;
   bottom: -1px;
-  height: clamp(46px, 5.6vw, 80px);
+  height: clamp(24px, 2.8vw, 40px);
   z-index: 4 !important;
   pointer-events: none;
   line-height: 0;
@@ -247,12 +247,19 @@ body.aq-home-light .hero-arch-svg {
 /* ── Approved Exact Hero Integration (Compact, Zero Blank Space, Zero Glitches) ── */
 body.aq-home-light .hero14.aq-exact-hero {
   position: relative !important;
-  min-height: clamp(500px, 41vw, 610px) !important;
-  padding: 0 0 clamp(46px, 4.8vw, 68px) !important;
+  min-height: clamp(470px, 38vw, 560px) !important;
+  padding: 0 0 18px !important;
+  margin-bottom: 0 !important;
   display: flex !important;
   align-items: center !important;
   overflow: hidden !important;
   background: #e8f2ff !important;
+}
+body.aq-home-light section#paths {
+  display: none !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 body.aq-home-light .aq-exact-hero-bg {
   position: absolute !important;
@@ -503,11 +510,11 @@ body.aq-home-light .aq-mobile-girl-wrap {
     justify-content: center !important;
     align-items: flex-start !important;
     width: 100% !important;
-    max-width: 390px !important;
-    margin: -14px auto 0 !important;
+    max-width: 370px !important;
+    margin: -16px auto 0 !important;
     border-radius: 0 !important;
     overflow: visible !important;
-    aspect-ratio: 380 / 402;
+    aspect-ratio: 1 / 1;
     position: relative;
     z-index: 2 !important;
   }
@@ -581,6 +588,8 @@ body.aq-home-light .aq-mobile-girl-wrap {
 
 /* Choose Your Path (#p-b, #p-e, #p-bs): Richer AdmissionQuest Sky-Indigo Palette (crystal moved to #recommended) */
 body.aq-home-light article.pn#p-b {
+  padding-top: 20px !important;
+  margin-top: 0 !important;
   background: radial-gradient(1100px 560px at 10% 15%, rgba(37, 99, 235, 0.14), transparent 62%),
     radial-gradient(880px 520px at 92% 85%, rgba(13, 148, 136, 0.12), transparent 60%),
     linear-gradient(180deg, #eaf2ff 0%, #f3f8ff 52%, #e6f0ff 100%) !important;
@@ -2865,4 +2874,123 @@ body.aq-home-light footer h5,
 body.aq-home-light footer h4,
 body.aq-home-light footer b {
   color: #dbe3ff !important;
+}
+
+
+/* 9. Colorful Floating Geometric Circles & Soft Shapes (Visible on Desktop, Tablet & Mobile!) */
+body.aq-home-light .aq-geo-shapes {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+body.aq-home-light .aq-geo {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  will-change: transform;
+}
+body.aq-home-light .aq-geo-1 {
+  width: clamp(54px, 7vw, 110px);
+  height: clamp(54px, 7vw, 110px);
+  left: 3%;
+  top: 14%;
+  background: radial-gradient(circle at 30% 30%, rgba(56, 189, 248, 0.34), rgba(37, 99, 235, 0.08));
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  animation: aqGeoDrift1 8.5s ease-in-out infinite alternate;
+}
+body.aq-home-light .aq-geo-2 {
+  width: clamp(32px, 4.2vw, 66px);
+  height: clamp(32px, 4.2vw, 66px);
+  left: 38%;
+  top: 18%;
+  background: radial-gradient(circle at 30% 30%, rgba(249, 115, 22, 0.22), rgba(251, 146, 60, 0.04));
+  border: 1.5px solid rgba(249, 115, 22, 0.28);
+  animation: aqGeoDrift2 9.2s ease-in-out -1.8s infinite alternate;
+}
+body.aq-home-light .aq-geo-3 {
+  width: clamp(44px, 5.4vw, 84px);
+  height: clamp(44px, 5.4vw, 84px);
+  left: 48%;
+  bottom: 18%;
+  background: radial-gradient(circle at 30% 30%, rgba(13, 148, 136, 0.24), rgba(20, 184, 166, 0.05));
+  border: 1.5px solid rgba(13, 148, 136, 0.3);
+  animation: aqGeoDrift1 10.5s ease-in-out -3.4s infinite alternate;
+}
+body.aq-home-light .aq-geo-4 {
+  width: clamp(22px, 2.8vw, 42px);
+  height: clamp(22px, 2.8vw, 42px);
+  left: 18%;
+  bottom: 24%;
+  background: radial-gradient(circle at 30% 30%, rgba(99, 102, 241, 0.28), rgba(129, 140, 248, 0.06));
+  border: 1.5px solid rgba(99, 102, 241, 0.32);
+  animation: aqGeoDrift2 7.4s ease-in-out -0.9s infinite alternate;
+}
+body.aq-home-light .aq-geo-5 {
+  width: clamp(68px, 8vw, 128px);
+  height: clamp(68px, 8vw, 128px);
+  right: 4%;
+  bottom: 10%;
+  background: transparent;
+  border: 2px dashed rgba(37, 99, 235, 0.22);
+  animation: aqGeoSpin 26s linear infinite;
+}
+body.aq-home-light .aq-geo-6 {
+  width: clamp(26px, 3vw, 48px);
+  height: clamp(26px, 3vw, 48px);
+  right: 26%;
+  top: 10%;
+  background: radial-gradient(circle at 30% 30%, rgba(14, 165, 233, 0.28), rgba(56, 189, 248, 0.05));
+  border: 1.5px solid rgba(14, 165, 233, 0.32);
+  animation: aqGeoDrift1 8.8s ease-in-out -2.2s infinite alternate;
+}
+@keyframes aqGeoDrift1 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(14px, -16px, 0) scale(1.08); }
+}
+@keyframes aqGeoDrift2 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-12px, 14px, 0) scale(0.94); }
+}
+@keyframes aqGeoSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Subtle Colorful Circle Accents in Empty Background Zones Across Homepage Sections */
+body.aq-home-light section#rankings,
+body.aq-home-light section#packages,
+body.aq-home-light section#places,
+body.aq-home-light section#help {
+  position: relative;
+  overflow: hidden;
+}
+body.aq-home-light section#rankings::before,
+body.aq-home-light section#packages::before,
+body.aq-home-light section#places::before {
+  content: '';
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 999px;
+  right: -70px;
+  top: 24px;
+  background: radial-gradient(circle at 35% 35%, rgba(56, 189, 248, 0.22), rgba(37, 99, 235, 0.04) 68%, transparent);
+  border: 1.5px solid rgba(56, 189, 248, 0.22);
+  pointer-events: none;
+  z-index: 0;
+}
+body.aq-home-light section#packages::before {
+  left: -70px;
+  right: auto;
+  background: radial-gradient(circle at 35% 35%, rgba(13, 148, 136, 0.22), rgba(56, 189, 248, 0.04) 68%, transparent);
+  border-color: rgba(13, 148, 136, 0.24);
+}
+body.aq-home-light section#rankings > .w,
+body.aq-home-light section#packages > .w,
+body.aq-home-light section#places > .w,
+body.aq-home-light section#help > .w {
+  position: relative;
+  z-index: 2;
 }
