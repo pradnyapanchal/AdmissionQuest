@@ -316,7 +316,15 @@ export const ProfileClient: React.FC<{
       const basePath = kind === 'boarding_school' ? `/boarding-school/${slug}` : `/college/${slug}`;
       const nextPath = id === 'overview' ? basePath : `${basePath}-${id}`;
       window.history.replaceState(null, '', nextPath);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // Stay at the current scroll position (never jump to page top: 0).
+      // Only if scrolled deep below the tab bar, return gently to the start of the tab section.
+      const heroEl = heroRef.current;
+      if (heroEl) {
+        const navStartTop = Math.max(0, heroEl.offsetTop + heroEl.offsetHeight - 64);
+        if (window.scrollY > navStartTop + 8) {
+          window.scrollTo({ top: navStartTop, behavior: 'smooth' });
+        }
+      }
     }
   };
 
