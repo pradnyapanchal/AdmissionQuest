@@ -48,11 +48,7 @@ body.aq-home-light section#about canvas#net {
   opacity: 0.92 !important;
 }
 body.aq-home-light #bg3d {
-  mix-blend-mode: multiply;
-  filter: invert(1) hue-rotate(185deg) saturate(2.2) contrast(1.15) !important;
-  opacity: 0.55 !important;
-  -webkit-clip-path: inset(0 0 var(--hcut, 0px) 0);
-  clip-path: inset(0 0 var(--hcut, 0px) 0);
+  display: none !important;
 }
 
 /* Royal Blue Header (#214cb4) */
@@ -323,16 +319,27 @@ body.aq-home-light .aq-bg-spark.s3 { animation-delay: -1.8s; animation-duration:
 body.aq-home-light .aq-bg-spark.s4 { animation-delay: -0.5s; animation-duration: 2.9s; }
 body.aq-home-light .aq-exact-icon {
   position: absolute;
-  z-index: 2;
+  z-index: 1;
   pointer-events: none;
-  mix-blend-mode: multiply;
   user-select: none;
   will-change: transform;
 }
-body.aq-home-light .aq-ic-book1 { left: 2%; top: 1%; width: 8.4%; animation: aqFlBook1 5.2s ease-in-out infinite; }
-body.aq-home-light .aq-ic-cap { left: 41.8%; top: 4.4%; width: 9.2%; animation: aqFlCap 5.8s ease-in-out -1.2s infinite; }
-body.aq-home-light .aq-ic-book2 { left: 59.3%; top: 50.2%; width: 6.1%; animation: aqFlBook2 5.4s ease-in-out -2.1s infinite; }
-body.aq-home-light .aq-ic-campus { left: 13.7%; bottom: 26px; width: 29.5%; animation: aqFlCampus 10s ease-in-out infinite alternate; }
+body.aq-home-light .aq-ic-book1 { left: 2%; top: 1.5%; width: 7.6%; animation: aqFlBook1 5.6s ease-in-out infinite; }
+body.aq-home-light .aq-ic-cap { left: 41.8%; top: 4.4%; width: 8.8%; animation: aqFlCap 6.2s ease-in-out -1.2s infinite; }
+body.aq-home-light .aq-ic-book2 { left: 57.5%; top: 50.2%; width: 5.8%; animation: aqFlBook2 5.8s ease-in-out -2.1s infinite; }
+body.aq-home-light .aq-ic-campus { left: 13.7%; bottom: 26px; width: 28.5%; animation: aqFlCampus 10s ease-in-out infinite alternate; }
+body.aq-home-light .aq-girl-fg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  filter: contrast(1.04) saturate(1.08);
+}
 body.aq-home-light .aq-book-aura {
   position: absolute;
   left: 71.5%;
@@ -383,6 +390,7 @@ body.aq-home-light .aq-mobile-girl-wrap {
     background: linear-gradient(180deg, #dcebff 0%, #eff6ff 60%, #e6f0ff 100%) !important;
   }
   body.aq-home-light .aq-exact-base-img,
+  body.aq-home-light .aq-girl-fg-img,
   body.aq-home-light .aq-ic-book2,
   body.aq-home-light .aq-ic-campus,
   body.aq-home-light .aq-book-aura,
