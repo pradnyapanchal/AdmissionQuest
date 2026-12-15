@@ -61,7 +61,7 @@ function EnquireContent() {
       api.get('/colleges/?page_size=200').catch(() => ({ data: [] })),
       api.get('/boarding-schools/?page_size=200').catch(() => ({ data: [] })),
     ])
-      .then(([cRes, sRes]) => {
+      .then(async ([cRes, sRes]) => {
         const cols = (Array.isArray(cRes.data) ? cRes.data : cRes.data?.results || []).map((c: any): InstOption => ({
           id: Number(c.id),
           slug: c.slug || String(c.id),
@@ -86,7 +86,7 @@ function EnquireContent() {
         if (qSlug || qId || qName) {
           const lowerSlug = qSlug.toLowerCase();
           const lowerName = qName.toLowerCase();
-          const match = all.find((it) => {
+          let match = all.find((it) => {
             if (qType && it.kind !== qType) return false;
             return (
               (lowerSlug && it.slug.toLowerCase() === lowerSlug) ||
@@ -99,6 +99,30 @@ function EnquireContent() {
               (qId && String(it.id) === qId) ||
               (lowerName && it.name.toLowerCase().includes(lowerName))
           );
+
+          if (!match && qSlug) {
+            try {
+              const kindGuess: 'college' | 'boarding_school' = qType === 'boarding_school' ? 'boarding_school' : 'college';
+              const ep = kindGuess === 'boarding_school' ? `/boarding-schools/${encodeURIComponent(qSlug)}/` : `/colleges/${encodeURIComponent(qSlug)}/`;
+              const detailRes = await api.get(ep);
+              const d = detailRes.data;
+              if (d && d.id) {
+                match = {
+                  id: Number(d.id),
+                  slug: d.slug || qSlug,
+                  name: d.name || qName || 'Selected Institution',
+                  city: d.city || '',
+                  state: d.state || '',
+                  kind: kindGuess,
+                  badge: kindGuess === 'boarding_school' ? (d.board || 'Boarding School') : (d.stream || 'College'),
+                };
+                setInstitutions((prev) => (prev.some((x) => x.id === match!.id && x.kind === match!.kind) ? prev : [match!, ...prev]));
+              }
+            } catch {
+              // ignore if direct lookup fails
+            }
+          }
+
           if (match) {
             setSelected(match);
             if (match.kind === 'boarding_school') setStreamOrClass('Class 6 - 12 (Boarding School)');

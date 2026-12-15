@@ -3546,6 +3546,11 @@ body.aq-home-light .aq-course-fold-grid {
   gap: 20px;
   margin-top: 22px;
 }
+body.aq-home-light .aq-course-fold-marquee-card {
+  flex: 0 0 300px;
+  width: 300px;
+  white-space: normal;
+}
 body.aq-home-light .aq-course-fold-card {
   position: relative;
   display: flex;

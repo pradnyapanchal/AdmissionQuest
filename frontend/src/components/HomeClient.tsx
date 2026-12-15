@@ -1641,48 +1641,59 @@ export const HomeClient: React.FC<{
         <div className="aq-leaf-blob aq-leaf-blob-r" aria-hidden="true" />
         <canvas className="hx-net" data-m="orbs" aria-hidden="true"></canvas>
         <div className="w">
-          <div className="hd">
+          <div className="aq-artfy-head" style={{ marginBottom: '22px' }}>
             <div>
               <span className="eb">Popular</span>
-              <h2 id="hx-ct">Popular courses</h2>
-              <p className="sub">Ordered by the number of institutions offering each one.</p>
+              <h2 id="hx-ct" className="aq-artfy-title">
+                Explore our
+                <span className="aq-artfy-title-line2">most in-demand</span>
+                <span className="aq-script-accent">popular courses</span>
+              </h2>
             </div>
-            <Link className="btn o" href="/colleges">
-              View all courses →
-            </Link>
+            <div className="aq-artfy-subwrap">
+              <p className="aq-artfy-sub">Ordered by the number of verified institutions offering each programme.</p>
+              <div>
+                <Link className="feat-glass-cta" href="/colleges">
+                  <span>View all courses</span>
+                  <i aria-hidden="true">→</i>
+                </Link>
+              </div>
+            </div>
           </div>
           {(homepage?.popular_courses || []).length > 0 ? (
-            <div className="aq-course-fold-grid" id="hx-courses">
-              {(homepage.popular_courses as any[]).slice(0, 8).map((c: any, idx: number) => {
-                const deg = String(c.degree || '');
-                const upper = deg.toUpperCase();
-                const isPG = upper.includes('MBA') || upper.includes('PGDM') || upper.includes('M.TECH') || upper.includes('M.E') || upper.includes('M.ENG') || upper.includes('PG');
-                const isDip = upper.includes('DIPLOMA');
-                const level = isDip ? 'Diploma' : isPG ? 'Postgraduate' : 'Undergraduate';
-                const duration = isPG ? '2 Years' : upper.includes('B.TECH') || upper.includes('B.E') ? '4 Years' : '3 Years';
-                const cat = c.stream || (upper.includes('MBA') || upper.includes('BBA') || upper.includes('BMS') || upper.includes('MMS') ? 'Management' : 'Engineering');
-                return (
-                  <Link
-                    key={`${c.degree}-${idx}`}
-                    className="aq-course-fold-card"
-                    href={`/colleges?course=${encodeURIComponent(c.degree)}`}
-                  >
-                    <div className="aq-course-fold-cat">
-                      <span className="aq-course-fold-dot" aria-hidden="true" />
-                      <span>{cat}</span>
-                    </div>
-                    <h3>{c.degree}</h3>
-                    <p>{c.total} verified institutions offering {c.degree} with transparent fees &amp; cutoffs.</p>
-                    <div className="aq-course-fold-meta">
-                      <span>Duration: {duration}</span>
-                      <span>Level: {level}</span>
-                    </div>
-                    <div className="aq-course-fold-foot">
-                      <span>Explore course →</span>
-                    </div>
-                  </Link>
-                );
-              })}
+            <div className="aq-marquee" id="hx-courses">
+              <div className="aq-marquee-track-right">
+                {[...(homepage.popular_courses as any[]), ...(homepage.popular_courses as any[])].map((c: any, idx: number) => {
+                  const deg = String(c.degree || '');
+                  const upper = deg.toUpperCase();
+                  const isPG = upper.includes('MBA') || upper.includes('PGDM') || upper.includes('M.TECH') || upper.includes('M.E') || upper.includes('M.ENG') || upper.includes('PG');
+                  const isDip = upper.includes('DIPLOMA');
+                  const level = isDip ? 'Diploma' : isPG ? 'Postgraduate' : 'Undergraduate';
+                  const duration = isPG ? '2 Years' : upper.includes('B.TECH') || upper.includes('B.E') ? '4 Years' : '3 Years';
+                  const cat = c.stream || (upper.includes('MBA') || upper.includes('BBA') || upper.includes('BMS') || upper.includes('MMS') ? 'Management' : 'Engineering');
+                  return (
+                    <Link
+                      key={`${c.degree}-${idx}`}
+                      className="aq-course-fold-card aq-course-fold-marquee-card"
+                      href={`/colleges?course=${encodeURIComponent(c.degree)}`}
+                    >
+                      <div className="aq-course-fold-cat">
+                        <span className="aq-course-fold-dot" aria-hidden="true" />
+                        <span>{cat}</span>
+                      </div>
+                      <h3>{c.degree}</h3>
+                      <p>{c.total} verified institutions offering {c.degree} with transparent fees &amp; cutoffs.</p>
+                      <div className="aq-course-fold-meta">
+                        <span>Duration: {duration}</span>
+                        <span>Level: {level}</span>
+                      </div>
+                      <div className="aq-course-fold-foot">
+                        <span>Explore course →</span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
           ) : (
             <div className="empty">Popular courses will appear automatically when courses are imported.</div>

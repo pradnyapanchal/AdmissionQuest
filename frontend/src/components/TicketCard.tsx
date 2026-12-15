@@ -75,7 +75,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
   const [showFavAuth, setShowFavAuth] = useState(false);
 
   const isBoardingCard = href.startsWith('/boarding-school/');
-  const enquireHref = `/enquire?type=${isBoardingCard ? 'boarding_school' : 'college'}&slug=${encodeURIComponent(slug || String(id))}&id=${id}`;
+  const enquireHref = `/enquire?type=${isBoardingCard ? 'boarding_school' : 'college'}&slug=${encodeURIComponent(slug || String(id))}&id=${id}&name=${encodeURIComponent(name)}`;
 
   const handleToggleLike = async () => {
     const user = getStoredUser();
