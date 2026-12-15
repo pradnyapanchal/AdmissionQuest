@@ -744,40 +744,8 @@ export const ProfileClient: React.FC<{
   };
 
   const fitRibbon = useCallback(() => {
-    const hero = heroRef.current;
-    const rbx = rbxRef.current;
-    const info = infoRef.current;
-    if (!hero || !rbx || !info) return;
-    if (window.innerWidth <= 720) {
-      rbx.style.left = '';
-      return;
-    }
-    const hr = hero.getBoundingClientRect();
-    const W = hr.width;
-    const H = hr.height;
-    if (!W || !H) return;
-    const curveX = (yn: number) => {
-      let lo = 0;
-      let hi = 1;
-      for (let i = 0; i < 14; i++) {
-        const m = (lo + hi) / 2;
-        if (3 * m * m - 2 * m * m * m < yn) lo = m;
-        else hi = m;
-      }
-      const t = (lo + hi) / 2;
-      const u = 1 - t;
-      return u * u * u * 0.5389 + 3 * u * u * t * 0.0449 + 3 * u * t * t * 0.3668;
-    };
-    let L = 0;
-    Array.from(info.children).forEach((el) => {
-      const r = el.getBoundingClientRect();
-      const er = r.right - hr.left;
-      const yn = Math.max(0, Math.min(1, (r.bottom - hr.top) / H));
-      const x = curveX(yn);
-      if (x < 0.99) L = Math.max(L, (er + 80 - x * W) / (1 - x));
-    });
-    const minShift = Math.round(W * 0.41);
-    rbx.style.left = Math.max(minShift, Math.round(L)) + 'px';
+    // Showcase hero uses full-width responsive CSS; no legacy left-offset shift needed
+    if (rbxRef.current) rbxRef.current.style.left = '';
   }, []);
 
   const updateTabIndicator = useCallback((el?: HTMLElement | null) => {
@@ -844,13 +812,19 @@ export const ProfileClient: React.FC<{
     data.images?.find((img: any) => img.kind === 'logo')?.image ||
     data.images?.find((img: any) => img.kind === 'logo')?.url;
 
-  const coverImg =
-    data.cover_image ||
-    data.cover_image_url ||
-    data.images?.find((img: any) => img.kind === 'cover')?.image ||
-    data.images?.find((img: any) => img.kind === 'cover')?.url ||
-    data.images?.find((img: any) => img.kind !== 'logo')?.image ||
-    data.images?.find((img: any) => img.kind !== 'logo')?.url;
+  const dbPhotoCandidates = [
+    data.cover_image,
+    data.cover_image_url,
+    ...(Array.isArray(data.images)
+      ? [
+          ...data.images.filter((img: any) => img?.kind === 'cover').map((img: any) => img.image || img.url),
+          ...data.images.filter((img: any) => img?.kind !== 'logo').map((img: any) => img.image || img.url),
+          ...data.images.map((img: any) => img.image || img.url),
+        ]
+      : []),
+  ].filter((u, idx, arr): u is string => typeof u === 'string' && u.trim().length > 0 && arr.indexOf(u) === idx);
+
+  const coverImg = dbPhotoCandidates[0] || '';
 
   const phoneVal = data.phone || data.contacts?.find((c: any) => c.type === 'phone')?.value;
   const emailVal = data.email || data.contacts?.find((c: any) => c.type === 'email')?.value;
@@ -915,10 +889,23 @@ export const ProfileClient: React.FC<{
       {/* EDITORIAL FRAMED SHOWCASE PROFILE HERO (ADMISSIONQUEST THEME) */}
       <section className="pf-showcase-wrap" ref={heroRef}>
         <div className="pf-showcase-card" ref={infoRef}>
-          {/* Wide Rounded Campus Banner with Floating Top-Left Back, Top-Right Views/Rating & Bottom-Right Identity Badge */}
-          <div className="pf-sc-banner" ref={rbxRef}>
+          {/* Full-Width Rounded Campus Cover Banner with Floating Back, Views/Rating & Identity Badge */}
+          <div className="pf-sc-banner">
             {coverImg ? (
-              <img src={coverImg} alt={data.name} className="pf-sc-banner-img" />
+              <img
+                src={coverImg}
+                alt={data.name}
+                className="pf-sc-banner-img"
+                onError={(e) => {
+                  const imgEl = e.currentTarget;
+                  const tried = Number(imgEl.dataset.fallbackIdx || '0');
+                  const nextUrl = dbPhotoCandidates[tried + 1];
+                  if (nextUrl) {
+                    imgEl.dataset.fallbackIdx = String(tried + 1);
+                    imgEl.src = nextUrl;
+                  }
+                }}
+              />
             ) : (
               <svg className="pf-sc-banner-img" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                 <defs>
