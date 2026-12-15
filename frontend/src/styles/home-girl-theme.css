@@ -317,17 +317,48 @@ body.aq-home-light .aq-bg-spark { transform-box: fill-box; transform-origin: cen
 body.aq-home-light .aq-bg-spark.s2 { animation-delay: -1s; animation-duration: 3.1s; }
 body.aq-home-light .aq-bg-spark.s3 { animation-delay: -1.8s; animation-duration: 2.4s; }
 body.aq-home-light .aq-bg-spark.s4 { animation-delay: -0.5s; animation-duration: 2.9s; }
-body.aq-home-light .aq-exact-icon {
-  position: absolute;
-  z-index: 1;
-  pointer-events: none;
-  user-select: none;
+body.aq-home-light .aq-svg-ic {
+  transform-box: fill-box;
+  transform-origin: center;
   will-change: transform;
 }
-body.aq-home-light .aq-ic-book1 { left: 2%; top: 1.5%; width: 7.6%; animation: aqFlBook1 5.6s ease-in-out infinite; }
-body.aq-home-light .aq-ic-cap { left: 41.8%; top: 4.4%; width: 8.8%; animation: aqFlCap 6.2s ease-in-out -1.2s infinite; }
-body.aq-home-light .aq-ic-book2 { left: 57.5%; top: 50.2%; width: 5.8%; animation: aqFlBook2 5.8s ease-in-out -2.1s infinite; }
-body.aq-home-light .aq-ic-campus { left: 13.7%; bottom: 26px; width: 28.5%; animation: aqFlCampus 10s ease-in-out infinite alternate; }
+@keyframes aqSvgFloat1 {
+  0%, 100% { transform: translate(40px, 28px) rotate(-20deg); }
+  50% { transform: translate(42px, 20px) rotate(-15deg); }
+}
+@keyframes aqSvgFloatCap {
+  0%, 100% { transform: translate(476px, 46px) rotate(4deg); }
+  50% { transform: translate(479px, 37px) rotate(8deg); }
+}
+@keyframes aqCapTassel {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(8deg); }
+}
+@keyframes aqSvgFloatBook2 {
+  0%, 100% { transform: translate(612px, 222px) rotate(-14deg); }
+  50% { transform: translate(609px, 214px) rotate(-19deg); }
+}
+@keyframes aqSvgCampusDrift {
+  0%, 100% { transform: translate(244px, 378px); opacity: 0.58; }
+  50% { transform: translate(250px, 376px); opacity: 0.72; }
+}
+@keyframes aqLeafSwayL {
+  0%, 100% { transform: rotate(-1.6deg) skewX(0deg); }
+  50% { transform: rotate(1.9deg) skewX(-1.4deg); }
+}
+@keyframes aqLeafSwayR {
+  0%, 100% { transform: rotate(1.7deg) skewX(0deg); }
+  50% { transform: rotate(-1.8deg) skewX(1.3deg); }
+}
+@keyframes aqGrassBladeSway {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(8deg); }
+}
+body.aq-home-light .aq-svg-book1 { animation: aqSvgFloat1 5.6s ease-in-out infinite; }
+body.aq-home-light .aq-svg-cap { animation: aqSvgFloatCap 6.2s ease-in-out -1.2s infinite; }
+body.aq-home-light .aq-cap-tassel { transform-box: fill-box; transform-origin: top center; animation: aqCapTassel 3.4s ease-in-out infinite; }
+body.aq-home-light .aq-svg-book2 { animation: aqSvgFloatBook2 5.8s ease-in-out -2.1s infinite; }
+body.aq-home-light .aq-svg-campus { animation: aqSvgCampusDrift 9.5s ease-in-out infinite; }
 body.aq-home-light .aq-girl-fg-img {
   position: absolute;
   inset: 0;
@@ -338,8 +369,43 @@ body.aq-home-light .aq-girl-fg-img {
   z-index: 2;
   pointer-events: none;
   user-select: none;
-  filter: contrast(1.04) saturate(1.08);
 }
+body.aq-home-light .aq-sway-leaf {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+}
+body.aq-home-light .aq-sway-leaf-l {
+  transform-origin: 68% 84%;
+  animation: aqLeafSwayL 4.4s ease-in-out infinite;
+}
+body.aq-home-light .aq-sway-leaf-r {
+  transform-origin: 83% 84%;
+  animation: aqLeafSwayR 4.8s ease-in-out -1.6s infinite;
+}
+body.aq-home-light .aq-grass-sway-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+body.aq-home-light .aq-grass-blade {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: aqGrassBladeSway 3.6s ease-in-out infinite;
+}
+body.aq-home-light .aq-grass-blade.b2 { animation-duration: 4.1s; animation-delay: -1.1s; }
+body.aq-home-light .aq-grass-blade.b3 { animation-duration: 3.3s; animation-delay: -2.2s; }
+body.aq-home-light .aq-grass-blade.b4 { animation-duration: 4.5s; animation-delay: -0.7s; }
 body.aq-home-light .aq-book-aura {
   position: absolute;
   left: 71.5%;
@@ -391,8 +457,10 @@ body.aq-home-light .aq-mobile-girl-wrap {
   }
   body.aq-home-light .aq-exact-base-img,
   body.aq-home-light .aq-girl-fg-img,
-  body.aq-home-light .aq-ic-book2,
-  body.aq-home-light .aq-ic-campus,
+  body.aq-home-light .aq-sway-leaf,
+  body.aq-home-light .aq-grass-sway-svg,
+  body.aq-home-light .aq-svg-book2,
+  body.aq-home-light .aq-svg-campus,
   body.aq-home-light .aq-book-aura,
   body.aq-home-light .aq-galaxy-canvas {
     display: none !important;
