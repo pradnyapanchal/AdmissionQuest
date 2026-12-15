@@ -247,7 +247,7 @@ body.aq-home-light .hero-arch-svg {
 /* ── Approved Exact Hero Integration (Compact, Zero Blank Space, Zero Glitches) ── */
 body.aq-home-light .hero14.aq-exact-hero {
   position: relative !important;
-  min-height: clamp(460px, 37vw, 545px) !important;
+  min-height: max(460px, 39.2578vw) !important;
   padding: 0 !important;
   margin-bottom: 0 !important;
   display: flex !important;
