@@ -191,9 +191,9 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const stepPx = viewportW < 640 ? 280 : viewportW < 1024 ? 276 : 274;
-    const outerLimit = viewportW < 768 ? 1.55 : viewportW < 1280 ? 1.95 : 2.65;
-    const speedCardsPerSec = 0.26; // Silky continuous glide (~3.8s per card, never stops/snaps)
+    const stepPx = viewportW < 640 ? 138 : viewportW < 1024 ? 175 : 196;
+    const outerLimit = viewportW < 768 ? 1.7 : viewportW < 1280 ? 2.2 : 2.6;
+    const speedCardsPerSec = 0.24; // Smooth continuous overlapping glide
 
     const layoutAt = (pos: number) => {
       for (let i = 0; i < poolLen; i++) {
@@ -208,23 +208,23 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
         const absDiff = Math.abs(diff);
 
-        // Guaranteed non-overlapping tapered horizontal spacing (18px–26px clean gap at every frame)
-        const tx = Math.sign(diff) * (absDiff * stepPx - Math.max(0, absDiff - 1) * 28);
+        // Overlapping stepped coverflow spacing (Image 3 "My Visual Diary" style)
+        const tx = Math.sign(diff) * (absDiff * stepPx - Math.max(0, absDiff - 1) * 18);
 
-        // Smooth bell curve: 1.00 at dead-center -> ~0.87 at ±1 -> ~0.75 at ±2
-        const scale = 0.72 + 0.28 * Math.exp(-absDiff * absDiff * 0.58);
+        // Stepped scale: 1.00 center -> 0.86 at ±1 -> 0.72 at ±2
+        const scale = Math.max(0.66, 1 - absDiff * 0.14);
 
         // Smooth edge fade-in/fade-out
         let opacity = 1;
         if (absDiff > outerLimit) {
           opacity = 0;
-        } else if (absDiff > outerLimit - 0.65) {
-          opacity = Math.max(0, (outerLimit - absDiff) / 0.65);
+        } else if (absDiff > outerLimit - 0.55) {
+          opacity = Math.max(0, (outerLimit - absDiff) / 0.55);
         } else {
-          opacity = 0.82 + 0.18 * Math.exp(-absDiff * absDiff * 0.6);
+          opacity = Math.max(0.75, 1 - absDiff * 0.08);
         }
 
-        const zIndex = Math.max(1, Math.round(10 - absDiff * 3));
+        const zIndex = Math.max(1, Math.round(20 - absDiff * 5));
         const isCenter = absDiff < 0.45;
 
         el.style.transform = `translate3d(calc(-50% + ${tx.toFixed(2)}px), -50%, 0) scale(${scale.toFixed(4)})`;
@@ -368,19 +368,8 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         </h2>
       </div>
 
-      {/* Stepped-Scale Continuous Smooth Sliding Row Stage */}
+      {/* Image 3 Stepped Overlapping Coverflow Stage */}
       <div className="relative flex items-center justify-center">
-        {n > 1 && (
-          <button
-            type="button"
-            onClick={goPrev}
-            aria-label="Previous featured institution"
-            className="aq-showcase-arrow left-0 sm:left-2"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-        )}
-
         <div ref={stageRef} className="aq-slide-row-stage relative w-full overflow-hidden">
           {pool.map(({ key, item }, poolIdx) => {
             const isCenter = poolIdx === centerPoolIdx;
@@ -517,40 +506,27 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
             );
           })}
         </div>
+      </div>
 
-        {n > 1 && (
+      {/* Centered Circular Arrow Buttons Below (Image 3 Style) */}
+      {n > 1 && (
+        <div className="mt-3 flex items-center justify-center gap-3 relative z-10">
+          <button
+            type="button"
+            onClick={goPrev}
+            aria-label="Previous featured institution"
+            className="w-9 h-9 rounded-full bg-white border border-[#0e2140]/20 text-[#0e2140] hover:bg-[#1d4ed8] hover:text-white hover:border-[#1d4ed8] shadow-sm inline-flex items-center justify-center transition cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
           <button
             type="button"
             onClick={goNext}
             aria-label="Next featured institution"
-            className="aq-showcase-arrow right-0 sm:right-2"
+            className="w-9 h-9 rounded-full bg-white border border-[#0e2140]/20 text-[#0e2140] hover:bg-[#1d4ed8] hover:text-white hover:border-[#1d4ed8] shadow-sm inline-flex items-center justify-center transition cursor-pointer"
           >
-            <ChevronRight className="w-5 h-5" />
+            <ChevronRight className="w-4 h-4" />
           </button>
-        )}
-      </div>
-
-      {/* Pagination Dots */}
-      {n > 1 && (
-        <div className="mt-4 flex items-center justify-center gap-2" role="tablist" aria-label="Featured slides">
-          {items.slice(0, 8).map((it, idx) => (
-            <button
-              key={it.id}
-              type="button"
-              role="tab"
-              aria-selected={currentOrigIdx === idx}
-              aria-label={`Show featured item ${idx + 1}`}
-              onClick={() => {
-                const targetPoolIdx = pool.findIndex((p) => p.origIdx === idx);
-                if (targetPoolIdx >= 0) glideToPoolIdx(targetPoolIdx);
-              }}
-              className={`h-2 rounded-full transition-all cursor-pointer ${
-                currentOrigIdx === idx
-                  ? 'w-6 bg-[#1d4ed8]'
-                  : 'w-2 bg-[#93c5fd] hover:bg-[#60a5fa]'
-              }`}
-            />
-          ))}
         </div>
       )}
     </section>
