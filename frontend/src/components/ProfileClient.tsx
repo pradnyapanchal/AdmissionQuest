@@ -7,6 +7,7 @@ import { ArrowLeft, BarChart3, BookOpen, Briefcase, Check, ChevronLeft, ChevronR
 import { api, getStoredUser } from '@/lib/api';
 import { FavouriteAuthModal } from '@/components/FavouriteAuthModal';
 import { TicketCard } from './TicketCard';
+import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { ProfileReviewsSection } from './ProfileReviewsSection';
 import { PortalLoadingLogo } from './PortalLoadingLogo';
@@ -908,22 +909,8 @@ export const ProfileClient: React.FC<{
 
   return (
     <div className="pf-ribbon">
-      {/* TOP BAR (48px) */}
-      <header className="top">
-        <div className="w">
-          <Link href="/" className="brand">
-            <img src="/logo.png" alt="AdmissionQuest" width={56} height={28} className="h-7 w-auto" />
-            <span>
-              Admission<b style={{ color: '#7db4ff' }}>Quest</b>
-            </span>
-          </Link>
-          <nav>
-            <Link className="tl" href={backHref}>
-              {backLabel}
-            </Link>
-          </nav>
-        </div>
-      </header>
+      {/* Unified Shared AdmissionQuest Navigation Header */}
+      <SiteHeader />
 
       {/* CARD 2 RIBBON HERO — IDENTICAL SIZES & RESPONSIVENESS ACROSS ALL PROFILES */}
       <section className="hero" ref={heroRef}>

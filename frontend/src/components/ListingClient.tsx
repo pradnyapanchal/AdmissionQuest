@@ -8,6 +8,7 @@ import { api, CollegeItem, BoardingSchoolItem } from '@/lib/api';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { TicketCard } from '@/components/TicketCard';
 import { FeaturedListingCarousel } from '@/components/FeaturedListingCarousel';
+import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { BelowListingSeoBlock } from '@/components/BelowListingSeoBlock';
 import { buildListingSEO } from '@/lib/seo';
@@ -225,40 +226,17 @@ export const ListingClient: React.FC<{
       className="aq-listing-root min-h-screen text-[#0e2140]"
       style={{
         fontFamily: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
-        backgroundColor: '#f4f8ff',
+        backgroundColor: '#eef5ff',
         backgroundImage: [
-          'radial-gradient(640px 460px at 8% 35%, rgba(37, 99, 235, 0.08), transparent 65%)',
-          'radial-gradient(620px 440px at 88% 15%, rgba(13, 148, 136, 0.07), transparent 65%)',
-          'linear-gradient(to right, rgba(37, 99, 235, 0.08) 1px, transparent 1px)',
-          'linear-gradient(to bottom, rgba(37, 99, 235, 0.08) 1px, transparent 1px)',
-          'linear-gradient(180deg, #e4eeff 0%, #f4f8ff 30%, #eef6ff 65%, #e3edff 100%)',
+          'linear-gradient(180deg, rgba(236, 244, 255, 0.54) 0%, rgba(242, 247, 255, 0.44) 45%, rgba(232, 242, 255, 0.58) 100%)',
+          "url('/hero/choose-path-crystal-bg.jpg')",
         ].join(', '),
-        backgroundSize: 'auto, auto, 44px 44px, 44px 44px, auto',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center top',
         backgroundAttachment: 'fixed',
       }}
     >
-      <header className="nv" style={{ position: 'sticky', top: 0, zIndex: 40 }}>
-        <Link className="logo shrink-0" href="/">
-          <img className="lg-mark" src="/logo.png" alt="AdmissionQuest" width={83} height={42} />
-          <span>
-            Admission<b style={{ color: '#7db4ff' }}>Quest</b>
-          </span>
-        </Link>
-        <div className="hidden sm:flex items-center gap-4">
-          <Link href="/colleges?section=management" className="text-sm text-[#dbeafe] hover:text-[#35d0c0] whitespace-nowrap">
-            Management
-          </Link>
-          <Link href="/colleges?section=engineering" className="text-sm text-[#dbeafe] hover:text-[#35d0c0] whitespace-nowrap">
-            Engineering
-          </Link>
-          <Link href="/boarding-schools" className="text-sm text-[#dbeafe] hover:text-[#35d0c0] whitespace-nowrap">
-            Boarding Schools
-          </Link>
-        </div>
-        <Link href="/boarding-schools" className="sm:hidden text-xs font-medium text-[#35d0c0] whitespace-nowrap">
-          Schools &rarr;
-        </Link>
-      </header>
+      <SiteHeader />
 
       <main className="w-full px-3 sm:px-4 md:px-8 py-4 sm:py-6 md:py-8">
         <div className="w-full space-y-4 sm:space-y-6">
@@ -281,45 +259,58 @@ export const ListingClient: React.FC<{
             </div>
           </div>
 
-          {/* PAGE HEADER WITH EXPANDABLE "MORE" DESCRIPTION */}
-          <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-4">
-            <div className="space-y-1 flex-1 min-w-0">
-              <h1
-                className="text-base sm:text-xl md:text-2xl font-bold text-left leading-snug text-white xl:whitespace-nowrap xl:truncate"
-                style={{ fontFamily: '"Plus Jakarta Sans", "Inter", system-ui, sans-serif' }}
-              >
-                {dynamicSeo.title} ({count.toLocaleString('en-IN')})
-              </h1>
-              {(() => {
-                const descText = initialSeo?.seo_description || dynamicSeo.description || '';
-                const isLong = descText.length > 75;
-                return (
-                  <div className="flex flex-wrap items-baseline gap-1.5">
-                    <p className="text-xs sm:text-sm leading-relaxed text-[#cfe0ff]/90">
-                      {showFullDesc || !isLong ? descText : `${descText.slice(0, 75).trim()}…`}
-                    </p>
+          {/* CENTERED EDITORIAL LISTING HEADER WITH CURVED DECORATIVE ACCENT & SEO DESCRIPTION */}
+          <div className="aq-listing-hero-head text-center max-w-4xl mx-auto pt-1 pb-2 space-y-2">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/85 border border-[#2563eb]/20 shadow-sm text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8]">
+              <span>{mode === 'boarding_school' ? 'Residential Schools Directory' : section ? `${section} Directory` : 'Verified Institutions Directory'}</span>
+              <span className="text-[#93c5fd]">•</span>
+              <span className="tabular-nums text-[#0f766e]">{count.toLocaleString('en-IN')} Listed</span>
+            </div>
+            <h1
+              className="text-2xl sm:text-3xl md:text-[2.35rem] font-semibold leading-tight text-[#0b2249] tracking-tight"
+              style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+            >
+              {dynamicSeo.title}
+            </h1>
+            <svg className="mx-auto w-44 h-3" viewBox="0 0 180 12" fill="none" aria-hidden="true">
+              <path d="M4 9 C54 2, 126 2, 176 9" stroke="url(#aqListHeadCurve)" strokeWidth="2.8" strokeLinecap="round" />
+              <defs>
+                <linearGradient id="aqListHeadCurve" x1="0" y1="0" x2="180" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.25" />
+                  <stop offset="50%" stopColor="#1d4ed8" />
+                  <stop offset="100%" stopColor="#0d9488" stopOpacity="0.45" />
+                </linearGradient>
+              </defs>
+            </svg>
+            {(() => {
+              const descText = initialSeo?.seo_description || dynamicSeo.description || '';
+              const isLong = descText.length > 155;
+              return (
+                <div className="max-w-2xl mx-auto">
+                  <p className="text-xs sm:text-sm leading-relaxed text-[#36507a]">
+                    {showFullDesc || !isLong ? descText : `${descText.slice(0, 155).trim()}…`}
                     {isLong && (
                       <button
                         type="button"
                         onClick={() => setShowFullDesc((v) => !v)}
-                        className="text-[11px] sm:text-xs font-semibold text-[#35d0c0] hover:text-white transition cursor-pointer shrink-0"
+                        className="ml-1.5 text-xs font-semibold text-[#1d4ed8] hover:text-[#0b2249] transition cursor-pointer"
                       >
-                        {showFullDesc ? 'Less ▴' : 'More ▾'}
+                        {showFullDesc ? 'Show less ▴' : 'Read more ▾'}
                       </button>
                     )}
-                  </div>
-                );
-              })()}
-              <CategoryContactBar
-                category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
-                state={state}
-                city={city}
-                placement="mobile_sticky"
-              />
-            </div>
-            <span className="text-[11px] sm:text-xs text-[#cfe0ff]/80 tabular-nums shrink-0">
+                  </p>
+                </div>
+              );
+            })()}
+            <div className="text-[11px] font-medium text-[#4d6288] tabular-nums">
               Showing {items.length} of {count.toLocaleString('en-IN')} · Page {page} of {totalPages}
-            </span>
+            </div>
+            <CategoryContactBar
+              category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
+              state={state}
+              city={city}
+              placement="mobile_sticky"
+            />
           </div>
 
           {/* STICKY UPPER FILTER BAR — USER-FRIENDLY, MOBILE-RESPONSIVE PILL LAYOUT */}
@@ -680,8 +671,22 @@ export const ListingClient: React.FC<{
               )}
               {error && <div className="empty text-red-400">{error}</div>}
               {!loading && !error && items.length === 0 && (
-                <div className="empty">
-                  No institutions match your filters yet.
+                <div className="rounded-2xl bg-white/92 backdrop-blur-md border border-[#2563eb]/20 p-8 text-center shadow-sm space-y-3">
+                  <p className="text-base font-semibold text-[#0b2249]">
+                    No institutions match your current filters.
+                  </p>
+                  <p className="text-xs sm:text-sm text-[#4d6288]">
+                    Try clearing one or more filters to explore all verified campuses in our database.
+                  </p>
+                  {activeFilters.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={clearAllFilters}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#2563eb] to-[#173a96] text-white text-xs font-semibold shadow-sm hover:brightness-110 transition cursor-pointer"
+                    >
+                      Reset all filters
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -704,6 +709,7 @@ export const ListingClient: React.FC<{
                       imageUrl={item.cover_image || item.cover_image_url}
                       imageAlt={item.image_alt_text}
                       rating={item.rating}
+                      viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : null}
                       establishedYear={item.established_year}
                       gradesOffered={item.grades_offered}
                       genderType={item.gender_type}
@@ -726,6 +732,7 @@ export const ListingClient: React.FC<{
                       imageUrl={item.cover_image || item.cover_image_url}
                       imageAlt={item.image_alt_text}
                       rating={item.rating}
+                      viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : null}
                       establishedYear={item.established_year}
                       accreditation={item.accreditation}
                       exams={item.exams}

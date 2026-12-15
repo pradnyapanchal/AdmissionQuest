@@ -17,6 +17,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { NotificationBell } from '@/components/NotificationBell';
 
@@ -110,37 +111,8 @@ export default function AboutPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0c2042] text-slate-100">
-      {/* Navbar */}
-      <header className="sticky top-0 z-40 bg-[#051028]/95 backdrop-blur border-b border-blue-400/20 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <img src="/logo.png" alt="AdmissionQuest" className="h-9 w-auto object-contain" />
-            <span className="font-extrabold text-lg tracking-tight text-white">
-              Admission<b className="text-[#7db4ff]">Quest</b>
-            </span>
-          </Link>
-
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-200 whitespace-nowrap">
-            <Link href="/" className="hover:text-[#7db4ff] transition-colors">Home</Link>
-            <Link href="/about" className="text-[#7db4ff] font-semibold">About Us</Link>
-            <Link href="/top-schools" className="hover:text-[#7db4ff] transition-colors">Top Schools</Link>
-            <Link href="/compare" className="hover:text-[#7db4ff] transition-colors">Compare</Link>
-            <Link href="/admissions" className="hover:text-[#7db4ff] transition-colors">Admissions Guide</Link>
-            <Link href="/blogs" className="hover:text-[#7db4ff] transition-colors">Blogs</Link>
-            <Link href="/institution/register" className="hover:text-[#7db4ff] transition-colors">For Institutions</Link>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <NotificationBell dark />
-            <Link href="/login" className="px-3.5 py-2 rounded-xl border border-blue-400/35 text-xs font-semibold text-white hover:bg-white/10 transition-colors">
-              Login
-            </Link>
-            <Link href="/register" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold shadow-sm transition-all hover:brightness-110">
-              Get Started <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-      </header>
+      {/* Unified Shared AdmissionQuest Navigation Header */}
+      <SiteHeader />
 
       <main className="flex-1">
         {/* Distinct Split Architectural Hero + Real-Time Database Bento */}

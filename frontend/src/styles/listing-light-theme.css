@@ -275,3 +275,172 @@ body.aq-listing-light footer.ft {
   background: linear-gradient(180deg, #1b2f78, #10194a) !important;
   color: #c9d4f5 !important;
 }
+
+
+/* ============================================================================
+   LISTING PAGES REDESIGN: ZERO-YELLOW CRYSTAL BG, STEPPED-SCALE FEATURED
+   SHOWCASE CAROUSEL (REF 2) & ENHANCED GLASSMORPHIC FILTERS
+   ============================================================================ */
+
+body.aq-listing-light {
+  background-color: #eef5ff !important;
+  background-image:
+    linear-gradient(180deg, rgba(236, 244, 255, 0.54) 0%, rgba(242, 247, 255, 0.44) 45%, rgba(232, 242, 255, 0.58) 100%),
+    url('/hero/choose-path-crystal-bg.jpg') !important;
+  background-size: cover !important;
+  background-position: center top !important;
+  background-attachment: fixed !important;
+}
+
+/* Ensure shared SiteHeader keeps its exact navy-blue homepage design */
+body.aq-listing-light .aq-listing-root > header#nv {
+  background: linear-gradient(90deg, #0b1e4d 0%, #132d6e 52%, #0e245c 100%) !important;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.22) !important;
+  box-shadow: 0 8px 26px -14px rgba(5, 16, 48, 0.65) !important;
+}
+
+/* Stepped-Scale Featured Showcase Carousel (Center Big, Side Medium, Outer Small) */
+.aq-featured-showcase {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(37, 99, 235, 0.16);
+  box-shadow: 0 24px 54px -28px rgba(11, 30, 77, 0.24);
+}
+.aq-showcase-stage {
+  min-height: 370px;
+}
+.aq-sc-card {
+  flex-direction: column;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid rgba(37, 99, 235, 0.15);
+  box-shadow: 0 18px 38px -20px rgba(11, 30, 77, 0.24);
+  transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.42s ease, opacity 0.35s ease;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.aq-sc-center {
+  width: min(306px, 86vw);
+  z-index: 3;
+  transform: scale(1);
+  border-color: rgba(37, 99, 235, 0.32);
+  box-shadow: 0 28px 60px -22px rgba(15, 38, 100, 0.34), 0 0 0 1.5px rgba(37, 99, 235, 0.2);
+}
+.aq-sc-side {
+  width: 238px;
+  z-index: 2;
+  transform: scale(0.92);
+  opacity: 0.94;
+  cursor: pointer;
+}
+.aq-sc-side:hover {
+  transform: scale(0.95) translateY(-3px);
+  opacity: 1;
+}
+.aq-sc-outer {
+  width: 204px;
+  z-index: 1;
+  transform: scale(0.84);
+  opacity: 0.84;
+  cursor: pointer;
+}
+.aq-sc-outer:hover {
+  transform: scale(0.88) translateY(-2px);
+  opacity: 0.96;
+}
+.aq-sc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #e0edff;
+  color: #1e40af;
+}
+.aq-sc-badge.is-center {
+  background: linear-gradient(90deg, #1d4ed8, #0d9488);
+  color: #ffffff;
+}
+.aq-sc-media {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #e8f1ff;
+}
+.aq-showcase-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  color: #173a96;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 22px -10px rgba(11, 30, 77, 0.35);
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.aq-showcase-arrow:hover {
+  transform: translateY(-50%) scale(1.06);
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+/* Enhanced Glassmorphic Filter Bar & Sidebar on Listing Pages */
+body.aq-listing-light .aq-listing-root .sticky.top-\[58px\] {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(37, 99, 235, 0.2) !important;
+  border-radius: 20px !important;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
+  box-shadow: 0 16px 36px -22px rgba(15, 38, 100, 0.28) !important;
+}
+body.aq-listing-light .aq-listing-root .sticky.top-\[58px\] .rounded-full.bg-\[\#081733\]\/90 {
+  background: #eef4ff !important;
+  border-color: rgba(37, 99, 235, 0.22) !important;
+}
+body.aq-listing-light .aq-listing-root .sticky.top-\[58px\] .rounded-full.bg-\[\#081733\]\/90 button {
+  color: #1e3a6d !important;
+}
+body.aq-listing-light .aq-listing-root .sticky.top-\[58px\] .rounded-full.bg-\[\#081733\]\/90 button.bg-\[\#2563eb\] {
+  color: #ffffff !important;
+}
+body.aq-listing-light .aq-listing-root .sticky.top-\[58px\] button.lg\:hidden {
+  background: linear-gradient(135deg, #2563eb, #173a96) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+body.aq-listing-light .aq-listing-root aside {
+  border-radius: 22px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(37, 99, 235, 0.18) !important;
+  box-shadow: 0 20px 44px -26px rgba(15, 38, 100, 0.26) !important;
+}
+body.aq-listing-light .aq-listing-root aside button {
+  color: #36507a !important;
+}
+body.aq-listing-light .aq-listing-root aside button.text-white {
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
+  border-left-color: #2563eb !important;
+}
+body.aq-listing-light .aq-listing-root nav[aria-label="Pagination"] button {
+  background: #ffffff !important;
+  color: #1e3a6d !important;
+  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+}
+body.aq-listing-light .aq-listing-root nav[aria-label="Pagination"] button.bg-\[\#3d7bff\] {
+  background: linear-gradient(135deg, #2563eb, #173a96) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}

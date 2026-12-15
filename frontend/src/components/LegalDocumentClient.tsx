@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 
 interface Clause {
@@ -50,28 +51,8 @@ export function LegalDocumentClient({
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
-      {/* Clean Top Navigation Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <img src="/logo.png" alt="AdmissionQuest" className="h-9 w-auto object-contain" />
-            <span className="font-extrabold text-lg tracking-tight text-slate-900">
-              Admission<b className="text-blue-600">Quest</b>
-            </span>
-          </Link>
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 whitespace-nowrap">
-            <Link href="/" className="hover:text-blue-600 transition-colors">Home</Link>
-            <Link href="/about" className="hover:text-blue-600 transition-colors">About Us</Link>
-            <Link href="/top-schools" className="hover:text-blue-600 transition-colors">Top Schools</Link>
-            <Link href="/compare" className="hover:text-blue-600 transition-colors">Compare</Link>
-            <Link href="/admissions" className="hover:text-blue-600 transition-colors">Admissions Guide</Link>
-            <Link href="/blogs" className="hover:text-blue-600 transition-colors">Blogs</Link>
-          </nav>
-          <Link href="/" className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
-            Explore Campuses
-          </Link>
-        </div>
-      </header>
+      {/* Unified Shared AdmissionQuest Navigation Header */}
+      <SiteHeader />
 
       {/* Soft Light Blue Centered Header Banner */}
       <section className="bg-[#eaf2fb] border-b border-blue-100 py-14 sm:py-16 px-4 text-center">

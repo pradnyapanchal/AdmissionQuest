@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, CollegeItem, BoardingSchoolItem } from '../lib/api';
 import { TicketCard } from '../components/TicketCard';
+import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
 import { NotificationBell } from '../components/NotificationBell';
 import { EntryPromoModal } from '../components/EntryPromoModal';
@@ -566,65 +567,11 @@ export const HomeClient: React.FC<{
       <div className="vg"></div>
       <div id="sp"></div>
 
-      <header className="nv" id="nv">
-        <Link className="logo" href="/" aria-label={`${brandName} home`}>
-          <img className="lg-mark" src={brandLogoUrl} alt={brandName} width={83} height={42} />
-          <span className="brand-txt" style={{ whiteSpace: 'nowrap', color: siteConfig.logo_name_color || undefined }}>
-            {brandName === 'AdmissionQuest' ? (
-              <>Admission<b style={{ color: siteConfig.logo_name_color || undefined }}>Quest</b></>
-            ) : (
-              <b style={{ color: siteConfig.logo_name_color || undefined }}>{brandName.slice(0, 26)}</b>
-            )}
-          </span>
-        </Link>
-        <nav className={`nl ${mobileMenuOpen ? 'open' : ''}`} id="nl" onClick={() => setMobileMenuOpen(false)}>
-          <Link href="/">Home</Link>
-          <Link href="/about">About Us</Link>
-          <Link href="/top-schools">Top Schools</Link>
-          <Link href="/compare">Compare</Link>
-          <Link href="/admissions">Admissions Guide</Link>
-          <Link href="/blogs">Blogs</Link>
-          <Link href="/institution/register">For Institutions</Link>
-          <div className="mx mxb">
-            <Link className="mx-gs" href="/login">Login</Link>
-            <Link className="mx-gs" href="/owner/login">Owner Portal</Link>
-            <Link className="mx-gs" href="/register">Get Started</Link>
-          </div>
-        </nav>
-        <div className="nv-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <NotificationBell dark />
-          <Link className="lg hl header-login" href="/login">
-            <span className="av" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6" />
-              </svg>
-            </span>
-            <span>Login</span>
-          </Link>
-          <Link className="gs" href="/register">
-            <span>Get Started</span>
-            <b className="ar">
-              <svg viewBox="0 0 24 24">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </b>
-          </Link>
-          <button
-            type="button"
-            className="mb"
-            id="mb"
-            aria-label="Menu"
-            aria-expanded={mobileMenuOpen}
-            aria-controls="nl"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-          >
-            <span></span>
-            <span></span>
-            <span></span>
-          </button>
-        </div>
-      </header>
+      <SiteHeader
+        brandLogoUrl={brandLogoUrl}
+        brandName={brandName}
+        brandNameColor={siteConfig.logo_name_color || undefined}
+      />
 
       <div className="jt" ref={jtRef}>
         <div className="w">

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, MapPin, Sparkles, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Heart, MapPin, Star } from 'lucide-react';
 import { api, type BoardingSchoolItem, type CollegeItem } from '@/lib/api';
 
 interface FeaturedListingCarouselProps {
@@ -16,7 +16,11 @@ type FeaturedItem = (CollegeItem | BoardingSchoolItem) & {
   annual_fee_min_inr?: number;
   min_fee_inr?: number | null;
   view_count?: number;
+  views?: number;
   is_featured?: boolean;
+  short_description?: string;
+  tagline?: string;
+  description?: string;
 };
 
 function formatInrShort(amount?: number | null): string {
@@ -25,6 +29,18 @@ function formatInrShort(amount?: number | null): string {
   return `₹${Math.round(amount).toLocaleString('en-IN')}/yr`;
 }
 
+function cleanSnippet(raw?: string | null): string {
+  if (!raw) return '';
+  const txt = String(raw).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return txt.length > 74 ? `${txt.slice(0, 74).trim()}…` : txt;
+}
+
+/**
+ * Stepped-Scale Coverflow Featured Carousel (Center Card Large, Side Cards Stepped Medium & Small)
+ * - Smooth automatic progression, pauses on hover/touch, zero scrollbar, manual prev/next + dots + swipe
+ * - Strictly database-driven (zero fake/hardcoded listings)
+ * - AdmissionQuest navy / sapphire / ice-blue theme
+ */
 export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = ({
   mode,
   section = '',
@@ -34,10 +50,9 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const [items, setItems] = useState<FeaturedItem[]>([]);
   const [scopeLabel, setScopeLabel] = useState<string>('');
   const [loaded, setLoaded] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [isScrolling, setIsScrolling] = useState(false);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const scrollTimerRef = useRef<number | null>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -69,6 +84,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                 : 'Colleges',
           ].filter(Boolean);
           setScopeLabel(parts.join(' · '));
+          setActiveIdx(0);
           setLoaded(true);
           return;
         }
@@ -79,6 +95,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           if (bySection.length > 0) {
             setItems(bySection);
             setScopeLabel(`${section.charAt(0).toUpperCase() + section.slice(1)} · Across India`);
+            setActiveIdx(0);
             setLoaded(true);
             return;
           }
@@ -89,6 +106,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         if (nationwide.length > 0) {
           setItems(nationwide);
           setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
+          setActiveIdx(0);
           setLoaded(true);
           return;
         }
@@ -100,7 +118,9 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         const seen = new Set<number>();
         for (const entry of featuredEntries) {
           const target =
-            mode === 'boarding_school' ? entry?.boarding_school_data : entry?.college_data;
+            mode === 'boarding_school'
+              ? entry?.boarding_school_data || entry?.boarding_school_detail
+              : entry?.college_data || entry?.college_detail;
           if (target && target.id && !seen.has(target.id)) {
             seen.add(target.id);
             extracted.push(target);
@@ -108,6 +128,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         }
         setItems(extracted);
         setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
+        setActiveIdx(0);
       } catch {
         // Keep main listing unaffected
       } finally {
@@ -121,175 +142,276 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
     };
   }, [mode, section, state, city]);
 
-  // Smooth continuous auto-scroll; pauses automatically on hover
+  // Smooth automatic horizontal progression (pauses on hover/touch)
   useEffect(() => {
-    if (!loaded || items.length < 2 || hovered) return;
-    const el = trackRef.current;
-    if (!el) return;
-    let rafId = 0;
-    let last = performance.now();
-    const speedPxPerSec = 36;
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      if (!document.hidden && el.scrollWidth > el.clientWidth + 4) {
-        const half = el.scrollWidth / 2;
-        el.scrollLeft += speedPxPerSec * dt;
-        if (el.scrollLeft >= half) {
-          el.scrollLeft -= half;
-        }
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [loaded, items.length, hovered]);
+    if (paused || items.length < 2) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+    const timer = window.setInterval(() => {
+      setActiveIdx((prev) => (prev + 1) % items.length);
+    }, 3600);
+    return () => window.clearInterval(timer);
+  }, [paused, items.length]);
 
   if (!loaded || items.length === 0) return null;
 
-  const scrollTrack = (dir: -1 | 1) => {
-    trackRef.current?.scrollBy({ left: dir * 290, behavior: 'smooth' });
-  };
+  const n = items.length;
+  const goPrev = () => setActiveIdx((prev) => (prev - 1 + n) % n);
+  const goNext = () => setActiveIdx((prev) => (prev + 1) % n);
 
-  const handleUserScroll = () => {
-    setIsScrolling(true);
-    if (scrollTimerRef.current) window.clearTimeout(scrollTimerRef.current);
-    scrollTimerRef.current = window.setTimeout(() => setIsScrolling(false), 900);
-  };
+  // Build visible stepped slots: [-2, -1, 0, +1, +2] (only as many slots as unique items up to 5)
+  const slotOffsets =
+    n >= 5 ? [-2, -1, 0, 1, 2] : n >= 3 ? [-1, 0, 1] : n === 2 ? [0, 1] : [0];
 
-  const title = mode === 'boarding_school' ? 'Featured Boarding Schools' : 'Featured Institutions';
-  const displayItems = items.length > 1 ? [...items, ...items] : items;
+  const titleText =
+    mode === 'boarding_school'
+      ? 'Featured Boarding Schools'
+      : section === 'management'
+        ? 'Featured Management Colleges'
+        : section === 'engineering'
+          ? 'Featured Engineering Colleges'
+          : 'Featured Campuses';
 
   return (
-    <div
-      role="region"
-      aria-label={title}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className="mb-5 rounded-2xl border border-[#2563eb]/20 bg-white/95 px-4 py-3.5 shadow-[0_14px_30px_-20px_rgba(37,99,235,0.26)]"
+    <section
+      className="aq-featured-showcase relative overflow-hidden rounded-3xl px-3 sm:px-6 py-6 sm:py-8"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => {
+        setPaused(true);
+        touchStartX.current = e.touches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(e) => {
+        const startX = touchStartX.current;
+        const endX = e.changedTouches[0]?.clientX ?? null;
+        if (startX !== null && endX !== null) {
+          const delta = endX - startX;
+          if (Math.abs(delta) > 36) {
+            if (delta < 0) goNext();
+            else goPrev();
+          }
+        }
+        touchStartX.current = null;
+        window.setTimeout(() => setPaused(false), 2600);
+      }}
     >
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-xs"
-            style={{ background: 'linear-gradient(90deg, #f59a0b, #ea580c)', color: '#ffffff' }}
-          >
-            <Sparkles className="w-3 h-3" />
-            Featured
-          </span>
-          <h2
-            className="text-sm sm:text-base font-bold text-[#0b2a63] m-0"
-            style={{ fontFamily: "'Source Serif 4', Georgia, serif" }}
-          >
-            {title}
-          </h2>
-          {scopeLabel && (
-            <span className="hidden sm:inline text-xs text-[#4d6288]">· {scopeLabel}</span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => scrollTrack(-1)}
-            aria-label="Scroll featured left"
-            className="h-7 w-7 rounded-full border border-[#2563eb]/25 bg-white hover:bg-[#eff4ff] text-[#1d4ed8] flex items-center justify-center cursor-pointer transition"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollTrack(1)}
-            aria-label="Scroll featured right"
-            className="h-7 w-7 rounded-full border border-[#2563eb]/25 bg-white hover:bg-[#eff4ff] text-[#1d4ed8] flex items-center justify-center cursor-pointer transition"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
+      {/* Centered Showcase Header with Subtle Curved Flourish */}
+      <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-7 relative z-10">
+        <span className="inline-block text-[11px] font-bold uppercase tracking-[0.16em] text-[#1d4ed8] mb-1">
+          Curated Spotlight {scopeLabel ? `· ${scopeLabel}` : ''}
+        </span>
+        <h2
+          className="text-2xl sm:text-3xl md:text-[2.1rem] font-semibold tracking-tight text-[#0b2249] leading-tight"
+          style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+        >
+          {titleText}
+        </h2>
+        <svg
+          className="mx-auto mt-1.5 w-36 h-3"
+          viewBox="0 0 160 12"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M4 9 C48 2, 112 2, 156 9"
+            stroke="url(#aqFeatCurve)"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+          <defs>
+            <linearGradient id="aqFeatCurve" x1="0" y1="0" x2="160" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#2563eb" stopOpacity="0.25" />
+              <stop offset="50%" stopColor="#1d4ed8" />
+              <stop offset="100%" stopColor="#0d9488" stopOpacity="0.4" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <p className="mt-1.5 text-xs sm:text-sm text-[#36507a]">
+          Explore verified top-rated campuses with transparent fees, admissions info, and live popularity.
+        </p>
       </div>
 
-      <div
-        ref={trackRef}
-        onScroll={handleUserScroll}
-        className={`aq-featured-track flex gap-3.5 overflow-x-auto pb-1 ${isScrolling ? 'is-scrolling' : ''}`}
-      >
-        {displayItems.map((item, idx) => {
-          const href =
-            mode === 'boarding_school'
-              ? `/boarding-school/${encodeURIComponent(item.slug)}`
-              : `/college/${encodeURIComponent(item.slug)}`;
-          const imgSrc = item.cover_image_url || item.cover_image || item.logo_url || item.logo || '';
-          const feeLabel =
-            mode === 'boarding_school'
-              ? formatInrShort(item.annual_fee_min_inr)
-              : formatInrShort(item.min_fee_inr);
-          const ratingNum = Number(item.rating || 0);
+      {/* Stepped-Scale Carousel Stage (Center Big, Side Medium, Outer Small) */}
+      <div className="relative flex items-center justify-center">
+        {n > 1 && (
+          <button
+            type="button"
+            onClick={goPrev}
+            aria-label="Previous featured institution"
+            className="aq-showcase-arrow left-0 sm:left-2"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+        )}
 
-          return (
-            <article
-              key={`${mode}-${item.id}-${idx}`}
-              className="shrink-0 w-[240px] sm:w-[258px] rounded-xl border border-[#2563eb]/20 bg-white shadow-[0_10px_22px_-16px_rgba(37,99,235,0.28)] hover:border-[#2563eb]/50 transition overflow-hidden flex flex-col"
-            >
-              <Link href={href} className="relative block h-28 bg-gradient-to-br from-[#dce9ff] to-[#d8f5f0] overflow-hidden">
-                {imgSrc ? (
-                  <img
-                    src={imgSrc}
-                    alt={item.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition duration-300 hover:scale-105"
-                  />
-                ) : (
-                  <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-[#2563eb] to-[#0d9488] text-lg font-extrabold text-white">
-                    {item.name.slice(0, 2).toUpperCase()}
-                  </div>
-                )}
-                <span
-                  className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide shadow"
-                  style={{ background: 'linear-gradient(90deg, #f59a0b, #ea580c)', color: '#ffffff' }}
-                >
-                  ★ Featured
-                </span>
-                {ratingNum > 0 && (
-                  <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-[#0b2a63] shadow">
-                    <Star className="w-2.5 h-2.5 fill-[#f59a0b] text-[#f59a0b]" />
-                    {ratingNum.toFixed(1)}
+        <div className="aq-showcase-stage flex items-center justify-center gap-3 sm:gap-4 w-full py-2 px-6 sm:px-10">
+          {slotOffsets.map((offset) => {
+            const idx = (activeIdx + offset + n) % n;
+            const item = items[idx];
+            const isCenter = offset === 0;
+            const absOff = Math.abs(offset);
+            const href =
+              mode === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`;
+            const img = item.cover_image || item.cover_image_url || '';
+            const fee = formatInrShort(
+              mode === 'boarding_school' ? item.annual_fee_min_inr : item.min_fee_inr
+            );
+            const ratingVal = Number(item.rating || 0);
+            const viewsRaw = item.view_count ?? item.views;
+            const viewsVal = typeof viewsRaw === 'number' ? viewsRaw : null;
+            const snippet =
+              cleanSnippet(item.short_description || item.tagline || item.description) ||
+              `Verified ${mode === 'boarding_school' ? 'residential campus' : 'institution'} in ${item.city || 'India'}.`;
+            const badgeText =
+              offset === 0 ? 'FEATURED' : absOff === 1 ? 'POPULAR' : 'TOP PICK';
+
+            // Responsive visibility: outer ±2 shown on xl+, ±1 shown on md+, center always shown
+            const visClass =
+              absOff === 2
+                ? 'hidden xl:flex aq-sc-outer'
+                : absOff === 1
+                  ? 'hidden md:flex aq-sc-side'
+                  : 'flex aq-sc-center';
+
+            return (
+              <div
+                key={`${item.id}-${offset}`}
+                onClick={() => {
+                  if (!isCenter) setActiveIdx(idx);
+                }}
+                className={`aq-sc-card ${visClass}`}
+              >
+                {/* Top Row: Badge Pill + Heart Icon */}
+                <div className="flex items-center justify-between gap-2 px-3.5 pt-3.5 pb-2">
+                  <span className={`aq-sc-badge ${isCenter ? 'is-center' : ''}`}>{badgeText}</span>
+                  <span className="text-[#4d6288] opacity-75" aria-hidden="true">
+                    <Heart className="w-4 h-4" />
                   </span>
-                )}
-              </Link>
-
-              <div className="p-3 flex flex-col flex-1 justify-between gap-2">
-                <div>
-                  <Link
-                    href={href}
-                    className="block text-xs sm:text-sm font-bold text-[#0b2a63] hover:text-[#1d4ed8] line-clamp-1 transition"
-                  >
-                    {item.name}
-                  </Link>
-                  <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#4d6288] line-clamp-1">
-                    <MapPin className="w-3 h-3 shrink-0 text-[#0d9488]" />
-                    <span>{[item.city, item.state].filter(Boolean).join(', ')}</span>
-                  </p>
                 </div>
 
-                <div className="pt-2 border-t border-[#2563eb]/12 flex items-center justify-between gap-2">
-                  <div className="text-[11px] font-semibold text-[#1d4ed8] truncate">
-                    {feeLabel || (item.ownership ? item.ownership : 'Verified Profile')}
+                {/* Rounded Campus Photo */}
+                <Link href={href} className="block px-3.5 group">
+                  <div className={`aq-sc-media ${isCenter ? 'h-40 sm:h-44' : absOff === 1 ? 'h-32' : 'h-28'}`}>
+                    {img ? (
+                      <img
+                        src={img}
+                        alt={`${item.name} campus`}
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-[#173a96] via-[#1d4ed8] to-[#0f766e] flex items-center justify-center text-white/80 text-xs font-semibold">
+                        AdmissionQuest Campus
+                      </div>
+                    )}
                   </div>
-                  <Link
-                    href={href}
-                    className="shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition"
-                    style={{ background: '#1d4ed8', color: '#ffffff' }}
-                  >
-                    Explore →
+                </Link>
+
+                {/* Card Details */}
+                <div className="px-4 pt-3 pb-4 flex flex-col flex-1">
+                  <Link href={href} className="no-underline group">
+                    <h3
+                      className={`font-semibold text-[#0b2249] group-hover:text-[#1d4ed8] transition line-clamp-1 ${
+                        isCenter ? 'text-[1.08rem]' : 'text-[0.92rem]'
+                      }`}
+                      style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+                    >
+                      {item.name}
+                    </h3>
                   </Link>
+
+                  <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#4d6288] truncate">
+                    <MapPin className="w-3 h-3 shrink-0 text-[#2563eb]" />
+                    <span className="truncate">
+                      {[item.city, item.state].filter(Boolean).join(', ')}
+                    </span>
+                  </div>
+
+                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#4b6084] line-clamp-2 flex-1">
+                    {snippet}
+                  </p>
+
+                  {/* Rating + Real DB View Count */}
+                  <div className="mt-2.5 flex items-center gap-2.5 text-[11px] font-semibold">
+                    {ratingVal > 0 ? (
+                      <span className="inline-flex items-center gap-1 text-[#b45309]">
+                        <Star className="w-3.5 h-3.5 fill-[#f59e0b] text-[#f59e0b]" />
+                        {ratingVal.toFixed(1)}
+                      </span>
+                    ) : (
+                      <span className="text-[#64748b] font-medium">Verified</span>
+                    )}
+                    {viewsVal !== null && viewsVal >= 0 && (
+                      <span className="inline-flex items-center gap-1 text-[#1d4ed8]">
+                        <Eye className="w-3.5 h-3.5" />
+                        {viewsVal >= 1000 ? `${(viewsVal / 1000).toFixed(1)}k` : viewsVal}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Bottom Price/Fee + Action CTA */}
+                  <div className="mt-3 pt-2.5 border-t border-[#e2ecff] flex items-center justify-between gap-2">
+                    <span className="text-[0.86rem] font-bold text-[#0b2249] truncate">
+                      {fee || 'Fee on request'}
+                    </span>
+                    {isCenter ? (
+                      <Link
+                        href={href}
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#173a96] text-white text-[11.5px] font-semibold shadow-sm hover:brightness-110 transition whitespace-nowrap no-underline"
+                      >
+                        Explore →
+                      </Link>
+                    ) : (
+                      <Link
+                        href={href}
+                        aria-label={`View ${item.name}`}
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#eff6ff] text-[#1d4ed8] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </Link>
+                    )}
+                  </div>
                 </div>
               </div>
-            </article>
-          );
-        })}
+            );
+          })}
+        </div>
+
+        {n > 1 && (
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label="Next featured institution"
+            className="aq-showcase-arrow right-0 sm:right-2"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        )}
       </div>
-    </div>
+
+      {/* Pagination Dots */}
+      {n > 1 && (
+        <div className="mt-4 flex items-center justify-center gap-2" role="tablist" aria-label="Featured slides">
+          {items.slice(0, 8).map((it, idx) => (
+            <button
+              key={it.id}
+              type="button"
+              role="tab"
+              aria-selected={activeIdx === idx}
+              aria-label={`Show featured item ${idx + 1}`}
+              onClick={() => setActiveIdx(idx)}
+              className={`h-2 rounded-full transition-all cursor-pointer ${
+                activeIdx === idx
+                  ? 'w-6 bg-[#1d4ed8]'
+                  : 'w-2 bg-[#93c5fd] hover:bg-[#60a5fa]'
+              }`}
+            />
+          ))}
+        </div>
+      )}
+    </section>
   );
 };
