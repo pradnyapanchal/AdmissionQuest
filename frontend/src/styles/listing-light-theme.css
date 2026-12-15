@@ -318,44 +318,35 @@ body.aq-listing-light .aq-listing-root > header#nv {
   box-shadow: 0 8px 26px -14px rgba(5, 16, 48, 0.65) !important;
 }
 
-/* Smooth Continuous Gliding Featured Showcase Carousel (Center Large, Side Stepped, Zero Scrollbar) */
+/* Stepped-Scale Smooth Sliding Row Featured Showcase Carousel (Center Large, Side Stepped, Zero Scrollbar) */
 .aq-featured-showcase {
   background: rgba(255, 255, 255, 0.68);
   backdrop-filter: blur(14px);
   border: 1px solid rgba(37, 99, 235, 0.16);
   box-shadow: 0 24px 54px -28px rgba(11, 30, 77, 0.24);
 }
-.aq-showcase-glide-track {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
-}
-.aq-showcase-glide-track::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+.aq-slide-row-stage {
+  height: 416px;
 }
 .aq-sc-card {
   flex-direction: column;
   border-radius: 22px;
   background: #ffffff;
   border: 1px solid rgba(37, 99, 235, 0.16);
-  box-shadow: 0 16px 34px -20px rgba(11, 30, 77, 0.22);
+  box-shadow: 0 18px 38px -20px rgba(11, 30, 77, 0.24);
   overflow: hidden;
   flex-shrink: 0;
   will-change: transform, opacity;
-  transition: box-shadow 0.28s ease, border-color 0.28s ease;
 }
-.aq-sc-glide-card {
-  width: clamp(244px, 24vw, 286px);
+.aq-slide-row-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(296px, 84vw);
 }
 .aq-sc-card[data-center="true"] {
   border-color: rgba(37, 99, 235, 0.36);
-  box-shadow: 0 28px 56px -20px rgba(15, 38, 100, 0.36), 0 0 0 1.5px rgba(37, 99, 235, 0.22);
-}
-.aq-sc-card[data-center="true"] .aq-sc-badge {
-  background: linear-gradient(90deg, #1d4ed8, #0d9488);
-  color: #ffffff;
+  box-shadow: 0 28px 60px -22px rgba(15, 38, 100, 0.36), 0 0 0 1.5px rgba(37, 99, 235, 0.22);
 }
 .aq-sc-badge {
   display: inline-flex;
@@ -368,7 +359,11 @@ body.aq-listing-light .aq-listing-root > header#nv {
   text-transform: uppercase;
   background: #e0edff;
   color: #1e40af;
-  transition: background 0.25s ease, color 0.25s ease;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+.aq-sc-badge.is-center {
+  background: linear-gradient(90deg, #1d4ed8, #0d9488);
+  color: #ffffff;
 }
 .aq-sc-media {
   width: 100%;

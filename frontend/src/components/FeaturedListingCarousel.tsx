@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Eye, Heart, MapPin, Star } from 'lucide-react';
 import { api, type BoardingSchoolItem, type CollegeItem } from '@/lib/api';
@@ -36,10 +36,10 @@ function cleanSnippet(raw?: string | null): string {
 }
 
 /**
- * Smooth Continuous Gliding Coverflow Carousel
- * - Glides smoothly via requestAnimationFrame in a seamless infinite loop (zero snapping/teleporting)
- * - Dynamically scales whichever card passes through the center to be larger and elevated
- * - Pauses smoothly on hover/touch, supports manual swipe & Prev/Next buttons, zero visible scrollbar
+ * Stepped-Scale Sliding Row Featured Carousel (Exact Previous Card Design + Smooth Horizontal Slide)
+ * - Center card large, flanking cards stepped medium & small
+ * - Smoothly slides cards horizontally in a row (no popping/snapping, no wrap-around flyback)
+ * - Automatic progression every 3.4s, pauses on hover/touch, Prev/Next arrows + swipe + pagination dots
  * - Strictly database-driven (zero fake/hardcoded listings)
  */
 export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = ({
@@ -51,11 +51,18 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const [items, setItems] = useState<FeaturedItem[]>([]);
   const [scopeLabel, setScopeLabel] = useState<string>('');
   const [loaded, setLoaded] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [viewportW, setViewportW] = useState<number>(1280);
+  const touchStartX = useRef<number | null>(null);
+  const prevDiffsRef = useRef<Record<string, number>>({});
 
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const pausedRef = useRef(false);
-  const resumeTimerRef = useRef<number | null>(null);
-  const scrollFloatRef = useRef<number>(0);
+  useEffect(() => {
+    const updateW = () => setViewportW(window.innerWidth);
+    updateW();
+    window.addEventListener('resize', updateW);
+    return () => window.removeEventListener('resize', updateW);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -87,6 +94,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                 : 'Colleges',
           ].filter(Boolean);
           setScopeLabel(parts.join(' · '));
+          setActiveIdx(0);
           setLoaded(true);
           return;
         }
@@ -97,6 +105,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           if (bySection.length > 0) {
             setItems(bySection);
             setScopeLabel(`${section.charAt(0).toUpperCase() + section.slice(1)} · Across India`);
+            setActiveIdx(0);
             setLoaded(true);
             return;
           }
@@ -107,6 +116,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         if (nationwide.length > 0) {
           setItems(nationwide);
           setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
+          setActiveIdx(0);
           setLoaded(true);
           return;
         }
@@ -128,6 +138,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         }
         setItems(extracted);
         setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
+        setActiveIdx(0);
       } catch {
         // Keep main listing unaffected
       } finally {
@@ -141,115 +152,47 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
     };
   }, [mode, section, state, city]);
 
-  // Smooth continuous horizontal glide + live center-card emphasis (zero snapping!)
-  useEffect(() => {
-    const el = trackRef.current;
-    if (!el || items.length === 0) return;
+  // Build ring pool of >= 7 cards whenever items.length >= 2 so wrapping happens off-screen smoothly
+  const pool = useMemo(() => {
+    if (items.length === 0) return [] as Array<{ key: string; origIdx: number; item: FeaturedItem }>;
+    if (items.length === 1) return [{ key: `${items[0].id}-0`, origIdx: 0, item: items[0] }];
+    const repeats = Math.max(1, Math.ceil(7 / items.length));
+    const out: Array<{ key: string; origIdx: number; item: FeaturedItem }> = [];
+    for (let r = 0; r < repeats; r++) {
+      items.forEach((item, idx) => {
+        out.push({ key: `${item.id}-r${r}`, origIdx: idx, item });
+      });
+    }
+    return out;
+  }, [items]);
 
+  const poolLen = pool.length;
+
+  // Smooth automatic row sliding every 3.4s (pauses on hover/touch)
+  useEffect(() => {
+    if (paused || poolLen < 2) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    const applyCenterEmphasis = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0) return;
-      const centerX = rect.left + rect.width / 2;
-      const maxDist = Math.max(rect.width * 0.52, 260);
-      const cards = el.querySelectorAll<HTMLElement>('[data-aq-sc-card="1"]');
-      cards.forEach((card) => {
-        const cr = card.getBoundingClientRect();
-        const cardCenter = cr.left + cr.width / 2;
-        const norm = Math.min(1, Math.abs(cardCenter - centerX) / maxDist);
-        // Smooth cosine curve: 1.05 at center -> 0.86 at outer edges
-        const focus = Math.cos(norm * Math.PI * 0.5);
-        const scale = 0.85 + focus * 0.2;
-        const opacity = 0.78 + focus * 0.22;
-        const liftY = -focus * 6;
-        card.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-        card.style.opacity = opacity.toFixed(3);
-        card.style.zIndex = String(Math.round(1 + focus * 10));
-        if (focus > 0.72) {
-          card.setAttribute('data-center', 'true');
-        } else {
-          card.removeAttribute('data-center');
-        }
-      });
-    };
-
-    scrollFloatRef.current = el.scrollLeft;
-    applyCenterEmphasis();
-
-    if (items.length < 2 || prefersReduced) {
-      el.addEventListener('scroll', applyCenterEmphasis, { passive: true });
-      window.addEventListener('resize', applyCenterEmphasis);
-      return () => {
-        el.removeEventListener('scroll', applyCenterEmphasis);
-        window.removeEventListener('resize', applyCenterEmphasis);
-      };
-    }
-
-    let rafId = 0;
-    let lastTs = performance.now();
-    const speedPxPerSec = 38;
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-      const half = el.scrollWidth / 2;
-
-      if (!pausedRef.current && !document.hidden && half > el.clientWidth) {
-        scrollFloatRef.current += speedPxPerSec * dt;
-        if (scrollFloatRef.current >= half) {
-          scrollFloatRef.current -= half;
-        }
-        el.scrollLeft = scrollFloatRef.current;
-      } else {
-        scrollFloatRef.current = el.scrollLeft;
-      }
-
-      applyCenterEmphasis();
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    window.addEventListener('resize', applyCenterEmphasis);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', applyCenterEmphasis);
-      if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
-    };
-  }, [items]);
+    if (prefersReduced) return;
+    const timer = window.setInterval(() => {
+      setActiveIdx((prev) => (prev + 1) % poolLen);
+    }, 3400);
+    return () => window.clearInterval(timer);
+  }, [paused, poolLen]);
 
   if (!loaded || items.length === 0) return null;
 
-  const pauseAuto = (resumeAfterMs?: number) => {
-    pausedRef.current = true;
-    if (resumeTimerRef.current) {
-      window.clearTimeout(resumeTimerRef.current);
-      resumeTimerRef.current = null;
-    }
-    if (resumeAfterMs) {
-      resumeTimerRef.current = window.setTimeout(() => {
-        pausedRef.current = false;
-      }, resumeAfterMs);
-    }
-  };
+  const n = items.length;
+  const goPrev = () => setActiveIdx((prev) => (prev - 1 + poolLen) % poolLen);
+  const goNext = () => setActiveIdx((prev) => (prev + 1) % poolLen);
 
-  const scrollByCard = (dir: -1 | 1) => {
-    const el = trackRef.current;
-    if (!el) return;
-    pauseAuto(2600);
-    const half = el.scrollWidth / 2;
-    if (dir === -1 && el.scrollLeft < 280 && half > el.clientWidth) {
-      el.scrollLeft += half;
-      scrollFloatRef.current = el.scrollLeft;
-    }
-    el.scrollBy({ left: dir * 290, behavior: 'smooth' });
-  };
-
-  // Seamless double list when >= 2 items so horizontal glide loops invisibly
-  const loopItems = items.length >= 2 ? [...items, ...items] : items;
+  // Responsive horizontal step spacing for the sliding row
+  const step1 = viewportW < 640 ? 255 : viewportW < 1024 ? 252 : 272;
+  const step2 = viewportW < 640 ? 480 : viewportW < 1024 ? 468 : 496;
+  const step3 = viewportW < 640 ? 680 : viewportW < 1024 ? 660 : 710;
+  const maxVisibleSlot = viewportW < 768 ? 1 : viewportW < 1280 ? 1 : 2;
 
   const titleText =
     mode === 'boarding_school'
@@ -260,18 +203,48 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           ? 'Featured Engineering Colleges'
           : 'Featured Campuses';
 
+  const currentOrigIdx = pool[activeIdx % poolLen]?.origIdx ?? 0;
+
+  // Precompute signed circular offsets & detect off-screen wrap teleports
+  const nextDiffs: Record<string, number> = {};
+  const renderedCards = pool.map((entry, idx) => {
+    let diff = idx - (activeIdx % poolLen);
+    if (poolLen > 1) {
+      if (diff > poolLen / 2) diff -= poolLen;
+      if (diff < -poolLen / 2) diff += poolLen;
+    }
+    const prevDiff = prevDiffsRef.current[entry.key];
+    const wrapped = prevDiff !== undefined && Math.abs(diff - prevDiff) > 2;
+    nextDiffs[entry.key] = diff;
+    return { ...entry, poolIdx: idx, diff, wrapped };
+  });
+  prevDiffsRef.current = nextDiffs;
+
   return (
     <section
-      className="aq-featured-showcase relative overflow-hidden rounded-3xl px-2 sm:px-5 py-6 sm:py-8"
-      onMouseEnter={() => pauseAuto()}
-      onMouseLeave={() => {
-        pausedRef.current = false;
+      className="aq-featured-showcase relative overflow-hidden rounded-3xl px-3 sm:px-6 py-6 sm:py-8"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => {
+        setPaused(true);
+        touchStartX.current = e.touches[0]?.clientX ?? null;
       }}
-      onTouchStart={() => pauseAuto()}
-      onTouchEnd={() => pauseAuto(2400)}
+      onTouchEnd={(e) => {
+        const startX = touchStartX.current;
+        const endX = e.changedTouches[0]?.clientX ?? null;
+        if (startX !== null && endX !== null) {
+          const delta = endX - startX;
+          if (Math.abs(delta) > 36) {
+            if (delta < 0) goNext();
+            else goPrev();
+          }
+        }
+        touchStartX.current = null;
+        window.setTimeout(() => setPaused(false), 2600);
+      }}
     >
       {/* Centered Showcase Header with Subtle Curved Flourish */}
-      <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-6 relative z-10 px-2">
+      <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-7 relative z-10">
         <span className="inline-block text-[11px] font-bold uppercase tracking-[0.16em] text-[#1d4ed8] mb-1">
           Curated Spotlight {scopeLabel ? `· ${scopeLabel}` : ''}
         </span>
@@ -306,24 +279,52 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         </p>
       </div>
 
-      {/* Smooth Continuous Horizontal Gliding Coverflow Track (Zero Scrollbar) */}
-      <div className="relative flex items-center">
-        {items.length > 1 && (
+      {/* Stepped-Scale Smooth Sliding Row Stage */}
+      <div className="relative flex items-center justify-center">
+        {n > 1 && (
           <button
             type="button"
-            onClick={() => scrollByCard(-1)}
-            aria-label="Scroll featured institutions left"
-            className="aq-showcase-arrow left-1 sm:left-2"
+            onClick={goPrev}
+            aria-label="Previous featured institution"
+            className="aq-showcase-arrow left-0 sm:left-2"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
         )}
 
-        <div
-          ref={trackRef}
-          className="aq-showcase-glide-track flex items-center gap-4 sm:gap-5 w-full overflow-x-auto py-5 px-8 sm:px-14"
-        >
-          {loopItems.map((item, loopIdx) => {
+        <div className="aq-slide-row-stage relative w-full overflow-hidden">
+          {renderedCards.map(({ key, poolIdx, item, diff, wrapped }) => {
+            const absDiff = Math.abs(diff);
+            const isCenter = diff === 0;
+            const isVisible = absDiff <= maxVisibleSlot;
+
+            let tx = 0;
+            let scale = 1;
+            let opacity = 1;
+            let zIndex = 5;
+
+            if (absDiff === 0) {
+              tx = 0;
+              scale = 1;
+              opacity = 1;
+              zIndex = 6;
+            } else if (absDiff === 1) {
+              tx = Math.sign(diff) * step1;
+              scale = 0.87;
+              opacity = isVisible ? 0.95 : 0;
+              zIndex = 4;
+            } else if (absDiff === 2) {
+              tx = Math.sign(diff) * step2;
+              scale = 0.75;
+              opacity = isVisible ? 0.85 : 0;
+              zIndex = 3;
+            } else {
+              tx = Math.sign(diff) * step3;
+              scale = 0.65;
+              opacity = 0;
+              zIndex = 1;
+            }
+
             const href =
               mode === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`;
             const img = item.cover_image || item.cover_image_url || '';
@@ -336,25 +337,49 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
             const snippet =
               cleanSnippet(item.short_description || item.tagline || item.description) ||
               `Verified ${mode === 'boarding_school' ? 'residential campus' : 'institution'} in ${item.city || 'India'}.`;
-            const badgeText = loopIdx % 3 === 0 ? 'FEATURED' : loopIdx % 3 === 1 ? 'POPULAR' : 'TOP PICK';
+            const badgeText =
+              isCenter ? 'FEATURED' : absDiff === 1 ? 'POPULAR' : 'TOP PICK';
 
             return (
               <div
-                key={`${item.id}-${loopIdx}`}
-                data-aq-sc-card="1"
-                className="aq-sc-card aq-sc-glide-card flex"
+                key={key}
+                onClick={() => {
+                  if (!isCenter && isVisible) setActiveIdx(poolIdx);
+                }}
+                aria-hidden={!isVisible}
+                data-center={isCenter ? 'true' : undefined}
+                className={`aq-sc-card aq-slide-row-card flex ${!isCenter && isVisible ? 'cursor-pointer' : ''}`}
+                style={{
+                  transform: `translate3d(calc(-50% + ${tx}px), -50%, 0) scale(${scale})`,
+                  opacity,
+                  zIndex,
+                  pointerEvents: isVisible ? 'auto' : 'none',
+                  transition: wrapped
+                    ? 'none'
+                    : 'transform 0.68s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.52s ease, box-shadow 0.45s ease, border-color 0.45s ease',
+                }}
               >
                 {/* Top Row: Badge Pill + Heart Icon */}
                 <div className="flex items-center justify-between gap-2 px-3.5 pt-3.5 pb-2">
-                  <span className="aq-sc-badge">{badgeText}</span>
+                  <span className={`aq-sc-badge ${isCenter ? 'is-center' : ''}`}>{badgeText}</span>
                   <span className="text-[#4d6288] opacity-75" aria-hidden="true">
                     <Heart className="w-4 h-4" />
                   </span>
                 </div>
 
                 {/* Rounded Campus Photo */}
-                <Link href={href} className="block px-3.5 group">
-                  <div className="aq-sc-media h-36 sm:h-40">
+                <Link
+                  href={href}
+                  tabIndex={isVisible ? 0 : -1}
+                  className="block px-3.5 group"
+                  onClick={(e) => {
+                    if (!isCenter) {
+                      e.preventDefault();
+                      setActiveIdx(poolIdx);
+                    }
+                  }}
+                >
+                  <div className="aq-sc-media h-40 sm:h-44">
                     {img ? (
                       <img
                         src={img}
@@ -372,9 +397,9 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
                 {/* Card Details */}
                 <div className="px-4 pt-3 pb-4 flex flex-col flex-1">
-                  <Link href={href} className="no-underline group">
+                  <Link href={href} tabIndex={isVisible ? 0 : -1} className="no-underline group">
                     <h3
-                      className="text-[1rem] font-semibold text-[#0b2249] group-hover:text-[#1d4ed8] transition line-clamp-1"
+                      className="text-[1.06rem] font-semibold text-[#0b2249] group-hover:text-[#1d4ed8] transition line-clamp-1"
                       style={{ fontFamily: "'Fraunces', Georgia, serif" }}
                     >
                       {item.name}
@@ -415,12 +440,24 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                     <span className="text-[0.86rem] font-bold text-[#0b2249] truncate">
                       {fee || 'Fee on request'}
                     </span>
-                    <Link
-                      href={href}
-                      className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#173a96] text-white text-[11.5px] font-semibold shadow-sm hover:brightness-110 transition whitespace-nowrap no-underline"
-                    >
-                      Explore →
-                    </Link>
+                    {isCenter ? (
+                      <Link
+                        href={href}
+                        tabIndex={isVisible ? 0 : -1}
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#173a96] text-white text-[11.5px] font-semibold shadow-sm hover:brightness-110 transition whitespace-nowrap no-underline"
+                      >
+                        Explore →
+                      </Link>
+                    ) : (
+                      <Link
+                        href={href}
+                        tabIndex={isVisible ? 0 : -1}
+                        aria-label={`View ${item.name}`}
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#eff6ff] text-[#1d4ed8] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </Link>
+                    )}
                   </div>
                 </div>
               </div>
@@ -428,17 +465,41 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           })}
         </div>
 
-        {items.length > 1 && (
+        {n > 1 && (
           <button
             type="button"
-            onClick={() => scrollByCard(1)}
-            aria-label="Scroll featured institutions right"
-            className="aq-showcase-arrow right-1 sm:right-2"
+            onClick={goNext}
+            aria-label="Next featured institution"
+            className="aq-showcase-arrow right-0 sm:right-2"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
         )}
       </div>
+
+      {/* Pagination Dots */}
+      {n > 1 && (
+        <div className="mt-4 flex items-center justify-center gap-2" role="tablist" aria-label="Featured slides">
+          {items.slice(0, 8).map((it, idx) => (
+            <button
+              key={it.id}
+              type="button"
+              role="tab"
+              aria-selected={currentOrigIdx === idx}
+              aria-label={`Show featured item ${idx + 1}`}
+              onClick={() => {
+                const targetPoolIdx = pool.findIndex((p) => p.origIdx === idx);
+                if (targetPoolIdx >= 0) setActiveIdx(targetPoolIdx);
+              }}
+              className={`h-2 rounded-full transition-all cursor-pointer ${
+                currentOrigIdx === idx
+                  ? 'w-6 bg-[#1d4ed8]'
+                  : 'w-2 bg-[#93c5fd] hover:bg-[#60a5fa]'
+              }`}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 };
