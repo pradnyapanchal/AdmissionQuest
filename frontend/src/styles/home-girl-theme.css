@@ -255,6 +255,12 @@ body.aq-home-light .hero14.aq-exact-hero {
   overflow: hidden !important;
   background: linear-gradient(180deg, #e8f2ff 0%, #e4f0ff 78%, #dcebff 100%) !important;
 }
+body.aq-home-light .hero14::after,
+body.aq-home-light .hero14.aq-exact-hero::after {
+  content: none !important;
+  display: none !important;
+  background-image: none !important;
+}
 body.aq-home-light section#paths {
   display: none !important;
   height: 0 !important;
