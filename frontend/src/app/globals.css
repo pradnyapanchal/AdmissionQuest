@@ -70,3 +70,53 @@ h1, h2, h3, h4, .pf-ribbon h1 {
   width: 0 !important;
   height: 0 !important;
 }
+
+/* Lock Shared SiteHeader Colors, Icons & Buttons identically across all routes (Image 3 style) */
+header#nv.aq-shared-nv {
+  background: linear-gradient(90deg, #0b1e4d 0%, #132d6e 52%, #0e245c 100%) !important;
+  border-bottom: 1px solid rgba(147, 197, 253, 0.22) !important;
+}
+header#nv.aq-shared-nv a.logo,
+header#nv.aq-shared-nv a.logo * {
+  color: #ffffff !important;
+}
+header#nv.aq-shared-nv a.logo b,
+header#nv.aq-shared-nv a.logo b * {
+  color: #cfe1ff !important;
+}
+header#nv.aq-shared-nv a.lg.hl.header-login {
+  background: rgba(255, 255, 255, 0.1) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+header#nv.aq-shared-nv a.lg.hl.header-login * {
+  color: #ffffff !important;
+}
+header#nv.aq-shared-nv a.lg.hl.header-login .av {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+header#nv.aq-shared-nv a.gs {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border: 1px solid #ffffff !important;
+  color: #173a96 !important;
+  box-shadow: 0 1px 2px rgba(10, 30, 90, 0.25), 0 8px 20px -10px rgba(8, 25, 80, 0.6) !important;
+}
+header#nv.aq-shared-nv a.gs::before,
+header#nv.aq-shared-nv a.gs::after {
+  content: none !important;
+  display: none !important;
+}
+header#nv.aq-shared-nv a.gs span:not(.ar) {
+  color: #173a96 !important;
+}
+header#nv.aq-shared-nv a.gs .ar {
+  background: linear-gradient(135deg, #2a62ee, #173a96) !important;
+  color: #ffffff !important;
+}
+header#nv.aq-shared-nv a.gs .ar svg {
+  stroke: #ffffff !important;
+}

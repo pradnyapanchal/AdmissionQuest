@@ -62,7 +62,6 @@ export const ProfileClient: React.FC<{
   const [courseLevel, setCourseLevel] = useState('All');
   const [cutoffQuery, setCutoffQuery] = useState('');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
-  const [showFacilityDetails, setShowFacilityDetails] = useState(false);
   const [showFullAbout, setShowFullAbout] = useState(true);
   const [showFullCampusDesc, setShowFullCampusDesc] = useState(true);
   const [openProfileFaq, setOpenProfileFaq] = useState<number | string | null>(null);
@@ -2480,63 +2479,63 @@ export const ProfileClient: React.FC<{
                     seen.add(key);
                     return true;
                   });
-                  const shortTags = uniqueFacs.filter((fac: any) => String(fac.facility || '').trim().length <= 45);
-                  const detailNotes = uniqueFacs.filter(
-                    (fac: any) =>
-                      String(fac.facility || '').trim().length > 45 ||
-                      (fac.description && fac.description.trim().toLowerCase() !== String(fac.facility || '').trim().toLowerCase())
-                  );
+                  const badgePalettes = [
+                    { bg: 'bg-[#eff6ff]', border: 'border-[#bfdbfe]', iconBg: 'bg-[#1d4ed8]', titleColor: 'text-[#0b1e4d]' },
+                    { bg: 'bg-[#f0fdfa]', border: 'border-[#99f6e4]', iconBg: 'bg-[#0d9488]', titleColor: 'text-[#064e3b]' },
+                    { bg: 'bg-[#fff7ed]', border: 'border-[#fed7aa]', iconBg: 'bg-[#f97316]', titleColor: 'text-[#7c2d12]' },
+                    { bg: 'bg-[#eef2ff]', border: 'border-[#c7d2fe]', iconBg: 'bg-[#0b1e4d]', titleColor: 'text-[#0b1e4d]' },
+                  ];
                   return (
                     <section className="py-5 first:pt-0 last:pb-0 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">{data.popular_name || data.name}, {data.city || data.state} — Campus Facilities</h2>
-                        {shortTags.length > 0 && (
-                          <span className="text-xs text-slate-500">{shortTags.length} facilities available</span>
-                        )}
+                        <h2 className="text-lg font-bold text-[#0b1e4d] border-l-4 border-[#1d4ed8] pl-3">
+                          {data.popular_name || data.name}, {data.city || data.state} — Campus Facilities
+                        </h2>
+                        <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-xs font-bold text-[#1d4ed8]">
+                          {uniqueFacs.length} Campus Facilities
+                        </span>
                       </div>
-                      {shortTags.length > 0 && (
-                        <div className="flex flex-wrap gap-x-5 gap-y-2">
-                          {shortTags.map((fac: any) => (
-                            <span
-                              key={fac.id}
-                              className="py-0.5 text-xs font-medium text-slate-800 inline-flex items-center gap-1.5"
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                        {uniqueFacs.map((fac: any, idx: number) => {
+                          const raw = String(fac.facility || '').trim();
+                          const firstSpace = raw.indexOf(' ');
+                          const title = raw.length > 45 && firstSpace > 0 ? raw.slice(0, firstSpace) : raw;
+                          const desc =
+                            raw.length > 45 && firstSpace > 0
+                              ? raw.slice(firstSpace + 1)
+                              : fac.description && fac.description.trim().toLowerCase() !== raw.toLowerCase()
+                              ? fac.description.trim()
+                              : '';
+                          const palette = badgePalettes[idx % badgePalettes.length];
+                          const IconComp =
+                            idx % 4 === 0 ? Landmark : idx % 4 === 1 ? BookOpen : idx % 4 === 2 ? Award : GraduationCap;
+
+                          return (
+                            <div
+                              key={fac.id || `${raw}-${idx}`}
+                              className={`group flex items-start gap-3 p-3.5 rounded-2xl border ${palette.bg} ${palette.border} shadow-xs hover:shadow-md transition-all`}
                             >
-                              <span className="text-[#0f766e]">✓</span>
-                              <span>{fac.facility}</span>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      {detailNotes.length > 0 && (
-                        <div className="pt-2">
-                          <button
-                            type="button"
-                            onClick={() => setShowFacilityDetails((v) => !v)}
-                            className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#e8f0fe] border border-[#c7d8f5] hover:border-[#35d0c0]/60 text-sm font-medium text-[#0f1f3d] transition cursor-pointer"
-                          >
-                            <span>View Detailed Facility Descriptions ({detailNotes.length})</span>
-                            <span className="text-[#0f766e] text-xs font-semibold">
-                              {showFacilityDetails ? 'Hide ▴' : 'Expand ▾'}
-                            </span>
-                          </button>
-                          {showFacilityDetails && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-2 mt-3 bg-[#fbf7ef] border border-[#c7d8f5] rounded-xl p-3.5">
-                              {detailNotes.map((fac: any) => {
-                                const raw = String(fac.facility || '').trim();
-                                const firstSpace = raw.indexOf(' ');
-                                const title = raw.length > 45 && firstSpace > 0 ? raw.slice(0, firstSpace) : raw;
-                                const body = raw.length > 45 && firstSpace > 0 ? raw.slice(firstSpace + 1) : fac.description;
-                                return (
-                                  <div key={`note-${fac.id}`} className="py-1.5 border-b border-[#dbeafe] space-y-0.5">
-                                    <b className="text-xs font-semibold text-[#1d4ed8] block">{title}</b>
-                                    <p className="text-[11px] text-slate-700 leading-snug">{body}</p>
-                                  </div>
-                                );
-                              })}
+                              <span
+                                className={`w-9 h-9 rounded-xl ${palette.iconBg} text-white flex items-center justify-center shrink-0 shadow-xs`}
+                                aria-hidden="true"
+                              >
+                                <IconComp className="w-4 h-4" />
+                              </span>
+                              <div className="min-w-0">
+                                <h3 className={`text-sm font-bold leading-snug ${palette.titleColor}`}>
+                                  {title}
+                                </h3>
+                                {desc && (
+                                  <p className="mt-1 text-xs text-slate-700 leading-relaxed">
+                                    {desc}
+                                  </p>
+                                )}
+                              </div>
                             </div>
-                          )}
-                        </div>
-                      )}
+                          );
+                        })}
+                      </div>
                     </section>
                   );
                 })()}

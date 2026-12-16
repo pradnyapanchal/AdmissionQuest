@@ -71,7 +71,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
         >
           {brandName === 'AdmissionQuest' ? (
             <>
-              Admission<b style={{ color: brandNameColor || '#7db4ff', fontWeight: 800 }}>Quest</b>
+              Admission<b style={{ color: brandNameColor || '#cfe1ff', fontWeight: 800 }}>Quest</b>
             </>
           ) : (
             <b style={{ color: brandNameColor || '#ffffff' }}>{brandName.slice(0, 26)}</b>
@@ -142,7 +142,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
               <span>Login</span>
             </Link>
             <Link
-              className="gs inline-flex items-center justify-center gap-1.5 h-[28px] sm:h-[38px] px-2 sm:pl-4 sm:pr-2 rounded-lg sm:rounded-xl bg-[#2563eb] sm:bg-white hover:brightness-110 text-white sm:text-[#173a96] text-[10.5px] sm:text-[13px] font-bold shadow-sm transition whitespace-nowrap no-underline"
+              className="gs inline-flex items-center justify-center gap-1.5 h-[28px] sm:h-[38px] px-2.5 sm:pl-4 sm:pr-2 rounded-lg sm:rounded-xl bg-white hover:brightness-105 text-[#173a96] text-[10.5px] sm:text-[13px] font-bold shadow-sm transition whitespace-nowrap no-underline"
               href="/register"
             >
               <span>Get Started</span>

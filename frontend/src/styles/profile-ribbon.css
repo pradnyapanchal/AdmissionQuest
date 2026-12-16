@@ -702,14 +702,15 @@
   width: 100%;
   font-size: 0.92rem;
 }
+/* Default / Overview & Courses Tables: Royal Indigo-Blue */
 .pf-ribbon .pg table thead tr {
   background: linear-gradient(90deg, #dbeafe 0%, #e0e7ff 55%, #e0f2fe 100%) !important;
-  color: #0b1e4d !important;
+  color: #1e3a8a !important;
   border-bottom: 2px solid #2563eb !important;
   box-shadow: none;
 }
 .pf-ribbon .pg table thead th {
-  color: #0b1e4d !important;
+  color: #1e3a8a !important;
   font-weight: 700;
   letter-spacing: 0.02em;
   border: 1px solid #bfdbfe !important;
@@ -729,6 +730,101 @@
 }
 .pf-ribbon .pg table tbody tr:hover {
   background-color: #eff6ff !important;
+}
+
+/* Fee Structure Tables: Crisp Emerald-Teal */
+.pf-ribbon .pg #sec-fees table thead tr,
+.pf-ribbon .pg #sec-courses table:nth-of-type(even) thead tr {
+  background: linear-gradient(90deg, #ccfbf1 0%, #d1fae5 100%) !important;
+  color: #065f46 !important;
+  border-bottom: 2px solid #0d9488 !important;
+}
+.pf-ribbon .pg #sec-fees table thead th,
+.pf-ribbon .pg #sec-courses table:nth-of-type(even) thead th {
+  color: #065f46 !important;
+  border: 1px solid #99f6e4 !important;
+}
+.pf-ribbon .pg #sec-fees table tbody td,
+.pf-ribbon .pg #sec-courses table:nth-of-type(even) tbody td {
+  border: 1px solid #ccfbf1 !important;
+}
+.pf-ribbon .pg #sec-fees table tbody tr:nth-child(even),
+.pf-ribbon .pg #sec-courses table:nth-of-type(even) tbody tr:nth-child(even) {
+  background-color: #f0fdfa;
+}
+.pf-ribbon .pg #sec-fees table tbody tr:hover,
+.pf-ribbon .pg #sec-courses table:nth-of-type(even) tbody tr:hover {
+  background-color: #ccfbf1 !important;
+}
+
+/* Admissions & Cutoffs Tables: Warm Amber-Orange */
+.pf-ribbon .pg #sec-admission table thead tr,
+.pf-ribbon .pg #sec-cutoffs table thead tr {
+  background: linear-gradient(90deg, #ffedd5 0%, #fef3c7 100%) !important;
+  color: #9a3412 !important;
+  border-bottom: 2px solid #ea580c !important;
+}
+.pf-ribbon .pg #sec-admission table thead th,
+.pf-ribbon .pg #sec-cutoffs table thead th {
+  color: #9a3412 !important;
+  border: 1px solid #fed7aa !important;
+}
+.pf-ribbon .pg #sec-admission table tbody td,
+.pf-ribbon .pg #sec-cutoffs table tbody td {
+  border: 1px solid #ffedd5 !important;
+}
+.pf-ribbon .pg #sec-admission table tbody tr:nth-child(even),
+.pf-ribbon .pg #sec-cutoffs table tbody tr:nth-child(even) {
+  background-color: #fffbeb;
+}
+.pf-ribbon .pg #sec-admission table tbody tr:hover,
+.pf-ribbon .pg #sec-cutoffs table tbody tr:hover {
+  background-color: #ffedd5 !important;
+}
+
+/* Placements Tables: Deep Navy-Slate */
+.pf-ribbon .pg #sec-placements table thead tr {
+  background: linear-gradient(90deg, #0b1e4d 0%, #1e3a8a 100%) !important;
+  color: #ffffff !important;
+  border-bottom: 2px solid #0d9488 !important;
+}
+.pf-ribbon .pg #sec-placements table thead th {
+  color: #ffffff !important;
+  border: 1px solid #1e40af !important;
+}
+.pf-ribbon .pg #sec-placements table tbody td {
+  border: 1px solid #cbd5e1 !important;
+}
+.pf-ribbon .pg #sec-placements table tbody tr:nth-child(even) {
+  background-color: #f8fafc;
+}
+.pf-ribbon .pg #sec-placements table tbody tr:hover {
+  background-color: #e2e8f0 !important;
+}
+
+/* Rankings & Scholarships Tables: Soft Violet-Indigo */
+.pf-ribbon .pg #sec-rankings table thead tr,
+.pf-ribbon .pg #sec-scholarships table thead tr {
+  background: linear-gradient(90deg, #ede9fe 0%, #e0e7ff 100%) !important;
+  color: #3730a3 !important;
+  border-bottom: 2px solid #6366f1 !important;
+}
+.pf-ribbon .pg #sec-rankings table thead th,
+.pf-ribbon .pg #sec-scholarships table thead th {
+  color: #3730a3 !important;
+  border: 1px solid #c7d2fe !important;
+}
+.pf-ribbon .pg #sec-rankings table tbody td,
+.pf-ribbon .pg #sec-scholarships table tbody td {
+  border: 1px solid #e0e7ff !important;
+}
+.pf-ribbon .pg #sec-rankings table tbody tr:nth-child(even),
+.pf-ribbon .pg #sec-scholarships table tbody tr:nth-child(even) {
+  background-color: #f5f3ff;
+}
+.pf-ribbon .pg #sec-rankings table tbody tr:hover,
+.pf-ribbon .pg #sec-scholarships table tbody tr:hover {
+  background-color: #ede9fe !important;
 }
 /* Clean Similar/Recommended cards without height clipping */
 .pf-ribbon .pg .tw,
