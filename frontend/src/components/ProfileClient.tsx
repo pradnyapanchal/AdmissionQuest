@@ -1034,37 +1034,55 @@ export const ProfileClient: React.FC<{
           )}
         </div>
 
-        {/* Left Curved-Cutout Gradient Panel on Desktop */}
+        {/* Left Layered S-Curve & Crescent Cutout Panel on Desktop (matches AdmissionQuest Navy-Blue-Ice palette) */}
         <div
           aria-hidden="true"
-          className="hidden lg:block absolute inset-y-0 left-0 w-[60%] pointer-events-none z-10"
+          className="hidden lg:block absolute inset-y-0 left-0 w-[64%] pointer-events-none z-10"
         >
           <svg
-            viewBox="0 0 860 520"
+            viewBox="0 0 920 540"
             preserveAspectRatio="none"
             className="w-full h-full block"
           >
             <defs>
-              <linearGradient id="aqHeroCutoutGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#081638" />
-                <stop offset="55%" stopColor="#0f2964" />
-                <stop offset="100%" stopColor="#1d4ed8" />
+              <linearGradient id="aqCutoutCrescent" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#eff6ff" />
+                <stop offset="45%" stopColor="#93c5fd" />
+                <stop offset="100%" stopColor="#2563eb" />
               </linearGradient>
-              <linearGradient id="aqHeroAccentArc" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#14b8a6" />
-                <stop offset="55%" stopColor="#38bdf8" />
-                <stop offset="100%" stopColor="#f97316" />
+              <linearGradient id="aqCutoutMain" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#061332" />
+                <stop offset="52%" stopColor="#0c2459" />
+                <stop offset="100%" stopColor="#163b8a" />
+              </linearGradient>
+              <linearGradient id="aqCutoutRibbon" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#1d4ed8" stopOpacity="0.9" />
+                <stop offset="55%" stopColor="#0ea5e9" stopOpacity="0.55" />
+                <stop offset="100%" stopColor="#14b8a6" stopOpacity="0.7" />
               </linearGradient>
             </defs>
+            {/* Outer soft ice-blue crescent peeking into the campus photo */}
             <path
-              d="M 0 0 L 820 0 C 715 160, 715 360, 825 520 L 0 520 Z"
-              fill="url(#aqHeroCutoutGrad)"
+              d="M 0 0 L 755 0 C 745 85, 865 155, 875 265 C 885 385, 760 465, 595 540 L 0 540 Z"
+              fill="url(#aqCutoutCrescent)"
+              opacity="0.92"
             />
+            {/* Main deep navy-to-royal-blue S-curve body */}
             <path
-              d="M 820 0 C 715 160, 715 360, 825 520"
+              d="M 0 0 L 755 0 C 730 90, 825 165, 835 270 C 845 380, 725 462, 545 540 L 0 540 Z"
+              fill="url(#aqCutoutMain)"
+            />
+            {/* Lower secondary wave ribbon */}
+            <path
+              d="M 380 540 C 555 485, 735 445, 852 340 C 805 425, 695 492, 570 540 Z"
+              fill="url(#aqCutoutRibbon)"
+            />
+            {/* Crisp subtle inner highlight along the S-curve */}
+            <path
+              d="M 755 0 C 730 90, 825 165, 835 270 C 845 380, 725 462, 545 540"
               fill="none"
-              stroke="url(#aqHeroAccentArc)"
-              strokeWidth="4"
+              stroke="rgba(147, 197, 253, 0.48)"
+              strokeWidth="2.5"
             />
           </svg>
         </div>
