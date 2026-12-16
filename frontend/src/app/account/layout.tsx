@@ -102,8 +102,8 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   if (!ready) return <PortalLoadingLogo label="Loading Student Portal..." />;
 
   return (
-    <div className="min-h-screen bg-[#040d1a] text-slate-100 flex flex-col">
-      <header className="sticky top-0 z-30 h-12 bg-[#071633]/95 backdrop-blur border-b border-blue-400/20 px-4 flex items-center justify-between">
+    <div className="min-h-screen bg-[#040d1a] text-slate-100 flex flex-col overflow-x-hidden">
+      <header className="sticky top-0 z-30 min-h-12 bg-[#071633]/95 backdrop-blur border-b border-blue-400/20 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -148,10 +148,16 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
         </div>
       </header>
 
-      <div className="flex flex-1 max-w-[1440px] w-full mx-auto">
+      <div className="flex flex-1 max-w-[1440px] w-full mx-auto relative">
+        {mobileOpen && (
+          <div
+            className="fixed inset-0 top-12 z-30 bg-black/60 lg:hidden"
+            onClick={() => setMobileOpen(false)}
+          />
+        )}
         <aside
           className={`${
-            mobileOpen ? 'fixed inset-y-12 left-0 z-40 block' : 'hidden'
+            mobileOpen ? 'fixed inset-y-12 left-0 z-40 block shadow-2xl' : 'hidden'
           } lg:block w-60 shrink-0 bg-[#061229] border-r border-blue-400/15 p-3 overflow-y-auto`}
         >
           <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold px-2.5 mb-2">

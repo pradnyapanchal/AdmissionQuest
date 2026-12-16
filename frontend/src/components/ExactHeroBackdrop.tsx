@@ -1257,6 +1257,20 @@ export const ExactHeroBackdrop: React.FC = () => {
           <polygon points="0,-10 3.5,-1.5 10,0 3.5,1.5 0,10 -3.5,1.5 -10,0 -3.5,-1.5" fill="#93c5fd" stroke="#6b9ae2" strokeWidth="1.1" strokeLinejoin="round" />
         </g>
 
+        {/* Bottom Layered Rolling Mountains & Hills */}
+        <g aria-hidden="true">
+          <path
+            d="M0 374 Q140 318 280 356 T560 348 T840 362 L1024 344 L1024 402 L0 402 Z"
+            fill="#d4e6ff"
+            fillOpacity="0.62"
+          />
+          <path
+            d="M0 386 Q180 344 360 374 T720 364 T1024 380 L1024 402 L0 402 Z"
+            fill="#c6ddff"
+            fillOpacity="0.52"
+          />
+        </g>
+
         {/* Crisp Vector Icon 4: Bottom-Left Classical University Campus */}
         <g className="aq-svg-ic aq-svg-campus" transform="translate(244 378)" opacity="0.62">
           <polygon points="-52,-28 0,-54 52,-28" fill="#d4e5ff" stroke="#8fb4e8" strokeWidth="1.4" strokeLinejoin="round" />

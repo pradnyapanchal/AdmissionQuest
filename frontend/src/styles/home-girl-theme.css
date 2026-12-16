@@ -493,15 +493,21 @@ body.aq-home-light .aq-mobile-girl-wrap {
     display: block !important;
     background: linear-gradient(180deg, #dcebff 0%, #eff6ff 60%, #e6f0ff 100%) !important;
   }
+  body.aq-home-light .aq-exact-hero-bg {
+    width: 100% !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
   body.aq-home-light .aq-exact-base-img,
   body.aq-home-light .aq-girl-fg-img,
   body.aq-home-light .aq-sway-leaf,
   body.aq-home-light .aq-grass-sway-svg,
-  body.aq-home-light .aq-svg-book2,
-  body.aq-home-light .aq-svg-campus,
   body.aq-home-light .aq-book-aura,
   body.aq-home-light .aq-galaxy-canvas {
     display: none !important;
+  }
+  body.aq-home-light .aq-svg-campus {
+    opacity: 0.45 !important;
   }
   body.aq-home-light .aq-ic-book1 { left: 2%; top: 10px; width: 64px; opacity: 0.7; }
   body.aq-home-light .aq-ic-cap { right: 4%; left: auto; top: 12px; width: 70px; opacity: 0.7; }
@@ -534,7 +540,11 @@ body.aq-home-light .aq-mobile-girl-wrap {
     font-size: 12.5px !important;
   }
   body.aq-home-light .hero-pop-row {
-    display: none !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin-top: 10px !important;
+    margin-bottom: 12px !important;
   }
   body.aq-home-light .aq-mobile-girl-wrap {
     display: flex !important;
@@ -873,7 +883,11 @@ body.aq-home-light .hero-pop-cnt {
 }
 @media (max-width: 820px) {
   body.aq-home-light .hero-pop-row {
-    display: none !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin-top: 10px !important;
+    margin-bottom: 12px !important;
   }
   body.aq-home-light .hero14 form.hs14 {
     flex-direction: row !important;
