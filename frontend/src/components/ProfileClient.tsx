@@ -332,17 +332,35 @@ export const ProfileClient: React.FC<{
       const basePath = kind === 'boarding_school' ? `/boarding-school/${slug}` : `/college/${slug}`;
       const nextPath = id === 'overview' ? basePath : `${basePath}-${id}`;
       window.history.replaceState(null, '', nextPath);
-      // Stay at the current scroll position (never jump to page top: 0).
-      // Only if scrolled deep below the tab bar, return gently to the start of the tab section.
-      const heroEl = heroRef.current;
-      if (heroEl) {
-        const navStartTop = Math.max(0, heroEl.offsetTop + heroEl.offsetHeight - 64);
-        if (window.scrollY > navStartTop + 8) {
-          window.scrollTo({ top: navStartTop, behavior: 'smooth' });
-        }
+      const targetEl = document.getElementById(`sec-${id}`);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
   };
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !data) return;
+    const ids = availableTabs.map((t) => t.id);
+    const els = ids
+      .map((id) => ({ id, el: document.getElementById(`sec-${id}`) }))
+      .filter((x): x is { id: string; el: HTMLElement } => Boolean(x.el));
+    if (!els.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          const hitId = visible[0].target.id.replace(/^sec-/, '');
+          if (hitId) setActiveTab(hitId);
+        }
+      },
+      { rootMargin: '-140px 0px -60% 0px', threshold: 0.01 }
+    );
+    els.forEach((x) => io.observe(x.el));
+    return () => io.disconnect();
+  }, [data, availableTabs]);
 
   const extractDegreeKey = (rawLabel: string) => {
     const s = String(rawLabel || '').trim();
@@ -1278,10 +1296,10 @@ export const ProfileClient: React.FC<{
       </svg>
       <div className="pg">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-stretch">
-          <main role="tabpanel" className="min-w-0 flex flex-col space-y-4">
-            {/* TAB 1: OVERVIEW — CLEAN EDITORIAL CARDS & HIGHLIGHT BOXES */}
-            {currentTab === 'overview' && (
-              <div className="space-y-5 flex-1">
+          <main role="tabpanel" className="min-w-0 flex flex-col space-y-8">
+            {/* SECTION 1: OVERVIEW — CLEAN EDITORIAL CARDS & HIGHLIGHT BOXES */}
+            {Boolean(data) && (
+              <div id="sec-overview" className="scroll-mt-[132px] space-y-5 flex-1">
                 {data.description && (
                   <section className="bg-white rounded-2xl border border-slate-200/85 border-l-4 border-l-[#f97316] shadow-sm p-5 sm:p-7 space-y-3">
                     <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#f97316]">
@@ -1471,9 +1489,9 @@ export const ProfileClient: React.FC<{
               </div>
             )}
 
-            {/* TAB 2: COURSES — SEPARATE TABLE PER DEGREE */}
-            {currentTab === 'courses' && coursesByDegree.length > 0 && (
-              <div className="divide-y divide-[#c7d8f5]">
+            {/* SECTION 2: COURSES — SEPARATE TABLE PER DEGREE */}
+            {coursesByDegree.length > 0 && (
+              <div id="sec-courses" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 <section className="pb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
@@ -1558,9 +1576,9 @@ export const ProfileClient: React.FC<{
               </div>
             )}
 
-            {/* TAB 3: FEES — 3-PART PER-PROGRAMME BREAKDOWN */}
-            {currentTab === 'fees' && (kind === 'boarding_school' ? data.fees?.length > 0 : (feeSections.hasAny || Boolean(data.fee_breakdown_override?.recurring?.length || data.fee_breakdown_override?.one_time?.length || data.fee_breakdown_override?.yearly_totals?.length))) && (
-              <div className="divide-y divide-[#c7d8f5]">
+            {/* SECTION 3: FEES — 3-PART PER-PROGRAMME BREAKDOWN */}
+            {(kind === 'boarding_school' ? data.fees?.length > 0 : (feeSections.hasAny || Boolean(data.fee_breakdown_override?.recurring?.length || data.fee_breakdown_override?.one_time?.length || data.fee_breakdown_override?.yearly_totals?.length))) && (
+              <div id="sec-fees" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 <section className="pb-4 space-y-1">
                   <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
                     {data.section_headings?.fees || `${data.popular_name || data.name} — Fee Structure (${data.fees?.length || feeSections.programmeBreakdowns.length})`}
@@ -1925,9 +1943,9 @@ export const ProfileClient: React.FC<{
               </div>
             )}
 
-            {/* TAB 4: ADMISSIONS — CLEAN EDITORIAL TABLES + BOARDING ADMISSIONS */}
-            {currentTab === 'admission' && (
-              <div className="divide-y divide-[#c7d8f5]">
+            {/* SECTION 4: ADMISSIONS — CLEAN EDITORIAL TABLES + BOARDING ADMISSIONS */}
+            {Boolean(data) && (
+              <div id="sec-admission" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 {kind === 'boarding_school' && (data.deadline_date || data.application_fee || data.urgent_dates?.length > 0 || data.admission_steps?.length > 0 || data.documents_required?.length > 0) && (
                   <>
                     <section className="py-5 first:pt-0 space-y-3">
@@ -2108,8 +2126,8 @@ export const ProfileClient: React.FC<{
               </div>
             )}
 
-            {/* TAB 5: CUTOFFS — SEPARATE TABLE PER EXAM & YEAR */}
-            {currentTab === 'cutoffs' && data.cutoffs?.length > 0 && (() => {
+            {/* SECTION 5: CUTOFFS — SEPARATE TABLE PER EXAM & YEAR */}
+            {data.cutoffs?.length > 0 && (() => {
               const deduped = Array.from(
                 new Map<string, any>(
                   filteredCutoffs.map((ct: any) => [
@@ -2126,7 +2144,7 @@ export const ProfileClient: React.FC<{
                 byExamYear[groupKey].push(ct);
               }
               return (
-                <div className="divide-y divide-[#c7d8f5]">
+                <div id="sec-cutoffs" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                   <section className="pb-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
@@ -2217,9 +2235,9 @@ export const ProfileClient: React.FC<{
               );
             })()}
 
-            {/* TAB 6: PLACEMENTS */}
-            {currentTab === 'placements' && (
-              <div className="divide-y divide-[#c7d8f5]">
+            {/* SECTION 6: PLACEMENTS */}
+            {Boolean(data) && (
+              <div id="sec-placements" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 {(data.highest_package_lpa ||
                   data.average_package_lpa ||
                   data.median_package_lpa ||
@@ -2314,9 +2332,9 @@ export const ProfileClient: React.FC<{
               </div>
             )}
 
-            {/* TAB 7: RANKINGS, RESULTS, ALUMNI, REVIEWS & FAQS */}
-            {currentTab === 'rankings' && (
-              <div className="divide-y divide-[#c7d8f5]">
+            {/* SECTION 7: RANKINGS, RESULTS, ALUMNI & FAQS */}
+            {Boolean(data) && (
+              <div id="sec-rankings" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 {kind === 'boarding_school' && data.show_results !== false && data.results?.length > 0 && (
                   <section className="py-5 first:pt-0 space-y-3">
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
@@ -2459,9 +2477,9 @@ export const ProfileClient: React.FC<{
               </div>
             )}
 
-            {/* TAB 7A: DEDICATED SCHOLARSHIPS TAB */}
-            {currentTab === 'scholarships' && data.scholarships?.length > 0 && (
-              <div className="divide-y divide-[#c7d8f5]">
+            {/* SECTION 7A: DEDICATED SCHOLARSHIPS */}
+            {data.scholarships?.length > 0 && (
+              <div id="sec-scholarships" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 <section className="py-5 first:pt-0 last:pb-0 space-y-3">
                   <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">
                     {data.section_headings?.scholarships || 'Scholarships & Financial Aid'} ({data.scholarships.length})
@@ -2494,9 +2512,9 @@ export const ProfileClient: React.FC<{
               );
             })()}
 
-            {/* TAB 7B: VERIFIED REVIEWS — GURUKUL GATEWAY MULTI-PARAMETER REVIEW SYSTEM */}
-            {currentTab === 'reviews' && data?.id && (
-              <div className="divide-y divide-[#c7d8f5]">
+            {/* SECTION 7B: VERIFIED REVIEWS */}
+            {Boolean(data?.id) && (
+              <div id="sec-reviews" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 <ProfileReviewsSection
                   kind={kind}
                   institutionId={data.id}
@@ -2505,9 +2523,9 @@ export const ProfileClient: React.FC<{
               </div>
             )}
 
-            {/* TAB 8: CAMPUS & CONTACT — CLEAN EDITORIAL SECTIONS */}
-            {currentTab === 'campus' && (
-              <div className="divide-y divide-[#c7d8f5]">
+            {/* SECTION 8: CAMPUS, FACILITIES, GALLERY & LOCATION */}
+            {Boolean(data) && (
+              <div id="sec-campus" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 {data.facilities?.length > 0 && (() => {
                   const seen = new Set<string>();
                   const uniqueFacs = data.facilities.filter((fac: any) => {
