@@ -197,9 +197,16 @@ body.aq-home-light header#nv a.gs .ar svg {
 
 /* Sticky Jump-to Bar */
 body.aq-home-light .jt {
-  background: rgba(255, 255, 255, 0.9) !important;
+  margin-top: 0 !important;
+  top: 64px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
   border-bottom: 1px solid rgba(30, 70, 140, 0.14) !important;
   box-shadow: 0 12px 26px -20px rgba(43, 85, 209, 0.5) !important;
+}
+@media (max-width: 639px) {
+  body.aq-home-light .jt {
+    top: 58px !important;
+  }
 }
 body.aq-home-light .jt a,
 body.aq-home-light .jt .jt-btn {
