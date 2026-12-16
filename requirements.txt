@@ -9,3 +9,4 @@ python-dotenv>=1.0.1
 dj-database-url>=2.3.0
 openpyxl>=3.1.2
 gunicorn>=22.0.0
+whitenoise>=6.7.0
