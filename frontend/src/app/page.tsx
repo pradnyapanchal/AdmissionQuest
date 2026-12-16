@@ -26,6 +26,18 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical,
       languages: buildHreflang('/', seo?.hreflang_tags),
     },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: 'AdmissionQuest',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+    },
   };
 }
 
@@ -56,11 +68,44 @@ async function fetchInitialHomeData() {
 
 export default async function Page() {
   const initial = await fetchInitialHomeData();
+  const homeJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        name: 'AdmissionQuest',
+        url: `${SITE_URL}/`,
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${SITE_URL}/colleges?search={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: `${SITE_URL}/`,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
-    <HomeClient
-      initialHomepage={initial.homepage}
-      initialColleges={initial.colleges}
-      initialSchools={initial.schools}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
+      />
+      <HomeClient
+        initialHomepage={initial.homepage}
+        initialColleges={initial.colleges}
+        initialSchools={initial.schools}
+      />
+    </>
   );
 }

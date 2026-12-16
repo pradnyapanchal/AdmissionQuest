@@ -4,6 +4,26 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Shared AdmissionQuest Design Tokens */
+:root {
+  --aq-navy: #0b1e4d;
+  --aq-navy-2: #132d6e;
+  --aq-primary: #1d4ed8;
+  --aq-primary-bright: #2563eb;
+  --aq-teal: #0d9488;
+  --aq-orange: #f97316;
+  --aq-surface: #f4f8ff;
+  --aq-surface-card: #ffffff;
+  --aq-ink: #0e2140;
+  --aq-muted: #4d6288;
+  --aq-border: rgba(30, 70, 140, 0.16);
+  --aq-radius-sm: 10px;
+  --aq-radius-md: 14px;
+  --aq-radius-lg: 18px;
+  --aq-font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --aq-font-serif: "Source Serif 4", "Fraunces", Georgia, serif;
+}
+
 /* Disable all upward page/card jump animations site-wide */
 html { scroll-behavior: auto !important; scroll-snap-type: none !important; }
 [class*="hover:-translate-y"]:hover,

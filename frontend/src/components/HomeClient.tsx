@@ -995,6 +995,17 @@ export const HomeClient: React.FC<{
                 {stats.management_count > 0 ? `${stats.management_count} colleges listed` : 'Colleges coming soon'}
               </small>
             </div>
+            <div className="flex flex-wrap gap-2 mt-3">
+              {['MBA', 'PGDM', 'BBA'].map((deg) => (
+                <Link
+                  key={deg}
+                  href={`/colleges?section=management&course=${encodeURIComponent(deg)}`}
+                  className="px-3 py-1 rounded-full text-xs font-semibold border border-[#1d4ed8]/25 bg-white/80 text-[#0e2140] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
+                >
+                  {deg} Colleges →
+                </Link>
+              ))}
+            </div>
           </div>
           <div className="pn-v rr">
             <div className="win" role="img" aria-label="Chess queen with connected strategy icons">
@@ -1059,6 +1070,17 @@ export const HomeClient: React.FC<{
                 {stats.engineering_count > 0 ? `${stats.engineering_count} colleges listed` : 'Colleges coming soon'}
               </small>
             </div>
+            <div className="flex flex-wrap gap-2 mt-3">
+              {['B.Tech', 'B.E.', 'M.Tech', 'Diploma'].map((deg) => (
+                <Link
+                  key={deg}
+                  href={`/colleges?section=engineering&course=${encodeURIComponent(deg)}`}
+                  className="px-3 py-1 rounded-full text-xs font-semibold border border-[#1d4ed8]/25 bg-white/80 text-[#0e2140] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
+                >
+                  {deg} Colleges →
+                </Link>
+              ))}
+            </div>
           </div>
           <div className="pn-v rr">
             <div className="win eng" role="img" aria-label="Engineering illustration">
@@ -1117,6 +1139,17 @@ export const HomeClient: React.FC<{
               <small>
                 {stats.boarding_school_count > 0 ? `${stats.boarding_school_count} schools listed` : 'Schools coming soon'}
               </small>
+            </div>
+            <div className="flex flex-wrap gap-2 mt-3">
+              {['CBSE', 'ICSE', 'IB', 'IGCSE', 'State'].map((brd) => (
+                <Link
+                  key={brd}
+                  href={`/boarding-schools?board=${encodeURIComponent(brd)}`}
+                  className="px-3 py-1 rounded-full text-xs font-semibold border border-[#0d9488]/30 bg-white/80 text-[#0e2140] hover:bg-[#0d9488] hover:text-white transition no-underline"
+                >
+                  {brd} Boarding →
+                </Link>
+              ))}
             </div>
           </div>
           <div className="pn-v rr">
