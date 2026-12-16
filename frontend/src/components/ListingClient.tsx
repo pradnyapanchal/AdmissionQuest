@@ -264,9 +264,9 @@ export const ListingClient: React.FC<{
     >
       <SiteHeader />
 
-      <main className="w-full min-h-[82vh] px-3 sm:px-4 md:px-8 py-4 sm:py-6 md:py-8">
-        <div className="w-full space-y-4 sm:space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs">
+      <main className="w-full min-h-[82vh] px-3 sm:px-4 md:px-8 pt-6 sm:pt-8 pb-8">
+        <div className="w-full space-y-4 sm:space-y-5">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs pt-1">
             <Breadcrumbs items={breadcrumbItems} />
             <div className="flex flex-wrap items-center gap-2">
               <CategoryContactBar
@@ -296,7 +296,16 @@ export const ListingClient: React.FC<{
               className="text-2xl sm:text-3xl md:text-[2.35rem] font-semibold leading-tight text-[#0b2249] tracking-tight"
               style={{ fontFamily: "'Fraunces', Georgia, serif" }}
             >
-              {dynamicSeo.title}
+              {(() => {
+                const rawTitle = (dynamicSeo.title || '').replace(/\s*[|\-–]\s*AdmissionQuest\s*$/i, '').trim();
+                if (!city && !state && !course) {
+                  if (mode === 'boarding_school') return 'Best Boarding Schools in India';
+                  if (section === 'engineering') return 'Best Engineering Colleges in India';
+                  if (section === 'management') return 'Best Management & MBA Colleges in India';
+                  return 'Explore Top Colleges & Institutes in India';
+                }
+                return rawTitle || 'Explore Top Colleges & Boarding Schools';
+              })()}
             </h1>
             <svg className="mx-auto w-44 h-3" viewBox="0 0 180 12" fill="none" aria-hidden="true">
               <path d="M4 9 C54 2, 126 2, 176 9" stroke="url(#aqListHeadCurve)" strokeWidth="2.8" strokeLinecap="round" />
@@ -309,12 +318,23 @@ export const ListingClient: React.FC<{
               </defs>
             </svg>
             {(() => {
-              const descText = initialSeo?.seo_description || dynamicSeo.description || '';
-              const isLong = descText.length > 155;
+              const fallbackDesc =
+                mode === 'boarding_school'
+                  ? 'Compare verified CBSE, ICSE, IB and IGCSE residential schools across India by annual fees, hostel life, sports infrastructure and admissions.'
+                  : section === 'engineering'
+                    ? 'Compare verified B.Tech, B.E. and M.Tech engineering colleges across India by JEE Main and state CET cutoffs, tuition fees, placements and campus facilities.'
+                    : section === 'management'
+                      ? 'Compare verified MBA, PGDM and BBA business schools across India by CAT, XAT and CMAT cutoffs, fee structure, placements and rankings.'
+                      : 'Compare verified engineering, management and residential institutions across India by fees, entrance exams, placements and student reviews.';
+              const descText =
+                !city && !state && !course
+                  ? fallbackDesc
+                  : initialSeo?.seo_description || dynamicSeo.description || fallbackDesc;
+              const isLong = descText.length > 165;
               return (
                 <div className="max-w-2xl mx-auto">
                   <p className="text-xs sm:text-sm leading-relaxed text-[#36507a]">
-                    {showFullDesc || !isLong ? descText : `${descText.slice(0, 155).trim()}…`}
+                    {showFullDesc || !isLong ? descText : `${descText.slice(0, 165).trim()}…`}
                     {isLong && (
                       <button
                         type="button"
@@ -340,66 +360,89 @@ export const ListingClient: React.FC<{
           </div>
 
           {/* STICKY UPPER FILTER BAR — USER-FRIENDLY, MOBILE-RESPONSIVE PILL LAYOUT */}
-          <div className="sticky top-[58px] sm:top-[62px] z-30 bg-[#0c2042]/88 backdrop-blur-md border-y border-[#3d7bff]/30 py-2.5 sm:py-3 space-y-2">
-            <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
-              {/* Enhanced Search Pill with Search Button (One-Line Mobile) */}
+          <div className="sticky top-[58px] sm:top-[64px] z-30 rounded-2xl bg-white/95 backdrop-blur-md border border-[#bfdbfe] shadow-[0_8px_24px_-12px_rgba(11,30,77,0.22)] px-3 sm:px-4 py-2.5 sm:py-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+              {/* Enhanced Search Pill with High-Contrast Search Button */}
               <form
                 onSubmit={(e) => e.preventDefault()}
-                className="relative flex flex-nowrap items-center flex-1 min-w-0 sm:max-w-[340px] rounded-full bg-white border border-[#2563eb]/30 shadow-sm focus-within:border-[#2563eb] focus-within:ring-2 focus-within:ring-[#2563eb]/15 transition"
+                className="relative flex flex-nowrap items-center flex-1 min-w-[220px] sm:max-w-[440px] rounded-full bg-[#f8fbff] border border-[#93c5fd] shadow-xs focus-within:border-[#1d4ed8] focus-within:ring-2 focus-within:ring-[#2563eb]/20 transition"
               >
+                <svg viewBox="0 0 24 24" className="ml-3.5 w-4 h-4 text-[#1d4ed8] shrink-0 fill-none stroke-current" strokeWidth="2.2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => updateParam('search', e.target.value)}
-                  placeholder="Search college, course, or city..."
-                  className="w-full min-w-0 bg-transparent rounded-full pl-3 sm:pl-4 pr-1.5 py-1.5 sm:py-2 text-[11.5px] sm:text-sm text-[#0b2249] placeholder-[#64748b] outline-none"
+                  placeholder={mode === 'boarding_school' ? 'Search boarding school, board, or city...' : 'Search college, course, exam, or city...'}
+                  className="w-full min-w-0 bg-transparent rounded-full pl-2.5 pr-1.5 py-2 text-xs sm:text-sm text-[#0b2249] placeholder-[#64748b] outline-none"
                 />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => updateParam('search', '')}
+                    aria-label="Clear search"
+                    className="mr-1 px-2 py-1 text-xs font-bold text-[#64748b] hover:text-[#0b1e4d] cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                )}
                 <button
                   type="submit"
-                  className="mr-1 shrink-0 inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full !bg-[#1d4ed8] !text-white text-[11px] sm:text-xs font-semibold shadow-sm hover:brightness-110 transition cursor-pointer"
+                  style={{ background: 'linear-gradient(135deg, #1d4ed8, #0b1e4d)', color: '#ffffff' }}
+                  className="mr-1 shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold shadow-sm hover:brightness-110 transition cursor-pointer"
                 >
                   <span>Search</span>
                 </button>
               </form>
 
-              {/* Sidebar Filters Toggle Button (Open/Close) */}
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen((v) => !v)}
-                className="lg:hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full !bg-[#0b1e4d] !text-white border border-[#38bdf8]/40 text-[11px] font-semibold cursor-pointer"
-              >
-                <span>{mobileFiltersOpen ? 'Close ✕' : 'Filters ▾'}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Sidebar Filters Toggle Button (Open/Close) */}
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen((v) => !v)}
+                  style={{ background: '#0b1e4d', color: '#ffffff' }}
+                  className="lg:hidden shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer shadow-xs"
+                >
+                  <span>{mobileFiltersOpen ? 'Close ✕' : 'Filters ▾'}</span>
+                </button>
 
-              {/* Segmented Stream / Board crawlable links */}
-              {mode !== 'boarding_school' ? (
-                <div className="inline-flex items-center rounded-full bg-[#081733]/90 p-0.5 border border-[#3d7bff]/25">
-                  {[
-                    ['', 'All'],
-                    ['engineering', 'Engineering'],
-                    ['management', 'Management'],
-                  ].map(([val, label]) => (
+                {/* Segmented Stream / Board crawlable links */}
+                {mode !== 'boarding_school' ? (
+                  <div className="inline-flex items-center rounded-full bg-[#eff6ff] p-1 border border-[#bfdbfe]">
+                    {[
+                      ['', 'All'],
+                      ['engineering', 'Engineering'],
+                      ['management', 'Management'],
+                    ].map(([val, label]) => (
+                      <Link
+                        key={val}
+                        href={buildParamHref('section', val)}
+                        className={`px-3 sm:px-4 py-1 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap no-underline ${
+                          section === val
+                            ? 'bg-[#1d4ed8] text-white shadow-sm'
+                            : 'text-[#1e3a8a] hover:bg-white/80'
+                        }`}
+                      >
+                        {label}
+                      </Link>
+                    ))}
                     <Link
-                      key={val}
-                      href={buildParamHref('section', val)}
-                      className={`px-2.5 sm:px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-medium transition cursor-pointer whitespace-nowrap no-underline ${
-                        section === val
-                          ? 'bg-[#2563eb] text-white shadow-sm'
-                          : 'text-[#b7ccf0] hover:text-white'
-                      }`}
+                      href="/boarding-schools"
+                      className="hidden sm:inline-flex px-3.5 py-1 rounded-full text-xs font-bold text-[#0d9488] hover:bg-white/80 transition whitespace-nowrap no-underline"
                     >
-                      {label}
+                      Boarding Schools
                     </Link>
-                  ))}
-                </div>
-              ) : (
+                  </div>
+                ) : (
                 facets.boards &&
                 facets.boards.length > 0 && (
-                  <div className="inline-flex flex-wrap items-center rounded-full bg-[#081733]/90 p-0.5 border border-[#3d7bff]/25">
+                  <div className="inline-flex flex-wrap items-center rounded-full bg-[#eff6ff] p-1 border border-[#bfdbfe]">
                     <Link
                       href={buildParamHref('board', '')}
-                      className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-medium transition cursor-pointer no-underline ${
-                        !board ? 'bg-[#2563eb] text-white' : 'text-[#b7ccf0] hover:text-white'
+                      className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold transition cursor-pointer no-underline ${
+                        !board ? 'bg-[#1d4ed8] text-white shadow-sm' : 'text-[#1e3a8a] hover:bg-white/80'
                       }`}
                     >
                       All Boards
@@ -408,8 +451,8 @@ export const ListingClient: React.FC<{
                       <Link
                         key={b}
                         href={buildParamHref('board', board === b ? '' : b)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-medium transition cursor-pointer no-underline ${
-                          board === b ? 'bg-[#2563eb] text-white' : 'text-[#b7ccf0] hover:text-white'
+                        className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold transition cursor-pointer no-underline ${
+                          board === b ? 'bg-[#1d4ed8] text-white shadow-sm' : 'text-[#1e3a8a] hover:bg-white/80'
                         }`}
                       >
                         {b}
@@ -419,22 +462,23 @@ export const ListingClient: React.FC<{
                 )
               )}
 
-              {/* Gender filter pill for boarding schools only (Degree / Exam / Sort removed as requested) */}
-              {mode === 'boarding_school' && facets.gender_types && facets.gender_types.length > 0 && (
-                <select
-                  value={gender}
-                  onChange={(e) => updateParam('gender_type', e.target.value)}
-                  aria-label="Filter by Gender"
-                  className="w-full sm:w-auto sm:max-w-[155px] truncate bg-[#0a1d3d] border border-[#3d7bff]/35 hover:border-[#35d0c0]/70 rounded-full px-3 py-1.5 text-[11px] sm:text-xs text-white outline-none cursor-pointer transition"
-                >
-                  <option value="" className="bg-[#10284f] text-white">Gender: All</option>
-                  {facets.gender_types.map((g) => (
-                    <option key={g} value={g} className="bg-[#10284f] text-white">
-                      {g}
-                    </option>
-                  ))}
-                </select>
-              )}
+                {/* Gender filter pill for boarding schools only */}
+                {mode === 'boarding_school' && facets.gender_types && facets.gender_types.length > 0 && (
+                  <select
+                    value={gender}
+                    onChange={(e) => updateParam('gender_type', e.target.value)}
+                    aria-label="Filter by Gender"
+                    className="w-full sm:w-auto sm:max-w-[155px] truncate bg-[#0b1e4d] border border-[#1d4ed8]/40 rounded-full px-3 py-1.5 text-xs font-semibold text-white outline-none cursor-pointer transition"
+                  >
+                    <option value="" className="bg-[#10284f] text-white">Gender: All</option>
+                    {facets.gender_types.map((g) => (
+                      <option key={g} value={g} className="bg-[#10284f] text-white">
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
             </div>
 
             {activeFilters.length > 0 && (
