@@ -972,284 +972,212 @@ export const ProfileClient: React.FC<{
       {/* Unified Shared AdmissionQuest Navigation Header */}
       <SiteHeader />
 
-      {/* ADMISSIONQUEST IMAGE-4 SOFT-BLUE S-CURVE CUTOUT HERO */}
+      {/* PROFILE HERO WITH EXACT 3D WAVE CUTOUT */}
       <section
         ref={heroRef}
-        className="relative overflow-hidden text-[#0b1e4d] bg-[#cfe1ff]"
+        className="relative overflow-hidden text-[#0B1B3F]"
         style={{
-          borderBottom: '1px solid rgba(37, 99, 235, 0.16)',
+          background: 'linear-gradient(135deg,#86ACD8 0%,#A8C4E7 48%,#DCE8F7 100%)',
+          minHeight: '540px',
+          padding: '28px 5% 36px',
+          boxSizing: 'border-box',
         }}
       >
-        {/* Top-Right Breadcrumb Bar inside Hero */}
-        <div className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 flex items-center justify-between gap-3 text-xs">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[#1e3a5f] min-w-0">
+        {/* Top Breadcrumb & Views Pill Bar */}
+        <div className="relative z-30 mb-5 flex items-center justify-between gap-3 text-xs">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[#1F3559] min-w-0">
             <Link
               href={backHref}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/85 border border-[#bfdbfe] px-3 py-1 font-semibold text-[#0b1e4d] hover:bg-white transition no-underline shadow-xs shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/90 border border-[#9FC6EA] px-3 py-1 font-bold text-[#08214F] hover:bg-white transition no-underline shadow-xs shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{kind === 'boarding_school' ? 'Boarding Schools' : 'Institutes'}</span>
             </Link>
-            <span className="text-[#4d6288]">/</span>
-            <span className="truncate font-semibold text-[#0b1e4d]">{data.name}</span>
+            <span className="text-[#2B466E]">/</span>
+            <span className="truncate font-bold text-[#08214F]">{data.name}</span>
           </nav>
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/85 border border-[#bfdbfe] px-3 py-1 font-semibold text-[#0b1e4d] shadow-xs">
-            <Eye className="w-3.5 h-3.5 text-[#2563eb]" />
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/90 border border-[#9FC6EA] px-3 py-1 font-bold text-[#08214F] shadow-xs">
+            <Eye className="w-3.5 h-3.5 text-[#0A3578]" />
             <span>{viewCount.toLocaleString('en-IN')} {viewCount === 1 ? 'view' : 'views'}</span>
           </span>
         </div>
 
-        {/* Center-Right Campus Photo framed cleanly between Soft-Blue S-Curve & Right-Corner Wave */}
-        <div className="hidden lg:block absolute inset-y-0 left-[46%] right-0 bg-[#dcebff]">
-          {coverImg ? (
-            <img
-              src={coverImg}
-              alt={`${data.name}, ${data.city || 'India'} campus`}
-              loading="eager"
-              fetchPriority="high"
-              className="w-full h-full object-cover block"
-              onError={(e) => {
-                const imgEl = e.currentTarget;
-                const tried = Number(imgEl.dataset.fallbackIdx || '0');
-                const nextUrl = dbPhotoCandidates[tried + 1];
-                if (nextUrl) {
-                  imgEl.dataset.fallbackIdx = String(tried + 1);
-                  imgEl.src = nextUrl;
-                }
-              }}
-            />
-          ) : (
-            <svg className="w-full h-full block" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <rect width="1000" height="310" fill="#dbeafe" />
-              <rect y="300" width="1000" height="120" fill="#86efac" />
-              <rect x="275" y="138" width="450" height="172" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
-              <rect x="275" y="126" width="450" height="14" fill="#1d4ed8" />
-              <polygon points="410,126 500,66 590,126" fill="#173a96" />
-              <rect x="462" y="178" width="76" height="132" rx="4" fill="#1e3a8a" />
-            </svg>
+        {/* Left Info Column */}
+        <div className="relative z-20 w-full lg:w-[46%] flex flex-col gap-5" ref={infoRef}>
+          {/* White Logo Card */}
+          <div className="w-[76px] h-[76px] rounded-[18px] bg-white p-1.5 flex items-center justify-center shadow-[0_8px_20px_rgba(10,53,120,.15)] overflow-hidden">
+            {data.logo || data.logo_url ? (
+              <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
+            ) : (
+              <span className="font-serif font-bold text-xl text-[#08214F]">
+                {(data.name || 'AQ').slice(0, 2).toUpperCase()}
+              </span>
+            )}
+          </div>
+
+          <h1 className="font-serif font-bold text-[30px] sm:text-[38px] lg:text-[44px] leading-[1.16] tracking-[-0.01em] text-[#08214F] m-0">
+            {data.name}
+          </h1>
+
+          {/* White Pill Badges */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#9FC6EA] text-[13px] font-bold text-[#0B1B3F]">
+              <MapPin className="w-3.5 h-3.5 text-[#0A3578] shrink-0" />
+              <span>{[data.city, data.state].filter(Boolean).join(', ')}</span>
+            </span>
+            {data.ownership && (
+              <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-[#9FC6EA] text-[13px] font-bold text-[#0B1B3F]">
+                {data.ownership} institute
+              </span>
+            )}
+            {Number(data.rating) > 0 && (
+              <span className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#F97316] text-white text-[13px] font-bold shadow-xs">
+                ★ {Number(data.rating).toFixed(1)}
+              </span>
+            )}
+            {data.established_year && (
+              <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-[#9FC6EA] text-[13px] font-bold text-[#0B1B3F]">
+                Est. {data.established_year}
+              </span>
+            )}
+            {Number(data.reviews_count ?? 0) > 0 && (
+              <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-[#9FC6EA] text-[13px] font-bold text-[#0d9488]">
+                {Number(data.reviews_count).toLocaleString('en-IN')} reviews
+              </span>
+            )}
+          </div>
+
+          {shortDesc && (
+            <div className="space-y-1.5 max-w-[560px]">
+              <p className="text-[16px] sm:text-[17px] leading-[1.65] font-medium text-[#1F3559] line-clamp-3 m-0">
+                {shortDesc}
+              </p>
+              <button
+                type="button"
+                onClick={() => selectTab('overview')}
+                className="inline-flex items-center gap-1 text-[13px] font-bold text-[#0A3578] hover:text-[#08214F] underline underline-offset-4 cursor-pointer"
+              >
+                Read Full About &amp; Highlights ↓
+              </button>
+            </div>
           )}
-          {/* Right-Corner Layered Sky-Blue Wave Cutout */}
-          <svg
-            viewBox="0 0 380 520"
-            preserveAspectRatio="none"
+
+          {/* 3-Column Bold Key Stats (only real values) */}
+          {topStats.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 max-w-[540px] pt-1">
+              {topStats.slice(0, 3).map((s) => (
+                <div key={s.label}>
+                  <div className="text-[13px] font-semibold text-[#2B466E] mb-1">
+                    {s.label}
+                  </div>
+                  <div className="font-serif font-bold text-[22px] sm:text-[26px] text-[#0A3578] leading-tight">
+                    {s.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Exact Pill Action Buttons Row */}
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => document.getElementById('profile-counselling-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+              className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-[#F97316] hover:bg-[#ea580c] text-[#08214F] text-[15px] font-extrabold shadow-[0_10px_22px_rgba(249,115,22,.35)] transition cursor-pointer"
+            >
+              <span>Enquire now</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={shortlisted}
+              onClick={toggleShortlist}
+              className={`inline-flex items-center justify-center min-h-[48px] px-6 rounded-full border-[1.5px] text-[15px] font-extrabold transition cursor-pointer ${
+                shortlisted
+                  ? 'bg-[#0d9488] border-[#0d9488] text-white'
+                  : 'bg-white border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff]'
+              }`}
+            >
+              <span>{shortlisted ? '♥ Shortlisted' : '♡ Shortlist'}</span>
+            </button>
+
+            <Link
+              href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
+              className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[15px] font-extrabold transition no-underline"
+            >
+              <span>Compare</span>
+            </Link>
+
+            <Link
+              href={`/institution/register?claim=1&id=${encodeURIComponent(String(data.id || ''))}&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
+              className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[15px] font-extrabold transition no-underline"
+            >
+              <span>Claim {kind === 'boarding_school' ? 'school' : 'college'}</span>
+            </Link>
+
+            {Boolean(brochureUrl) && (
+              <button
+                type="button"
+                onClick={() => window.open(brochureUrl, '_blank', 'noopener,noreferrer')}
+                className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[15px] font-extrabold transition cursor-pointer"
+              >
+                <span>Brochure</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Right Campus Photo + Exact 3D Wave Cutout Overlay */}
+        <div className="relative w-full h-[260px] mt-6 rounded-2xl overflow-hidden lg:mt-0 lg:rounded-none lg:h-auto lg:absolute lg:inset-y-0 lg:right-0 lg:w-[52%]">
+          <div className="absolute inset-y-0 left-0 lg:left-[8%] right-0 bg-[#DCEEFB] overflow-hidden">
+            {coverImg ? (
+              <img
+                src={coverImg}
+                alt={`${data.name}, ${data.city || 'India'} campus`}
+                loading="eager"
+                fetchPriority="high"
+                className="w-full h-full object-cover block"
+                onError={(e) => {
+                  const imgEl = e.currentTarget;
+                  const tried = Number(imgEl.dataset.fallbackIdx || '0');
+                  const nextUrl = dbPhotoCandidates[tried + 1];
+                  if (nextUrl) {
+                    imgEl.dataset.fallbackIdx = String(tried + 1);
+                    imgEl.src = nextUrl;
+                  }
+                }}
+              />
+            ) : (
+              <svg className="w-full h-full block" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <rect width="1000" height="310" fill="#dbeafe" />
+                <rect y="300" width="1000" height="120" fill="#86efac" />
+                <rect x="275" y="138" width="450" height="172" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
+                <rect x="275" y="126" width="450" height="14" fill="#1d4ed8" />
+                <polygon points="410,126 500,66 590,126" fill="#173a96" />
+                <rect x="462" y="178" width="76" height="132" rx="4" fill="#1e3a8a" />
+              </svg>
+            )}
+          </div>
+          {/* Exact 3D Wave Cutout PNG between Left Panel & Campus Photo */}
+          <img
+            src="/images/profile-wave-cutout.png"
+            alt=""
             aria-hidden="true"
-            className="absolute inset-y-0 right-0 w-[30%] h-full pointer-events-none z-10"
-          >
-            <defs>
-              <linearGradient id="aqRightWave1" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.82" />
-                <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.95" />
-              </linearGradient>
-              <linearGradient id="aqRightWave2" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#0284c7" stopOpacity="0.88" />
-                <stop offset="100%" stopColor="#0b1e4d" stopOpacity="0.96" />
-              </linearGradient>
-            </defs>
-            <path d="M 150 0 C 230 55, 305 85, 380 70 L 380 0 Z" fill="url(#aqRightWave1)" />
-            <path d="M 175 0 C 245 45, 315 72, 380 58" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="2" />
-            <path d="M 85 520 C 185 455, 285 435, 380 340 L 380 520 Z" fill="url(#aqRightWave2)" />
-            <path d="M 112 520 C 202 468, 296 448, 380 364" fill="none" stroke="rgba(224,242,254,0.85)" strokeWidth="2" />
-          </svg>
+            className="hidden lg:block absolute top-0 left-0 h-full w-[38%] object-cover pointer-events-none select-none"
+            style={{
+              WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 24%)',
+              maskImage: 'linear-gradient(90deg, transparent, #000 24%)',
+            }}
+          />
           {data.images?.length > 1 && (
             <button
               type="button"
               onClick={() => selectTab('campus')}
-              className="absolute bottom-5 right-6 z-20 px-4 py-1.5 rounded-full bg-white/95 border border-[#bfdbfe] text-[#0b1e4d] text-xs font-bold shadow-md hover:bg-[#1d4ed8] hover:text-white transition cursor-pointer"
+              className="absolute bottom-5 right-6 z-20 px-4 py-1.5 rounded-full bg-white/95 border border-[#9FC6EA] text-[#08214F] text-xs font-bold shadow-md hover:bg-[#0A3578] hover:text-white transition cursor-pointer"
             >
               Gallery ({data.images.length})
             </button>
           )}
-        </div>
-
-        {/* Left Powder-Blue S-Curve Wave Cutout Panel on Desktop (Image 4 Style) */}
-        <div
-          aria-hidden="true"
-          className="hidden lg:block absolute inset-y-0 left-0 w-[62%] pointer-events-none z-10"
-        >
-          <svg
-            viewBox="0 0 900 540"
-            preserveAspectRatio="none"
-            className="w-full h-full block"
-          >
-            <defs>
-              <linearGradient id="aqPowderWaveOuter" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
-                <stop offset="55%" stopColor="#60a5fa" stopOpacity="0.85" />
-                <stop offset="100%" stopColor="#2563eb" stopOpacity="0.9" />
-              </linearGradient>
-              <linearGradient id="aqPowderMain" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#d7e7ff" />
-                <stop offset="52%" stopColor="#b2cffb" />
-                <stop offset="100%" stopColor="#8bb5f3" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M 0 0 L 795 0 C 715 135, 855 225, 838 345 C 824 448, 712 496, 622 540 L 0 540 Z"
-              fill="url(#aqPowderWaveOuter)"
-            />
-            <path
-              d="M 0 0 L 765 0 C 685 135, 822 225, 805 345 C 790 448, 680 496, 588 540 L 0 540 Z"
-              fill="url(#aqPowderMain)"
-            />
-            <path
-              d="M 765 0 C 685 135, 822 225, 805 345 C 790 448, 680 496, 588 540"
-              fill="none"
-              stroke="rgba(255, 255, 255, 0.9)"
-              strokeWidth="3"
-            />
-          </svg>
-        </div>
-
-        {/* Content Container */}
-        <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pb-10" ref={infoRef}>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            {/* Left Editorial Info Column (Exact Image 4 Typography, White Pills & Buttons) */}
-            <div className="lg:col-span-7 space-y-4 min-w-0 pr-0 lg:pr-10">
-              {/* White Rounded Logo Card */}
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 shadow-md border border-white/80 flex items-center justify-center overflow-hidden">
-                {data.logo || data.logo_url ? (
-                  <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
-                ) : (
-                  <span className="font-serif font-bold text-lg text-[#0b1e4d]">
-                    {(data.name || 'AQ').slice(0, 2).toUpperCase()}
-                  </span>
-                )}
-              </div>
-
-              <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.65rem] font-bold leading-[1.12] tracking-tight text-[#0b1e4d] m-0">
-                {data.name}
-              </h1>
-
-              {/* Crisp White Pill Badges */}
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[#0b1e4d] font-semibold shadow-xs border border-[#bfdbfe]">
-                  <MapPin className="w-3.5 h-3.5 text-[#2563eb] shrink-0" />
-                  <span>{[data.city, data.state].filter(Boolean).join(', ')}</span>
-                </span>
-                {data.ownership && (
-                  <span className="inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-[#0b1e4d] font-semibold shadow-xs border border-[#bfdbfe]">
-                    {data.ownership} institute
-                  </span>
-                )}
-                {Number(data.rating) > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f97316] px-3.5 py-1.5 text-white font-bold shadow-xs">
-                    ★ {Number(data.rating).toFixed(1)}
-                  </span>
-                )}
-                {data.established_year && (
-                  <span className="inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-[#0b1e4d] font-semibold shadow-xs border border-[#bfdbfe]">
-                    Est. {data.established_year}
-                  </span>
-                )}
-                {Number(data.reviews_count ?? 0) > 0 && (
-                  <span className="inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-[#0d9488] font-bold shadow-xs border border-[#bfdbfe]">
-                    {Number(data.reviews_count).toLocaleString('en-IN')} reviews
-                  </span>
-                )}
-              </div>
-
-              {shortDesc && (
-                <div className="space-y-1.5 max-w-2xl">
-                  <p className="text-[15px] sm:text-base leading-relaxed text-[#1e3a5f] line-clamp-3 m-0">
-                    {shortDesc}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => selectTab('overview')}
-                    className="inline-flex items-center gap-1 text-xs sm:text-[13px] font-bold text-[#1d4ed8] hover:text-[#0b1e4d] underline underline-offset-4 cursor-pointer"
-                  >
-                    Read Full About &amp; Highlights ↓
-                  </button>
-                </div>
-              )}
-
-              {/* 3-Column Bold Key Stats (only real values) */}
-              {topStats.length > 0 && (
-                <div className="flex flex-wrap items-center gap-6 pt-1">
-                  {topStats.slice(0, 3).map((s) => (
-                    <div key={s.label}>
-                      <div className="text-[11px] font-semibold text-[#36507a]">
-                        {s.label}
-                      </div>
-                      <div className="font-serif text-lg sm:text-xl font-bold text-[#0b1e4d]">
-                        {s.value}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Exact Image 4 Action Buttons Row */}
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => document.getElementById('profile-counselling-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-xs sm:text-sm font-bold shadow-md transition cursor-pointer"
-                >
-                  <span>Enquire now</span>
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={shortlisted}
-                  onClick={toggleShortlist}
-                  className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer ${
-                    shortlisted
-                      ? 'bg-[#0d9488] border-[#0d9488] text-white'
-                      : 'bg-white border-[#bfdbfe] text-[#0b1e4d] hover:bg-[#eff6ff]'
-                  }`}
-                >
-                  <span>{shortlisted ? '♥ Shortlisted' : '♡ Shortlist'}</span>
-                </button>
-
-                <Link
-                  href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white border border-[#bfdbfe] text-[#0b1e4d] hover:bg-[#eff6ff] text-xs sm:text-sm font-semibold shadow-xs transition no-underline"
-                >
-                  <span>Compare</span>
-                </Link>
-
-                <Link
-                  href={`/institution/register?claim=1&id=${encodeURIComponent(String(data.id || ''))}&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white border border-[#bfdbfe] text-[#0b1e4d] hover:bg-[#eff6ff] text-xs sm:text-sm font-semibold shadow-xs transition no-underline"
-                >
-                  <span>Claim {kind === 'boarding_school' ? 'school' : 'college'}</span>
-                </Link>
-
-                {Boolean(brochureUrl) && (
-                  <button
-                    type="button"
-                    onClick={() => window.open(brochureUrl, '_blank', 'noopener,noreferrer')}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white border border-[#bfdbfe] text-[#0b1e4d] hover:bg-[#eff6ff] text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
-                  >
-                    <span>Brochure</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Mobile Framed Campus Photo */}
-            <div className="lg:hidden">
-              <div className="relative rounded-2xl overflow-hidden border-2 border-white shadow-xl bg-[#dcebff] aspect-[16/10]">
-                {coverImg ? (
-                  <img
-                    src={coverImg}
-                    alt={`${data.name}, ${data.city || 'India'} campus`}
-                    loading="eager"
-                    fetchPriority="high"
-                    className="w-full h-full object-cover block"
-                  />
-                ) : (
-                  <svg className="w-full h-full block" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                    <rect width="1000" height="310" fill="#dbeafe" />
-                    <rect y="300" width="1000" height="120" fill="#86efac" />
-                    <rect x="275" y="138" width="450" height="172" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
-                    <rect x="275" y="126" width="450" height="14" fill="#1d4ed8" />
-                  </svg>
-                )}
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
