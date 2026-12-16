@@ -415,7 +415,16 @@ class BoardingSchoolListSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         rep = super().to_representation(instance)
-        return _apply_aq_display_counts(rep, 'boarding_school', instance.id, instance=instance)
+        rep = _apply_aq_display_counts(rep, 'boarding_school', instance.id, instance=instance)
+        if not rep.get('cover_image_url') and not rep.get('cover_image'):
+            cov = instance.images.filter(kind='cover').first() or instance.images.exclude(kind='logo').first()
+            if cov:
+                rep['cover_image_url'] = cov.image.url if cov.image else cov.url
+        if not rep.get('logo_url') and not rep.get('logo'):
+            lg = instance.images.filter(kind='logo').first()
+            if lg:
+                rep['logo_url'] = lg.image.url if lg.image else lg.url
+        return rep
 
 
 class BoardingSchoolDetailSerializer(serializers.ModelSerializer):
@@ -531,6 +540,14 @@ class BoardingSchoolDetailSerializer(serializers.ModelSerializer):
             for im in (rep.get('images') or [])
             if (im.get('image') or im.get('url')) and im.get('kind') != 'logo'
         ]
+        if not rep.get('cover_image_url') and not rep.get('cover_image') and rep['gallery']:
+            rep['cover_image_url'] = rep['gallery'][0]
+        if not rep.get('logo_url') and not rep.get('logo'):
+            lg = next((im for im in (rep.get('images') or []) if im.get('kind') == 'logo'), None)
+            if lg:
+                rep['logo_url'] = lg.get('image') or lg.get('url')
+        rep['cover'] = rep.get('cover_image_url') or rep.get('cover_image') or ''
+        rep['logo'] = rep.get('logo_url') or rep.get('logo') or ''
         rep['social'] = {
             sl.get('platform'): sl.get('url')
             for sl in (rep.get('social_links') or [])

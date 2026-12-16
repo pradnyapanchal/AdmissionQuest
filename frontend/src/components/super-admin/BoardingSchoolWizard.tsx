@@ -207,6 +207,41 @@ export const BoardingSchoolWizard: React.FC<{
       : []
   );
   const [newImg, setNewImg] = useState({ kind: 'Campus Overview', url: '' });
+  const [bulkUploading, setBulkUploading] = useState(false);
+
+  const handleBulkMediaFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setBulkUploading(true);
+    setErr('');
+    try {
+      const uploadedGallery: { kind: string; url: string }[] = [];
+      for (const file of Array.from(files)) {
+        if (!file.type.startsWith('image/')) continue;
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await api.post('/sections/upload-media/', fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        const url = res.data?.url;
+        if (!url) continue;
+        const fname = file.name.toLowerCase();
+        if (fname.startsWith('logo')) {
+          setLogoUrl(url);
+        } else if (fname.startsWith('cover')) {
+          setCoverUrl(url);
+        } else {
+          uploadedGallery.push({ kind: file.name.replace(/\.[^.]+$/, ''), url });
+        }
+      }
+      if (uploadedGallery.length > 0) {
+        setImages((prev) => [...prev, ...uploadedGallery]);
+      }
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Bulk image upload failed. Please try again.');
+    } finally {
+      setBulkUploading(false);
+    }
+  };
   const [videos, setVideos] = useState<{ title: string; youtubeId: string }[]>(initialData?.videos || []);
   const [newVid, setNewVid] = useState({ title: '', youtubeId: '' });
 
@@ -1021,9 +1056,22 @@ export const BoardingSchoolWizard: React.FC<{
       {/* STEP 6: MEDIA & VIDEOS */}
       {step === 6 && (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6 shadow-xs">
-          <div className="border-b border-slate-100 pb-4">
-            <h2 className="text-base font-bold text-slate-900">Step 6: Media, Gallery Photos &amp; Video Tours</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Add school logo, hero cover image, photo gallery, and YouTube campus tours.</p>
+          <div className="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Step 6: Media, Gallery Photos &amp; Video Tours</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Add school logo, hero cover image, photo gallery, and YouTube campus tours.</p>
+            </div>
+            <label className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3.5 py-2 text-xs font-bold text-[#1d4ed8] transition cursor-pointer">
+              <input
+                type="file"
+                multiple
+                accept="image/*"
+                className="hidden"
+                disabled={bulkUploading}
+                onChange={(e) => handleBulkMediaFiles(e.target.files)}
+              />
+              <span>{bulkUploading ? 'Uploading images...' : 'Upload School Images (cover, logo, gallery)'}</span>
+            </label>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <ImageUploadField label="Logo Image (JPG/PNG/WebP)" value={logoUrl} onChange={setLogoUrl} placeholder="Logo URL or upload" />

@@ -134,8 +134,17 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
     if sec == 'boarding_school':
         from colleges.models import BoardingSchoolImage, BoardingSchoolSocialLink, BoardingSchoolFAQ
         raw_images = _parse_json_list(norm_row.get('images'))
+        raw_gallery = _parse_json_list(norm_row.get('gallery'))
+        combined_imgs = []
+        seen_img_urls = set()
+        for src_list in (raw_images, raw_gallery):
+            for im in src_list:
+                u = im.strip() if isinstance(im, str) else (str(im.get('url') or '').strip() if isinstance(im, dict) else '')
+                if u and u not in seen_img_urls:
+                    seen_img_urls.add(u)
+                    combined_imgs.append(im)
         first_img = ''
-        for im in raw_images:
+        for im in combined_imgs:
             if isinstance(im, str) and im.strip():
                 first_img = im.strip()
                 break
@@ -143,7 +152,7 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
                 first_img = str(im['url']).strip()
                 break
         logo_val = norm_row.get('logo_url') or (norm_row.get('logo') if isinstance(norm_row.get('logo'), str) else '') or ''
-        cover_val = norm_row.get('cover_image_url') or norm_row.get('image') or first_img or ''
+        cover_val = norm_row.get('cover_image_url') or norm_row.get('cover') or norm_row.get('image') or first_img or ''
         facility_groups_val = norm_row.get('facility_groups') if isinstance(norm_row.get('facility_groups'), dict) else {}
         defaults = {
             'name': name,
@@ -253,17 +262,25 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
                 elif isinstance(fac, str) and fac.strip():
                     _safe_get_or_create(BoardingSchoolFacility, school=obj, facility=fac.strip())
 
-        if raw_images:
+        if combined_imgs or cover_val or logo_val:
             obj.images.all().delete()
-            for idx, im in enumerate(raw_images):
+            if cover_val:
+                BoardingSchoolImage.objects.create(school=obj, kind='cover', url=cover_val)
+            if logo_val:
+                BoardingSchoolImage.objects.create(school=obj, kind='logo', url=logo_val)
+            for idx, im in enumerate(combined_imgs):
                 if isinstance(im, str) and im.strip():
-                    BoardingSchoolImage.objects.create(school=obj, kind='cover' if idx == 0 else 'gallery', url=im.strip())
+                    u = im.strip()
+                    if u != cover_val and u != logo_val:
+                        BoardingSchoolImage.objects.create(school=obj, kind='gallery', url=u)
                 elif isinstance(im, dict) and str(im.get('url') or '').strip():
-                    BoardingSchoolImage.objects.create(
-                        school=obj,
-                        kind=str(im.get('kind') or ('cover' if idx == 0 else 'gallery'))[:32],
-                        url=str(im['url']).strip(),
-                    )
+                    u = str(im['url']).strip()
+                    if u != cover_val and u != logo_val:
+                        BoardingSchoolImage.objects.create(
+                            school=obj,
+                            kind=str(im.get('kind') or 'gallery')[:32],
+                            url=u,
+                        )
 
         social_dict = norm_row.get('social')
         if isinstance(social_dict, dict) and social_dict:
@@ -787,6 +804,60 @@ class UniversalImportView(views.APIView):
                 fname = uploaded_file.name.lower()
                 if fname.endswith('.json'):
                     payload = json.loads(uploaded_file.read().decode('utf-8'))
+                    # Support folder-keyed media maps like { "Accord_School": { "cover": "...", "logo": "...", "gallery": [...] } }
+                    if (
+                        isinstance(payload, dict)
+                        and 'name' not in payload
+                        and 'colleges' not in payload
+                        and 'rows' not in payload
+                        and any(
+                            isinstance(v, dict) and any(k in v for k in ('cover', 'logo', 'gallery', 'images'))
+                            for v in payload.values()
+                        )
+                    ):
+                        from colleges.models import BoardingSchoolImage
+                        updated_schools = 0
+                        for folder_key, media in payload.items():
+                            if not isinstance(media, dict):
+                                continue
+                            clean_name = str(folder_key).replace('_', ' ').strip()
+                            school = (
+                                BoardingSchool.objects.filter(slug__iexact=slugify(clean_name)).first()
+                                or BoardingSchool.objects.filter(name__iexact=clean_name).first()
+                                or BoardingSchool.objects.filter(name__icontains=clean_name).first()
+                            )
+                            if not school:
+                                continue
+                            cover_u = str(media.get('cover') or media.get('cover_image_url') or '').strip()
+                            logo_u = str(media.get('logo') or media.get('logo_url') or '').strip()
+                            gal_list = media.get('gallery') or media.get('images') or []
+                            if cover_u:
+                                school.cover_image_url = cover_u
+                            if logo_u:
+                                school.logo_url = logo_u
+                            if cover_u or logo_u:
+                                school.save(update_fields=['cover_image_url', 'logo_url', 'updated_at'])
+                            if cover_u or logo_u or (isinstance(gal_list, list) and gal_list):
+                                school.images.all().delete()
+                                if cover_u:
+                                    BoardingSchoolImage.objects.create(school=school, kind='cover', url=cover_u)
+                                if logo_u:
+                                    BoardingSchoolImage.objects.create(school=school, kind='logo', url=logo_u)
+                                if isinstance(gal_list, list):
+                                    for g in gal_list:
+                                        gu = g.strip() if isinstance(g, str) else (str(g.get('url') or '').strip() if isinstance(g, dict) else '')
+                                        if gu:
+                                            BoardingSchoolImage.objects.create(school=school, kind='gallery', url=gu)
+                            updated_schools += 1
+                        cache.clear()
+                        return Response({
+                            'message': f'Updated images for {updated_schools} boarding school(s).',
+                            'colleges_count': 0,
+                            'boarding_schools_count': updated_schools,
+                            'total': updated_schools,
+                            'error_count': 0,
+                            'errors': [],
+                        })
                     rows = payload if isinstance(payload, list) else payload.get('colleges', payload.get('rows', [payload]))
                 elif fname.endswith('.csv'):
                     text = uploaded_file.read().decode('utf-8-sig')

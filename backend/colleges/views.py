@@ -525,17 +525,27 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
                         question=str(fq.get('question') or fq.get('q')),
                         answer=str(fq.get('answer') or fq.get('a') or ''),
                     )
-        if 'images' in data and isinstance(data.get('images'), list):
-            school.images.all().delete()
-            for idx, im in enumerate(data['images']):
-                if isinstance(im, str) and im.strip():
-                    BoardingSchoolImage.objects.create(school=school, kind='cover' if idx == 0 else 'gallery', url=im.strip())
-                elif isinstance(im, dict) and str(im.get('url') or '').strip():
-                    BoardingSchoolImage.objects.create(
-                        school=school,
-                        kind=im.get('kind') or im.get('label') or 'gallery',
-                        url=str(im['url']).strip(),
-                    )
+        img_payload = data.get('images') if isinstance(data.get('images'), list) else data.get('gallery')
+        if isinstance(img_payload, list) or data.get('cover_image_url') or data.get('logo_url'):
+            if isinstance(img_payload, list):
+                school.images.all().delete()
+                if school.cover_image_url:
+                    BoardingSchoolImage.objects.create(school=school, kind='cover', url=school.cover_image_url)
+                if school.logo_url:
+                    BoardingSchoolImage.objects.create(school=school, kind='logo', url=school.logo_url)
+                for idx, im in enumerate(img_payload):
+                    if isinstance(im, str) and im.strip():
+                        u = im.strip()
+                        if u != school.cover_image_url and u != school.logo_url:
+                            BoardingSchoolImage.objects.create(school=school, kind='gallery', url=u)
+                    elif isinstance(im, dict) and str(im.get('url') or '').strip():
+                        u = str(im['url']).strip()
+                        if u != school.cover_image_url and u != school.logo_url:
+                            BoardingSchoolImage.objects.create(
+                                school=school,
+                                kind=im.get('kind') or im.get('label') or 'gallery',
+                                url=u,
+                            )
         if 'social_links' in data and isinstance(data.get('social_links'), list):
             school.social_links.all().delete()
             for sl in data['social_links']:
