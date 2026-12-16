@@ -994,10 +994,11 @@ export const ProfileClient: React.FC<{
                   router.push(backHref);
                 }
               }}
-              className="inline-flex items-center gap-1.5 min-h-[38px] rounded-full bg-white border-[1.5px] border-[#0A3578] px-4 py-1.5 font-extrabold text-[#0A3578] hover:bg-[#eff6ff] transition shadow-sm shrink-0 cursor-pointer"
+              aria-label="Go back"
+              title="Go back"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#0A3578] hover:text-white transition shadow-sm shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Back</span>
             </button>
             <Link
               href={backHref}
@@ -1016,15 +1017,27 @@ export const ProfileClient: React.FC<{
 
         {/* Left Info Column */}
         <div className="relative z-20 w-full lg:w-[46%] flex flex-col gap-5" ref={infoRef}>
-          {/* White Logo Card */}
-          <div className="w-[76px] h-[76px] rounded-[18px] bg-white p-1.5 flex items-center justify-center shadow-[0_8px_20px_rgba(10,53,120,.15)] overflow-hidden">
-            {data.logo || data.logo_url ? (
-              <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
-            ) : (
-              <span className="font-serif font-bold text-xl text-[#08214F]">
-                {(data.name || 'AQ').slice(0, 2).toUpperCase()}
-              </span>
-            )}
+          {/* Overlapping Logo + Campus Mini-Photo / Icon Stack */}
+          <div className="relative w-fit">
+            <div className="w-[76px] h-[76px] rounded-[18px] bg-white p-1.5 flex items-center justify-center shadow-[0_8px_20px_rgba(10,53,120,.15)] overflow-hidden">
+              {data.logo || data.logo_url ? (
+                <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
+              ) : (
+                <span className="font-serif font-bold text-xl text-[#08214F]">
+                  {(data.name || 'AQ').slice(0, 2).toUpperCase()}
+                </span>
+              )}
+            </div>
+            <div
+              className="absolute -bottom-2 -right-2.5 w-8 h-8 rounded-full border-2 border-white shadow-md overflow-hidden bg-[#1d4ed8] flex items-center justify-center"
+              aria-hidden="true"
+            >
+              {coverImg ? (
+                <img src={coverImg} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <GraduationCap className="w-4 h-4 text-white" />
+              )}
+            </div>
           </div>
 
           <h1
@@ -1172,6 +1185,15 @@ export const ProfileClient: React.FC<{
                 <rect x="462" y="178" width="76" height="132" rx="4" fill="#1e3a8a" />
               </svg>
             )}
+            {/* Smooth Soft-Blue & Deep-Navy Gradient Overlay over Campus Photo */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(90deg, rgba(134,172,216,0.42) 0%, rgba(11,30,77,0.12) 45%, rgba(11,30,77,0.48) 100%), linear-gradient(180deg, rgba(11,30,77,0.08) 40%, rgba(8,33,79,0.52) 100%)',
+              }}
+            />
           </div>
           {/* Exact 3D Wave Cutout PNG between Left Panel & Campus Photo */}
           <img
@@ -1188,9 +1210,19 @@ export const ProfileClient: React.FC<{
             <button
               type="button"
               onClick={() => selectTab('campus')}
-              className="absolute bottom-5 right-6 z-20 px-4 py-1.5 rounded-full bg-white/95 border border-[#9FC6EA] text-[#08214F] text-xs font-bold shadow-md hover:bg-[#0A3578] hover:text-white transition cursor-pointer"
+              className="absolute bottom-5 right-6 z-20 inline-flex items-center gap-2 pl-2 pr-4 py-1.5 rounded-full bg-white/95 border border-[#9FC6EA] text-[#08214F] text-xs font-bold shadow-md hover:bg-[#0A3578] hover:text-white transition cursor-pointer"
             >
-              Gallery ({data.images.length})
+              <span className="flex -space-x-2" aria-hidden="true">
+                {data.images.slice(0, 3).map((img: any, idx: number) => (
+                  <img
+                    key={img.id || idx}
+                    src={img.image || img.url}
+                    alt=""
+                    className="w-6 h-6 rounded-full object-cover border-2 border-white shadow-xs"
+                  />
+                ))}
+              </span>
+              <span>Gallery ({data.images.length})</span>
             </button>
           )}
         </div>
@@ -1207,10 +1239,11 @@ export const ProfileClient: React.FC<{
             <span className="ind" ref={indRef} />
             <Link
               href={backHref}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 mr-1 rounded-full border border-[#bfdbfe] bg-[#eff6ff] hover:bg-[#dbeafe] text-[#0b1e4d] text-xs font-bold transition no-underline shrink-0"
+              aria-label="Go back to listing"
+              title="Go back to listing"
+              className="inline-flex items-center justify-center w-8 h-8 mr-1 rounded-full border border-[#bfdbfe] bg-[#eff6ff] hover:bg-[#1d4ed8] text-[#0b1e4d] hover:text-white transition no-underline shrink-0"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back</span>
+              <ArrowLeft className="w-4 h-4" />
             </Link>
             {availableTabs.map((t) => (
               <button
@@ -1277,11 +1310,11 @@ export const ProfileClient: React.FC<{
                       About {data.popular_name || data.name}{data.city ? `, ${data.city}` : ''}{data.state ? `, ${data.state}` : ''}
                     </h2>
                     <p className="text-slate-700 text-[15px] sm:text-base leading-relaxed whitespace-pre-line">
-                      {showFullAbout || data.description.length <= 340
+                      {showFullAbout || data.description.length <= 190
                         ? data.description
-                        : `${data.description.slice(0, 340).trim()}…`}
+                        : `${data.description.slice(0, 190).trim()}…`}
                     </p>
-                    {data.description.length > 340 && (
+                    {data.description.length > 190 && (
                       <button
                         type="button"
                         onClick={() => setShowFullAbout((v) => !v)}
@@ -1302,11 +1335,11 @@ export const ProfileClient: React.FC<{
                       Campus &amp; Environment
                     </h2>
                     <p className="text-slate-700 text-[15px] sm:text-base leading-relaxed whitespace-pre-line">
-                      {showFullCampusDesc || data.campus_description.length <= 340
+                      {showFullCampusDesc || data.campus_description.length <= 190
                         ? data.campus_description
-                        : `${data.campus_description.slice(0, 340).trim()}…`}
+                        : `${data.campus_description.slice(0, 190).trim()}…`}
                     </p>
-                    {data.campus_description.length > 340 && (
+                    {data.campus_description.length > 190 && (
                       <button
                         type="button"
                         onClick={() => setShowFullCampusDesc((v) => !v)}

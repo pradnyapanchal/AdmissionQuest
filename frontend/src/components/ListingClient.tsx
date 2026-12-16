@@ -278,9 +278,11 @@ export const ListingClient: React.FC<{
               <button
                 type="button"
                 onClick={() => router.back()}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#93c5fd]/75 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-xs font-semibold text-white shadow-[0_4px_14px_rgba(37,99,235,0.45)] hover:brightness-110 transition cursor-pointer"
+                aria-label="Go back"
+                title="Go back"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#93c5fd]/75 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-sm font-bold text-white shadow-[0_4px_14px_rgba(37,99,235,0.45)] hover:brightness-110 transition cursor-pointer"
               >
-                &larr; Back
+                &larr;
               </button>
             </div>
           </div>

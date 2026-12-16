@@ -73,6 +73,11 @@ h1, h2, h3, h4, .pf-ribbon h1 {
 
 /* Lock Shared SiteHeader Colors, Icons & Buttons identically across all routes (Image 3 style) */
 header#nv.aq-shared-nv {
+  position: sticky !important;
+  top: 0 !important;
+  left: auto !important;
+  right: auto !important;
+  z-index: 50 !important;
   background: linear-gradient(90deg, #0b1e4d 0%, #132d6e 52%, #0e245c 100%) !important;
   border-bottom: 1px solid rgba(147, 197, 253, 0.22) !important;
 }
