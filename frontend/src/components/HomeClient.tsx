@@ -837,27 +837,6 @@ export const HomeClient: React.FC<{
                 <span>Search</span>
               </button>
             </form>
-            <div className="hero-pop-row">
-              <span className="hero-pop-lbl">Popular courses:</span>
-              {((homepage?.popular_courses || []).length > 0
-                ? (homepage.popular_courses as any[]).slice(0, 6)
-                : [
-                    { degree: 'MBA', total: null },
-                    { degree: 'B.Tech', total: null },
-                    { degree: 'PGDM', total: null },
-                    { degree: 'BBA', total: null },
-                  ]
-              ).map((c: any, idx: number) => (
-                <Link
-                  key={`${c.degree}-${idx}`}
-                  className="hero-pop-pill"
-                  href={`/colleges?course=${encodeURIComponent(String(c.degree || ''))}`}
-                >
-                  <span>{c.degree}</span>
-                  {Number(c.total) > 0 && <small className="hero-pop-cnt">{c.total}</small>}
-                </Link>
-              ))}
-            </div>
             {smartOpen && searchQ.trim().length > 0 && (
               <div
                 style={{
@@ -1382,9 +1361,14 @@ export const HomeClient: React.FC<{
                         window.setTimeout(() => setFeatHoverPaused(false), 1600);
                       }}
                     >
-                      {visibleOffsets.map((offset) => {
-                        const idx = ((activeIdx + offset) % total + total) % total;
-                        const entry = featuredItems[idx];
+                      {featuredItems.map((entry, idx) => {
+                        let offset = idx - activeIdx;
+                        if (total > 2) {
+                          if (offset > total / 2) offset -= total;
+                          if (offset < -total / 2) offset += total;
+                        }
+                        const absOff = Math.abs(offset);
+                        const isVisible = absOff <= 2;
                         const bs = entry.boarding_school_detail || entry.boarding_school_data;
                         const col = entry.college_detail || entry.college_data;
                         const obj = bs || col || entry;
@@ -1404,18 +1388,17 @@ export const HomeClient: React.FC<{
                           .replace(/\s+/g, ' ')
                           .trim();
                         const desc = rawDesc || `Verified ${isBs ? 'residential school' : 'institution'} in ${obj?.city || 'India'} with transparent fees and admissions.`;
-                        const absOff = Math.abs(offset);
                         const step1 = viewportWidth < 640 ? 92 : viewportWidth < 1024 ? 170 : 268;
                         const step2 = viewportWidth < 640 ? 78 : viewportWidth < 1024 ? 152 : 255;
-                        const tx = offset * (absOff === 2 ? step2 : step1);
-                        const scale = offset === 0 ? 1 : absOff === 1 ? 0.84 : 0.7;
+                        const tx = offset * (absOff >= 2 ? step2 : step1);
+                        const scale = offset === 0 ? 1 : absOff === 1 ? 0.84 : isVisible ? 0.7 : 0.58;
                         const rotY = offset === 0 ? 0 : offset < 0 ? (absOff === 1 ? 14 : 22) : (absOff === 1 ? -14 : -22);
-                        const zIdx = 12 - absOff * 4;
-                        const opacity = offset === 0 ? 1 : absOff === 1 ? 0.92 : 0.78;
+                        const zIdx = isVisible ? 12 - absOff * 4 : 0;
+                        const opacity = !isVisible ? 0 : offset === 0 ? 1 : absOff === 1 ? 0.92 : 0.78;
 
                         return (
                           <Link
-                            key={`artfy-${featTab}-${offset}-${idx}`}
+                            key={`artfy-${featTab}-${idx}`}
                             href={href}
                             onClick={(e) => {
                               if (offset !== 0) {
@@ -1428,6 +1411,7 @@ export const HomeClient: React.FC<{
                               transform: `translate3d(${tx}px, ${absOff * 6}px, 0) scale(${scale}) rotateY(${rotY}deg)`,
                               zIndex: zIdx,
                               opacity,
+                              pointerEvents: isVisible ? 'auto' : 'none',
                             }}
                           >
                             <div className="aq-artfy-card-img">

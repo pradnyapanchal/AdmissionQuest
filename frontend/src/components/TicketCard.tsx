@@ -171,12 +171,12 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           >
             ♥
           </button>
-          <h4 className="shrink-0">{name}</h4>
-          <p className="lc shrink-0">
+          <h4 className="shrink-0 line-clamp-1 sm:line-clamp-2">{name}</h4>
+          <p className="lc shrink-0 truncate">
             {city}, {state}
           </p>
-          <div className="tk-c" style={{ marginTop: 8, marginBottom: 8 }}>
-            {chips.slice(0, 3).filter((c) => String(c || '').trim()).map((c, idx) => (
+          <div className="tk-c" style={{ marginTop: 6, marginBottom: 6 }}>
+            {chips.slice(0, 2).filter((c) => String(c || '').trim()).map((c, idx) => (
               <span key={idx}>{c}</span>
             ))}
             {Number(rating) > 0 ? (
@@ -197,24 +197,20 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             </span>
           </div>
           {metaParts.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] font-medium text-[#4d6288] mb-1">
-              {(compact ? metaParts.slice(0, 2) : metaParts).map((part, idx) => (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] font-medium text-[#4d6288] mb-0.5 overflow-hidden">
+              {metaParts.slice(0, 2).map((part, idx) => (
                 <span
                   key={idx}
-                  className={`inline-flex items-center gap-1 whitespace-nowrap ${idx >= 2 ? 'hidden sm:inline-flex' : ''}`}
+                  className="inline-flex items-center gap-1 truncate max-w-full"
                 >
                   {idx > 0 && <span className="text-[#60a5fa]/70">•</span>}
-                  <span>{part}</span>
+                  <span className="truncate">{part}</span>
                 </span>
               ))}
             </div>
           )}
           {shortDescription && (
-            <p
-              className={`block text-[11px] leading-snug text-[#4d6288] mb-1 ${
-                compact ? 'line-clamp-1' : 'line-clamp-2'
-              }`}
-            >
+            <p className="block text-[10.5px] sm:text-[11px] leading-snug text-[#4d6288] mb-1 line-clamp-1">
               {shortDescription}
             </p>
           )}
