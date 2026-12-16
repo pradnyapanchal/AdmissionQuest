@@ -1446,16 +1446,10 @@
   background: transparent !important;
 }
 .pf-ribbon .pg-wrap {
-  background: linear-gradient(180deg, #dbe8fc 0%, #eaf1fe 35%, #f4f8ff 72%, #dfebfc 100%) !important;
-}
-@keyframes pgRibbonDrift {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(-18px, 12px, 0) scale(1.03); }
+  background: #f8fafc !important;
 }
 .pf-ribbon .pg-curves {
-  display: block !important;
-  opacity: 0.62 !important;
-  animation: pgRibbonDrift 14s ease-in-out infinite alternate;
+  display: none !important;
 }
 .pf-ribbon .pg main > div > section {
   background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%) !important;
