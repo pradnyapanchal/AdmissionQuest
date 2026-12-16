@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Eye, GraduationCap, Heart, MapPin } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, GraduationCap } from 'lucide-react';
 import { api, type BoardingSchoolItem, type CollegeItem } from '@/lib/api';
 
 interface FeaturedListingCarouselProps {
@@ -32,15 +32,13 @@ function formatInrShort(amount?: number | null): string {
 function cleanSnippet(raw?: string | null): string {
   if (!raw) return '';
   const txt = String(raw).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  return txt.length > 74 ? `${txt.slice(0, 74).trim()}…` : txt;
+  return txt.length > 78 ? `${txt.slice(0, 78).trim()}…` : txt;
 }
 
 /**
- * Stepped-Scale Continuous Smooth Sliding Row Carousel (Exact Previous Card Design)
- * - Continuously glides cards horizontally in a row at 60fps (no 3.4s stop-and-jump, no snapping)
- * - Center card is smoothly scaled large (1.0), flanking cards stepped medium (~0.87) & small (~0.75)
- * - Pauses only while hovering a card or swiping, supports Prev/Next arrows, clicking side cards & dots
- * - Strictly database-driven (zero fake/hardcoded listings)
+ * Compact 3D Fanned Non-Boxy Automated Featured Carousel for Listing Pages
+ * - Matches Homepage "Featured Campuses" full-bleed 3D fanned card aesthetic
+ * - Responsive & auto-animated across mobile, tablet, and desktop
  */
 export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = ({
   mode,
@@ -51,22 +49,15 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const [items, setItems] = useState<FeaturedItem[]>([]);
   const [scopeLabel, setScopeLabel] = useState<string>('');
   const [loaded, setLoaded] = useState(false);
-  const [centerPoolIdx, setCenterPoolIdx] = useState(0);
+  const [centerIdx, setCenterIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
   const [viewportW, setViewportW] = useState<number>(1280);
-
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const posRef = useRef<number>(0);
-  const targetPosRef = useRef<number | null>(null);
-  const pausedRef = useRef<boolean>(false);
-  const resumeTimerRef = useRef<number | null>(null);
-  const lastCenterRef = useRef<number>(0);
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
-    const updateW = () => setViewportW(window.innerWidth);
+    const updateW = () => setViewportW(window.innerWidth || 1280);
     updateW();
-    window.addEventListener('resize', updateW);
+    window.addEventListener('resize', updateW, { passive: true });
     return () => window.removeEventListener('resize', updateW);
   }, []);
 
@@ -91,442 +82,301 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         if (!active) return;
         if (scoped.length > 0) {
           setItems(scoped);
-          const parts = [
-            city || state,
-            mode === 'boarding_school'
-              ? 'Boarding Schools'
-              : section
-                ? `${section.charAt(0).toUpperCase() + section.slice(1)} Colleges`
-                : 'Colleges',
-          ].filter(Boolean);
-          setScopeLabel(parts.join(' · '));
-          posRef.current = 0;
-          targetPosRef.current = null;
-          setCenterPoolIdx(0);
+          setScopeLabel(city || state || (section ? section.toUpperCase() : ''));
           setLoaded(true);
           return;
         }
 
-        if (mode !== 'boarding_school' && section && (state || city)) {
-          const bySection = await fetchList({ section });
+        if (city && state) {
+          const stateOnly = await fetchList({ ...(mode !== 'boarding_school' && section ? { section } : {}), state });
           if (!active) return;
-          if (bySection.length > 0) {
-            setItems(bySection);
-            setScopeLabel(`${section.charAt(0).toUpperCase() + section.slice(1)} · Across India`);
-            posRef.current = 0;
-            targetPosRef.current = null;
-            setCenterPoolIdx(0);
+          if (stateOnly.length > 0) {
+            setItems(stateOnly);
+            setScopeLabel(state);
             setLoaded(true);
             return;
           }
         }
 
-        const nationwide = await fetchList({});
+        const catOnly = await fetchList(mode !== 'boarding_school' && section ? { section } : {});
         if (!active) return;
-        if (nationwide.length > 0) {
-          setItems(nationwide);
-          setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
-          posRef.current = 0;
-          targetPosRef.current = null;
-          setCenterPoolIdx(0);
+        if (catOnly.length > 0) {
+          setItems(catOnly);
+          setScopeLabel(section ? section.toUpperCase() : '');
           setLoaded(true);
           return;
         }
 
-        const homeRes = await api.get('/sections/homepage/');
+        const anyFeatured = await fetchList({});
         if (!active) return;
-        const featuredEntries = Array.isArray(homeRes.data?.featured) ? homeRes.data.featured : [];
-        const extracted: FeaturedItem[] = [];
-        const seen = new Set<number>();
-        for (const entry of featuredEntries) {
-          const target =
-            mode === 'boarding_school'
-              ? entry?.boarding_school_data || entry?.boarding_school_detail
-              : entry?.college_data || entry?.college_detail;
-          if (target && target.id && !seen.has(target.id)) {
-            seen.add(target.id);
-            extracted.push(target);
-          }
-        }
-        setItems(extracted);
-        setScopeLabel(mode === 'boarding_school' ? 'Boarding Schools across India' : 'Colleges across India');
-        posRef.current = 0;
-        targetPosRef.current = null;
-        setCenterPoolIdx(0);
+        setItems(anyFeatured);
+        setScopeLabel('');
       } catch {
-        // Keep main listing unaffected
+        if (active) setItems([]);
       } finally {
         if (active) setLoaded(true);
       }
     }
 
+    setCenterIdx(0);
     loadFeatured();
     return () => {
       active = false;
     };
   }, [mode, section, state, city]);
 
-  // Build ring pool of >= 7 cards whenever items.length >= 2 so wrapping always happens invisibly off-screen
-  const pool = useMemo(() => {
-    if (items.length === 0) return [] as Array<{ key: string; origIdx: number; item: FeaturedItem }>;
-    if (items.length === 1) return [{ key: `${items[0].id}-0`, origIdx: 0, item: items[0] }];
-    const repeats = Math.max(1, Math.ceil(7 / items.length));
-    const out: Array<{ key: string; origIdx: number; item: FeaturedItem }> = [];
-    for (let r = 0; r < repeats; r++) {
-      items.forEach((item, idx) => {
-        out.push({ key: `${item.id}-r${r}`, origIdx: idx, item });
-      });
-    }
-    return out;
-  }, [items]);
+  const total = items.length;
 
-  const poolLen = pool.length;
-
-  // Continuous 60fps smooth horizontal sliding animation across the stepped row
   useEffect(() => {
-    if (poolLen === 0) return;
-
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    const stepPx = viewportW < 640 ? 138 : viewportW < 1024 ? 175 : 196;
-    const outerLimit = viewportW < 768 ? 1.7 : viewportW < 1280 ? 2.2 : 2.6;
-    const speedCardsPerSec = 0.24; // Smooth continuous overlapping glide
-
-    const layoutAt = (pos: number) => {
-      for (let i = 0; i < poolLen; i++) {
-        const el = cardRefs.current[i];
-        if (!el) continue;
-
-        let diff = i - pos;
-        if (poolLen > 1) {
-          diff = ((diff % poolLen) + poolLen) % poolLen;
-          if (diff > poolLen / 2) diff -= poolLen;
-        }
-
-        const absDiff = Math.abs(diff);
-
-        // Overlapping stepped coverflow spacing (Image 3 "My Visual Diary" style)
-        const tx = Math.sign(diff) * (absDiff * stepPx - Math.max(0, absDiff - 1) * 18);
-
-        // Stepped scale: 1.00 center -> 0.86 at ±1 -> 0.72 at ±2
-        const scale = Math.max(0.66, 1 - absDiff * 0.14);
-
-        // Smooth edge fade-in/fade-out
-        let opacity = 1;
-        if (absDiff > outerLimit) {
-          opacity = 0;
-        } else if (absDiff > outerLimit - 0.55) {
-          opacity = Math.max(0, (outerLimit - absDiff) / 0.55);
-        } else {
-          opacity = Math.max(0.75, 1 - absDiff * 0.08);
-        }
-
-        const zIndex = Math.max(1, Math.round(20 - absDiff * 5));
-        const isCenter = absDiff < 0.45;
-
-        el.style.transform = `translate3d(calc(-50% + ${tx.toFixed(2)}px), -50%, 0) scale(${scale.toFixed(4)})`;
-        el.style.opacity = opacity.toFixed(3);
-        el.style.zIndex = String(zIndex);
-        el.style.pointerEvents = opacity > 0.25 ? 'auto' : 'none';
-
-        if (isCenter) {
-          el.setAttribute('data-center', 'true');
-        } else {
-          el.removeAttribute('data-center');
-        }
+    if (total < 2 || paused) return;
+    const id = window.setInterval(() => {
+      if (!document.hidden) {
+        setCenterIdx((prev) => (prev + 1) % total);
       }
+    }, 3400);
+    return () => window.clearInterval(id);
+  }, [total, paused]);
 
-      const nearest = ((Math.round(pos) % poolLen) + poolLen) % poolLen;
-      if (nearest !== lastCenterRef.current) {
-        lastCenterRef.current = nearest;
-        setCenterPoolIdx(nearest);
-      }
-    };
+  const visibleOffsets = useMemo(() => {
+    if (total >= 5) return [-2, -1, 0, 1, 2];
+    if (total === 4) return [-1, 0, 1, 2];
+    if (total === 3) return [-1, 0, 1];
+    if (total === 2) return [0, 1];
+    return [0];
+  }, [total]);
 
-    layoutAt(posRef.current);
+  if (!loaded || total === 0) return null;
 
-    if (poolLen < 2 || prefersReduced) return;
-
-    let rafId = 0;
-    let lastTs = performance.now();
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-
-      if (targetPosRef.current !== null) {
-        // Smooth ease toward clicked/arrow target
-        let delta = targetPosRef.current - posRef.current;
-        if (delta > poolLen / 2) delta -= poolLen;
-        if (delta < -poolLen / 2) delta += poolLen;
-        if (Math.abs(delta) < 0.008) {
-          posRef.current = ((targetPosRef.current % poolLen) + poolLen) % poolLen;
-          targetPosRef.current = null;
-        } else {
-          posRef.current = (posRef.current + delta * Math.min(1, dt * 7.5) + poolLen) % poolLen;
-        }
-      } else if (!pausedRef.current && !document.hidden) {
-        posRef.current = (posRef.current + speedCardsPerSec * dt) % poolLen;
-      }
-
-      layoutAt(posRef.current);
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
-    };
-  }, [poolLen, viewportW]);
-
-  if (!loaded || items.length === 0) return null;
-
-  const n = items.length;
-
-  const pauseBriefly = (ms?: number) => {
-    pausedRef.current = true;
-    if (resumeTimerRef.current) {
-      window.clearTimeout(resumeTimerRef.current);
-      resumeTimerRef.current = null;
-    }
-    if (ms) {
-      resumeTimerRef.current = window.setTimeout(() => {
-        pausedRef.current = false;
-      }, ms);
-    }
-  };
-
-  const glideToPoolIdx = (idx: number) => {
-    targetPosRef.current = ((idx % poolLen) + poolLen) % poolLen;
-    pauseBriefly(1600);
-  };
-
-  const goPrev = () => glideToPoolIdx(Math.round(posRef.current) - 1);
-  const goNext = () => glideToPoolIdx(Math.round(posRef.current) + 1);
-
+  const activeIdx = ((centerIdx % total) + total) % total;
   const titleText =
     mode === 'boarding_school'
       ? 'Featured Boarding Schools'
-      : section === 'management'
-        ? 'Featured Management Colleges'
-        : section === 'engineering'
-          ? 'Featured Engineering Colleges'
+      : section?.toLowerCase() === 'engineering'
+        ? 'Featured Engineering Campuses'
+        : section?.toLowerCase() === 'management'
+          ? 'Featured Management Campuses'
           : 'Featured Campuses';
 
-  const currentOrigIdx = pool[centerPoolIdx % poolLen]?.origIdx ?? 0;
+  const cardW = viewportW < 640 ? 172 : viewportW < 1024 ? 210 : 246;
+  const cardH = viewportW < 640 ? 226 : viewportW < 1024 ? 268 : 306;
+  const stageH = viewportW < 640 ? 246 : viewportW < 1024 ? 290 : 330;
+  const step1 = viewportW < 640 ? 88 : viewportW < 1024 ? 148 : 205;
+  const step2 = viewportW < 640 ? 74 : viewportW < 1024 ? 132 : 192;
 
   return (
     <section
-      className="aq-featured-showcase relative overflow-hidden rounded-3xl px-3 sm:px-6 py-2.5 sm:py-3.5 my-0"
+      aria-label={titleText}
+      className="relative mb-5 overflow-hidden rounded-3xl px-3 sm:px-6 py-4 sm:py-5"
+      style={{
+        background: 'linear-gradient(135deg, #f4f8ff 0%, #eaf2ff 55%, #eefaf8 100%)',
+      }}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => {
-        pauseBriefly();
         touchStartX.current = e.touches[0]?.clientX ?? null;
+        setPaused(true);
       }}
       onTouchEnd={(e) => {
         const startX = touchStartX.current;
         const endX = e.changedTouches[0]?.clientX ?? null;
-        if (startX !== null && endX !== null) {
-          const delta = endX - startX;
-          if (Math.abs(delta) > 36) {
-            if (delta < 0) goNext();
-            else goPrev();
-          } else {
-            pauseBriefly(1200);
-          }
-        } else {
-          pauseBriefly(1200);
+        if (startX !== null && endX !== null && Math.abs(endX - startX) > 32) {
+          setCenterIdx((prev) => (endX < startX ? (prev + 1) % total : (prev - 1 + total) % total));
         }
         touchStartX.current = null;
+        window.setTimeout(() => setPaused(false), 1600);
       }}
     >
-      {/* Soft Ambient Orbs & Floating Luminous Particles (No Moving Lines) */}
-      <div className="aq-feat-bg-fx" aria-hidden="true">
-        <div className="aq-feat-aurora aq-feat-aurora-1" />
-        <div className="aq-feat-aurora aq-feat-aurora-2" />
-        <div className="aq-feat-aurora aq-feat-aurora-3" />
-        <span className="aq-feat-glint aq-feat-glint-1" />
-        <span className="aq-feat-glint aq-feat-glint-2" />
-        <span className="aq-feat-glint aq-feat-glint-3" />
-        <span className="aq-feat-glint aq-feat-glint-4" />
-        <span className="aq-feat-glint aq-feat-glint-5" />
-      </div>
+      {/* Ambient soft background glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-16 -left-16 h-48 w-48 rounded-full bg-blue-300/25 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-teal-300/25 blur-3xl"
+      />
 
-      {/* Compact Centered Showcase Header */}
-      <div className="text-center max-w-2xl mx-auto mb-3 sm:mb-4 relative z-10">
-        <span className="inline-block text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#1d4ed8] mb-0.5">
+      {/* Compact Header */}
+      <div className="relative z-10 text-center max-w-xl mx-auto mb-2.5 sm:mb-3">
+        <span className="inline-block text-[10px] font-bold uppercase tracking-[0.16em] text-[#1d4ed8]">
           Curated Spotlight {scopeLabel ? `· ${scopeLabel}` : ''}
         </span>
         <h2
-          className="text-xl sm:text-2xl md:text-[1.85rem] font-semibold tracking-tight text-[#0b2249] leading-tight"
-          style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+          className="text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-[#0b1e4d] leading-tight"
+          style={{ fontFamily: "'Source Serif 4', Georgia, serif" }}
         >
           {titleText}
         </h2>
       </div>
 
-      {/* Image 3 Stepped Overlapping Coverflow Stage */}
-      <div className="relative flex items-center justify-center">
-        <div ref={stageRef} className="aq-slide-row-stage relative w-full overflow-hidden">
-          {pool.map(({ key, item }, poolIdx) => {
-            const isCenter = poolIdx === centerPoolIdx;
-            const href =
-              mode === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`;
-            const img = item.cover_image || item.cover_image_url || '';
-            const fee = formatInrShort(
-              mode === 'boarding_school' ? item.annual_fee_min_inr : item.min_fee_inr
-            );
-            const ratingVal = Number(item.rating || 0);
-            const viewsRaw = item.view_count ?? item.views;
-            const viewsVal = typeof viewsRaw === 'number' ? viewsRaw : null;
-            const snippet =
-              cleanSnippet(item.short_description || item.tagline || item.description) ||
-              `Verified ${mode === 'boarding_school' ? 'residential campus' : 'institution'} in ${item.city || 'India'}.`;
-            const badgeText = isCenter ? 'FEATURED' : poolIdx % 2 === 0 ? 'POPULAR' : 'TOP PICK';
+      {/* Non-Boxy 3D Fanned Automated Stage */}
+      <div
+        className="relative flex items-center justify-center w-full overflow-hidden"
+        style={{ height: stageH, perspective: '1400px' }}
+      >
+        {visibleOffsets.map((offset) => {
+          const idx = ((activeIdx + offset) % total + total) % total;
+          const item = items[idx];
+          const href = mode === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`;
+          const img = item.cover_image || item.cover_image_url || '';
+          const fee = formatInrShort(
+            mode === 'boarding_school' ? item.annual_fee_min_inr : item.min_fee_inr
+          );
+          const ratingVal = Number(item.rating || 0);
+          const viewsRaw = item.view_count ?? item.views ?? 0;
+          const snippet =
+            cleanSnippet(item.short_description || item.tagline || item.description) ||
+            `Verified ${mode === 'boarding_school' ? 'residential campus' : 'institution'} in ${item.city || 'India'}.`;
 
-            return (
+          const absOff = Math.abs(offset);
+          const tx = offset * (absOff === 2 ? step2 : step1);
+          const scale = offset === 0 ? 1 : absOff === 1 ? 0.84 : 0.7;
+          const rotY = offset === 0 ? 0 : offset < 0 ? (absOff === 1 ? 14 : 22) : absOff === 1 ? -14 : -22;
+          const zIdx = 12 - absOff * 4;
+          const opacity = offset === 0 ? 1 : absOff === 1 ? 0.92 : 0.76;
+
+          return (
+            <Link
+              key={`feat-3d-${offset}-${item.id}`}
+              href={href}
+              onClick={(e) => {
+                if (offset !== 0) {
+                  e.preventDefault();
+                  setCenterIdx(idx);
+                }
+              }}
+              style={{
+                position: 'absolute',
+                width: cardW,
+                height: cardH,
+                borderRadius: 22,
+                overflow: 'hidden',
+                background: 'linear-gradient(145deg, #173a96, #0f766e)',
+                boxShadow:
+                  offset === 0
+                    ? '0 24px 48px -14px rgba(11, 30, 77, 0.55)'
+                    : '0 16px 32px -14px rgba(11, 30, 77, 0.35)',
+                transform: `translate3d(${tx}px, ${absOff * 5}px, 0) scale(${scale}) rotateY(${rotY}deg)`,
+                transition: 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease',
+                transformStyle: 'preserve-3d',
+                zIndex: zIdx,
+                opacity,
+                textDecoration: 'none',
+              }}
+            >
+              {img && (
+                <img
+                  src={img}
+                  alt={`${item.name} campus`}
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover"
+                  onError={(e) => {
+                    const el = e.currentTarget;
+                    if (el.dataset.fb) return;
+                    el.dataset.fb = '1';
+                    el.src = mode === 'boarding_school' ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg';
+                  }}
+                />
+              )}
               <div
-                key={key}
-                ref={(el) => {
-                  cardRefs.current[poolIdx] = el;
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background:
+                    offset === 0
+                      ? 'linear-gradient(180deg, rgba(10,24,56,0.06) 24%, rgba(10,24,56,0.72) 62%, rgba(8,20,48,0.96) 100%)'
+                      : 'linear-gradient(180deg, rgba(10,24,56,0.06) 44%, rgba(8,20,48,0.9) 100%)',
                 }}
-                onMouseEnter={() => {
-                  pausedRef.current = true;
-                }}
-                onMouseLeave={() => {
-                  pausedRef.current = false;
-                }}
-                onClick={() => {
-                  if (!isCenter) glideToPoolIdx(poolIdx);
-                }}
-                className={`aq-sc-card aq-slide-row-card flex ${!isCenter ? 'cursor-pointer' : ''}`}
-              >
-                {/* Top Row: Badge Pill + Heart Icon */}
-                <div className="flex items-center justify-between gap-2 px-3.5 pt-3.5 pb-2">
-                  <span className={`aq-sc-badge ${isCenter ? 'is-center' : ''}`}>{badgeText}</span>
-                  <span className="text-[#4d6288] opacity-75" aria-hidden="true">
-                    <Heart className="w-4 h-4" />
-                  </span>
-                </div>
+              />
 
-                {/* Rounded Campus Photo */}
-                <Link
-                  href={href}
-                  className="block px-3.5 group"
-                  onClick={(e) => {
-                    if (!isCenter) {
-                      e.preventDefault();
-                      glideToPoolIdx(poolIdx);
-                    }
+              {offset === 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: 12,
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    background: 'rgba(255,255,255,0.22)',
+                    backdropFilter: 'blur(10px)',
+                    border: '1px solid rgba(255,255,255,0.38)',
+                    borderRadius: 999,
+                    padding: '3px 10px',
+                    fontSize: 10,
+                    fontWeight: 700,
+                    color: '#fff',
+                    whiteSpace: 'nowrap',
                   }}
                 >
-                  <div className="aq-sc-media h-32 sm:h-36">
-                    {img ? (
-                      <img
-                        src={img}
-                        alt={`${item.name} campus`}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-[#173a96] via-[#1d4ed8] to-[#0f766e] flex items-center justify-center text-white/80 text-xs font-semibold">
-                        AdmissionQuest Campus
-                      </div>
-                    )}
-                  </div>
-                </Link>
+                  Featured {mode === 'boarding_school' ? 'School' : 'Campus'}
+                </span>
+              )}
 
-                {/* Card Details */}
-                <div className="px-4 pt-3 pb-4 flex flex-col flex-1">
-                  <Link href={href} className="no-underline group">
-                    <h3
-                      className="text-[1.06rem] font-semibold text-[#0b2249] group-hover:text-[#1d4ed8] transition line-clamp-1"
-                      style={{ fontFamily: "'Fraunces', Georgia, serif" }}
-                    >
-                      {item.name}
-                    </h3>
-                  </Link>
-
-                  <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-[#4d6288] truncate">
-                    <MapPin className="w-3 h-3 shrink-0 text-[#2563eb]" />
-                    <span className="truncate">
-                      {[item.city, item.state].filter(Boolean).join(', ')}
-                    </span>
-                  </div>
-
-                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#4b6084] line-clamp-2 flex-1">
+              <div
+                style={{
+                  position: 'absolute',
+                  insetInline: 0,
+                  bottom: 0,
+                  padding: viewportW < 640 ? '10px 12px' : '14px 16px',
+                  color: '#fff',
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: viewportW < 640 ? 12.5 : 14.5,
+                    fontWeight: 700,
+                    lineHeight: 1.25,
+                    textShadow: '0 2px 6px rgba(0,0,0,0.45)',
+                  }}
+                  className="line-clamp-2"
+                >
+                  {item.name}
+                </div>
+                {offset === 0 && (
+                  <p className="mt-1 text-[10.5px] sm:text-[11px] text-blue-100/85 line-clamp-2 leading-snug">
                     {snippet}
                   </p>
-
-                  {/* Rating + Real DB View Count + Packages */}
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                    {ratingVal > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-[#1d4ed8]">
-                        <GraduationCap className="w-3.5 h-3.5 text-[#1d4ed8]" />
-                        {ratingVal.toFixed(1)}
-                      </span>
-                    ) : (
-                      <span className="text-[#64748b] font-medium">Verified</span>
-                    )}
-                    <span className="inline-flex items-center gap-1 text-[#1d4ed8]">
-                      <Eye className="w-3.5 h-3.5" />
-                      {(viewsVal ?? 0) >= 1000 ? `${((viewsVal ?? 0) / 1000).toFixed(1)}k` : (viewsVal ?? 0)}
-                    </span>
-                    {Boolean((item as any).highest_package_lpa) && (
-                      <span className="text-[#0f766e]">
-                        Top ₹{(item as any).highest_package_lpa} LPA
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Bottom Price/Fee + Action CTA */}
-                  <div className="mt-3 pt-2.5 border-t border-[#e2ecff] flex items-center justify-between gap-2">
-                    <span className="text-[0.86rem] font-bold text-[#0b2249] truncate">
-                      {fee || 'Fee on request'}
-                    </span>
-                    {isCenter ? (
-                      <Link
-                        href={href}
-                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#173a96] text-white text-[11.5px] font-semibold shadow-sm hover:brightness-110 transition whitespace-nowrap no-underline"
-                      >
-                        Explore →
-                      </Link>
-                    ) : (
-                      <Link
-                        href={href}
-                        aria-label={`View ${item.name}`}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#eff6ff] text-[#1d4ed8] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </Link>
-                    )}
-                  </div>
+                )}
+                <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-semibold text-blue-100">
+                  <span className="truncate">{[item.city, item.state].filter(Boolean).join(', ')}</span>
+                  <span className="shrink-0 text-teal-300 font-bold">{fee || 'Verified'}</span>
                 </div>
+                {offset === 0 && (
+                  <div className="mt-1 flex items-center gap-3 text-[10px] text-blue-100/80">
+                    {ratingVal > 0 && (
+                      <span className="inline-flex items-center gap-1">
+                        <GraduationCap className="w-3 h-3 text-teal-300" /> {ratingVal.toFixed(1)}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="w-3 h-3 text-blue-200" /> {viewsRaw}
+                    </span>
+                  </div>
+                )}
               </div>
-            );
-          })}
-        </div>
+            </Link>
+          );
+        })}
       </div>
 
-      {/* Centered Circular Arrow Buttons Below (Image 3 Style) */}
-      {n > 1 && (
-        <div className="mt-3 flex items-center justify-center gap-3 relative z-10">
+      {/* Compact Pill Controls */}
+      {total > 1 && (
+        <div className="mt-2.5 flex items-center justify-center gap-3 relative z-10">
           <button
             type="button"
-            onClick={goPrev}
+            onClick={() => setCenterIdx((prev) => (prev - 1 + total) % total)}
             aria-label="Previous featured institution"
-            className="w-9 h-9 rounded-full bg-white border border-[#0e2140]/20 text-[#0e2140] hover:bg-[#1d4ed8] hover:text-white hover:border-[#1d4ed8] shadow-sm inline-flex items-center justify-center transition cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white/90 border border-blue-200 text-[#0b1e4d] hover:bg-[#1d4ed8] hover:text-white shadow-xs inline-flex items-center justify-center transition cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
+          <span className="text-[11px] font-bold text-[#0b1e4d]">
+            {activeIdx + 1} / {total}
+          </span>
           <button
             type="button"
-            onClick={goNext}
+            onClick={() => setCenterIdx((prev) => (prev + 1) % total)}
             aria-label="Next featured institution"
-            className="w-9 h-9 rounded-full bg-white border border-[#0e2140]/20 text-[#0e2140] hover:bg-[#1d4ed8] hover:text-white hover:border-[#1d4ed8] shadow-sm inline-flex items-center justify-center transition cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white/90 border border-blue-200 text-[#0b1e4d] hover:bg-[#1d4ed8] hover:text-white shadow-xs inline-flex items-center justify-center transition cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>

@@ -249,6 +249,15 @@ export const HomeClient: React.FC<{
   const featResumeTimerRef = React.useRef<number | null>(null);
   const [featCenterIdx, setFeatCenterIdx] = useState(0);
   const [featHoverPaused, setFeatHoverPaused] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState(1280);
+  const featTouchStartX = React.useRef<number | null>(null);
+
+  useEffect(() => {
+    const updateVw = () => setViewportWidth(window.innerWidth || 1280);
+    updateVw();
+    window.addEventListener('resize', updateVw, { passive: true });
+    return () => window.removeEventListener('resize', updateVw);
+  }, []);
 
   useEffect(() => {
     setFeatCenterIdx(0);
@@ -1281,8 +1290,21 @@ export const HomeClient: React.FC<{
                       className="aq-artfy-stage"
                       onMouseEnter={() => setFeatHoverPaused(true)}
                       onMouseLeave={() => setFeatHoverPaused(false)}
-                      onTouchStart={() => setFeatHoverPaused(true)}
-                      onTouchEnd={() => setFeatHoverPaused(false)}
+                      onTouchStart={(e) => {
+                        featTouchStartX.current = e.touches[0]?.clientX ?? null;
+                        setFeatHoverPaused(true);
+                      }}
+                      onTouchEnd={(e) => {
+                        const startX = featTouchStartX.current;
+                        const endX = e.changedTouches[0]?.clientX ?? null;
+                        if (startX !== null && endX !== null && Math.abs(endX - startX) > 32) {
+                          setFeatCenterIdx((prev) =>
+                            endX < startX ? (prev + 1) % total : (prev - 1 + total) % total
+                          );
+                        }
+                        featTouchStartX.current = null;
+                        window.setTimeout(() => setFeatHoverPaused(false), 1600);
+                      }}
                     >
                       {visibleOffsets.map((offset) => {
                         const idx = ((activeIdx + offset) % total + total) % total;
@@ -1307,7 +1329,9 @@ export const HomeClient: React.FC<{
                           .trim();
                         const desc = rawDesc || `Verified ${isBs ? 'residential school' : 'institution'} in ${obj?.city || 'India'} with transparent fees and admissions.`;
                         const absOff = Math.abs(offset);
-                        const tx = offset * (absOff === 2 ? 255 : 268);
+                        const step1 = viewportWidth < 640 ? 92 : viewportWidth < 1024 ? 170 : 268;
+                        const step2 = viewportWidth < 640 ? 78 : viewportWidth < 1024 ? 152 : 255;
+                        const tx = offset * (absOff === 2 ? step2 : step1);
                         const scale = offset === 0 ? 1 : absOff === 1 ? 0.84 : 0.7;
                         const rotY = offset === 0 ? 0 : offset < 0 ? (absOff === 1 ? 14 : 22) : (absOff === 1 ? -14 : -22);
                         const zIdx = 12 - absOff * 4;
