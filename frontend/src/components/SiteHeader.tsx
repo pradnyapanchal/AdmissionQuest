@@ -62,6 +62,8 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
           alt={brandName}
           width={83}
           height={42}
+          loading="eager"
+          fetchPriority="high"
         />
         <span
           className="brand-txt text-[11.5px] sm:text-[17px] font-bold tracking-[-0.02em] whitespace-nowrap text-white shrink-0"

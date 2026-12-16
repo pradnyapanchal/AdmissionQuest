@@ -171,8 +171,8 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           >
             ♥
           </button>
-          <h4>{name}</h4>
-          <p className="lc">
+          <h4 className="shrink-0">{name}</h4>
+          <p className="lc shrink-0">
             {city}, {state}
           </p>
           <div className="tk-c" style={{ marginTop: 8, marginBottom: 8 }}>

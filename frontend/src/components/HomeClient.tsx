@@ -329,8 +329,59 @@ export const HomeClient: React.FC<{
   const [openFaqId, setOpenFaqId] = useState<number | string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSubNav, setActiveSubNav] = useState<string>('top');
+  const [activeJourneyStep, setActiveJourneyStep] = useState<number>(0);
   const jtRef = React.useRef<HTMLDivElement | null>(null);
   const subNavLockUntil = React.useRef<number>(0);
+
+  const handleJourneyStepSelect = (idx: number) => {
+    setActiveJourneyStep(idx);
+    const journeyEl = document.getElementById('journey');
+    if (!journeyEl) return;
+    const cards = journeyEl.querySelectorAll<HTMLElement>('.st');
+    const dots = journeyEl.querySelectorAll<HTMLElement>('.dots li');
+    const railf = document.getElementById('railf');
+    const jrn = document.getElementById('jrn');
+    cards.forEach((c, k) => {
+      c.classList.toggle('on', k === idx);
+      c.classList.toggle('p', k < idx);
+    });
+    dots.forEach((d, k) => d.classList.toggle('on', k <= idx));
+    if (railf) {
+      const pct = cards.length > 1 ? idx / (cards.length - 1) : 1;
+      railf.style.transform = `scaleX(${Math.max(0.15, pct)})`;
+    }
+    if (jrn) jrn.textContent = `0${idx + 1}`;
+  };
+
+  useEffect(() => {
+    const els = Array.from(document.querySelectorAll<HTMLElement>('.rv, .rl, .rr, .rz'));
+    if (!els.length) return;
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || typeof IntersectionObserver === 'undefined') {
+      els.forEach((el) => el.classList.add('in'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+    );
+    els.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.95) {
+        el.classList.add('in');
+      } else {
+        io.observe(el);
+      }
+    });
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const sections = [
@@ -887,7 +938,7 @@ export const HomeClient: React.FC<{
             )}
           </div>
           <div className="aq-mobile-girl-wrap" aria-hidden="true">
-            <img src="/hero/girl-mobile.png" alt="" className="aq-mobile-girl-img" decoding="async" />
+            <img src="/hero/girl-mobile.png" alt="" className="aq-mobile-girl-img" loading="eager" fetchPriority="high" decoding="async" />
             <MobileGalaxyOverlay />
           </div>
         </div>
@@ -1075,33 +1126,52 @@ export const HomeClient: React.FC<{
               <h2>{siteConfig.journey_heading || 'From first search to first day.'}</h2>
               <p className="sub">{siteConfig.journey_desc || 'Five clear steps from exploring options to joining your chosen campus.'}</p>
               <div className="rail"><i id="railf"></i></div>
-              <ol className="dots"><li className="on">Discover</li><li>Compare</li><li>Shortlist</li><li>Apply</li><li>Join</li></ol>
+              <ol className="dots">
+                {['Discover', 'Compare', 'Shortlist', 'Apply', 'Join'].map((label, idx) => (
+                  <li
+                    key={label}
+                    role="button"
+                    tabIndex={0}
+                    style={{ cursor: 'pointer' }}
+                    className={idx <= activeJourneyStep ? 'on' : ''}
+                    onClick={() => handleJourneyStepSelect(idx)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleJourneyStepSelect(idx);
+                      }
+                    }}
+                  >
+                    {label}
+                  </li>
+                ))}
+              </ol>
             </div>
             <div className="jr-r">
               <div className="bn" id="jrn">
-                01
+                0{activeJourneyStep + 1}
               </div>
-              <article className="st on">
+              <article className={`st ${activeJourneyStep === 0 ? 'on' : 'p'}`}>
                 <small>Step 1</small>
                 <h3>Discover</h3>
                 <p>Choose a category, then a state and city. Read verified overviews, facilities and photos.</p>
               </article>
-              <article className="st">
+              <article className={`st ${activeJourneyStep === 1 ? 'on' : activeJourneyStep > 1 ? 'p' : ''}`}>
                 <small>Step 2</small>
                 <h3>Compare</h3>
                 <p>Place institutions side by side on fees, location, accreditation and entrance exams.</p>
               </article>
-              <article className="st">
+              <article className={`st ${activeJourneyStep === 2 ? 'on' : activeJourneyStep > 2 ? 'p' : ''}`}>
                 <small>Step 3</small>
                 <h3>Shortlist</h3>
                 <p>Narrow down to a few that suit your budget and goals. Save favourites with a click.</p>
               </article>
-              <article className="st">
+              <article className={`st ${activeJourneyStep === 3 ? 'on' : activeJourneyStep > 3 ? 'p' : ''}`}>
                 <small>Step 4</small>
                 <h3>Apply</h3>
                 <p>Send enquiries from one place. Keep documents ready for counselling and admission rounds.</p>
               </article>
-              <article className="st">
+              <article className={`st ${activeJourneyStep === 4 ? 'on' : ''}`}>
                 <small>Step 5</small>
                 <h3>Join</h3>
                 <p>Confirm the fee structure and key dates directly with the institution and begin term.</p>
@@ -1783,8 +1853,8 @@ export const HomeClient: React.FC<{
         </div>
       </section>
 
-      <section id="exams" className="hz alt" data-hz data-hx="exams">
-        <div className="stick">
+      <section id="exams" className="alt" data-hx="exams" style={{ scrollMarginTop: '112px', padding: '72px 0' }}>
+        <div className="exams-flow">
           <div className="hx-fallw" aria-hidden="true">
             <canvas className="hx-net" data-m="water"></canvas>
           </div>
@@ -2063,69 +2133,81 @@ export const HomeClient: React.FC<{
           </div>
           <br />
           <div className="aq-blog-pin-grid">
-            {(homepage?.blogs?.length
-              ? homepage.blogs
-              : [
-                  {
-                    id: 1,
-                    category: 'Engineering',
-                    title: 'JEE Main vs state CET at a glance',
-                    snippet: 'Which exams open which doors, and how to plan your preparation.',
-                    image_url: '/images/eng-panel.jpg',
-                    published_at: '2026-12-10',
-                  },
-                  {
-                    id: 2,
-                    category: 'Management',
-                    title: 'MBA vs PGDM: which to choose',
-                    snippet: 'A plain comparison of recognition, fees and placements.',
-                    image_url: '/images/bs-panel.jpg',
-                    published_at: '2026-12-12',
-                  },
-                ]
-            ).map((b: any, i: number) => {
-              const blogImg = b.cover_image || b.image || b.image_url || (i % 2 === 0 ? '/images/eng-panel.jpg' : '/images/bs-panel.jpg');
-              const dateLabel = b.published_at || b.created_at
-                ? new Date(b.published_at || b.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                : b.category || 'Editorial';
-              return (
-                <Link key={b.id} className="aq-blog-pin-card rv" href={b.slug ? `/blogs/${b.slug}` : '/blogs'} style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>
-                  <svg className="aq-blog-paperclip" viewBox="0 0 48 38" fill="none" aria-hidden="true">
-                    <path d="M18 14 C18 6, 30 6, 30 14" stroke="#1e3a8a" strokeWidth="2.2" strokeLinecap="round" />
-                    <path d="M14 14 C14 2, 34 2, 34 14" stroke="#3b82f6" strokeWidth="2.2" strokeLinecap="round" />
-                    <rect x="10" y="13" width="28" height="15" rx="3" fill="#1e3a8a" stroke="#93c5fd" strokeWidth="1.5" />
-                    <path d="M12 28 L8 35 H40 L36 28 Z" fill="#173a96" />
-                    <line x1="14" y1="18" x2="34" y2="18" stroke="#bfdbfe" strokeWidth="1.4" strokeLinecap="round" />
-                  </svg>
-                  <svg className="aq-blog-corner-bloom" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                    <path d="M24 6C28 14 34 20 42 24C34 28 28 34 24 42C20 34 14 28 6 24C14 20 20 14 24 6Z" fill="#60a5fa" />
-                    <circle cx="24" cy="24" r="4" fill="#1d4ed8" />
-                  </svg>
-                  <div className="aq-blog-pin-img-wrap">
-                    <img
-                      src={blogImg}
-                      alt={b.title}
-                      loading="lazy"
-                      onError={(e) => {
-                        const img = e.currentTarget;
-                        if (img.dataset.fallbackApplied) return;
-                        img.dataset.fallbackApplied = '1';
-                        img.src = '/images/eng-panel.jpg';
-                      }}
-                    />
-                  </div>
-                  <div className="aq-blog-pin-body">
-                    <span className="aq-blog-pin-meta">{dateLabel} · {b.category || 'Guide'}</span>
-                    <h4>{b.title}</h4>
-                    <p>{b.snippet}</p>
-                    <span className="aq-blog-pin-btn">
-                      Read more <i>→</i>
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
+            {(() => {
+              const allBlogs = homepage?.blogs?.length
+                ? homepage.blogs
+                : [
+                    {
+                      id: 1,
+                      category: 'Engineering',
+                      title: 'JEE Main vs state CET at a glance',
+                      snippet: 'Which exams open which doors, and how to plan your preparation.',
+                      image_url: '/images/eng-panel.jpg',
+                      published_at: '2026-12-10',
+                    },
+                    {
+                      id: 2,
+                      category: 'Management',
+                      title: 'MBA vs PGDM: which to choose',
+                      snippet: 'A plain comparison of recognition, fees and placements.',
+                      image_url: '/images/bs-panel.jpg',
+                      published_at: '2026-12-12',
+                    },
+                  ];
+              return allBlogs.slice(0, 3).map((b: any, i: number) => {
+                const blogImg = b.cover_image || b.image || b.image_url || (i % 2 === 0 ? '/images/eng-panel.jpg' : '/images/bs-panel.jpg');
+                const dateLabel = b.published_at || b.created_at
+                  ? new Date(b.published_at || b.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                  : b.category || 'Editorial';
+                return (
+                  <Link key={b.id} className="aq-blog-pin-card rv" href={b.slug ? `/blogs/${b.slug}` : '/blogs'} style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>
+                    <svg className="aq-blog-paperclip" viewBox="0 0 48 38" fill="none" aria-hidden="true">
+                      <path d="M18 14 C18 6, 30 6, 30 14" stroke="#1e3a8a" strokeWidth="2.2" strokeLinecap="round" />
+                      <path d="M14 14 C14 2, 34 2, 34 14" stroke="#3b82f6" strokeWidth="2.2" strokeLinecap="round" />
+                      <rect x="10" y="13" width="28" height="15" rx="3" fill="#1e3a8a" stroke="#93c5fd" strokeWidth="1.5" />
+                      <path d="M12 28 L8 35 H40 L36 28 Z" fill="#173a96" />
+                      <line x1="14" y1="18" x2="34" y2="18" stroke="#bfdbfe" strokeWidth="1.4" strokeLinecap="round" />
+                    </svg>
+                    <svg className="aq-blog-corner-bloom" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                      <path d="M24 6C28 14 34 20 42 24C34 28 28 34 24 42C20 34 14 28 6 24C14 20 20 14 24 6Z" fill="#60a5fa" />
+                      <circle cx="24" cy="24" r="4" fill="#1d4ed8" />
+                    </svg>
+                    <div className="aq-blog-pin-img-wrap">
+                      <img
+                        src={blogImg}
+                        alt={b.title}
+                        loading="lazy"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (img.dataset.fallbackApplied) return;
+                          img.dataset.fallbackApplied = '1';
+                          img.src = '/images/eng-panel.jpg';
+                        }}
+                      />
+                    </div>
+                    <div className="aq-blog-pin-body">
+                      <span className="aq-blog-pin-meta">{dateLabel} · {b.category || 'Guide'}</span>
+                      <h4>{b.title}</h4>
+                      <p>{b.snippet}</p>
+                      <span className="aq-blog-pin-btn">
+                        Read more <i>→</i>
+                      </span>
+                    </div>
+                  </Link>
+                );
+              });
+            })()}
           </div>
+          {(() => {
+            const totalBlogs = (homepage?.blogs || []).length;
+            return (
+              <div style={{ marginTop: '32px', display: 'flex', justifyContent: 'center' }}>
+                <Link href="/blogs" className="btn">
+                  {totalBlogs > 3 ? `View All Blogs (${totalBlogs}) →` : 'View All Blogs →'}
+                </Link>
+              </div>
+            );
+          })()}
         </div>
       </section>
 

@@ -502,15 +502,18 @@ body.aq-home-light .aq-mobile-girl-wrap {
   body.aq-home-light .aq-girl-fg-img,
   body.aq-home-light .aq-sway-leaf,
   body.aq-home-light .aq-grass-sway-svg,
-  body.aq-home-light .aq-book-aura,
   body.aq-home-light .aq-galaxy-canvas {
     display: none !important;
+  }
+  body.aq-home-light .aq-book-aura {
+    display: block !important;
+    opacity: 0.72 !important;
   }
   body.aq-home-light .aq-svg-campus {
     opacity: 0.45 !important;
   }
-  body.aq-home-light .aq-ic-book1 { left: 2%; top: 10px; width: 64px; opacity: 0.7; }
-  body.aq-home-light .aq-ic-cap { right: 4%; left: auto; top: 12px; width: 70px; opacity: 0.7; }
+  body.aq-home-light .aq-ic-book1 { left: 2%; top: 10px; width: 64px; opacity: 0.85; animation: aqFloatSlow 5.5s ease-in-out infinite; }
+  body.aq-home-light .aq-ic-cap { right: 4%; left: auto; top: 12px; width: 70px; opacity: 0.85; animation: aqFloatSlow 6.2s ease-in-out infinite reverse; }
   body.aq-home-light .aq-exact-hw {
     flex-direction: column !important;
     align-items: center !important;
@@ -891,11 +894,11 @@ body.aq-home-light .hero-pop-cnt {
   }
   body.aq-home-light .hero14 form.hs14 {
     flex-direction: row !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
-    border-radius: 999px !important;
-    padding: 4px 4px 4px 12px !important;
-    gap: 4px !important;
+    border-radius: 20px !important;
+    padding: 8px 10px !important;
+    gap: 6px !important;
     margin-top: 14px !important;
     margin-bottom: 0 !important;
     min-height: 44px !important;
@@ -907,33 +910,34 @@ body.aq-home-light .hero-pop-cnt {
   body.aq-home-light .hero14 form.hs14 input,
   body.aq-home-light .hero14 form.hs14 input[type='search'] {
     order: 1 !important;
-    flex: 1 1 0% !important;
+    flex: 1 1 180px !important;
     min-width: 0 !important;
-    width: auto !important;
+    width: 100% !important;
     min-height: 36px !important;
     height: 36px !important;
-    padding: 4px 4px !important;
+    padding: 4px 8px !important;
     font-size: 13px !important;
   }
   body.aq-home-light .hero14 form.hs14 .sb-chips {
     order: 2 !important;
-    flex: 0 0 auto !important;
+    flex: 1 1 auto !important;
     width: auto !important;
     margin: 0 !important;
   }
   body.aq-home-light .hero14 form.hs14 .sb-b {
-    padding: 4px 6px !important;
-    font-size: 11.5px !important;
-    max-width: 96px !important;
+    padding: 4px 10px !important;
+    font-size: 12px !important;
+    max-width: none !important;
+    width: 100% !important;
     height: 34px !important;
   }
   body.aq-home-light .hero14 form.hs14 .sb-go {
     order: 3 !important;
     flex: 0 0 auto !important;
     width: auto !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    padding: 0 14px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 16px !important;
     font-size: 12.5px !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -3573,9 +3577,9 @@ body.aq-home-light .aq-course-fold-marquee-card {
 /* ── Layered Binder-Clip Letter Cards (Website Theme Colors, Clean Edges) ── */
 body.aq-home-light .aq-blog-pin-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 34px;
-  padding: 22px 8px 18px;
+  padding: 22px 10px 18px;
 }
 body.aq-home-light .aq-blog-pin-card {
   position: relative;
@@ -3863,7 +3867,7 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     padding: 6px 10px !important;
     font-size: 0.72rem !important;
   }
-  /* Mobile Header Buttons Compact + One-Line Hero Search */
+  /* Mobile Header Buttons Compact + Responsive Hero Search */
   body.aq-home-light header#nv .header-login,
   body.aq-home-light header#nv a.gs {
     height: 28px !important;
@@ -3871,32 +3875,36 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     padding: 0 8px !important;
     gap: 4px !important;
     border-radius: 8px !important;
+    min-width: 0 !important;
   }
   body.aq-home-light .hero14 form.hs14 {
-    flex-wrap: nowrap !important;
-    padding: 4px 4px 4px 10px !important;
-    gap: 4px !important;
+    flex-wrap: wrap !important;
+    border-radius: 18px !important;
+    padding: 8px 10px !important;
+    gap: 6px !important;
   }
   body.aq-home-light .hero14 form.hs14 input {
     min-width: 0 !important;
-    font-size: 11.5px !important;
+    flex: 1 1 100% !important;
+    font-size: 12.5px !important;
   }
   body.aq-home-light .hero14 form.hs14 .sb-b {
-    font-size: 11px !important;
-    max-width: 86px !important;
+    font-size: 11.5px !important;
+    max-width: none !important;
+    width: 100% !important;
   }
   body.aq-home-light .hero14 form.hs14 .sb-go {
-    padding: 7px 10px !important;
-    font-size: 11px !important;
+    padding: 7px 14px !important;
+    font-size: 11.5px !important;
     white-space: nowrap !important;
   }
-  /* Stabilize mobile images & scholarships waterfall (prevent jitter/fluctuation) */
-  body.aq-home-light #find-path img,
-  body.aq-home-light #journey img,
-  body.aq-home-light #scholarships canvas,
-  body.aq-home-light #scholarships .aq-leaf-card {
-    animation: none !important;
-    transform: none !important;
+  /* Gentle GPU-composited motion on mobile + safe bottom clearance for floating CTA */
+  body.aq-home-light .aq-mobile-girl-wrap {
+    animation: aqFloatSlow 6s ease-in-out infinite;
+  }
+  body.aq-home-light section:last-of-type,
+  body.aq-home-light footer {
+    padding-bottom: 68px !important;
   }
   /* Smaller FAQs on mobile */
   body.aq-home-light #faq summary,
@@ -3916,6 +3924,17 @@ body.aq-home-light #faq .faq-a {
 @keyframes aqFadeSlide {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+@keyframes aqFloatSlow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -8px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.aq-home-light .aq-ic-book1,
+  body.aq-home-light .aq-ic-cap,
+  body.aq-home-light .aq-mobile-girl-wrap {
+    animation: none !important;
+  }
 }
 body.aq-home-light #help .cf input,
 body.aq-home-light #help .cf select,
