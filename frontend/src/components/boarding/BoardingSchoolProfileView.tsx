@@ -520,8 +520,18 @@ export const BoardingSchoolProfileView: React.FC<BoardingSchoolProfileViewProps>
                   </span>
                 </div>
 
-                <h1 className="text-2xl sm:text-3xl lg:text-[2.15rem] font-extrabold tracking-tight text-white leading-tight">
-                  {data?.name}
+                <h1 className="font-serif text-2xl sm:text-3xl lg:text-[2.25rem] font-extrabold tracking-tight text-white leading-tight">
+                  {(() => {
+                    const words = String(data?.name || '').trim().split(/\s+/);
+                    if (words.length <= 1) return data?.name;
+                    const last = words.pop();
+                    return (
+                      <>
+                        {words.join(' ')}{' '}
+                        <span className="text-[#f97316]">{last}</span>
+                      </>
+                    );
+                  })()}
                 </h1>
 
                 <p className="mt-1.5 flex items-center gap-1.5 text-sm text-blue-100/90">

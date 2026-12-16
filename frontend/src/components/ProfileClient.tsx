@@ -954,221 +954,206 @@ export const ProfileClient: React.FC<{
       {/* Unified Shared AdmissionQuest Navigation Header */}
       <SiteHeader />
 
-      {/* EDITORIAL FRAMED SHOWCASE PROFILE HERO (ADMISSIONQUEST THEME) */}
-      <section className="pf-showcase-wrap" ref={heroRef}>
-        <div className="pf-showcase-card" ref={infoRef}>
-          {/* Full-Width Rounded Campus Cover Banner with Floating Back, Views/Rating & Identity Badge */}
-          <div className="pf-sc-banner">
-            {coverImg ? (
-              <img
-                src={coverImg}
-                alt={data.name}
-                className="pf-sc-banner-img"
-                onError={(e) => {
-                  const imgEl = e.currentTarget;
-                  const tried = Number(imgEl.dataset.fallbackIdx || '0');
-                  const nextUrl = dbPhotoCandidates[tried + 1];
-                  if (nextUrl) {
-                    imgEl.dataset.fallbackIdx = String(tried + 1);
-                    imgEl.src = nextUrl;
-                  }
-                }}
-              />
-            ) : (
-              <svg className="pf-sc-banner-img" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                <defs>
-                  <linearGradient id="aqPfSky" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#bfdbfe" />
-                    <stop offset="65%" stopColor="#dbeafe" />
-                    <stop offset="100%" stopColor="#e0f2fe" />
-                  </linearGradient>
-                  <linearGradient id="aqPfGrass" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#22c55e" />
-                    <stop offset="100%" stopColor="#15803d" />
-                  </linearGradient>
-                </defs>
-                <rect width="1000" height="310" fill="url(#aqPfSky)" />
-                <ellipse cx="220" cy="78" rx="74" ry="20" fill="#ffffff" opacity="0.75" />
-                <ellipse cx="720" cy="62" rx="88" ry="22" fill="#ffffff" opacity="0.7" />
-                <rect y="300" width="1000" height="120" fill="url(#aqPfGrass)" />
-                <rect x="275" y="138" width="450" height="172" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
-                <rect x="275" y="126" width="450" height="14" fill="#1d4ed8" />
-                <polygon points="410,126 500,66 590,126" fill="#173a96" />
-                <rect x="462" y="178" width="76" height="132" rx="4" fill="#1e3a8a" />
-                <polygon points="462,310 538,310 578,420 422,420" fill="#e2e8f0" />
-                {[308, 366, 578, 636].map((wx) => (
-                  <g key={wx}>
-                    <rect x={wx} y="168" width="38" height="44" rx="4" fill="#60a5fa" />
-                    <rect x={wx} y="232" width="38" height="44" rx="4" fill="#60a5fa" />
-                  </g>
-                ))}
-                <rect x="138" y="230" width="14" height="82" fill="#78350f" />
-                <circle cx="145" cy="202" r="46" fill="#166534" />
-                <circle cx="212" cy="285" r="24" fill="#15803d" />
-                <rect x="842" y="234" width="14" height="78" fill="#78350f" />
-                <circle cx="849" cy="206" r="44" fill="#166534" />
-                <circle cx="782" cy="288" r="22" fill="#15803d" />
-              </svg>
-            )}
-            <div className="pf-sc-banner-scrim" aria-hidden="true" />
+      {/* ADMISSIONQUEST SPLIT-HERO PROFILE BANNER (NAVY/BLUE/TEAL/ORANGE THEME) */}
+      <section
+        ref={heroRef}
+        className="relative overflow-hidden text-white"
+        style={{
+          background: 'linear-gradient(125deg, #0b1e4d 0%, #132d6e 56%, #1d4ed8 100%)',
+          borderBottom: '1px solid rgba(147, 197, 253, 0.22)',
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9" ref={infoRef}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            {/* Left Editorial Info Column */}
+            <div className="lg:col-span-7 space-y-4 min-w-0">
+              <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-blue-100/90">
+                <Link
+                  href={backHref}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3 py-1 font-semibold text-white hover:bg-white/20 transition no-underline"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>{kind === 'boarding_school' ? 'Boarding Schools' : 'Institutes'}</span>
+                </Link>
+                <span className="text-white/40">›</span>
+                <span className="truncate font-semibold text-white">{data.name}</span>
+              </nav>
 
-            <button type="button" onClick={() => router.back()} className="pf-sc-back-pill">
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back</span>
-            </button>
-
-            <div className="pf-sc-views-pill">
-              <span className="inline-flex items-center gap-1.5" title="Profile views">
-                <Eye className="w-3.5 h-3.5 text-[#7dd3fc]" />
-                <span>{viewCount.toLocaleString('en-IN')} {viewCount === 1 ? 'view' : 'views'}</span>
-              </span>
-              {Number(data.rating) > 0 && (
-                <>
-                  <span className="opacity-40">•</span>
-                  <span className="inline-flex items-center gap-1 text-[#93c5fd] font-bold">
-                    <GraduationCap className="w-3.5 h-3.5 text-[#93c5fd]" />
-                    {Number(data.rating).toFixed(1)}
-                  </span>
-                </>
+              {eyebrowText && (
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#38bdf8] m-0">
+                  {eyebrowText}
+                </p>
               )}
-            </div>
 
-            <div className="pf-sc-id-pill hidden sm:flex">
-              <div className="pf-sc-id-avatar">
-                {data.logo || data.logo_url ? (
-                  <img src={data.logo || data.logo_url} alt="" className="w-full h-full object-contain p-1" />
-                ) : (
-                  <span>{(data.name || 'AQ').slice(0, 2).toUpperCase()}</span>
+              <h1 className="font-serif text-2xl sm:text-3xl lg:text-[2.4rem] font-bold leading-[1.15] tracking-tight text-white m-0">
+                {(() => {
+                  const words = String(data.name || '').trim().split(/\s+/);
+                  if (words.length <= 1) return data.name;
+                  const last = words.pop();
+                  return (
+                    <>
+                      {words.join(' ')}{' '}
+                      <span className="text-[#f97316]">{last}</span>
+                    </>
+                  );
+                })()}
+              </h1>
+
+              {/* Compact Fact Pills */}
+              <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                {Number(data.rating) > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f97316] px-3 py-1 font-bold text-white shadow-sm">
+                    ★ {Number(data.rating).toFixed(1)}
+                  </span>
                 )}
-              </div>
-              <div className="min-w-0">
-                <div className="text-[12px] font-bold text-white truncate max-w-[200px]">{data.name}</div>
-                <div className="text-[10.5px] text-[#bfdbfe] truncate">
-                  {[data.city, data.state].filter(Boolean).join(', ')}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Two-Column Editorial Strip: 3 Circular Gallery Thumbnails (Left) + Institution Details (Right) */}
-          <div className="pf-sc-body">
-            <div className="pf-sc-gallery-col">
-              <button
-                type="button"
-                onClick={() => {
-                  selectTab('campus');
-                  setTimeout(() => {
-                    document.getElementById('gallery-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }, 80);
-                }}
-                className="pf-sc-circles-btn"
-                aria-label={`Open Gallery (${data.images?.length || 0} photos)`}
-              >
-                <div className="pf-sc-circles">
-                  {[0, 1, 2].map((idx) => {
-                    const thumbUrl = data.images?.[idx]?.image || data.images?.[idx]?.url;
-                    const fallbackBgs = [
-                      'linear-gradient(135deg, #60a5fa, #2563eb)',
-                      'linear-gradient(135deg, #34d399, #0d9488)',
-                      'linear-gradient(135deg, #818cf8, #4f46e5)',
-                    ];
-                    return (
-                      <span
-                        key={idx}
-                        className="pf-sc-circle"
-                        style={
-                          thumbUrl
-                            ? { backgroundImage: `url(${thumbUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }
-                            : { background: fallbackBgs[idx] }
-                        }
-                      />
-                    );
-                  })}
-                </div>
-                <span className="pf-sc-gallery-lbl">Gallery ({data.images?.length || 0})</span>
-              </button>
-            </div>
-
-            <div className="pf-sc-info-col">
-              {eyebrowText && <p className="pf-sc-eyebrow">{eyebrowText}</p>}
-              <h1 className="pf-sc-title">{data.name}</h1>
-              <div className="pf-sc-loc-row">
-                <span className="inline-flex items-center gap-1.5 text-[#36507a]">
-                  <MapPin className="w-3.5 h-3.5 text-[#2563eb] shrink-0" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3 py-1 text-blue-50 font-medium">
+                  <MapPin className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
                   <span>{[data.city, data.state].filter(Boolean).join(', ')}</span>
                 </span>
-                <span className="text-[#cbd5e1]">•</span>
-                <span className="text-[#4d6288]">
-                  {Number(data.reviews_count ?? 0) > 0
-                    ? `${Number(data.reviews_count).toLocaleString('en-IN')} ${Number(data.reviews_count) === 1 ? 'review' : 'reviews'}`
-                    : 'No reviews yet'}
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3 py-1 text-blue-50 font-medium">
+                  <Eye className="w-3.5 h-3.5 text-[#38bdf8]" />
+                  <span>{viewCount.toLocaleString('en-IN')} {viewCount === 1 ? 'view' : 'views'}</span>
                 </span>
-                {topStats.slice(0, 2).map((s) => (
-                  <React.Fragment key={s.label}>
-                    <span className="text-[#cbd5e1]">•</span>
-                    <span className="text-[#0f766e] font-semibold">
-                      {s.label}: {s.value}
-                    </span>
-                  </React.Fragment>
-                ))}
+                {Number(data.reviews_count ?? 0) > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#0d9488]/30 border border-[#14b8a6]/40 px-3 py-1 text-teal-100 font-semibold">
+                    {Number(data.reviews_count).toLocaleString('en-IN')} reviews
+                  </span>
+                )}
               </div>
-              <p className="pf-sc-desc">{shortDesc}</p>
+
+              {shortDesc && (
+                <p className="text-sm sm:text-[15px] leading-relaxed text-blue-100/90 line-clamp-3 max-w-2xl m-0">
+                  {shortDesc}
+                </p>
+              )}
+
+              {/* Key Facts Strip (only real values) */}
+              {topStats.length > 0 && (
+                <div className="flex flex-wrap items-center gap-5 pt-1">
+                  {topStats.slice(0, 3).map((s) => (
+                    <div key={s.label}>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#93c5fd]">
+                        {s.label}
+                      </div>
+                      <div className="text-base sm:text-lg font-extrabold text-white">
+                        {s.value}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Action Buttons Row */}
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('profile-counselling-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-xs sm:text-sm font-bold shadow-lg transition cursor-pointer"
+                >
+                  <span>Enquire Now</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={shortlisted}
+                  onClick={toggleShortlist}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                    shortlisted
+                      ? 'bg-[#0d9488] border-[#14b8a6] text-white'
+                      : 'bg-white/10 border-white/25 text-white hover:bg-white/20'
+                  }`}
+                >
+                  <span>{shortlisted ? '♥ Shortlisted' : '♡ Shortlist'}</span>
+                </button>
+
+                <Link
+                  href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 border border-white/25 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold transition no-underline"
+                >
+                  <span>Compare</span>
+                </Link>
+
+                <Link
+                  href={`/institution/register?claim=1&id=${encodeURIComponent(String(data.id || ''))}&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 border border-white/25 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold transition no-underline"
+                >
+                  <span>Claim {kind === 'boarding_school' ? 'School' : 'College'}</span>
+                </Link>
+
+                {Boolean(brochureUrl) && (
+                  <button
+                    type="button"
+                    onClick={() => window.open(brochureUrl, '_blank', 'noopener,noreferrer')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 border border-white/25 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold transition cursor-pointer"
+                  >
+                    <span>Brochure</span>
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
 
-          {/* Clean Action Buttons Row */}
-          <div className="pf-sc-actions">
-            <button
-              type="button"
-              className={`pf-sc-btn pf-sc-btn-blue ${shortlisted ? 'is-saved' : ''}`}
-              aria-pressed={shortlisted}
-              onClick={toggleShortlist}
-            >
-              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2">
-                <path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.8a4.3 4.3 0 0 1 7.5 2.7c0 5.4-7.5 10-7.5 10z" />
-              </svg>
-              <span>{shortlisted ? 'Shortlisted' : 'Shortlist'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => document.getElementById('profile-counselling-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-              className="pf-sc-btn pf-sc-btn-teal"
-            >
-              <span>Enquire Now</span>
-            </button>
-
-            <Link
-              href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
-              className="pf-sc-btn pf-sc-btn-outline"
-            >
-              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2">
-                <path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
-              </svg>
-              <span>Compare</span>
-            </Link>
-
-            <Link
-              href={`/institution/register?claim=1&id=${encodeURIComponent(String(data.id || ''))}&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
-              className="pf-sc-btn pf-sc-btn-outline"
-              title="Authorized representative? Claim & manage this institution profile"
-            >
-              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2">
-                <path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z" />
-                <path d="M9 12l2 2 4-4" />
-              </svg>
-              <span>Claim {kind === 'boarding_school' ? 'School' : 'College'}</span>
-            </Link>
-
-            {Boolean(brochureUrl) && (
-              <button
-                type="button"
-                className="pf-sc-btn pf-sc-btn-outline"
-                onClick={() => window.open(brochureUrl, '_blank', 'noopener,noreferrer')}
-              >
-                <span>Brochure</span>
-              </button>
-            )}
+            {/* Right Framed Campus Image + Floating Logo */}
+            <div className="lg:col-span-5">
+              <div className="relative rounded-2xl overflow-hidden border-2 border-white/25 shadow-2xl bg-[#09193c] aspect-[16/10] lg:aspect-[4/3]">
+                {coverImg ? (
+                  <img
+                    src={coverImg}
+                    alt={`${data.name}, ${data.city || 'India'} campus`}
+                    loading="eager"
+                    fetchPriority="high"
+                    className="w-full h-full object-cover block"
+                    onError={(e) => {
+                      const imgEl = e.currentTarget;
+                      const tried = Number(imgEl.dataset.fallbackIdx || '0');
+                      const nextUrl = dbPhotoCandidates[tried + 1];
+                      if (nextUrl) {
+                        imgEl.dataset.fallbackIdx = String(tried + 1);
+                        imgEl.src = nextUrl;
+                      }
+                    }}
+                  />
+                ) : (
+                  <svg className="w-full h-full block" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="aqPfSky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#bfdbfe" />
+                        <stop offset="65%" stopColor="#dbeafe" />
+                        <stop offset="100%" stopColor="#e0f2fe" />
+                      </linearGradient>
+                      <linearGradient id="aqPfGrass" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#22c55e" />
+                        <stop offset="100%" stopColor="#15803d" />
+                      </linearGradient>
+                    </defs>
+                    <rect width="1000" height="310" fill="url(#aqPfSky)" />
+                    <rect y="300" width="1000" height="120" fill="url(#aqPfGrass)" />
+                    <rect x="275" y="138" width="450" height="172" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
+                    <rect x="275" y="126" width="450" height="14" fill="#1d4ed8" />
+                    <polygon points="410,126 500,66 590,126" fill="#173a96" />
+                    <rect x="462" y="178" width="76" height="132" rx="4" fill="#1e3a8a" />
+                  </svg>
+                )}
+                {(data.logo || data.logo_url) && (
+                  <div className="absolute bottom-3 right-3 w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white p-1.5 shadow-xl border border-slate-200 flex items-center justify-center overflow-hidden">
+                    <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
+                  </div>
+                )}
+                {data.images?.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectTab('campus');
+                      setTimeout(() => {
+                        document.getElementById('gallery-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }, 80);
+                    }}
+                    className="absolute bottom-3 left-3 px-3 py-1.5 rounded-full bg-[#0b1e4d]/85 border border-white/25 text-white text-[11px] font-semibold backdrop-blur-sm hover:bg-[#1d4ed8] transition cursor-pointer"
+                  >
+                    Gallery ({data.images.length})
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -3025,6 +3010,36 @@ export const ProfileClient: React.FC<{
           </div>
         );
       })()}
+
+      {/* CRAWLABLE DOWNSIDE NAVIGATION BAR */}
+      <nav aria-label="Related institution links" className="bg-[#eff6ff] border-t border-slate-200 py-5 px-4 pb-20 lg:pb-6">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-[#0e2140] mr-1">Explore More:</span>
+            <Link href={backHref} className="px-3 py-1.5 rounded-full bg-white border border-slate-200 font-semibold text-[#1d4ed8] hover:bg-[#1d4ed8] hover:text-white transition no-underline">
+              All {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'} →
+            </Link>
+            {data.state && (
+              <Link href={`${backHref}?state=${encodeURIComponent(data.state)}`} className="px-3 py-1.5 rounded-full bg-white border border-slate-200 font-semibold text-[#0e2140] hover:border-[#1d4ed8] transition no-underline">
+                {kind === 'boarding_school' ? 'Schools' : 'Colleges'} in {data.state}
+              </Link>
+            )}
+            {data.city && (
+              <Link href={`${backHref}?city=${encodeURIComponent(data.city)}`} className="px-3 py-1.5 rounded-full bg-white border border-slate-200 font-semibold text-[#0e2140] hover:border-[#1d4ed8] transition no-underline">
+                {kind === 'boarding_school' ? 'Schools' : 'Colleges'} in {data.city}
+              </Link>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/compare" className="px-3 py-1.5 rounded-full bg-[#0b1e4d] text-white font-semibold hover:bg-[#1d4ed8] transition no-underline">
+              Compare Institutions
+            </Link>
+            <Link href="/counselling" className="px-3 py-1.5 rounded-full bg-[#0d9488] text-white font-semibold hover:brightness-110 transition no-underline">
+              Free Counselling
+            </Link>
+          </div>
+        </div>
+      </nav>
 
       <SiteFooter />
 
