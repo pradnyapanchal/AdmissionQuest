@@ -133,7 +133,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
       if (!document.hidden) {
         setCenterIdx((prev) => (prev + 1) % total);
       }
-    }, 3400);
+    }, 2400);
     return () => window.clearInterval(id);
   }, [total, paused]);
 
@@ -157,19 +157,16 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           ? 'Featured Management Campuses'
           : 'Featured Campuses';
 
-  const cardW = viewportW < 640 ? 236 : viewportW < 1024 ? 276 : 316;
-  const cardH = viewportW < 640 ? 286 : viewportW < 1024 ? 316 : 344;
-  const stageH = viewportW < 640 ? 304 : viewportW < 1024 ? 336 : 366;
-  const step1 = viewportW < 640 ? 156 : viewportW < 1024 ? 235 : 295;
-  const step2 = viewportW < 640 ? 205 : viewportW < 1024 ? 315 : 410;
+  const cardW = viewportW < 640 ? 228 : viewportW < 1024 ? 264 : 296;
+  const cardH = viewportW < 640 ? 280 : viewportW < 1024 ? 308 : 334;
+  const stageH = viewportW < 640 ? 296 : viewportW < 1024 ? 324 : 352;
+  const step1 = viewportW < 640 ? 148 : viewportW < 1024 ? 215 : 262;
+  const step2 = viewportW < 640 ? 195 : viewportW < 1024 ? 385 : 492;
 
   return (
     <section
       aria-label={titleText}
-      className="relative mb-3 overflow-hidden rounded-2xl border border-[#bfdbfe]/80 px-2 sm:px-4 py-3"
-      style={{
-        background: 'linear-gradient(135deg, #f0f6ff 0%, #e6f0ff 55%, #ecfdf5 100%)',
-      }}
+      className="relative mb-2 px-0 py-1 bg-transparent"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => {
@@ -183,29 +180,31 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           setCenterIdx((prev) => (endX < startX ? (prev + 1) % total : (prev - 1 + total) % total));
         }
         touchStartX.current = null;
-        window.setTimeout(() => setPaused(false), 1600);
+        window.setTimeout(() => setPaused(false), 1400);
       }}
     >
-      {/* Compact Header */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 max-w-6xl mx-auto px-2 mb-2">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#1d4ed8] text-white text-[10px] font-bold uppercase tracking-[0.12em]">
-            Spotlight {scopeLabel ? `· ${scopeLabel}` : ''}
-          </span>
-          <h2
-            className="text-base sm:text-xl font-bold tracking-tight text-[#0b1e4d] leading-tight m-0"
-            style={{ fontFamily: "'Source Serif 4', Georgia, serif" }}
-          >
-            {titleText}
-          </h2>
-        </div>
+      {/* Compact Header (No White Box) */}
+      <div className="relative z-10 flex flex-wrap items-center justify-center gap-3 max-w-6xl mx-auto px-2 mb-2">
+        <span
+          className="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.12em] shadow-xs"
+          style={{ backgroundColor: '#1d4ed8', color: '#ffffff' }}
+        >
+          Spotlight {scopeLabel ? `· ${scopeLabel}` : ''}
+        </span>
+        <h2
+          className="text-base sm:text-xl font-bold tracking-tight text-[#0b1e4d] leading-tight m-0"
+          style={{ fontFamily: "'Source Serif 4', Georgia, serif" }}
+        >
+          {titleText}
+        </h2>
         {total > 1 && (
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setCenterIdx((prev) => (prev - 1 + total) % total)}
               aria-label="Previous featured institution"
-              className="w-7 h-7 rounded-full bg-white border border-blue-200 text-[#0b1e4d] hover:bg-[#1d4ed8] hover:text-white shadow-xs inline-flex items-center justify-center transition cursor-pointer"
+              style={{ backgroundColor: '#ffffff', color: '#0b1e4d' }}
+              className="w-7 h-7 rounded-full border border-[#93c5fd] hover:bg-[#1d4ed8] hover:text-white shadow-xs inline-flex items-center justify-center transition cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -216,7 +215,8 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
               type="button"
               onClick={() => setCenterIdx((prev) => (prev + 1) % total)}
               aria-label="Next featured institution"
-              className="w-7 h-7 rounded-full bg-white border border-blue-200 text-[#0b1e4d] hover:bg-[#1d4ed8] hover:text-white shadow-xs inline-flex items-center justify-center transition cursor-pointer"
+              style={{ backgroundColor: '#ffffff', color: '#0b1e4d' }}
+              className="w-7 h-7 rounded-full border border-[#93c5fd] hover:bg-[#1d4ed8] hover:text-white shadow-xs inline-flex items-center justify-center transition cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -282,26 +282,20 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                 flexDirection: 'column',
               }}
             >
-              {/* Top Clear Campus Image (55% height, unobstructed) */}
+              {/* Top Clear Campus Image (54% height, always shows campus/fallback photo) */}
               <div className="relative w-full h-[54%] bg-[#dbeafe] overflow-hidden shrink-0">
-                {img ? (
-                  <img
-                    src={img}
-                    alt={`${item.name} campus`}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                    onError={(e) => {
-                      const el = e.currentTarget;
-                      if (el.dataset.fb) return;
-                      el.dataset.fb = '1';
-                      el.src = mode === 'boarding_school' ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg';
-                    }}
-                  />
-                ) : (
-                  <div className="h-full w-full bg-gradient-to-br from-[#dbeafe] to-[#bfdbfe] flex items-center justify-center text-[#1d4ed8] font-bold text-lg">
-                    {(item.name || 'AQ').slice(0, 2).toUpperCase()}
-                  </div>
-                )}
+                <img
+                  src={img || (mode === 'boarding_school' ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg')}
+                  alt={`${item.name} campus`}
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                  onError={(e) => {
+                    const el = e.currentTarget;
+                    if (el.dataset.fb) return;
+                    el.dataset.fb = '1';
+                    el.src = mode === 'boarding_school' ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg';
+                  }}
+                />
                 <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#0b1e4d]/85 text-white text-[10px] font-bold shadow-xs">
                   Featured {mode === 'boarding_school' ? 'School' : 'Campus'}
                 </span>

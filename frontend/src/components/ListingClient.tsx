@@ -180,12 +180,12 @@ export const ListingClient: React.FC<{
   };
 
   const updateParam = (key: string, val: string) => {
-    router.push(buildParamHref(key, val));
+    router.push(buildParamHref(key, val), { scroll: false });
   };
 
   const clearAllFilters = () => {
     const base = mode === 'boarding_school' ? '/boarding-schools' : '/colleges';
-    router.push(section && mode !== 'boarding_school' ? `${base}?section=${section}` : base);
+    router.push(section && mode !== 'boarding_school' ? `${base}?section=${section}` : base, { scroll: false });
   };
 
   const activeFilters: [string, string][] = [
@@ -284,7 +284,8 @@ export const ListingClient: React.FC<{
                 onClick={() => router.back()}
                 aria-label="Go back"
                 title="Go back"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#93c5fd]/75 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-sm font-bold text-white shadow-[0_4px_14px_rgba(37,99,235,0.45)] hover:brightness-110 transition cursor-pointer"
+                style={{ background: '#1d4ed8', color: '#ffffff' }}
+                className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#93c5fd]/75 text-sm font-bold shadow-[0_4px_14px_rgba(37,99,235,0.35)] hover:brightness-110 transition cursor-pointer"
               >
                 &larr;
               </button>
@@ -326,26 +327,26 @@ export const ListingClient: React.FC<{
             {(() => {
               const fallbackDesc =
                 mode === 'boarding_school'
-                  ? 'Compare verified CBSE, ICSE, IB and IGCSE residential schools across India by annual fees, hostel life, sports infrastructure and admissions.'
+                  ? 'Compare verified CBSE, ICSE, IB and IGCSE residential schools across India by annual tuition and boarding fees, hostel life, sports infrastructure, faculty ratios, safety standards and admission timelines. Filter by state, city, gender type and fee budget to shortlist the right campus for your child.'
                   : section === 'engineering'
-                    ? 'Compare verified B.Tech, B.E. and M.Tech engineering colleges across India by JEE Main and state CET cutoffs, tuition fees, placements and campus facilities.'
+                    ? 'Compare verified B.Tech, B.E., M.Tech and Diploma engineering colleges across India by JEE Main and state CET cutoffs, annual tuition fees, highest and average placement packages, NBA/NAAC accreditations, laboratories and hostel facilities across top Indian cities.'
                     : section === 'management'
-                      ? 'Compare verified MBA, PGDM and BBA business schools across India by CAT, XAT and CMAT cutoffs, fee structure, placements and rankings.'
-                      : 'Compare verified engineering, management and residential institutions across India by fees, entrance exams, placements and student reviews.';
+                      ? 'Compare verified MBA, PGDM and BBA business schools across India by CAT, XAT, CMAT and MAT cutoffs, complete fee structures, median placement packages, specializations in Finance, Marketing and Analytics, and alumni networks.'
+                      : 'Compare verified engineering, management and residential institutions across India by annual fee structure, accepted entrance exams, placement records, rankings, campus facilities and verified student reviews. Use filters below to narrow by state, city, ownership or budget.';
               const descText =
                 !city && !state && !course
                   ? fallbackDesc
                   : initialSeo?.seo_description || dynamicSeo.description || fallbackDesc;
-              const isLong = descText.length > 165;
+              const isLong = descText.length > 145;
               return (
                 <div className="max-w-2xl mx-auto">
                   <p className="text-xs sm:text-sm leading-relaxed text-[#36507a]">
-                    {showFullDesc || !isLong ? descText : `${descText.slice(0, 165).trim()}…`}
+                    {showFullDesc || !isLong ? descText : `${descText.slice(0, 145).trim()}…`}
                     {isLong && (
                       <button
                         type="button"
                         onClick={() => setShowFullDesc((v) => !v)}
-                        className="ml-1.5 text-xs font-semibold text-[#1d4ed8] hover:text-[#0b2249] transition cursor-pointer"
+                        className="ml-1.5 text-xs font-bold text-[#1d4ed8] hover:text-[#0b2249] underline underline-offset-2 transition cursor-pointer"
                       >
                         {showFullDesc ? 'Show less ▴' : 'Read more ▾'}
                       </button>
@@ -488,24 +489,27 @@ export const ListingClient: React.FC<{
             </div>
 
             {activeFilters.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#8cafeb]/15">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-[#9db0ca]">Active Filters:</span>
+                  <span className="font-bold text-[#0b1e4d]">Active Filters:</span>
                   {activeFilters.map(([k, v]) => (
                     <button
                       key={k}
                       type="button"
                       onClick={() => updateParam(k, '')}
-                      className="px-2.5 py-0.5 rounded-full bg-[#3d7bff]/25 text-[#dbeafe] hover:bg-[#3d7bff]/40 cursor-pointer"
+                      style={{ backgroundColor: '#dbeafe', color: '#0b1e4d' }}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[#93c5fd] font-bold hover:brightness-95 transition cursor-pointer"
                     >
-                      {v} ×
+                      <span>{v}</span>
+                      <span className="text-[#1d4ed8]">×</span>
                     </button>
                   ))}
                 </div>
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="text-xs text-[#35d0c0] hover:underline font-medium cursor-pointer"
+                  style={{ backgroundColor: '#fee2e2', color: '#b91c1c' }}
+                  className="px-3 py-1 rounded-full border border-[#fecaca] text-xs font-bold hover:brightness-95 transition cursor-pointer"
                 >
                   Clear All
                 </button>
@@ -601,7 +605,7 @@ export const ListingClient: React.FC<{
                               else next.delete('state');
                               next.delete('city');
                               next.set('page', '1');
-                              router.push(`${mode === 'boarding_school' ? '/boarding-schools' : '/colleges'}?${next.toString()}`);
+                              router.push(`${mode === 'boarding_school' ? '/boarding-schools' : '/colleges'}?${next.toString()}`, { scroll: false });
                             }}
                             className="w-full flex items-center gap-2.5 py-1 text-left text-sm text-[#1e293b] hover:text-[#1d4ed8] transition cursor-pointer"
                           >
