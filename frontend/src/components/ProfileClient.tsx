@@ -972,16 +972,35 @@ export const ProfileClient: React.FC<{
       {/* Unified Shared AdmissionQuest Navigation Header */}
       <SiteHeader />
 
-      {/* ADMISSIONQUEST DOUBLE-WAVE SKY/BLUE CUTOUT HERO (CAMPUS IN MIDDLE, WAVES LEFT & RIGHT) */}
+      {/* ADMISSIONQUEST IMAGE-4 SOFT-BLUE S-CURVE CUTOUT HERO */}
       <section
         ref={heroRef}
-        className="relative overflow-hidden text-white bg-[#0b1e4d]"
+        className="relative overflow-hidden text-[#0b1e4d] bg-[#cfe1ff]"
         style={{
-          borderBottom: '1px solid rgba(147, 197, 253, 0.25)',
+          borderBottom: '1px solid rgba(37, 99, 235, 0.16)',
         }}
       >
-        {/* Center-Right Campus Photo framed cleanly between Left & Right-Corner Wave Cutouts */}
-        <div className="hidden lg:block absolute inset-y-0 left-[44%] right-0 bg-[#09193c]">
+        {/* Top-Right Breadcrumb Bar inside Hero */}
+        <div className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 flex items-center justify-between gap-3 text-xs">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[#1e3a5f] min-w-0">
+            <Link
+              href={backHref}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/85 border border-[#bfdbfe] px-3 py-1 font-semibold text-[#0b1e4d] hover:bg-white transition no-underline shadow-xs shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>{kind === 'boarding_school' ? 'Boarding Schools' : 'Institutes'}</span>
+            </Link>
+            <span className="text-[#4d6288]">/</span>
+            <span className="truncate font-semibold text-[#0b1e4d]">{data.name}</span>
+          </nav>
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/85 border border-[#bfdbfe] px-3 py-1 font-semibold text-[#0b1e4d] shadow-xs">
+            <Eye className="w-3.5 h-3.5 text-[#2563eb]" />
+            <span>{viewCount.toLocaleString('en-IN')} {viewCount === 1 ? 'view' : 'views'}</span>
+          </span>
+        </div>
+
+        {/* Center-Right Campus Photo framed cleanly between Soft-Blue S-Curve & Right-Corner Wave */}
+        <div className="hidden lg:block absolute inset-y-0 left-[46%] right-0 bg-[#dcebff]">
           {coverImg ? (
             <img
               src={coverImg}
@@ -1001,63 +1020,51 @@ export const ProfileClient: React.FC<{
             />
           ) : (
             <svg className="w-full h-full block" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <rect width="1000" height="310" fill="#bfdbfe" />
-              <rect y="300" width="1000" height="120" fill="#15803d" />
+              <rect width="1000" height="310" fill="#dbeafe" />
+              <rect y="300" width="1000" height="120" fill="#86efac" />
               <rect x="275" y="138" width="450" height="172" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
               <rect x="275" y="126" width="450" height="14" fill="#1d4ed8" />
               <polygon points="410,126 500,66 590,126" fill="#173a96" />
               <rect x="462" y="178" width="76" height="132" rx="4" fill="#1e3a8a" />
             </svg>
           )}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#0b1e4d]/45 via-transparent to-[#0284c7]/25"
-          />
-          {/* Right-Corner Layered Sky-Blue Wave Cutout (mirrors Image 3) */}
+          {/* Right-Corner Layered Sky-Blue Wave Cutout */}
           <svg
-            viewBox="0 0 420 520"
+            viewBox="0 0 380 520"
             preserveAspectRatio="none"
             aria-hidden="true"
-            className="absolute inset-y-0 right-0 w-[34%] h-full pointer-events-none z-10"
+            className="absolute inset-y-0 right-0 w-[30%] h-full pointer-events-none z-10"
           >
             <defs>
-              <linearGradient id="aqRightWaveTop" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.88" />
-                <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.96" />
+              <linearGradient id="aqRightWave1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.82" />
+                <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.95" />
               </linearGradient>
-              <linearGradient id="aqRightWaveBot" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#0284c7" stopOpacity="0.92" />
-                <stop offset="100%" stopColor="#0b1e4d" stopOpacity="0.98" />
+              <linearGradient id="aqRightWave2" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#0284c7" stopOpacity="0.88" />
+                <stop offset="100%" stopColor="#0b1e4d" stopOpacity="0.96" />
               </linearGradient>
             </defs>
-            <path d="M 160 0 C 240 60, 320 95, 420 75 L 420 0 Z" fill="url(#aqRightWaveTop)" />
-            <path d="M 185 0 C 255 48, 330 80, 420 62" fill="none" stroke="rgba(224,242,254,0.85)" strokeWidth="2.5" />
-            <path d="M 80 520 C 185 450, 295 435, 420 330 L 420 520 Z" fill="url(#aqRightWaveBot)" />
-            <path d="M 110 520 C 205 462, 310 448, 420 355" fill="none" stroke="rgba(186,230,253,0.8)" strokeWidth="2.5" />
+            <path d="M 150 0 C 230 55, 305 85, 380 70 L 380 0 Z" fill="url(#aqRightWave1)" />
+            <path d="M 175 0 C 245 45, 315 72, 380 58" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="2" />
+            <path d="M 85 520 C 185 455, 285 435, 380 340 L 380 520 Z" fill="url(#aqRightWave2)" />
+            <path d="M 112 520 C 202 468, 296 448, 380 364" fill="none" stroke="rgba(224,242,254,0.85)" strokeWidth="2" />
           </svg>
-
-          {(data.logo || data.logo_url) && (
-            <div className="absolute bottom-5 right-6 z-20 w-16 h-16 rounded-2xl bg-white p-1.5 shadow-2xl border border-slate-200 flex items-center justify-center overflow-hidden">
-              <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
-            </div>
-          )}
           {data.images?.length > 1 && (
             <button
               type="button"
-              onClick={() => {
-                selectTab('campus');
-              }}
-              className="absolute bottom-5 right-24 z-20 px-3.5 py-1.5 rounded-full bg-[#0b1e4d]/85 border border-white/30 text-white text-xs font-semibold backdrop-blur-sm hover:bg-[#1d4ed8] transition cursor-pointer"
+              onClick={() => selectTab('campus')}
+              className="absolute bottom-5 right-6 z-20 px-4 py-1.5 rounded-full bg-white/95 border border-[#bfdbfe] text-[#0b1e4d] text-xs font-bold shadow-md hover:bg-[#1d4ed8] hover:text-white transition cursor-pointer"
             >
               Gallery ({data.images.length})
             </button>
           )}
         </div>
 
-        {/* Left Center-Cutout Gradient Panel on Desktop (double-wave sky-blue ribbon from Image 3) */}
+        {/* Left Powder-Blue S-Curve Wave Cutout Panel on Desktop (Image 4 Style) */}
         <div
           aria-hidden="true"
-          className="hidden lg:block absolute inset-y-0 left-0 w-[60%] pointer-events-none z-10"
+          className="hidden lg:block absolute inset-y-0 left-0 w-[62%] pointer-events-none z-10"
         >
           <svg
             viewBox="0 0 900 540"
@@ -1065,95 +1072,77 @@ export const ProfileClient: React.FC<{
             className="w-full h-full block"
           >
             <defs>
-              <linearGradient id="aqCutoutIce" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#e0f2fe" />
-                <stop offset="50%" stopColor="#38bdf8" />
-                <stop offset="100%" stopColor="#2563eb" />
+              <linearGradient id="aqPowderWaveOuter" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
+                <stop offset="55%" stopColor="#60a5fa" stopOpacity="0.85" />
+                <stop offset="100%" stopColor="#2563eb" stopOpacity="0.9" />
               </linearGradient>
-              <linearGradient id="aqCutoutMain" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#071739" />
-                <stop offset="50%" stopColor="#0e2c6b" />
-                <stop offset="100%" stopColor="#0284c7" />
+              <linearGradient id="aqPowderMain" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#d7e7ff" />
+                <stop offset="52%" stopColor="#b2cffb" />
+                <stop offset="100%" stopColor="#8bb5f3" />
               </linearGradient>
             </defs>
-            {/* Soft sky-blue outer double wave */}
             <path
-              d="M 0 0 L 790 0 C 710 130, 860 220, 845 340 C 830 445, 715 495, 625 540 L 0 540 Z"
-              fill="url(#aqCutoutIce)"
-              opacity="0.92"
+              d="M 0 0 L 795 0 C 715 135, 855 225, 838 345 C 824 448, 712 496, 622 540 L 0 540 Z"
+              fill="url(#aqPowderWaveOuter)"
             />
-            {/* Main deep navy -> royal blue -> ocean blue body */}
             <path
-              d="M 0 0 L 765 0 C 685 130, 828 220, 812 340 C 798 445, 685 495, 590 540 L 0 540 Z"
-              fill="url(#aqCutoutMain)"
+              d="M 0 0 L 765 0 C 685 135, 822 225, 805 345 C 790 448, 680 496, 588 540 L 0 540 Z"
+              fill="url(#aqPowderMain)"
             />
-            {/* Crisp white/ice inner wave highlight */}
             <path
-              d="M 765 0 C 685 130, 828 220, 812 340 C 798 445, 685 495, 590 540"
+              d="M 765 0 C 685 135, 822 225, 805 345 C 790 448, 680 496, 588 540"
               fill="none"
-              stroke="rgba(224, 242, 254, 0.85)"
+              stroke="rgba(255, 255, 255, 0.9)"
               strokeWidth="3"
             />
           </svg>
         </div>
 
         {/* Content Container */}
-        <div
-          className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10 lg:py-12"
-          ref={infoRef}
-        >
+        <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pb-10" ref={infoRef}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            {/* Left Editorial Info Column (Image 2 Bold Highlighted Typography) */}
+            {/* Left Editorial Info Column (Exact Image 4 Typography, White Pills & Buttons) */}
             <div className="lg:col-span-7 space-y-4 min-w-0 pr-0 lg:pr-10">
-              <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-blue-100/95">
-                <Link
-                  href={backHref}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-3 py-1 font-semibold text-white hover:bg-white/25 transition no-underline"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>{kind === 'boarding_school' ? 'Boarding Schools' : 'Institutes'}</span>
-                </Link>
-                <span className="text-white/50">›</span>
-                <span className="truncate font-semibold text-white">{data.name}</span>
-              </nav>
+              {/* White Rounded Logo Card */}
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 shadow-md border border-white/80 flex items-center justify-center overflow-hidden">
+                {data.logo || data.logo_url ? (
+                  <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
+                ) : (
+                  <span className="font-serif font-bold text-lg text-[#0b1e4d]">
+                    {(data.name || 'AQ').slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+              </div>
 
-              {eyebrowText && (
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#7dd3fc] m-0">
-                  {eyebrowText}
-                </p>
-              )}
-
-              <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.12] tracking-tight text-white m-0 drop-shadow-sm">
-                {(() => {
-                  const words = String(data.name || '').trim().split(/\s+/);
-                  if (words.length <= 1) return data.name;
-                  const last = words.pop();
-                  return (
-                    <>
-                      {words.join(' ')}{' '}
-                      <span className="text-[#f97316]">{last}</span>
-                    </>
-                  );
-                })()}
+              <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.65rem] font-bold leading-[1.12] tracking-tight text-[#0b1e4d] m-0">
+                {data.name}
               </h1>
 
-              {/* High-Contrast Fact Pills */}
-              <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-[13px]">
+              {/* Crisp White Pill Badges */}
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[#0b1e4d] font-semibold shadow-xs border border-[#bfdbfe]">
+                  <MapPin className="w-3.5 h-3.5 text-[#2563eb] shrink-0" />
+                  <span>{[data.city, data.state].filter(Boolean).join(', ')}</span>
+                </span>
+                {data.ownership && (
+                  <span className="inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-[#0b1e4d] font-semibold shadow-xs border border-[#bfdbfe]">
+                    {data.ownership} institute
+                  </span>
+                )}
                 {Number(data.rating) > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f97316] px-3.5 py-1 font-bold text-white shadow-md">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f97316] px-3.5 py-1.5 text-white font-bold shadow-xs">
                     ★ {Number(data.rating).toFixed(1)}
                   </span>
                 )}
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-3.5 py-1 text-white font-semibold backdrop-blur-sm">
-                  <MapPin className="w-3.5 h-3.5 text-[#7dd3fc] shrink-0" />
-                  <span>{[data.city, data.state].filter(Boolean).join(', ')}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-3.5 py-1 text-white font-semibold backdrop-blur-sm">
-                  <Eye className="w-3.5 h-3.5 text-[#7dd3fc]" />
-                  <span>{viewCount.toLocaleString('en-IN')} {viewCount === 1 ? 'view' : 'views'}</span>
-                </span>
+                {data.established_year && (
+                  <span className="inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-[#0b1e4d] font-semibold shadow-xs border border-[#bfdbfe]">
+                    Est. {data.established_year}
+                  </span>
+                )}
                 {Number(data.reviews_count ?? 0) > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#0d9488] px-3.5 py-1 text-white font-bold shadow-sm">
+                  <span className="inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-[#0d9488] font-bold shadow-xs border border-[#bfdbfe]">
                     {Number(data.reviews_count).toLocaleString('en-IN')} reviews
                   </span>
                 )}
@@ -1161,28 +1150,28 @@ export const ProfileClient: React.FC<{
 
               {shortDesc && (
                 <div className="space-y-1.5 max-w-2xl">
-                  <p className="text-[15px] sm:text-base leading-relaxed text-blue-50/95 line-clamp-3 m-0">
+                  <p className="text-[15px] sm:text-base leading-relaxed text-[#1e3a5f] line-clamp-3 m-0">
                     {shortDesc}
                   </p>
                   <button
                     type="button"
                     onClick={() => selectTab('overview')}
-                    className="inline-flex items-center gap-1 text-xs sm:text-[13px] font-bold text-[#7dd3fc] hover:text-white underline underline-offset-4 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs sm:text-[13px] font-bold text-[#1d4ed8] hover:text-[#0b1e4d] underline underline-offset-4 cursor-pointer"
                   >
                     Read Full About &amp; Highlights ↓
                   </button>
                 </div>
               )}
 
-              {/* Key Facts Strip (only real values) */}
+              {/* 3-Column Bold Key Stats (only real values) */}
               {topStats.length > 0 && (
                 <div className="flex flex-wrap items-center gap-6 pt-1">
                   {topStats.slice(0, 3).map((s) => (
-                    <div key={s.label} className="border-l-2 border-[#38bdf8] pl-3">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#bae6fd]">
+                    <div key={s.label}>
+                      <div className="text-[11px] font-semibold text-[#36507a]">
                         {s.label}
                       </div>
-                      <div className="text-base sm:text-lg font-extrabold text-white">
+                      <div className="font-serif text-lg sm:text-xl font-bold text-[#0b1e4d]">
                         {s.value}
                       </div>
                     </div>
@@ -1190,24 +1179,24 @@ export const ProfileClient: React.FC<{
                 </div>
               )}
 
-              {/* Action Buttons Row */}
+              {/* Exact Image 4 Action Buttons Row */}
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => document.getElementById('profile-counselling-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-xs sm:text-sm font-bold shadow-lg transition cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-xs sm:text-sm font-bold shadow-md transition cursor-pointer"
                 >
-                  <span>Enquire Now</span>
+                  <span>Enquire now</span>
                 </button>
 
                 <button
                   type="button"
                   aria-pressed={shortlisted}
                   onClick={toggleShortlist}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer ${
                     shortlisted
-                      ? 'bg-[#0d9488] border-[#14b8a6] text-white'
-                      : 'bg-white/15 border-white/30 text-white hover:bg-white/25'
+                      ? 'bg-[#0d9488] border-[#0d9488] text-white'
+                      : 'bg-white border-[#bfdbfe] text-[#0b1e4d] hover:bg-[#eff6ff]'
                   }`}
                 >
                   <span>{shortlisted ? '♥ Shortlisted' : '♡ Shortlist'}</span>
@@ -1215,23 +1204,23 @@ export const ProfileClient: React.FC<{
 
                 <Link
                   href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/15 border border-white/30 text-white hover:bg-white/25 text-xs sm:text-sm font-semibold transition no-underline"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white border border-[#bfdbfe] text-[#0b1e4d] hover:bg-[#eff6ff] text-xs sm:text-sm font-semibold shadow-xs transition no-underline"
                 >
                   <span>Compare</span>
                 </Link>
 
                 <Link
                   href={`/institution/register?claim=1&id=${encodeURIComponent(String(data.id || ''))}&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/15 border border-white/30 text-white hover:bg-white/25 text-xs sm:text-sm font-semibold transition no-underline"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white border border-[#bfdbfe] text-[#0b1e4d] hover:bg-[#eff6ff] text-xs sm:text-sm font-semibold shadow-xs transition no-underline"
                 >
-                  <span>Claim {kind === 'boarding_school' ? 'School' : 'College'}</span>
+                  <span>Claim {kind === 'boarding_school' ? 'school' : 'college'}</span>
                 </Link>
 
                 {Boolean(brochureUrl) && (
                   <button
                     type="button"
                     onClick={() => window.open(brochureUrl, '_blank', 'noopener,noreferrer')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/15 border border-white/30 text-white hover:bg-white/25 text-xs sm:text-sm font-semibold transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white border border-[#bfdbfe] text-[#0b1e4d] hover:bg-[#eff6ff] text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
                   >
                     <span>Brochure</span>
                   </button>
@@ -1239,9 +1228,9 @@ export const ProfileClient: React.FC<{
               </div>
             </div>
 
-            {/* Mobile Framed Campus Photo (Desktop uses center-right cutout above) */}
+            {/* Mobile Framed Campus Photo */}
             <div className="lg:hidden">
-              <div className="relative rounded-2xl overflow-hidden border-2 border-white/25 shadow-2xl bg-[#09193c] aspect-[16/10]">
+              <div className="relative rounded-2xl overflow-hidden border-2 border-white shadow-xl bg-[#dcebff] aspect-[16/10]">
                 {coverImg ? (
                   <img
                     src={coverImg}
@@ -1252,16 +1241,11 @@ export const ProfileClient: React.FC<{
                   />
                 ) : (
                   <svg className="w-full h-full block" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                    <rect width="1000" height="310" fill="#bfdbfe" />
-                    <rect y="300" width="1000" height="120" fill="#15803d" />
+                    <rect width="1000" height="310" fill="#dbeafe" />
+                    <rect y="300" width="1000" height="120" fill="#86efac" />
                     <rect x="275" y="138" width="450" height="172" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
                     <rect x="275" y="126" width="450" height="14" fill="#1d4ed8" />
                   </svg>
-                )}
-                {(data.logo || data.logo_url) && (
-                  <div className="absolute bottom-3 right-3 w-12 h-12 rounded-xl bg-white p-1 shadow-lg border border-slate-200 flex items-center justify-center overflow-hidden">
-                    <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
-                  </div>
                 )}
               </div>
             </div>
@@ -1528,8 +1512,8 @@ export const ProfileClient: React.FC<{
               <div id="sec-courses" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 <section className="pb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
-                      {data.popular_name || data.name} Courses &amp; Eligibility ({filteredCourses.length})
+                    <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0b1e4d] border-l-4 border-[#2563eb] pl-3">
+                      {data.popular_name || data.name}{data.city ? `, ${data.city}` : ''}{data.state ? `, ${data.state}` : ''} — Courses &amp; Eligibility ({filteredCourses.length})
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5 pl-3.5">
                       Each degree programme is listed in its own table with intake, eligibility, entrance exams, and tuition fee.
@@ -1614,8 +1598,8 @@ export const ProfileClient: React.FC<{
             {(kind === 'boarding_school' ? data.fees?.length > 0 : (feeSections.hasAny || Boolean(data.fee_breakdown_override?.recurring?.length || data.fee_breakdown_override?.one_time?.length || data.fee_breakdown_override?.yearly_totals?.length))) && (
               <div id="sec-fees" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 <section className="pb-4 space-y-1">
-                  <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
-                    {data.section_headings?.fees || `${data.popular_name || data.name} — Fee Structure (${data.fees?.length || feeSections.programmeBreakdowns.length})`}
+                  <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0b1e4d] border-l-4 border-[#2563eb] pl-3">
+                    {data.section_headings?.fees || `${data.popular_name || data.name}${data.city ? `, ${data.city}` : ''}${data.state ? `, ${data.state}` : ''} — Fee Structure (${data.fees?.length || feeSections.programmeBreakdowns.length})`}
                   </h2>
                   <p className="text-xs text-slate-500 pl-3.5">
                     {kind === 'boarding_school'
@@ -1977,8 +1961,8 @@ export const ProfileClient: React.FC<{
               </div>
             )}
 
-            {/* SECTION 4: ADMISSIONS — CLEAN EDITORIAL TABLES + BOARDING ADMISSIONS */}
-            {Boolean(data) && (
+            {/* SECTION 4: ADMISSIONS — ONLY RENDER WHEN ADMISSION CONTENT EXISTS */}
+            {availableTabs.some((t) => t.id === 'admission') && (
               <div id="sec-admission" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 {kind === 'boarding_school' && (data.deadline_date || data.application_fee || data.urgent_dates?.length > 0 || data.admission_steps?.length > 0 || data.documents_required?.length > 0) && (
                   <>
@@ -2269,8 +2253,8 @@ export const ProfileClient: React.FC<{
               );
             })()}
 
-            {/* SECTION 6: PLACEMENTS */}
-            {Boolean(data) && (
+            {/* SECTION 6: PLACEMENTS — ONLY RENDER WHEN PLACEMENT CONTENT EXISTS */}
+            {availableTabs.some((t) => t.id === 'placements') && (
               <div id="sec-placements" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 {(data.highest_package_lpa ||
                   data.average_package_lpa ||
@@ -2366,8 +2350,8 @@ export const ProfileClient: React.FC<{
               </div>
             )}
 
-            {/* SECTION 7: RANKINGS, RESULTS, ALUMNI & FAQS */}
-            {Boolean(data) && (
+            {/* SECTION 7: RANKINGS, RESULTS, ALUMNI & FAQS — ONLY RENDER WHEN CONTENT EXISTS */}
+            {availableTabs.some((t) => t.id === 'rankings') && (
               <div id="sec-rankings" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 {kind === 'boarding_school' && data.show_results !== false && data.results?.length > 0 && (
                   <section className="py-5 first:pt-0 space-y-3">
