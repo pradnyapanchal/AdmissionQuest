@@ -432,7 +432,7 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
             qs = qs.filter(url_path=url_p)
         return qs
 
-    @decorators.action(detail=False, methods=['get'], url_path='resolve', permission_classes=[AllowAny])
+    @action(detail=False, methods=['get'], url_path='resolve', permission_classes=[AllowAny])
     def resolve(self, request):
         slug = str(request.query_params.get('slug') or '').strip().lower().strip('/')
         if not slug:
