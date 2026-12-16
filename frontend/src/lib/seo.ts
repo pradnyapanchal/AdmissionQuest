@@ -189,36 +189,61 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
     data.website,
     ...(data.social_links || []).map((s: any) => s.url).filter(Boolean),
   ].filter(Boolean);
+  const profileUrl = `${SITE_URL}/${kind === 'boarding_school' ? 'boarding-school' : 'college'}/${slug}`;
+  const parentName = kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges';
+  const parentUrl = `${SITE_URL}/${kind === 'boarding_school' ? 'boarding-schools' : 'colleges'}`;
+  const hasRating = Number(data.rating) > 0 && Number(data.reviews_count) > 0;
 
   return {
     '@context': 'https://schema.org',
-    '@type': kind === 'boarding_school' ? 'School' : 'CollegeOrUniversity',
-    name: data.name,
-    alternateName: data.popular_name || undefined,
-    url: `${SITE_URL}/${kind === 'boarding_school' ? 'boarding-school' : 'college'}/${slug}`,
-    logo: data.logo || data.logo_url || undefined,
-    image: data.cover_image || data.cover_image_url || undefined,
-    description: data.description || undefined,
-    telephone: data.phone || undefined,
-    email: data.email || undefined,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: data.address || data.locality || undefined,
-      addressLocality: data.city,
-      addressRegion: data.state,
-      postalCode: data.pincode || undefined,
-      addressCountry: data.country || 'IN',
-    },
-    ...(data.latitude && data.longitude
-      ? {
-          geo: {
-            '@type': 'GeoCoordinates',
-            latitude: data.latitude,
-            longitude: data.longitude,
-          },
-        }
-      : {}),
-    ...(sameAs.length > 0 ? { sameAs } : {}),
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: parentName, item: parentUrl },
+          { '@type': 'ListItem', position: 3, name: data.name, item: profileUrl },
+        ],
+      },
+      {
+        '@type': kind === 'boarding_school' ? 'School' : 'CollegeOrUniversity',
+        name: data.name,
+        alternateName: data.popular_name || undefined,
+        url: profileUrl,
+        logo: data.logo || data.logo_url || undefined,
+        image: data.cover_image || data.cover_image_url || undefined,
+        description: data.description || data.short_description || undefined,
+        telephone: data.phone || undefined,
+        email: data.email || undefined,
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: data.address || data.locality || undefined,
+          addressLocality: data.city,
+          addressRegion: data.state,
+          postalCode: data.pincode || undefined,
+          addressCountry: data.country || 'IN',
+        },
+        ...(data.latitude && data.longitude
+          ? {
+              geo: {
+                '@type': 'GeoCoordinates',
+                latitude: data.latitude,
+                longitude: data.longitude,
+              },
+            }
+          : {}),
+        ...(hasRating
+          ? {
+              aggregateRating: {
+                '@type': 'AggregateRating',
+                ratingValue: Number(data.rating).toFixed(1),
+                reviewCount: Number(data.reviews_count),
+              },
+            }
+          : {}),
+        ...(sameAs.length > 0 ? { sameAs } : {}),
+      },
+    ],
   };
 }
 

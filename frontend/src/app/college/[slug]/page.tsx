@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ProfileClient } from '@/components/ProfileClient';
 import { resolveRedirectPath } from '@/lib/api';
 import { buildHreflang, buildInstitutionJsonLd, buildProfileSEO, fetchInstitutionSEO, parseMetaRobots, parseProfileSlug, SITE_URL } from '@/lib/seo';
@@ -15,6 +15,12 @@ export async function generateMetadata({
   const { slug: rawSlug } = await params;
   const { slug } = parseProfileSlug(rawSlug);
   const data = await fetchInstitutionSEO('college', slug);
+  if (!data) {
+    return {
+      title: 'College Not Found | AdmissionQuest',
+      robots: { index: false, follow: false },
+    };
+  }
   const computed = buildProfileSEO('college', data);
   const canonical = data?.canonical_url || `${SITE_URL}/college/${slug}`;
 
@@ -31,6 +37,7 @@ export async function generateMetadata({
       title: computed.title,
       description: computed.description,
       url: canonical,
+      siteName: 'AdmissionQuest',
       type: 'website',
     },
     twitter: {
@@ -50,6 +57,7 @@ export default async function CollegeProfilePage({ params }: { params: Promise<{
     if (redir.found && redir.new_path && redir.status_code !== 410) {
       redirect(redir.new_path);
     }
+    notFound();
   }
   const jsonLd = buildInstitutionJsonLd('college', data, slug);
   return (

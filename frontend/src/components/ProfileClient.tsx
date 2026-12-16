@@ -2936,6 +2936,21 @@ export const ProfileClient: React.FC<{
       </div>
       </div>
 
+      {/* MOBILE STICKY BOTTOM ENQUIRY BAR */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0b1e4d]/95 backdrop-blur-md border-t border-[#93c5fd]/25 px-4 py-2.5 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-white truncate">{data.name}</div>
+          <div className="text-[11px] text-[#93c5fd] truncate">{[data.city, data.state].filter(Boolean).join(', ')}</div>
+        </div>
+        <button
+          type="button"
+          onClick={() => document.getElementById('profile-counselling-form')?.scrollIntoView({ behavior: 'smooth' })}
+          className="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white text-xs font-bold shadow-md cursor-pointer"
+        >
+          Enquire Now
+        </button>
+      </div>
+
       {lightboxIdx !== null && data.images?.[lightboxIdx] && (() => {
         const imgs = data.images;
         const active = imgs[lightboxIdx];
