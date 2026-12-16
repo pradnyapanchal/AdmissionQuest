@@ -560,4 +560,111 @@ class NotificationSetting(models.Model):
         db_table = 'accounts_notification_settings'
 
 
+class EmailBroadcastSettings(models.Model):
+    """Configurable rate-limit and provider daily-cap settings for bulk email broadcasts."""
+
+    batch_size = models.PositiveIntegerField(default=20)
+    batch_delay_minutes = models.PositiveIntegerField(default=5)
+    daily_limit = models.PositiveIntegerField(default=300)
+    max_retries = models.PositiveIntegerField(default=3)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_email_broadcast_settings'
+
+
+class EmailBroadcastCampaign(models.Model):
+    """Rate-limited Super Admin email broadcast campaign to institution owners."""
+
+    STATUS_CHOICES = [
+        ('draft', 'Draft'),
+        ('scheduled', 'Scheduled'),
+        ('running', 'Running'),
+        ('paused', 'Paused'),
+        ('completed', 'Completed'),
+        ('cancelled', 'Cancelled'),
+        ('failed', 'Failed'),
+    ]
+
+    title = models.CharField(max_length=180)
+    subject = models.CharField(max_length=255)
+    body_html = models.TextField()
+    body_text = models.TextField(blank=True, default='')
+    banner_url = models.URLField(max_length=500, blank=True, default='')
+    attachment_url = models.URLField(max_length=500, blank=True, default='')
+    template_key = models.CharField(max_length=80, blank=True, default='')
+    audience_filters = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft', db_index=True)
+    scheduled_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    batch_size = models.PositiveIntegerField(default=20)
+    batch_delay_minutes = models.PositiveIntegerField(default=5)
+    total_recipients = models.PositiveIntegerField(default=0)
+    sent_count = models.PositiveIntegerField(default=0)
+    failed_count = models.PositiveIntegerField(default=0)
+    skipped_count = models.PositiveIntegerField(default=0)
+    open_count = models.PositiveIntegerField(default=0)
+    click_count = models.PositiveIntegerField(default=0)
+    bounce_count = models.PositiveIntegerField(default=0)
+    next_run_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'accounts_email_broadcast_campaign'
+        ordering = ['-created_at', '-id']
+
+
+class EmailBroadcastRecipient(models.Model):
+    """Per-recipient delivery, retry, open/click tracking, and error log."""
+
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('sent', 'Sent'),
+        ('failed', 'Failed'),
+        ('skipped', 'Skipped'),
+        ('bounced', 'Bounced'),
+        ('unsubscribed', 'Unsubscribed'),
+    ]
+
+    campaign = models.ForeignKey(EmailBroadcastCampaign, on_delete=models.CASCADE, related_name='recipients')
+    owner_id = models.IntegerField(null=True, blank=True)
+    email = models.CharField(max_length=255, db_index=True)
+    owner_name = models.CharField(max_length=160, blank=True, default='')
+    school_name = models.CharField(max_length=255, blank=True, default='')
+    city = models.CharField(max_length=120, blank=True, default='')
+    category = models.CharField(max_length=80, blank=True, default='')
+    plan_name = models.CharField(max_length=80, blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', db_index=True)
+    attempts = models.PositiveIntegerField(default=0)
+    last_error = models.TextField(blank=True, default='')
+    tracking_token = models.CharField(max_length=64, unique=True, db_index=True)
+    opened_at = models.DateTimeField(null=True, blank=True)
+    clicked_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    next_retry_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'accounts_email_broadcast_recipient'
+        unique_together = [('campaign', 'email')]
+        ordering = ['id']
+
+
+class EmailUnsubscribe(models.Model):
+    """Global opt-out list respected on all broadcast sends."""
+
+    email = models.CharField(max_length=255, unique=True, db_index=True)
+    reason = models.CharField(max_length=255, blank=True, default='user_unsubscribe')
+    source_campaign_id = models.IntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'accounts_email_unsubscribe'
+        ordering = ['-created_at']
+
+
+
 

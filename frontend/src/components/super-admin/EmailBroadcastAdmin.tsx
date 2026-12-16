@@ -1,0 +1,887 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Send,
+  Clock,
+  Pause,
+  Play,
+  XCircle,
+  RefreshCw,
+  Sliders,
+  Users,
+  Eye,
+  AlertTriangle,
+  CheckCircle2,
+  BookmarkPlus,
+  Mail,
+  FileText,
+  Ban,
+  RotateCcw,
+} from 'lucide-react';
+import { api } from '@/lib/api';
+
+interface BroadcastCampaign {
+  id: number;
+  title: string;
+  subject: string;
+  body_html: string;
+  banner_url: string;
+  attachment_url: string;
+  status: 'draft' | 'scheduled' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed';
+  scheduled_at: string | null;
+  batch_size: number;
+  batch_delay_minutes: number;
+  total_recipients: number;
+  sent_count: number;
+  failed_count: number;
+  skipped_count: number;
+  pending_count: number;
+  open_count: number;
+  click_count: number;
+  bounce_count: number;
+  next_run_at: string | null;
+  created_at: string;
+}
+
+interface RecipientLog {
+  id: number;
+  email: string;
+  owner_name: string;
+  school_name: string;
+  city: string;
+  category: string;
+  plan_name: string;
+  status: string;
+  attempts: number;
+  last_error: string;
+  opened_at: string | null;
+  clicked_at: string | null;
+  sent_at: string | null;
+}
+
+const PRESET_TEMPLATES: Record<string, { label: string; subject: string; body_html: string }> = {
+  offer: {
+    label: 'Partner Offer',
+    subject: 'Exclusive AdmissionQuest Partner Offer for {{school_name}}',
+    body_html:
+      '<h2 style="margin:0 0 12px;color:#0b1e4d;">Boost Admissions for {{school_name}}</h2>' +
+      '<p>Dear <strong>{{owner_name}}</strong>,</p>' +
+      '<p>Unlock featured placement, verified student enquiries, and priority visibility across AdmissionQuest for the upcoming admissions cycle.</p>' +
+      '<p style="margin:20px 0;"><a href="https://admission-quest.vercel.app/owner/dashboard" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:8px;font-weight:700;">Claim Partner Upgrade</a></p>' +
+      '<p style="color:#4d6288;font-size:13px;">Warm regards,<br/>AdmissionQuest Partner Team</p>',
+  },
+  announcement: {
+    label: 'Platform Announcement',
+    subject: 'Important Platform Update for {{school_name}}',
+    body_html:
+      '<h2 style="margin:0 0 12px;color:#0b1e4d;">New Features Live in Your Partner Portal</h2>' +
+      '<p>Dear <strong>{{owner_name}}</strong>,</p>' +
+      '<p>We have launched real-time enquiry alerts, enhanced analytics, and updated profile showcases for <strong>{{school_name}}</strong>.</p>' +
+      '<p style="margin:20px 0;"><a href="https://admission-quest.vercel.app/owner/dashboard" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:8px;font-weight:700;">Explore Dashboard</a></p>',
+  },
+  reminder: {
+    label: 'Admissions Reminder',
+    subject: 'Action Reminder: Update {{school_name}} Admission Dates & Fees',
+    body_html:
+      '<h2 style="margin:0 0 12px;color:#0b1e4d;">Keep {{school_name}} Profile Updated</h2>' +
+      '<p>Hi <strong>{{owner_name}}</strong>,</p>' +
+      '<p>Students and parents are actively shortlisting campuses right now. Please verify your 2027-28 fee structure and admission deadlines in your Partner Portal.</p>' +
+      '<p style="margin:20px 0;"><a href="https://admission-quest.vercel.app/owner/dashboard" style="display:inline-block;background:#f97316;color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:8px;font-weight:700;">Update Institution Profile</a></p>',
+  },
+};
+
+export const EmailBroadcastAdmin: React.FC = () => {
+  const [subView, setSubView] = useState<'compose' | 'campaigns' | 'settings' | 'unsubscribes'>('compose');
+  const [campaigns, setCampaigns] = useState<BroadcastCampaign[]>([]);
+  const [settings, setSettings] = useState<any>({
+    batch_size: 20,
+    batch_delay_minutes: 5,
+    daily_limit: 300,
+    max_retries: 3,
+    daily_sent: 0,
+    daily_remaining: 300,
+    provider: { configured: false, active_provider: 'none', hint: '' },
+  });
+  const [unsubscribes, setUnsubscribes] = useState<any[]>([]);
+
+  // Composer state
+  const [title, setTitle] = useState('Partner Admissions Update');
+  const [subject, setSubject] = useState(PRESET_TEMPLATES.announcement.subject);
+  const [bodyHtml, setBodyHtml] = useState(PRESET_TEMPLATES.announcement.body_html);
+  const [bannerUrl, setBannerUrl] = useState('');
+  const [attachmentUrl, setAttachmentUrl] = useState('');
+  const [filters, setFilters] = useState({ city: '', category: '', plan: 'all', status: 'all' });
+  const [audiencePreview, setAudiencePreview] = useState<any>({
+    count: 0,
+    batches: 0,
+    estimated_minutes: 0,
+    unsubscribed_excluded: 0,
+    exceeds_daily_limit: false,
+    sample_recipients: [],
+  });
+  const [sendMode, setSendMode] = useState<'now' | 'schedule'>('now');
+  const [scheduledAt, setScheduledAt] = useState('');
+  const [testEmail, setTestEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Delivery Log drawer state
+  const [selectedCampaign, setSelectedCampaign] = useState<BroadcastCampaign | null>(null);
+  const [recipientLogs, setRecipientLogs] = useState<RecipientLog[]>([]);
+  const [logStatusFilter, setLogStatusFilter] = useState('all');
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [cRes, sRes] = await Promise.all([
+        api.get('/auth/email-broadcasts/'),
+        api.get('/auth/broadcasts/settings/'),
+      ]);
+      setCampaigns(Array.isArray(cRes.data) ? cRes.data : cRes.data?.results || []);
+      if (sRes.data) setSettings(sRes.data);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const refreshAudience = useCallback(async () => {
+    try {
+      const res = await api.post('/auth/broadcasts/audience-preview/', {
+        filters,
+        batch_size: settings.batch_size,
+        batch_delay_minutes: settings.batch_delay_minutes,
+      });
+      setAudiencePreview(res.data);
+    } catch {
+      /* ignore */
+    }
+  }, [filters, settings.batch_size, settings.batch_delay_minutes]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    refreshAudience();
+  }, [refreshAudience]);
+
+  // Poll live progress every 8s when any campaign is running/scheduled
+  useEffect(() => {
+    const hasActive = campaigns.some((c) => c.status === 'running' || c.status === 'scheduled');
+    if (!hasActive) return;
+    const t = setInterval(loadAll, 8000);
+    return () => clearInterval(t);
+  }, [campaigns, loadAll]);
+
+  const loadUnsubscribes = async () => {
+    try {
+      const res = await api.get('/auth/broadcasts/unsubscribes/');
+      setUnsubscribes(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const openRecipientLogs = async (camp: BroadcastCampaign, statusF = 'all') => {
+    setSelectedCampaign(camp);
+    setLogStatusFilter(statusF);
+    try {
+      const res = await api.get(`/auth/email-broadcasts/${camp.id}/recipients/?status=${statusF}`);
+      setRecipientLogs(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      setRecipientLogs([]);
+    }
+  };
+
+  const insertToken = (tok: string) => {
+    setBodyHtml((prev) => `${prev} {{${tok}}}`);
+  };
+
+  const handleSaveAsTemplate = async () => {
+    if (!title.trim() || !subject.trim()) return;
+    setBusy(true);
+    try {
+      const key = `broadcast_${title.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 40)}_${Date.now().toString().slice(-4)}`;
+      await api.post('/auth/email-templates/', {
+        key,
+        name: title.trim(),
+        category: 'Broadcast',
+        send_to: 'Owner',
+        status: 'active',
+        subject,
+        body_html: bodyHtml,
+        width: '600px',
+      });
+      setNotice({ type: 'ok', text: `Saved "${title}" to Email Templates library!` });
+    } catch (e: any) {
+      setNotice({ type: 'err', text: e?.response?.data?.detail || 'Failed to save template.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSendTest = async () => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const createRes = await api.post('/auth/email-broadcasts/', {
+        title: title || 'Test Draft',
+        subject,
+        body_html: bodyHtml,
+        banner_url: bannerUrl,
+        attachment_url: attachmentUrl,
+        audience_filters: filters,
+        send_mode: 'draft',
+      });
+      const cid = createRes.data.id;
+      const testRes = await api.post(`/auth/email-broadcasts/${cid}/send-test/`, {
+        to_email: testEmail || undefined,
+      });
+      setNotice({ type: 'ok', text: `Test email sent to ${testRes.data.to_email} via ${testRes.data.provider}.` });
+      loadAll();
+    } catch (e: any) {
+      setNotice({ type: 'err', text: e?.response?.data?.error || 'Failed to send test email.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLaunchCampaign = async () => {
+    if (!title.trim() || !subject.trim() || !bodyHtml.trim()) {
+      setNotice({ type: 'err', text: 'Title, subject, and email body are required.' });
+      return;
+    }
+    if (audiencePreview.count === 0) {
+      setNotice({ type: 'err', text: 'No matching recipients found for current filters.' });
+      return;
+    }
+    if (sendMode === 'schedule' && !scheduledAt) {
+      setNotice({ type: 'err', text: 'Please select a scheduled date and time.' });
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      await api.post('/auth/email-broadcasts/', {
+        title: title.trim(),
+        subject: subject.trim(),
+        body_html: bodyHtml,
+        banner_url: bannerUrl,
+        attachment_url: attachmentUrl,
+        audience_filters: filters,
+        send_mode: sendMode,
+        scheduled_at: sendMode === 'schedule' ? new Date(scheduledAt).toISOString() : null,
+        batch_size: settings.batch_size,
+        batch_delay_minutes: settings.batch_delay_minutes,
+      });
+      setNotice({
+        type: 'ok',
+        text:
+          sendMode === 'schedule'
+            ? `Campaign scheduled for ${audiencePreview.count} owners!`
+            : `Campaign queued! Sending ${audiencePreview.count} emails in ${audiencePreview.batches} rate-limited batches.`,
+      });
+      setSubView('campaigns');
+      await loadAll();
+    } catch (e: any) {
+      setNotice({ type: 'err', text: e?.response?.data?.error || 'Failed to launch campaign.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const campaignAction = async (id: number, action: 'pause' | 'resume' | 'cancel' | 'resend-failed') => {
+    try {
+      await api.post(`/auth/email-broadcasts/${id}/${action}/`);
+      setNotice({ type: 'ok', text: `Campaign ${action.replace('-', ' ')} updated.` });
+      await loadAll();
+      if (selectedCampaign?.id === id) {
+        openRecipientLogs(selectedCampaign, logStatusFilter);
+      }
+    } catch {
+      setNotice({ type: 'err', text: `Action "${action}" failed.` });
+    }
+  };
+
+  const saveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await api.patch('/auth/broadcasts/settings/', {
+        batch_size: settings.batch_size,
+        batch_delay_minutes: settings.batch_delay_minutes,
+        daily_limit: settings.daily_limit,
+        max_retries: settings.max_retries,
+      });
+      setSettings(res.data);
+      setNotice({ type: 'ok', text: 'Rate-limiting & batch settings saved.' });
+    } catch {
+      setNotice({ type: 'err', text: 'Failed to save settings.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const previewHtmlRendered = bodyHtml
+    .replaceAll('{{owner_name}}', audiencePreview.sample_recipients?.[0]?.owner_name || 'Dr. Meera Kulkarni')
+    .replaceAll('{{school_name}}', audiencePreview.sample_recipients?.[0]?.school_name || 'National Public School')
+    .replaceAll('{{city}}', audiencePreview.sample_recipients?.[0]?.city || 'Bengaluru')
+    .replaceAll('{{plan_name}}', audiencePreview.sample_recipients?.[0]?.plan_name || 'Growth Annual');
+
+  return (
+    <div className="space-y-4">
+      {/* Sub-navigation bar */}
+      <div className="sa-card p-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: 'compose', label: 'Compose Broadcast', icon: <Send className="w-3.5 h-3.5" /> },
+            { id: 'campaigns', label: `Campaigns & Tracking (${campaigns.length})`, icon: <Mail className="w-3.5 h-3.5" /> },
+            { id: 'settings', label: `Rate Limits (${settings.batch_size}/batch · ${settings.batch_delay_minutes}m gap)`, icon: <Sliders className="w-3.5 h-3.5" /> },
+            { id: 'unsubscribes', label: 'Opt-Out List', icon: <Ban className="w-3.5 h-3.5" /> },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setSubView(t.id as any);
+                if (t.id === 'unsubscribes') loadUnsubscribes();
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                subView === t.id ? 'bg-blue-700 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-blue-50'
+              }`}
+            >
+              {t.icon} {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="text-[11px] font-medium text-slate-500">
+          24h Quota: <strong className="text-slate-900">{settings.daily_sent}</strong> / {settings.daily_limit} · Provider:{' '}
+          <strong className={settings.provider?.configured ? 'text-emerald-700' : 'text-rose-600'}>
+            {(settings.provider?.active_provider || 'none').toUpperCase()}
+          </strong>
+        </div>
+      </div>
+
+      {notice && (
+        <div
+          className={`px-4 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between ${
+            notice.type === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          <span>{notice.text}</span>
+          <button type="button" onClick={() => setNotice(null)} className="underline text-[11px] cursor-pointer">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* COMPOSE VIEW */}
+      {subView === 'compose' && (
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+          <div className="xl:col-span-2 sa-card p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Compose Owner Email Broadcast</h3>
+                <p className="text-[11px] text-slate-500">Rate-limited background delivery with unsubscribe compliance &amp; open/click tracking.</p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {Object.entries(PRESET_TEMPLATES).map(([k, tpl]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => {
+                      setSubject(tpl.subject);
+                      setBodyHtml(tpl.body_html);
+                      setTitle(tpl.label);
+                    }}
+                    className="px-2.5 py-1 rounded-md border border-blue-200 bg-blue-50 text-blue-700 text-[11px] font-semibold hover:bg-blue-100 cursor-pointer"
+                  >
+                    Use {tpl.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Campaign Title</label>
+                <input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                  placeholder="e.g. Admissions 2027 Featured Offer"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Email Subject</label>
+                <input
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                  placeholder="Subject with {{owner_name}} or {{school_name}}"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Optional Banner Image URL</label>
+                <input
+                  value={bannerUrl}
+                  onChange={(e) => setBannerUrl(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                  placeholder="https://..."
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Optional Attachment / Brochure URL</label>
+                <input
+                  value={attachmentUrl}
+                  onChange={(e) => setAttachmentUrl(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                  placeholder="https://..."
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label className="text-[11px] font-semibold text-slate-600">HTML / Rich Body</label>
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="text-[10px] text-slate-400 mr-1">Insert token:</span>
+                  {['owner_name', 'school_name', 'city', 'plan_name'].map((tok) => (
+                    <button
+                      key={tok}
+                      type="button"
+                      onClick={() => insertToken(tok)}
+                      className="px-2 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 text-[10px] font-mono cursor-pointer"
+                    >
+                      {`{{${tok}}}`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <textarea
+                rows={8}
+                value={bodyHtml}
+                onChange={(e) => setBodyHtml(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono"
+              />
+            </div>
+
+            {/* Live Preview */}
+            <div className="border border-slate-200 rounded-xl overflow-hidden bg-[#f4f8ff]">
+              <div className="px-3 py-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-[11px] font-semibold text-slate-600">
+                <span className="flex items-center gap-1.5"><Eye className="w-3.5 h-3.5 text-blue-600" /> Live Personalized Preview</span>
+                <span>Includes AdmissionQuest header + Unsubscribe link</span>
+              </div>
+              <div className="p-4">
+                <div className="max-w-lg mx-auto bg-white border border-blue-100 rounded-xl overflow-hidden shadow-xs">
+                  <div className="px-4 py-2.5 bg-[#0b1e4d] text-white text-xs font-bold">
+                    Admission<span className="text-[#7db4ff]">Quest</span>
+                  </div>
+                  <div className="p-4 text-xs leading-relaxed">
+                    {bannerUrl && (
+                      <img src={bannerUrl} alt="Banner preview" className="w-full max-h-40 object-cover rounded-lg mb-3" />
+                    )}
+                    <div dangerouslySetInnerHTML={{ __html: previewHtmlRendered }} />
+                  </div>
+                  <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 text-[10px] text-slate-400 text-center">
+                    Unsubscribe link automatically appended here
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Panel: Audience, Schedule & Launch */}
+          <div className="space-y-4">
+            <div className="sa-card p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-blue-600" /> Target Owners
+                </h4>
+                <button type="button" onClick={refreshAudience} className="text-[11px] text-blue-700 font-semibold hover:underline cursor-pointer">
+                  Recount
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  value={filters.city}
+                  onChange={(e) => setFilters({ ...filters, city: e.target.value })}
+                  placeholder="Filter by city..."
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                />
+                <input
+                  value={filters.category}
+                  onChange={(e) => setFilters({ ...filters, category: e.target.value })}
+                  placeholder="Category / stream..."
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                />
+                <select
+                  value={filters.plan}
+                  onChange={(e) => setFilters({ ...filters, plan: e.target.value })}
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                >
+                  <option value="all">All Plans</option>
+                  <option value="free">Free Plan</option>
+                  <option value="paid">Paid / Growth</option>
+                </select>
+                <select
+                  value={filters.status}
+                  onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="approved">Approved Only</option>
+                  <option value="pending">Pending Only</option>
+                </select>
+              </div>
+
+              <div className="p-3 rounded-xl bg-blue-50/80 border border-blue-200 space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-600 font-medium">Matching Recipients:</span>
+                  <span className="text-base font-bold text-blue-800">{audiencePreview.count}</span>
+                </div>
+                <div className="text-[11px] text-slate-600">
+                  Rate limit: <strong>{audiencePreview.batches}</strong> batch(es) of {settings.batch_size} · Est. time:{' '}
+                  <strong>~{audiencePreview.estimated_minutes} min</strong>
+                </div>
+                {audiencePreview.unsubscribed_excluded > 0 && (
+                  <div className="text-[10px] text-slate-500">
+                    {audiencePreview.unsubscribed_excluded} opted-out owner(s) automatically excluded.
+                  </div>
+                )}
+              </div>
+
+              {audiencePreview.exceeds_daily_limit && (
+                <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[11px] flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>
+                    Warning: Sending {audiencePreview.count} emails will exceed your configured 24h limit ({settings.daily_limit}).
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="sa-card p-4 space-y-3">
+              <h4 className="text-xs font-bold text-slate-900">Test &amp; Schedule</h4>
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  value={testEmail}
+                  onChange={(e) => setTestEmail(e.target.value)}
+                  placeholder="Test email (defaults to yours)"
+                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                />
+                <button type="button" disabled={busy} onClick={handleSendTest} className="btn o">
+                  Send Test
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSendMode('now')}
+                  className={`py-2 rounded-lg border text-xs font-semibold cursor-pointer ${
+                    sendMode === 'now' ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-600'
+                  }`}
+                >
+                  Send Now (Batched)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSendMode('schedule')}
+                  className={`py-2 rounded-lg border text-xs font-semibold cursor-pointer ${
+                    sendMode === 'schedule' ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-600'
+                  }`}
+                >
+                  Schedule Later
+                </button>
+              </div>
+
+              {sendMode === 'schedule' && (
+                <input
+                  type="datetime-local"
+                  value={scheduledAt}
+                  onChange={(e) => setScheduledAt(e.target.value)}
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                />
+              )}
+
+              <div className="flex flex-col gap-2 pt-2">
+                <button type="button" disabled={busy} onClick={handleLaunchCampaign} className="btn w-full justify-center py-2.5">
+                  <Send className="w-3.5 h-3.5" />
+                  {sendMode === 'schedule' ? 'Schedule Broadcast Campaign' : `Start Broadcast (${audiencePreview.count} Owners)`}
+                </button>
+                <button type="button" disabled={busy} onClick={handleSaveAsTemplate} className="btn o w-full justify-center">
+                  <BookmarkPlus className="w-3.5 h-3.5" /> Save as Reusable Template
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CAMPAIGNS & TRACKING VIEW */}
+      {subView === 'campaigns' && (
+        <div className="space-y-4">
+          <div className="sa-card p-4 overflow-x-auto">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-bold text-slate-900">Broadcast Campaign History &amp; Live Progress</h3>
+              <button type="button" onClick={loadAll} className="btn o">
+                <RefreshCw className="w-3.5 h-3.5" /> Refresh
+              </button>
+            </div>
+            <table className="w-full text-left text-xs min-w-[760px]">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500">
+                  <th className="py-2 pr-3">Campaign</th>
+                  <th className="py-2 px-2">Status</th>
+                  <th className="py-2 px-2">Progress (Sent / Pending / Failed)</th>
+                  <th className="py-2 px-2">Opens</th>
+                  <th className="py-2 px-2">Clicks</th>
+                  <th className="py-2 px-2">Bounces</th>
+                  <th className="py-2 pl-2 text-right">Controls</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {campaigns.map((c) => {
+                  const total = Math.max(1, c.total_recipients || 1);
+                  const pct = Math.min(100, Math.round(((c.sent_count + c.failed_count + c.skipped_count) / total) * 100));
+                  return (
+                    <tr key={c.id} className="hover:bg-slate-50/70">
+                      <td className="py-2.5 pr-3">
+                        <div className="font-bold text-slate-900">{c.title}</div>
+                        <div className="text-[11px] text-slate-500">{c.subject}</div>
+                        <div className="text-[10px] text-slate-400">
+                          {new Date(c.created_at).toLocaleString('en-IN')} · {c.batch_size}/batch every {c.batch_delay_minutes}m
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-2">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-blue-50 text-blue-700 border border-blue-200">
+                          {c.status}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-2 min-w-[200px]">
+                        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-1">
+                          <div className="h-full bg-blue-600 transition-all" style={{ width: `${pct}%` }} />
+                        </div>
+                        <div className="text-[10px] text-slate-600 tabular-nums">
+                          Sent: <strong>{c.sent_count}</strong> · Pending: <strong>{c.pending_count}</strong> · Failed:{' '}
+                          <strong className="text-rose-600">{c.failed_count}</strong> / {c.total_recipients}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-2 tabular-nums font-semibold">{c.open_count}</td>
+                      <td className="py-2.5 px-2 tabular-nums font-semibold">{c.click_count}</td>
+                      <td className="py-2.5 px-2 tabular-nums font-semibold text-amber-700">{c.bounce_count}</td>
+                      <td className="py-2.5 pl-2 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          {c.status === 'running' && (
+                            <button type="button" onClick={() => campaignAction(c.id, 'pause')} className="px-2 py-1 rounded border border-amber-300 bg-amber-50 text-amber-800 text-[10px] font-semibold cursor-pointer">
+                              <Pause className="w-3 h-3 inline" /> Pause
+                            </button>
+                          )}
+                          {c.status === 'paused' && (
+                            <button type="button" onClick={() => campaignAction(c.id, 'resume')} className="px-2 py-1 rounded border border-emerald-300 bg-emerald-50 text-emerald-800 text-[10px] font-semibold cursor-pointer">
+                              <Play className="w-3 h-3 inline" /> Resume
+                            </button>
+                          )}
+                          {(c.status === 'running' || c.status === 'scheduled' || c.status === 'paused') && (
+                            <button type="button" onClick={() => campaignAction(c.id, 'cancel')} className="px-2 py-1 rounded border border-rose-300 bg-rose-50 text-rose-700 text-[10px] font-semibold cursor-pointer">
+                              <XCircle className="w-3 h-3 inline" /> Cancel
+                            </button>
+                          )}
+                          {c.failed_count > 0 && (
+                            <button type="button" onClick={() => campaignAction(c.id, 'resend-failed')} className="px-2 py-1 rounded border border-blue-300 bg-blue-50 text-blue-700 text-[10px] font-semibold cursor-pointer">
+                              <RotateCcw className="w-3 h-3 inline" /> Resend Failed
+                            </button>
+                          )}
+                          <button type="button" onClick={() => openRecipientLogs(c)} className="px-2 py-1 rounded border border-slate-200 bg-white text-slate-700 text-[10px] font-semibold cursor-pointer">
+                            <FileText className="w-3 h-3 inline" /> Logs
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {campaigns.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                      No email broadcast campaigns yet. Compose your first owner broadcast!
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {selectedCampaign && (
+            <div className="sa-card p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900">Per-Recipient Delivery Log: {selectedCampaign.title}</h4>
+                  <p className="text-[11px] text-slate-500">Showing up to 500 recipients with error reasons &amp; open/click timestamps.</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={logStatusFilter}
+                    onChange={(e) => openRecipientLogs(selectedCampaign, e.target.value)}
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs"
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="sent">Sent</option>
+                    <option value="pending">Pending</option>
+                    <option value="failed">Failed</option>
+                    <option value="bounced">Bounced</option>
+                    <option value="unsubscribed">Unsubscribed</option>
+                  </select>
+                  {selectedCampaign.failed_count > 0 && (
+                    <button type="button" onClick={() => campaignAction(selectedCampaign.id, 'resend-failed')} className="btn">
+                      <RotateCcw className="w-3.5 h-3.5" /> Resend Failed
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setSelectedCampaign(null)} className="btn o">
+                    Close
+                  </button>
+                </div>
+              </div>
+              <div className="overflow-x-auto max-h-80">
+                <table className="w-full text-left text-xs min-w-[680px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500">
+                      <th className="py-1.5">Email</th>
+                      <th className="py-1.5">Owner / School</th>
+                      <th className="py-1.5">Status</th>
+                      <th className="py-1.5">Attempts</th>
+                      <th className="py-1.5">Opened / Clicked</th>
+                      <th className="py-1.5">Error Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {recipientLogs.map((r) => (
+                      <tr key={r.id}>
+                        <td className="py-1.5 font-medium">{r.email}</td>
+                        <td className="py-1.5 text-slate-600">{r.owner_name} · {r.school_name}</td>
+                        <td className="py-1.5 font-semibold">{r.status}</td>
+                        <td className="py-1.5 tabular-nums">{r.attempts}</td>
+                        <td className="py-1.5 text-[10px] text-slate-500">
+                          {r.opened_at ? 'Opened' : '—'} / {r.clicked_at ? 'Clicked' : '—'}
+                        </td>
+                        <td className="py-1.5 text-[10px] text-rose-600">{r.last_error || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* RATE LIMIT SETTINGS VIEW */}
+      {subView === 'settings' && (
+        <form onSubmit={saveSettings} className="sa-card p-5 max-w-xl space-y-4">
+          <h3 className="text-sm font-bold text-slate-900">Configurable Batch Rate-Limiting &amp; Retries</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Emails per Batch (Default 20)</label>
+              <input
+                type="number"
+                min={1}
+                max={200}
+                value={settings.batch_size}
+                onChange={(e) => setSettings({ ...settings, batch_size: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Gap Between Batches (Minutes, Default 5)</label>
+              <input
+                type="number"
+                min={1}
+                max={120}
+                value={settings.batch_delay_minutes}
+                onChange={(e) => setSettings({ ...settings, batch_delay_minutes: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Provider 24h Daily Limit Warning Threshold</label>
+              <input
+                type="number"
+                min={10}
+                max={50000}
+                value={settings.daily_limit}
+                onChange={(e) => setSettings({ ...settings, daily_limit: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Max Retries with Exponential Backoff</label>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                value={settings.max_retries}
+                onChange={(e) => setSettings({ ...settings, max_retries: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+              />
+            </div>
+          </div>
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+            {settings.provider?.hint || 'Configure BREVO_API_KEY, RESEND_API_KEY, or SMTP_HOST/SMTP_USER/SMTP_PASS in environment variables.'}
+          </div>
+          <button type="submit" disabled={busy} className="btn">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Save Rate-Limit Settings
+          </button>
+        </form>
+      )}
+
+      {/* UNSUBSCRIBES VIEW */}
+      {subView === 'unsubscribes' && (
+        <div className="sa-card p-4 space-y-3 overflow-x-auto">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">Opt-Out / Unsubscribed Addresses ({unsubscribes.length})</h3>
+            <button type="button" onClick={loadUnsubscribes} className="btn o">
+              Refresh
+            </button>
+          </div>
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-slate-500">
+                <th className="py-2">Email</th>
+                <th className="py-2">Reason</th>
+                <th className="py-2">Date</th>
+                <th className="py-2 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {unsubscribes.map((u) => (
+                <tr key={u.id}>
+                  <td className="py-2 font-medium">{u.email}</td>
+                  <td className="py-2 text-slate-500">{u.reason}</td>
+                  <td className="py-2 text-slate-500">{new Date(u.created_at).toLocaleDateString('en-IN')}</td>
+                  <td className="py-2 text-right">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await api.delete(`/auth/broadcasts/unsubscribes/?email=${encodeURIComponent(u.email)}`);
+                        loadUnsubscribes();
+                      }}
+                      className="text-rose-600 hover:underline font-semibold cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {unsubscribes.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="py-6 text-center text-slate-400">No unsubscribed addresses yet.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};

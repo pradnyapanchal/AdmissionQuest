@@ -38,6 +38,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { EmailBroadcastAdmin } from './EmailBroadcastAdmin';
 
 interface TemplateVersion {
   version: number;
@@ -209,6 +210,13 @@ export const EmailTemplatesAdmin: React.FC = () => {
   const [logStatusFilter, setLogStatusFilter] = useState('all');
   const [logSearch, setLogSearch] = useState('');
   const [retryingLogId, setRetryingLogId] = useState<number | null>(null);
+  const [studioMode, setStudioMode] = useState<'broadcast' | 'templates'>('broadcast');
+
+  useEffect(() => {
+    const onOpenBroadcast = () => setStudioMode('broadcast');
+    window.addEventListener('aq-open-broadcast-composer', onOpenBroadcast);
+    return () => window.removeEventListener('aq-open-broadcast-composer', onOpenBroadcast);
+  }, []);
 
   const editorRef = useRef<HTMLDivElement | null>(null);
   const subjectRef = useRef<HTMLInputElement | null>(null);
@@ -630,27 +638,58 @@ export const EmailTemplatesAdmin: React.FC = () => {
             PostgreSQL-backed templates connected to Brevo transactional sending for Institution Approvals, Rejections, Counselling &amp; OTPs.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setActiveTab('logs')}
+            onClick={() => setStudioMode('broadcast')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-              activeTab === 'logs'
-                ? 'bg-blue-600 text-white border-blue-600'
+              studioMode === 'broadcast'
+                ? 'bg-[#1d4ed8] text-white border-[#1d4ed8]'
                 : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
             }`}
           >
-            Send Logs ({logs.length})
+            <Send className="w-3.5 h-3.5 inline mr-1" /> Owner Email Broadcasting
           </button>
           <button
             type="button"
-            onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0f1e3d] hover:bg-[#1a3366] text-white text-xs font-semibold cursor-pointer"
+            onClick={() => setStudioMode('templates')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+              studioMode === 'templates'
+                ? 'bg-[#0f1e3d] text-white border-[#0f1e3d]'
+                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+            }`}
           >
-            <Plus className="w-3.5 h-3.5" /> New Template
+            Transactional Templates &amp; Logs
           </button>
+          {studioMode === 'templates' && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveTab('logs')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                  activeTab === 'logs'
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                Send Logs ({logs.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0f1e3d] hover:bg-[#1a3366] text-white text-xs font-semibold cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> New Template
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {studioMode === 'broadcast' ? (
+        <EmailBroadcastAdmin />
+      ) : (
+        <>
 
       {/* Provider Diagnostics & Global Master Switch */}
       <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
@@ -1423,6 +1462,8 @@ export const EmailTemplatesAdmin: React.FC = () => {
             </div>
           </form>
         </div>
+      )}
+        </>
       )}
     </div>
   );

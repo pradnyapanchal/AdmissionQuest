@@ -11,6 +11,15 @@ from .views import (
     UniversalImportView,
     BrokenLinkCheckView,
 )
+from .email_broadcast_views import (
+    BroadcastUnsubscribeView,
+    EmailBroadcastAudiencePreviewView,
+    EmailBroadcastCampaignViewSet,
+    EmailBroadcastSettingsView,
+    EmailUnsubscribeManageView,
+    TrackBroadcastClickView,
+    TrackBroadcastOpenView,
+)
 from .auth_portal_views import (
     PortalLoginView,
     RegisterView,
@@ -78,6 +87,7 @@ router.register(r'permission-requests', PermissionRequestViewSet, basename='perm
 router.register(r'owner-changes', OwnerChangeRequestViewSet, basename='owner-change')
 router.register(r'email-templates', EmailTemplateViewSet, basename='email-template')
 router.register(r'email-logs', EmailSendLogViewSet, basename='email-log')
+router.register(r'email-broadcasts', EmailBroadcastCampaignViewSet, basename='email-broadcast')
 
 urlpatterns = [
     path('captcha/', ImageCaptchaView.as_view(), name='auth_captcha'),
@@ -121,5 +131,11 @@ urlpatterns = [
     path('otp-change-requests/<int:pk>/resend-otp/', OwnerChangeApprovalResendOTPView.as_view(), name='otp_change_resend'),
     path('otp-change-requests/<int:pk>/decide/', SuperAdminChangeApprovalDecideView.as_view(), name='otp_change_decide'),
     path('notification-settings/', SuperAdminNotificationSettingsView.as_view(), name='notification_settings'),
+    path('broadcasts/settings/', EmailBroadcastSettingsView.as_view(), name='broadcast_settings'),
+    path('broadcasts/audience-preview/', EmailBroadcastAudiencePreviewView.as_view(), name='broadcast_audience_preview'),
+    path('broadcasts/unsubscribes/', EmailUnsubscribeManageView.as_view(), name='broadcast_unsubscribes'),
+    path('broadcasts/track/open/<str:token>.gif', TrackBroadcastOpenView.as_view(), name='broadcast_track_open'),
+    path('broadcasts/track/click/<str:token>/', TrackBroadcastClickView.as_view(), name='broadcast_track_click'),
+    path('broadcasts/unsubscribe/<str:token>/', BroadcastUnsubscribeView.as_view(), name='broadcast_unsubscribe'),
     path('', include(router.urls)),
 ]

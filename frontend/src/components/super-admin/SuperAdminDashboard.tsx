@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import '@/styles/super-admin.css';
 import {
   LayoutDashboard,
   Home,
@@ -30,6 +31,15 @@ import {
   ListOrdered,
   Mail,
   Eye,
+  Menu,
+  X,
+  Search,
+  Sun,
+  Moon,
+  UserCheck,
+  CheckCircle2,
+  AlertCircle,
+  Send,
 } from 'lucide-react';
 import { api, clearAuthSession, getAccessToken } from '@/lib/api';
 import { InstitutionRepeaterEditor } from './InstitutionRepeaterEditor';
@@ -809,10 +819,37 @@ export const SuperAdminDashboard: React.FC = () => {
     }
   };
 
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [toasts, setToasts] = useState<Array<{ id: number; title: string; type: 'success' | 'error' | 'info' }>>([]);
+
+  const addToast = (title: string, type: 'success' | 'error' | 'info' = 'success') => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setToasts((prev) => [...prev.slice(-3), { id, title, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4200);
+  };
+
+  const triggerInstantRevalidate = async (paths: string[] = ['/']) => {
+    try {
+      await fetch('/api/revalidate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paths }),
+      });
+    } catch {
+      /* non-blocking */
+    }
+  };
+
   const handleSaveCms = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cms?.id) return;
     await api.patch(`/sections/content/${cms.id}/`, cms);
+    await triggerInstantRevalidate(['/', '/colleges', '/schools', '/blogs']);
+    addToast('Homepage settings saved & synced live!');
     setMsg('Homepage content saved to PostgreSQL!');
     loadAll();
   };
@@ -835,6 +872,8 @@ export const SuperAdminDashboard: React.FC = () => {
     };
     setCms(resetPayload);
     await api.patch(`/sections/content/${cms.id}/`, resetPayload);
+    await triggerInstantRevalidate(['/']);
+    addToast('Homepage reset to defaults & synced live!');
     setMsg('Homepage reset to defaults and saved to PostgreSQL!');
     loadAll();
   };
@@ -848,7 +887,8 @@ export const SuperAdminDashboard: React.FC = () => {
     bg: 'sky',
     gradient: true,
     fontSize: 'normal',
-    fontFamily: 'Inter',
+    fontFamily: 'Plus Jakarta Sans',
+    darkMode: false,
   });
 
   useEffect(() => {
@@ -888,41 +928,123 @@ export const SuperAdminDashboard: React.FC = () => {
 
   const adminFontScale = adminTheme.fontSize === 'small' ? '0.92' : adminTheme.fontSize === 'large' ? '1.12' : '1';
 
+  const QUICK_NAV_ITEMS: Array<{ id: TabId; label: string; group: string }> = [
+    { id: 'overview', label: 'Dashboard', group: 'Overview & Control' },
+    { id: 'approvals', label: 'Institution & Owner Approvals', group: 'Approvals & Moderation' },
+    { id: 'colleges', label: 'Manage Institutions', group: 'Directory & Institutions' },
+    { id: 'add-new', label: 'Add / Import Institutions', group: 'Directory & Institutions' },
+    { id: 'blogs-cms', label: 'Blogs Management', group: 'SEO & Landing Content' },
+    { id: 'cms', label: 'Website Studio (Brand & Theme)', group: 'Site Settings & Security' },
+    { id: 'email-templates', label: 'Email Templates & Broadcasting', group: 'Site Settings & Security' },
+    { id: 'leads', label: 'All Enquiries & Leads', group: 'Leads & Admissions' },
+    { id: 'owners', label: 'Institution Owners & Plans', group: 'Users, Owners & Support' },
+    { id: 'users', label: 'Students & Registered Users', group: 'Users, Owners & Support' },
+    { id: 'manage-reviews', label: 'Reviews & Ratings', group: 'Approvals & Moderation' },
+    { id: 'plans-billing', label: 'Plans, Sales & Billing', group: 'Plans & Billing' },
+    { id: 'staff-management', label: 'Staff & Roles (RBAC)', group: 'Site Settings & Security' },
+    { id: 'security', label: 'Security & Account', group: 'Site Settings & Security' },
+    { id: 'appearance', label: 'Admin Appearance & Themes', group: 'Site Settings & Security' },
+  ];
+
+  const matchingQuickNav = globalSearch.trim()
+    ? QUICK_NAV_ITEMS.filter(
+        (it) =>
+          canViewSection(it.id) &&
+          (it.label.toLowerCase().includes(globalSearch.toLowerCase()) ||
+            it.group.toLowerCase().includes(globalSearch.toLowerCase()))
+      ).slice(0, 7)
+    : [];
+
+  const activeNavMeta = QUICK_NAV_ITEMS.find((it) => it.id === tab) || {
+    id: tab,
+    label: tab.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    group: 'Super Admin',
+  };
+
   return (
     <div
-      className="min-h-screen text-slate-900 aq-sa-root"
-      style={{ background: adminBgValue, fontSize: adminFontSize, fontFamily: adminTheme.fontFamily }}
+      className={`min-h-screen text-slate-900 aq-sa-root aq-sa-shell ${adminTheme.darkMode ? 'aq-sa-dark' : ''}`}
+      style={{ background: adminTheme.darkMode ? undefined : adminBgValue, fontSize: adminFontSize, fontFamily: adminTheme.fontFamily }}
     >
       <style>{`
         .aq-sa-root, .aq-sa-root main, .aq-sa-root input, .aq-sa-root select, .aq-sa-root textarea, .aq-sa-root button {
-          font-family: ${adminTheme.fontFamily}, system-ui, sans-serif !important;
+          font-family: ${adminTheme.fontFamily}, 'Plus Jakarta Sans', system-ui, sans-serif !important;
         }
         .aq-sa-root main {
           zoom: ${adminFontScale};
         }
       `}</style>
       <header
-        className="sticky top-0 z-40 h-[57px] flex items-center justify-between border-b border-slate-800/80 text-white px-5 py-2.5"
+        className="sticky top-0 z-40 h-[57px] flex items-center justify-between border-b border-slate-800/80 text-white px-3 md:px-5 py-2.5 gap-2"
         style={{
           background: 'linear-gradient(125deg, #0b162e 0%, #0f1e3d 55%, #162b54 100%)',
           boxShadow: '0 4px 18px rgba(8, 17, 34, 0.28)',
         }}
       >
-        <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="AdmissionQuest" className="h-8 w-auto object-contain" />
-          <span className="font-semibold text-sm tracking-tight text-white">
+        <div className="flex items-center gap-2 md:gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen((v) => !v)}
+            aria-label="Toggle navigation menu"
+            className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-blue-400/40 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+          >
+            {mobileDrawerOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+          <img src="/logo.png" alt="AdmissionQuest" className="h-7 md:h-8 w-auto object-contain shrink-0" />
+          <span className="font-semibold text-sm tracking-tight text-white truncate">
             Admission<b className="text-[#7db4ff]">Quest</b>
           </span>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-blue-800 border border-blue-500 text-blue-100 font-semibold">
+          <span className="hidden sm:inline-flex text-[11px] px-2.5 py-0.5 rounded-full bg-blue-800 border border-blue-500 text-blue-100 font-semibold shrink-0">
             Super Admin
           </span>
         </div>
-        <div className="flex items-center gap-3">
+
+        {/* Global Top Bar Search */}
+        <div className="relative hidden md:flex items-center flex-1 max-w-sm mx-2">
+          <Search className="w-3.5 h-3.5 text-blue-200/80 absolute left-3 pointer-events-none" />
+          <input
+            type="search"
+            value={globalSearch}
+            onChange={(e) => setGlobalSearch(e.target.value)}
+            placeholder="Jump to module, blogs, emails, colleges..."
+            aria-label="Search admin sections"
+            className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs text-white placeholder:text-blue-200/70 focus:outline-none focus:bg-white/15 focus:border-blue-400"
+          />
+          {matchingQuickNav.length > 0 && (
+            <div className="absolute left-0 right-0 top-full mt-1.5 rounded-xl bg-white text-slate-800 shadow-xl border border-slate-200 overflow-hidden z-50">
+              {matchingQuickNav.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    navigateTab(item.id);
+                    setGlobalSearch('');
+                  }}
+                  className="w-full px-3 py-2 text-left text-xs hover:bg-blue-50 flex items-center justify-between border-b border-slate-100 last:border-b-0 cursor-pointer"
+                >
+                  <span className="font-semibold text-slate-900">{item.label}</span>
+                  <span className="text-[10px] text-slate-400">{item.group}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 md:gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => updateAdminTheme({ darkMode: !adminTheme.darkMode })}
+            title={adminTheme.darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label={adminTheme.darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-blue-400/50 bg-blue-800/50 text-white transition hover:bg-blue-700 cursor-pointer"
+          >
+            {adminTheme.darkMode ? <Sun className="w-3.5 h-3.5 text-amber-300" /> : <Moon className="w-3.5 h-3.5" />}
+          </button>
           <NotificationBell dark />
           <button
             type="button"
             onClick={handleAdminBack}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/60 bg-blue-800/60 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-blue-400/60 bg-blue-800/60 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back
@@ -931,28 +1053,79 @@ export const SuperAdminDashboard: React.FC = () => {
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/60 bg-blue-800/60 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
+            className="hidden xl:inline-flex items-center gap-1.5 rounded-lg border border-blue-400/60 bg-blue-800/60 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
           >
-            AdmissionQuest Homepage ↗
+            Live Site ↗
           </a>
-          <button
-            type="button"
-            onClick={logout}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/60 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
-          >
-            Logout
-          </button>
+
+          {/* Profile Menu */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setProfileMenuOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/50 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/20 cursor-pointer"
+            >
+              <span className="w-5 h-5 rounded-full bg-blue-500 text-[10px] font-bold flex items-center justify-center">SA</span>
+              <ChevronDown className="w-3 h-3 opacity-80" />
+            </button>
+            {profileMenuOpen && (
+              <div className="absolute right-0 top-full mt-1.5 w-52 rounded-xl bg-white text-slate-800 shadow-xl border border-slate-200 overflow-hidden z-50 text-xs">
+                <div className="px-3.5 py-2.5 bg-slate-50 border-b border-slate-100">
+                  <div className="font-bold text-slate-900">Super Admin Portal</div>
+                  <div className="text-[10px] text-slate-500">Full Access · Live DB Sync</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { navigateTab('appearance'); setProfileMenuOpen(false); }}
+                  className="w-full px-3.5 py-2 text-left hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-blue-600" /> Appearance &amp; Theme
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { navigateTab('security'); setProfileMenuOpen(false); }}
+                  className="w-full px-3.5 py-2 text-left hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
+                >
+                  <Shield className="w-3.5 h-3.5 text-blue-600" /> Security &amp; Account
+                </button>
+                <a
+                  href="/"
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => setProfileMenuOpen(false)}
+                  className="w-full px-3.5 py-2 text-left hover:bg-blue-50 flex items-center gap-2"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-blue-600" /> View Public Website
+                </a>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="w-full px-3.5 py-2 text-left text-rose-700 hover:bg-rose-50 border-t border-slate-100 flex items-center gap-2 font-semibold cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" /> Logout
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
-      <div className="flex min-h-[calc(100vh-57px)] w-full">
-        {/* LEFT STATIC ROLE-BASED SIDEBAR */}
+      <div className="flex min-h-[calc(100vh-57px)] w-full relative">
+        {mobileDrawerOpen && (
+          <div
+            className="fixed inset-0 bg-slate-950/50 z-40 lg:hidden"
+            onClick={() => setMobileDrawerOpen(false)}
+          />
+        )}
+        {/* RESPONSIVE ROLE-BASED SIDEBAR (Desktop collapsible + Mobile drawer) */}
         <aside
-          className={`sticky top-[57px] h-[calc(100vh-57px)] shrink-0 bg-[#0f1e3d] text-slate-100 flex flex-col justify-between transition-all duration-200 border-r border-slate-800/80 shadow-[4px_0_16px_rgba(8,17,34,0.14)] ${
-            railCollapsed ? 'w-[60px]' : 'w-[248px]'
+          className={`${
+            mobileDrawerOpen ? 'fixed inset-y-0 left-0 top-[57px] z-50 flex' : 'hidden lg:flex sticky top-[57px]'
+          } h-[calc(100vh-57px)] shrink-0 bg-[#0f1e3d] text-slate-100 flex-col justify-between transition-all duration-200 border-r border-slate-800/80 shadow-[4px_0_16px_rgba(8,17,34,0.14)] ${
+            railCollapsed && !mobileDrawerOpen ? 'w-[60px]' : 'w-[248px]'
           }`}
         >
-          <div className="flex-1 p-2.5 space-y-2 overflow-y-auto">
+          <div className="flex-1 p-2.5 space-y-2 overflow-y-auto aq-sa-nav-scroll">
             <button
               type="button"
               onClick={() => setRailCollapsed(!railCollapsed)}
@@ -1120,6 +1293,7 @@ export const SuperAdminDashboard: React.FC = () => {
                               } else {
                                 navigateTab(t.id as TabId);
                               }
+                              setMobileDrawerOpen(false);
                             }}
                             title={t.label}
                             className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-medium transition text-left cursor-pointer ${
@@ -1153,6 +1327,46 @@ export const SuperAdminDashboard: React.FC = () => {
         )}
         {!initialLoading && (
         <>
+        {/* Consistent Breadcrumb & Page Header with Action Button */}
+        {tab !== 'overview' && (
+          <div className="sa-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
+                <button type="button" onClick={() => navigateTab('overview')} className="hover:text-blue-700 cursor-pointer">
+                  Super Admin
+                </button>
+                <ChevronRight className="w-3 h-3 opacity-60" />
+                <span>{activeNavMeta.group}</span>
+                <ChevronRight className="w-3 h-3 opacity-60" />
+                <span className="text-blue-700 font-semibold truncate">{activeNavMeta.label}</span>
+              </nav>
+              <div className="flex items-center gap-2 mt-0.5">
+                <h1 className="text-base md:text-lg font-bold tracking-tight text-slate-900 truncate">
+                  {activeNavMeta.label}
+                </h1>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-700">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Live DB Sync
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {tab === 'colleges' && (
+                <button type="button" onClick={() => { setTargetSection('management'); navigateTab('add-new'); }} className="btn">
+                  <PlusCircle className="w-3.5 h-3.5" /> Add Institution
+                </button>
+              )}
+              {tab === 'email-templates' && (
+                <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('aq-open-broadcast-composer'))} className="btn">
+                  <Send className="w-3.5 h-3.5" /> New Email Broadcast
+                </button>
+              )}
+              <button type="button" onClick={() => { loadAll(); triggerInstantRevalidate(['/']); addToast('Workspace refreshed & synced!'); }} className="btn o">
+                Refresh Data
+              </button>
+            </div>
+          </div>
+        )}
         {bgTask?.active && tab !== 'add-new' && (
           <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex flex-wrap items-center justify-between gap-3 shadow-sm">
             <div className="flex-1 min-w-[220px] space-y-1.5">
@@ -1194,9 +1408,36 @@ export const SuperAdminDashboard: React.FC = () => {
             </button>
           </div>
         )}
-        {msg && (() => { pushPanelNotification('Super Admin Update', msg); setMsg(''); return null; })()}
+        {msg && (() => { pushPanelNotification('Super Admin Update', msg); addToast(msg, 'success'); setMsg(''); return null; })()}
 
         <div className={tab === 'overview' ? 'space-y-5' : 'hidden'}>
+            {/* 6-Stat Study-Icon Overview Strip (No Trophy or Star Icons) */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              {[
+                { label: 'Institutions', val: stats?.total_institutions ?? ((stats?.colleges_count ?? colleges.length) + (stats?.boarding_schools_count ?? schools.length)), sub: `${stats?.colleges_count ?? colleges.length} Colleges · ${stats?.boarding_schools_count ?? schools.length} Schools`, icon: <Building2 className="w-4 h-4 text-blue-600" />, tabTarget: 'colleges' as TabId, bg: 'bg-blue-50 border-blue-200/70' },
+                { label: 'Owners', val: stats?.owners_count ?? stats?.verified_owners ?? 'Live', sub: `${pendingApprovalsCount} pending approvals`, icon: <UserCheck className="w-4 h-4 text-teal-600" />, tabTarget: 'owners' as TabId, bg: 'bg-teal-50 border-teal-200/70' },
+                { label: 'Students', val: stats?.students_count ?? stats?.users_count ?? 'Live', sub: 'Registered learners', icon: <GraduationCap className="w-4 h-4 text-indigo-600" />, tabTarget: 'users' as TabId, bg: 'bg-indigo-50 border-indigo-200/70' },
+                { label: 'Enquiries', val: stats?.leads_count ?? leads.length, sub: 'Counselling & leads', icon: <MessageSquare className="w-4 h-4 text-amber-600" />, tabTarget: 'leads' as TabId, bg: 'bg-amber-50 border-amber-200/70' },
+                { label: 'Blogs', val: stats?.blogs_count ?? 'Live', sub: 'Guides & articles', icon: <BookOpen className="w-4 h-4 text-sky-600" />, tabTarget: 'blogs-cms' as TabId, bg: 'bg-sky-50 border-sky-200/70' },
+                { label: 'Reviews', val: stats?.reviews_count ?? 'Live', sub: 'Verified campus reviews', icon: <Award className="w-4 h-4 text-emerald-600" />, tabTarget: 'manage-reviews' as TabId, bg: 'bg-emerald-50 border-emerald-200/70' },
+              ].map((card) => (
+                <button
+                  key={card.label}
+                  type="button"
+                  onClick={() => navigateTab(card.tabTarget)}
+                  className="sa-card p-3.5 text-left hover:border-blue-400 transition cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-slate-500">{card.label}</span>
+                    <span className={`w-7 h-7 rounded-lg border flex items-center justify-center ${card.bg} group-hover:scale-105 transition-transform`}>
+                      {card.icon}
+                    </span>
+                  </div>
+                  <div className="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">{card.val}</div>
+                  <div className="text-[10px] text-slate-400 mt-0.5 truncate">{card.sub}</div>
+                </button>
+              ))}
+            </div>
             <CommandCenterOverview
               onNavigate={navigateTab}
               totalColleges={stats?.colleges_count ?? colleges.length}
@@ -2896,6 +3137,38 @@ export const SuperAdminDashboard: React.FC = () => {
         )}
         </main>
       </div>
+
+      {/* Live Toast Notifications */}
+      {toasts.length > 0 && (
+        <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none">
+          {toasts.map((t) => (
+            <div
+              key={t.id}
+              role="status"
+              className={`pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl shadow-lg border text-xs font-semibold ${
+                t.type === 'error'
+                  ? 'bg-rose-50 border-rose-200 text-rose-800'
+                  : 'bg-white border-blue-200 text-slate-900'
+              }`}
+            >
+              {t.type === 'error' ? (
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              )}
+              <span className="flex-1">{t.title}</span>
+              <button
+                type="button"
+                onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                aria-label="Dismiss notification"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
