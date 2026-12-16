@@ -458,21 +458,72 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     loadSectionData();
   }
 
+  async function loadRazorpayScript(): Promise<boolean> {
+    if (typeof window === 'undefined') return false;
+    if ((window as any).Razorpay) return true;
+    return new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      s.onload = () => resolve(true);
+      s.onerror = () => resolve(false);
+      document.body.appendChild(s);
+    });
+  }
+
   async function handleTestCheckout(planId: number) {
     setCheckingOutId(planId);
     setMsg('');
     setErr('');
     try {
-      const res = await api.post('/subscriptions/test-checkout/', { plan_id: planId });
-      setMsg(`Plan "${res.data?.plan}" activated!${res.data?.invoice_number ? ` Invoice: ${res.data.invoice_number}` : ''}`);
-      loadSectionData();
+      const orderRes = await api.post('/subscriptions/razorpay-create-order/', { plan_id: planId });
+      if (orderRes.data?.free_plan) {
+        const res = await api.post('/subscriptions/test-checkout/', { plan_id: planId });
+        setMsg(`Plan "${res.data?.plan}" activated!`);
+        loadSectionData();
+        return;
+      }
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        setErr('Unable to load Razorpay Checkout script. Please check your internet connection.');
+        return;
+      }
+      const { order_id, amount, currency, key_id, plan_name, prefill } = orderRes.data;
+      const rzp = new (window as any).Razorpay({
+        key: key_id,
+        amount,
+        currency: currency || 'INR',
+        name: 'AdmissionQuest',
+        description: `${plan_name} Subscription`,
+        order_id,
+        prefill,
+        theme: { color: '#1d4ed8' },
+        handler: async (response: any) => {
+          try {
+            const vRes = await api.post('/subscriptions/razorpay-verify/', {
+              plan_id: planId,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+            setMsg(`Payment verified! "${vRes.data?.plan}" activated (Invoice: ${vRes.data?.invoice_number}).`);
+            loadSectionData();
+          } catch (ve: any) {
+            setErr(ve?.response?.data?.error || 'Payment verification failed.');
+          } finally {
+            setCheckingOutId(null);
+          }
+        },
+        modal: {
+          ondismiss: () => setCheckingOutId(null),
+        },
+      });
+      rzp.open();
     } catch (error: any) {
       setErr(
         error?.response?.data?.error ||
           error?.response?.data?.detail ||
-          'Paid plan activation requires verified payment completion or Super Admin assignment.'
+          'Checkout failed. Ensure Razorpay keys are configured in .env or Super Admin Payment Gateways.'
       );
-    } finally {
       setCheckingOutId(null);
     }
   }

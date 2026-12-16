@@ -1172,6 +1172,189 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
         owner = getattr(u, 'owner_account', None)
         return qs.filter(owner=owner) if owner else qs.none()
 
+    @action(detail=False, methods=['post'], url_path='razorpay-create-order')
+    def razorpay_create_order(self, request):
+        import os, json, base64, urllib.request, urllib.error, time
+        from .models import PaymentGatewayConfig
+        plan_id = request.data.get('plan_id')
+        plan = SubscriptionPlan.objects.filter(id=plan_id, is_active=True).first()
+        if not plan:
+            return Response({'error': 'Selected plan is unavailable or deactivated.'}, status=status.HTTP_400_BAD_REQUEST)
+        if float(plan.price_inr or 0) <= 0:
+            return Response({'free_plan': True, 'plan_id': plan.id})
+
+        owner = getattr(request.user, 'owner_account', None)
+        if not owner:
+            owner = InstitutionOwner.objects.create(
+                user=request.user,
+                organization_name=request.user.get_full_name() or request.user.username,
+            )
+
+        gw = (
+            PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner=owner).order_by('-is_default', '-id').first()
+            or PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner__isnull=True).order_by('-is_default', '-id').first()
+        )
+        key_id = (gw.key_id if gw else '') or os.environ.get('RAZORPAY_KEY_ID', '').strip()
+        key_secret = (gw.key_secret if gw else '') or os.environ.get('RAZORPAY_KEY_SECRET', '').strip()
+        if not key_id or not key_secret:
+            return Response(
+                {'error': 'Razorpay keys are not configured. Set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in .env or Super Admin Payment Gateways.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        amount_paise = int(round(float(plan.price_inr) * 100))
+        receipt = f'aq_sub_{owner.id}_{plan.id}_{int(time.time())}'[:40]
+        auth_b64 = base64.b64encode(f'{key_id}:{key_secret}'.encode()).decode()
+        req_body = json.dumps({'amount': amount_paise, 'currency': 'INR', 'receipt': receipt}).encode()
+        req = urllib.request.Request(
+            'https://api.razorpay.com/v1/orders',
+            data=req_body,
+            headers={'Authorization': f'Basic {auth_b64}', 'Content-Type': 'application/json'},
+            method='POST',
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                order_data = json.loads(resp.read().decode())
+        except urllib.error.HTTPError as he:
+            err_body = he.read().decode(errors='ignore')
+            return Response({'error': f'Razorpay order creation failed: {err_body}'}, status=status.HTTP_502_BAD_GATEWAY)
+        except Exception as exc:
+            return Response({'error': f'Razorpay connection error: {str(exc)}'}, status=status.HTTP_502_BAD_GATEWAY)
+
+        order_id = order_data.get('id')
+        PaymentRecord.objects.create(
+            owner=owner,
+            plan=plan,
+            amount_inr=plan.price_inr,
+            payment_method='razorpay',
+            transaction_id=order_id,
+            status='pending',
+        )
+        return Response({
+            'order_id': order_id,
+            'amount': amount_paise,
+            'currency': 'INR',
+            'key_id': key_id,
+            'plan_id': plan.id,
+            'plan_name': plan.name,
+            'prefill': {
+                'name': owner.organization_name or request.user.get_full_name() or request.user.username,
+                'email': request.user.email or '',
+                'contact': '',
+            },
+        })
+
+    @action(detail=False, methods=['post'], url_path='razorpay-verify')
+    @transaction.atomic
+    def razorpay_verify(self, request):
+        import os, hmac, hashlib
+        from .models import PaymentGatewayConfig
+        order_id = str(request.data.get('razorpay_order_id') or '').strip()
+        payment_id = str(request.data.get('razorpay_payment_id') or '').strip()
+        signature = str(request.data.get('razorpay_signature') or '').strip()
+        plan_id = request.data.get('plan_id')
+        if not order_id or not payment_id or not signature:
+            return Response({'error': 'Missing Razorpay verification fields.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        owner = getattr(request.user, 'owner_account', None)
+        if not owner:
+            return Response({'error': 'Owner account not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        gw = (
+            PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner=owner).order_by('-is_default', '-id').first()
+            or PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner__isnull=True).order_by('-is_default', '-id').first()
+        )
+        key_secret = (gw.key_secret if gw else '') or os.environ.get('RAZORPAY_KEY_SECRET', '').strip()
+        if not key_secret:
+            return Response({'error': 'Razorpay secret key is not configured.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        expected = hmac.new(key_secret.encode(), f'{order_id}|{payment_id}'.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, signature):
+            PaymentRecord.objects.filter(owner=owner, transaction_id=order_id).update(status='failed')
+            return Response({'error': 'Razorpay payment signature verification failed.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        pay = PaymentRecord.objects.filter(owner=owner, transaction_id=order_id).order_by('-id').first()
+        plan = (pay.plan if pay else None) or SubscriptionPlan.objects.filter(id=plan_id, is_active=True).first()
+        if not plan:
+            return Response({'error': 'Subscription plan not found.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        InstitutionSubscription.objects.filter(owner=owner, status='active').update(status='expired')
+        days = 30 if plan.billing_cycle == 'monthly' else (90 if plan.billing_cycle == 'quarterly' else 365)
+        sub = InstitutionSubscription.objects.create(
+            owner=owner,
+            plan=plan,
+            college_id=request.data.get('college') or None,
+            boarding_school_id=request.data.get('boarding_school') or None,
+            status='active',
+            expires_at=timezone.now() + timedelta(days=days),
+        )
+        if pay:
+            pay.subscription = sub
+            pay.transaction_id = payment_id
+            pay.status = 'paid'
+            pay.save(update_fields=['subscription', 'transaction_id', 'status'])
+        else:
+            pay = PaymentRecord.objects.create(
+                owner=owner,
+                subscription=sub,
+                plan=plan,
+                amount_inr=plan.price_inr,
+                payment_method='razorpay',
+                transaction_id=payment_id,
+                status='paid',
+            )
+        inv = InvoiceRecord.objects.create(
+            payment=pay,
+            owner=owner,
+            invoice_number=f"INV-{timezone.now().strftime('%Y%m')}-{pay.id:05d}",
+            amount_inr=plan.price_inr,
+        )
+        # Auto-feature institution on paid subscription
+        try:
+            from sections.models import FeaturedInstitution
+            from accounts.models import InstitutionRegistration
+            target_college = sub.college
+            target_school = sub.boarding_school
+            if not target_college and not target_school:
+                reg = InstitutionRegistration.objects.filter(owner=owner, status='approved').first()
+                if reg:
+                    target_college = reg.college
+                    target_school = reg.boarding_school
+            if target_college:
+                College.objects.filter(id=target_college.id).update(is_featured=True)
+                if not FeaturedInstitution.objects.filter(college=target_college).exists():
+                    sec = (target_college.sections or ['engineering'])[0]
+                    FeaturedInstitution.objects.create(
+                        college=target_college,
+                        section=sec if sec in ('engineering', 'management', 'boarding_school') else 'engineering',
+                        badge=f'{plan.name} Partner',
+                        is_active=True,
+                    )
+            elif target_school:
+                BoardingSchool.objects.filter(id=target_school.id).update(is_featured=True)
+                if not FeaturedInstitution.objects.filter(boarding_school=target_school).exists():
+                    FeaturedInstitution.objects.create(
+                        boarding_school=target_school,
+                        section='boarding_school',
+                        badge=f'{plan.name} Partner',
+                        is_active=True,
+                    )
+        except Exception:
+            pass
+        UserNotification.objects.create(
+            user=request.user,
+            title=f'Plan Activated: {plan.name}',
+            body=f'Razorpay payment {payment_id} (₹{plan.price_inr}) verified. Invoice {inv.invoice_number} is ready.',
+            link='/owner/billing',
+        )
+        return Response({
+            'status': 'active',
+            'subscription_id': sub.id,
+            'transaction_id': payment_id,
+            'invoice_number': inv.invoice_number,
+            'plan': plan.name,
+        }, status=status.HTTP_201_CREATED)
+
     @action(detail=False, methods=['post'], url_path='test-checkout')
     @transaction.atomic
     def test_checkout(self, request):
