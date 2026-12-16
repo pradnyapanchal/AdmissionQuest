@@ -269,7 +269,7 @@ export const HomeClient: React.FC<{
       if (!document.hidden) {
         setFeatCenterIdx((prev) => (prev + 1) % featuredItems.length);
       }
-    }, 3600);
+    }, 1750);
     return () => window.clearInterval(id);
   }, [featuredItems.length, featHoverPaused, featTab]);
 
@@ -361,6 +361,14 @@ export const HomeClient: React.FC<{
       els.forEach((el) => el.classList.add('in'));
       return;
     }
+    const revealVisible = () => {
+      els.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight + 120) {
+          el.classList.add('in');
+        }
+      });
+    };
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -370,18 +378,16 @@ export const HomeClient: React.FC<{
           }
         });
       },
-      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+      { threshold: 0.01, rootMargin: '120px 0px 120px 0px' }
     );
-    els.forEach((el) => {
-      const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.95) {
-        el.classList.add('in');
-      } else {
-        io.observe(el);
-      }
-    });
-    return () => io.disconnect();
-  }, []);
+    els.forEach((el) => io.observe(el));
+    revealVisible();
+    window.addEventListener('scroll', revealVisible, { passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener('scroll', revealVisible);
+    };
+  }, [homepage]);
 
   useEffect(() => {
     const sections = [

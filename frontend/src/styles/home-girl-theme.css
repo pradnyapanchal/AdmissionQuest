@@ -555,12 +555,12 @@ body.aq-home-light .aq-mobile-girl-wrap {
     align-items: flex-start !important;
     width: 100% !important;
     max-width: 370px !important;
-    margin: -16px auto 0 !important;
+    margin: -18px auto 0 !important;
     border-radius: 0 !important;
     overflow: visible !important;
     aspect-ratio: 1 / 1;
     position: relative;
-    z-index: 2 !important;
+    z-index: 1 !important;
   }
   body.aq-home-light .aq-mobile-girl-img {
     width: 100%;
@@ -894,11 +894,11 @@ body.aq-home-light .hero-pop-cnt {
   }
   body.aq-home-light .hero14 form.hs14 {
     flex-direction: row !important;
-    flex-wrap: wrap !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
-    border-radius: 20px !important;
-    padding: 8px 10px !important;
-    gap: 6px !important;
+    border-radius: 999px !important;
+    padding: 4px 4px 4px 12px !important;
+    gap: 4px !important;
     margin-top: 14px !important;
     margin-bottom: 0 !important;
     min-height: 44px !important;
@@ -910,38 +910,39 @@ body.aq-home-light .hero-pop-cnt {
   body.aq-home-light .hero14 form.hs14 input,
   body.aq-home-light .hero14 form.hs14 input[type='search'] {
     order: 1 !important;
-    flex: 1 1 180px !important;
+    flex: 1 1 0% !important;
     min-width: 0 !important;
-    width: 100% !important;
+    width: auto !important;
     min-height: 36px !important;
     height: 36px !important;
-    padding: 4px 8px !important;
-    font-size: 13px !important;
+    padding: 4px 4px !important;
+    font-size: 12.5px !important;
   }
   body.aq-home-light .hero14 form.hs14 .sb-chips {
     order: 2 !important;
-    flex: 1 1 auto !important;
+    flex: 0 0 auto !important;
     width: auto !important;
     margin: 0 !important;
   }
   body.aq-home-light .hero14 form.hs14 .sb-b {
-    padding: 4px 10px !important;
-    font-size: 12px !important;
-    max-width: none !important;
-    width: 100% !important;
+    padding: 4px 4px !important;
+    font-size: 11px !important;
+    max-width: 102px !important;
+    width: auto !important;
     height: 34px !important;
   }
   body.aq-home-light .hero14 form.hs14 .sb-go {
     order: 3 !important;
     flex: 0 0 auto !important;
     width: auto !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    padding: 0 16px !important;
-    font-size: 12.5px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 13px !important;
+    font-size: 12px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
+    white-space: nowrap !important;
   }
   body.aq-home-light .hero14 .hw14 {
     gap: 0 !important;
@@ -3326,7 +3327,7 @@ body.aq-home-light .aq-artfy-card {
   background: #0b1c40;
   border: 1px solid rgba(255, 255, 255, 0.42);
   box-shadow: 0 28px 58px -18px rgba(10, 24, 56, 0.45);
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease, box-shadow 0.45s ease;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.75s ease, box-shadow 0.55s ease;
   cursor: pointer;
   transform-style: preserve-3d;
   will-change: transform, opacity;
@@ -3811,12 +3812,21 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     font-size: 0.8rem !important;
   }
   body.aq-home-light .aq-artfy-stage {
-    height: 275px !important;
+    height: 218px !important;
   }
   body.aq-home-light .aq-artfy-card {
-    width: 176px !important;
-    height: 242px !important;
-    border-radius: 18px !important;
+    width: 132px !important;
+    height: 186px !important;
+    border-radius: 14px !important;
+  }
+  body.aq-home-light .aq-artfy-card-foot {
+    padding: 8px 10px !important;
+  }
+  body.aq-home-light .aq-artfy-card-foot h4 {
+    font-size: 0.76rem !important;
+  }
+  body.aq-home-light .aq-artfy-card-foot p {
+    font-size: 0.64rem !important;
   }
   body.aq-home-light .aq-artfy-pill-bar {
     gap: 8px !important;
@@ -3828,34 +3838,39 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     font-size: 13px !important;
   }
   body.aq-home-light .aq-course-fold-marquee-card {
-    flex: 0 0 232px !important;
-    width: 232px !important;
-    padding: 16px 16px 14px !important;
+    flex: 0 0 185px !important;
+    width: 185px !important;
+    padding: 12px 13px 11px !important;
   }
   body.aq-home-light .aq-course-fold-card h3 {
-    font-size: 1.04rem !important;
+    font-size: 0.9rem !important;
   }
   body.aq-home-light .aq-course-fold-card p {
-    font-size: 0.78rem !important;
+    font-size: 0.72rem !important;
   }
   body.aq-home-light .aq-blog-pin-grid {
     grid-template-columns: 1fr !important;
-    gap: 28px !important;
+    gap: 22px !important;
   }
   body.aq-home-light .aq-blog-pin-card {
     grid-template-columns: 1fr !important;
-    padding: 24px 16px 18px !important;
-    gap: 12px !important;
+    padding: 18px 14px 14px !important;
+    gap: 10px !important;
   }
   body.aq-home-light .aq-blog-pin-img-wrap {
     width: 100% !important;
-    height: 145px !important;
+    height: 112px !important;
   }
   body.aq-home-light .aq-blog-pin-body h4 {
-    font-size: 1.06rem !important;
+    font-size: 0.96rem !important;
   }
   body.aq-home-light .aq-blog-pin-body p {
-    font-size: 0.78rem !important;
+    font-size: 0.74rem !important;
+    margin-bottom: 10px !important;
+  }
+  body.aq-home-light .aq-blog-pin-btn {
+    padding: 5px 11px !important;
+    font-size: 0.74rem !important;
   }
   body.aq-home-light .tk,
   body.aq-home-light article.tk {
@@ -3920,29 +3935,31 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     min-width: 0 !important;
   }
   body.aq-home-light .hero14 form.hs14 {
-    flex-wrap: wrap !important;
-    border-radius: 18px !important;
-    padding: 8px 10px !important;
-    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    border-radius: 999px !important;
+    padding: 4px 4px 4px 10px !important;
+    gap: 4px !important;
   }
   body.aq-home-light .hero14 form.hs14 input {
     min-width: 0 !important;
-    flex: 1 1 100% !important;
-    font-size: 12.5px !important;
+    flex: 1 1 0% !important;
+    font-size: 11.5px !important;
   }
   body.aq-home-light .hero14 form.hs14 .sb-b {
-    font-size: 11.5px !important;
-    max-width: none !important;
-    width: 100% !important;
+    font-size: 11px !important;
+    max-width: 98px !important;
+    width: auto !important;
   }
   body.aq-home-light .hero14 form.hs14 .sb-go {
-    padding: 7px 14px !important;
+    padding: 0 12px !important;
+    height: 34px !important;
     font-size: 11.5px !important;
     white-space: nowrap !important;
   }
-  /* Gentle GPU-composited motion on mobile + safe bottom clearance for floating CTA */
-  body.aq-home-light .aq-mobile-girl-wrap {
-    animation: aqFloatSlow 6s ease-in-out infinite;
+  /* Keep girl anchored right beneath search/popular courses (no floating drift), keep #why zoom active, safe bottom clearance */
+  body.aq-home-light section#why.zm {
+    padding: 0 !important;
+    height: 210vh !important;
   }
   body.aq-home-light section:last-of-type,
   body.aq-home-light footer {

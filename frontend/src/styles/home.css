@@ -826,12 +826,12 @@ html{scroll-padding-top:calc(var(--nvh,60px) + var(--jh,46px))}
 
 
 
-/* Scroll-reveal & ambient animations (compositor-only, respects prefers-reduced-motion) */
+/* Scroll-reveal & ambient animations (compositor-only, respects prefers-reduced-motion; paragraphs always readable) */
 #scholarships{background:#061224!important;position:relative;z-index:2}
-.rv,.rl,.rr,.rz{opacity:0;transform:translate3d(0,18px,0);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1);will-change:opacity,transform}
-.rl{transform:translate3d(-18px,0,0)}
-.rr{transform:translate3d(18px,0,0)}
-.rz{transform:scale(.96)}
+.rv,.rl,.rr,.rz{opacity:1;transform:translate3d(0,14px,0);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.rl{transform:translate3d(-14px,0,0)}
+.rr{transform:translate3d(14px,0,0)}
+.rz{transform:scale(.97)}
 .rv.in,.rl.in,.rr.in,.rz.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){
   .rv,.rl,.rr,.rz,.fi,.gr .tw,.ln>span{opacity:1!important;transform:none!important;animation:none!important;transition:none!important}
