@@ -432,6 +432,21 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
             qs = qs.filter(url_path=url_p)
         return qs
 
+    @decorators.action(detail=False, methods=['get'], url_path='resolve', permission_classes=[AllowAny])
+    def resolve(self, request):
+        slug = str(request.query_params.get('slug') or '').strip().lower().strip('/')
+        if not slug:
+            return Response({'has_single': False, 'page': None})
+        from django.db.models import Q
+        obj = (
+            ListingPageSEO.objects.filter(status='published')
+            .filter(Q(url_path__iexact=slug) | Q(page_key__iexact=slug))
+            .first()
+        )
+        if not obj:
+            return Response({'has_single': False, 'page': None})
+        return Response({'has_single': True, 'page': ListingPageSEOSerializer(obj).data})
+
     def perform_update(self, serializer):
         obj = serializer.save()
         saved_by = getattr(self.request.user, 'username', 'Super Admin')
