@@ -107,6 +107,7 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
   ];
 
   const pick = (d: any) => (Array.isArray(d) ? d : d?.results || d?.items || []);
+  const CACHE_KEY = 'aq_student_cache_v1';
 
   async function loadAll() {
     try {
@@ -121,19 +122,61 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
         api.get('/parent/eligibility-check/').catch(() => ({ data: { results: [] } })),
         api.get('/parent/offers/').catch(() => ({ data: { items: [] } })),
       ]);
-      setSaved(pick(sRes.data));
-      setApps(pick(aRes.data));
-      setLeads(pick(lRes.data));
-      setReviews(pick(rRes.data));
-      setTickets(pick(tRes.data));
-      setNotifications(pick(nRes.data));
-      setChildren(pick(cRes.data));
-      setEligibility(eRes.data?.results || []);
-      setOffers(pick(oRes.data));
+      const nextSaved = pick(sRes.data);
+      const nextApps = pick(aRes.data);
+      const nextLeads = pick(lRes.data);
+      const nextReviews = pick(rRes.data);
+      const nextTickets = pick(tRes.data);
+      const nextNotifs = pick(nRes.data);
+      const nextChildren = pick(cRes.data);
+      const nextElig = eRes.data?.results || [];
+      const nextOffers = pick(oRes.data);
+
+      setSaved(nextSaved);
+      setApps(nextApps);
+      setLeads(nextLeads);
+      setReviews(nextReviews);
+      setTickets(nextTickets);
+      setNotifications(nextNotifs);
+      setChildren(nextChildren);
+      setEligibility(nextElig);
+      setOffers(nextOffers);
+
+      try {
+        localStorage.setItem(
+          CACHE_KEY,
+          JSON.stringify({
+            saved: nextSaved,
+            apps: nextApps,
+            leads: nextLeads,
+            reviews: nextReviews,
+            tickets: nextTickets,
+            notifications: nextNotifs,
+            children: nextChildren,
+            eligibility: nextElig,
+            offers: nextOffers,
+          })
+        );
+      } catch { /* ignore quota */ }
     } catch { /* ignore */ }
   }
 
   useEffect(() => {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (Array.isArray(cached.saved)) setSaved(cached.saved);
+        if (Array.isArray(cached.apps)) setApps(cached.apps);
+        if (Array.isArray(cached.leads)) setLeads(cached.leads);
+        if (Array.isArray(cached.reviews)) setReviews(cached.reviews);
+        if (Array.isArray(cached.tickets)) setTickets(cached.tickets);
+        if (Array.isArray(cached.notifications)) setNotifications(cached.notifications);
+        if (Array.isArray(cached.children)) setChildren(cached.children);
+        if (Array.isArray(cached.eligibility)) setEligibility(cached.eligibility);
+        if (Array.isArray(cached.offers)) setOffers(cached.offers);
+      }
+    } catch { /* ignore */ }
     const u = getStoredUser();
     setUser(u);
     if (u) {
@@ -163,7 +206,7 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
       }));
     }
     loadAll();
-    const id = setInterval(loadAll, 4000);
+    const id = setInterval(loadAll, 15000);
     window.addEventListener('focus', loadAll);
     return () => {
       clearInterval(id);
@@ -745,7 +788,15 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
         <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-bold text-white">Notifications ({notifications.length})</h2>
-            <button onClick={async () => { await api.post('/auth/notifications/mark-all-read/'); loadAll(); }} className="text-[11px] text-cyan-300 underline">
+            <button
+              onClick={async () => {
+                setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+                await api.post('/auth/notifications/mark-all-read/');
+                loadAll();
+                pushPanelNotification('Notifications', 'All notifications marked as read');
+              }}
+              className="text-[11px] text-cyan-300 underline cursor-pointer"
+            >
               Mark all read
             </button>
           </div>

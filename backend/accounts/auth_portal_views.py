@@ -469,10 +469,13 @@ class RegisterView(views.APIView):
             claim_link = f'/super-admin?tab=approvals&sub=registrations&claimId={reg.id}' if reg else '/super-admin?tab=approvals&sub=registrations'
             req_label = 'Claim School Request' if target_inst else 'New Institution Registration'
             notify_super_admins(
-                title=f'{req_label}: {reg.institution_name if reg else (inst_name or org_name)}',
-                body=f'{full_name or email} ({designation}) submitted a {req_label.lower()} for {reg.institution_name if reg else (inst_name or org_name)} ({reg.city if reg else city}, {reg.state if reg else state}).',
+                title=f'{req_label} Waiting Approval: {reg.institution_name if reg else (inst_name or org_name)}',
+                body=f'{full_name or email} ({designation}) registered an owner panel for {reg.institution_name if reg else (inst_name or org_name)} ({reg.city if reg else city}, {reg.state if reg else state}) and is waiting for your approval.',
                 link=claim_link,
                 dedup_key=f'claim_reg:{reg.id if reg else owner.id}',
+                event_key='new_owner_registration',
+                send_email_alert=True,
+                email_subject=f'Action Required: New Owner Panel Waiting for Approval — {reg.institution_name if reg else (inst_name or org_name)}',
                 meta={
                     'type': 'claim_school' if target_inst else 'institution_registration',
                     'registration_id': reg.id if reg else None,

@@ -40,8 +40,18 @@ const EVENT_ROWS: Array<{ key: string; label: string; description: string }> = [
   },
   {
     key: 'new_owner_registration',
-    label: 'New owner registration',
-    description: 'Triggered when a new institution owner registers or claims an institution.',
+    label: 'New owner registration & approval wait',
+    description: 'Triggered when an owner registers for the first time or claims an institution and waits for approval.',
+  },
+  {
+    key: 'new_enquiry',
+    label: 'New student enquiry / counselling lead',
+    description: 'Triggered when a student or parent submits an enquiry or free counselling request.',
+  },
+  {
+    key: 'new_review',
+    label: 'New review submitted',
+    description: 'Triggered when a student or parent posts a new review on an institution profile.',
   },
   {
     key: 'profile_change',
@@ -65,6 +75,8 @@ const DEFAULT_STATE: NotificationSettingsState = {
     request_rejected: { in_app: true, email: true },
     otp_failed_or_expired: { in_app: true, email: false },
     new_owner_registration: { in_app: true, email: true },
+    new_enquiry: { in_app: true, email: true },
+    new_review: { in_app: true, email: true },
     profile_change: { in_app: true, email: true },
     other_events: { in_app: true, email: false },
   },

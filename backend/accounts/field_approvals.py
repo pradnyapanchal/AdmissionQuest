@@ -30,6 +30,28 @@ from .permissions import IsOwnerOrAdmin, IsSuperUserOnly
 # Deduplicated Notification Helpers
 # ---------------------------------------------------------------------------
 
+def is_notification_channel_enabled(event_key: str = 'other_events', channel: str = 'in_app') -> bool:
+    """Check NotificationSettings master, channel, and per-event toggles."""
+    try:
+        from .models import NotificationSettings
+        ns = NotificationSettings.objects.first()
+        if not ns:
+            return True
+        if not ns.master_enabled:
+            return False
+        if channel == 'in_app' and not ns.in_app_enabled:
+            return False
+        if channel == 'email' and not ns.email_enabled:
+            return False
+        prefs = ns.event_preferences if isinstance(ns.event_preferences, dict) else {}
+        ev = prefs.get(event_key)
+        if isinstance(ev, dict) and channel in ev:
+            return bool(ev[channel])
+        return True
+    except Exception:
+        return True
+
+
 def create_dedup_notification(
     user: User,
     title: str,
@@ -60,20 +82,68 @@ def notify_super_admins(
     link: str = '',
     dedup_key: str = '',
     meta: dict | None = None,
+    event_key: str = 'other_events',
+    send_email_alert: bool = False,
+    email_subject: str = '',
+    email_html: str = '',
 ) -> int:
-    """Broadcast a deduplicated notification to all active Super Admins / Admin Staff."""
-    admins = list(User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True).only('id'))
+    """Broadcast a deduplicated notification (and optional email) to all active Super Admins / Admin Staff."""
+    admins = list(User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True).only('id', 'email', 'first_name'))
     created = 0
-    for admin_u in admins:
-        if create_dedup_notification(
-            user=admin_u,
-            title=title,
-            body=body,
-            link=link,
-            dedup_key=dedup_key,
-            meta=meta,
-        ):
-            created += 1
+    if is_notification_channel_enabled(event_key, 'in_app'):
+        for admin_u in admins:
+            if create_dedup_notification(
+                user=admin_u,
+                title=title,
+                body=body,
+                link=link,
+                dedup_key=dedup_key,
+                meta=meta,
+            ):
+                created += 1
+
+    if send_email_alert and is_notification_channel_enabled(event_key, 'email'):
+        try:
+            from .email_service import send_email
+            from .email_templates_service import wrap_email_layout
+            from .models import EmailSendLog
+            subj = (email_subject or title or 'AdmissionQuest Admin Alert')[:255]
+            inner = email_html or (
+                f'<h2 style="margin:0 0 12px;color:#0b1e4d;">{title}</h2>'
+                f'<p style="color:#334155;line-height:1.6;">{body}</p>'
+                + (
+                    f'<p style="margin:20px 0;"><a href="https://admissionquest.vercel.app{link}" '
+                    f'style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:8px;font-weight:700;">Open Super Admin Panel</a></p>'
+                    if link and link.startswith('/')
+                    else ''
+                )
+            )
+            full_html = wrap_email_layout(inner, width='600px')
+            seen_emails = set()
+            for admin_u in admins:
+                em = (admin_u.email or '').strip()
+                if not em or em.lower() in seen_emails:
+                    continue
+                seen_emails.add(em.lower())
+                res = send_email(
+                    to_email=em,
+                    subject=subj,
+                    html_content=full_html,
+                    to_name=admin_u.first_name or 'Super Admin',
+                    plain_text=body,
+                )
+                EmailSendLog.objects.create(
+                    template_key=event_key[:80],
+                    template_name=f'Admin Alert ({event_key})',
+                    to_email=em,
+                    subject=subj,
+                    status='sent' if res.get('sent') else (res.get('mode') or 'failed'),
+                    provider_mode=str(res.get('provider') or res.get('mode') or 'none'),
+                    error=str(res.get('error') or ''),
+                    is_test=False,
+                )
+        except Exception:
+            pass
     return created
 
 

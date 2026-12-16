@@ -2657,63 +2657,110 @@ export const SuperAdminDashboard: React.FC = () => {
               )}
               {(instSectionFilter === '' || instSectionFilter === 'boarding_school') && (
                 <div className="space-y-2 pt-3 border-t border-slate-100">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
                       Boarding Schools ({schoolsTotal})
                     </div>
-                    <span className="text-xs text-slate-500">
-                      Page {schoolsPage} of {Math.max(1, Math.ceil(schoolsTotal / 50))} · Showing {schools.length} of {schoolsTotal}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={schools.length > 0 && schools.every((b) => selectedSchoolIds.includes(b.id))}
+                          onChange={(e) => setSelectedSchoolIds(e.target.checked ? schools.map((b) => b.id) : [])}
+                        />
+                        <span>Select All ({schools.length})</span>
+                      </label>
+                      <span className="text-xs text-slate-500">
+                        Page {schoolsPage} of {Math.max(1, Math.ceil(schoolsTotal / 50))} · Showing {schools.length} of {schoolsTotal}
+                      </span>
+                    </div>
                   </div>
                   {schools.length === 0 ? (
                     <p className="text-sm text-slate-500 py-4">No boarding schools matching current filters.</p>
                   ) : (
-                    schools.map((b) => (
-                      <div key={`b-${b.id}`} className="flex justify-between items-center bg-white p-3.5 rounded-xl border border-slate-200 text-sm">
-                        <div className="flex items-center gap-3">
-                          <input
-                            type="checkbox"
-                            checked={selectedSchoolIds.includes(b.id)}
-                            onChange={(e) =>
-                              setSelectedSchoolIds(
-                                e.target.checked ? [...selectedSchoolIds, b.id] : selectedSchoolIds.filter((x) => x !== b.id)
-                              )
-                            }
-                          />
-                          <div>
-                            <strong>{b.name}</strong>{' '}
-                            <span className="text-slate-500">({b.city}, {b.state} · {(b.boards || []).join(', ')})</span>
-                          </div>
-                        </div>
-                        <div className="space-x-3">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const res = await api.get(`/boarding-schools/${b.id}/`);
-                              setEditingCollege(null);
-                              setEditingSchool(res.data);
-                              setTab('edit-institution');
-                            }}
-                            className="text-xs text-blue-600 hover:underline font-medium"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              if (!window.confirm(`Delete "${b.name}"? This cannot be undone.`)) return;
-                              await api.delete(`/boarding-schools/${b.id}/`);
-                              setSchools((prev) => prev.filter((x) => x.id !== b.id));
-                              setMsg(`Deleted ${b.name}.`);
-                              loadAll(instPage);
-                            }}
-                            className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-                    ))
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm text-left">
+                        <thead className="text-xs text-slate-500 border-b border-blue-100">
+                          <tr>
+                            <th className="py-2 pr-2 w-8">
+                              <input
+                                type="checkbox"
+                                checked={schools.length > 0 && schools.every((b) => selectedSchoolIds.includes(b.id))}
+                                onChange={(e) => setSelectedSchoolIds(e.target.checked ? schools.map((b) => b.id) : [])}
+                              />
+                            </th>
+                            <th className="py-2 pr-4">School Name</th>
+                            <th className="py-2 pr-4">Location</th>
+                            <th className="py-2 pr-4">Boards &amp; Type</th>
+                            <th className="py-2 pr-4">Classes &amp; Fees</th>
+                            <th className="py-2 pr-4">Status</th>
+                            <th className="py-2 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                          {schools.map((b) => (
+                            <tr key={`b-${b.id}`} className="hover:bg-slate-50">
+                              <td className="py-2.5 pr-2">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedSchoolIds.includes(b.id)}
+                                  onChange={(e) =>
+                                    setSelectedSchoolIds(
+                                      e.target.checked ? [...selectedSchoolIds, b.id] : selectedSchoolIds.filter((x) => x !== b.id)
+                                    )
+                                  }
+                                />
+                              </td>
+                              <td className="py-2.5 pr-4 font-medium text-slate-900">{b.name}</td>
+                              <td className="py-2.5 pr-4 text-slate-600">{b.city}, {b.state}</td>
+                              <td className="py-2.5 pr-4 text-xs text-blue-700">
+                                {(b.boards || []).join(', ') || 'CBSE'} · {b.boarding_type || 'Full Boarding'} · {b.gender_type || 'Co-ed'}
+                              </td>
+                              <td className="py-2.5 pr-4 text-xs text-slate-600">
+                                {b.grades_offered || 'All Classes'}
+                                {b.annual_fee_min_inr ? ` · ₹${Number(b.annual_fee_min_inr).toLocaleString('en-IN')}+` : ''}
+                              </td>
+                              <td className="py-2.5 pr-4 text-xs uppercase text-slate-500">{b.status || 'published'}</td>
+                              <td className="py-2.5 text-right space-x-3 whitespace-nowrap">
+                                <a
+                                  href={`/boarding-school/${b.slug}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-xs text-slate-500 hover:text-blue-600"
+                                >
+                                  Preview ↗
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const res = await api.get(`/boarding-schools/${b.id}/`);
+                                    setEditingCollege(null);
+                                    setEditingSchool(res.data);
+                                    setTab('edit-institution');
+                                  }}
+                                  className="text-xs text-blue-600 hover:underline font-medium cursor-pointer"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (!window.confirm(`Delete "${b.name}"? This cannot be undone.`)) return;
+                                    await api.delete(`/boarding-schools/${b.id}/`);
+                                    setSchools((prev) => prev.filter((x) => x.id !== b.id));
+                                    setMsg(`Deleted ${b.name}.`);
+                                    loadAll(instPage);
+                                  }}
+                                  className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
                     <span>
@@ -2842,10 +2889,18 @@ export const SuperAdminDashboard: React.FC = () => {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
                     <tr>
+                      <th className="p-3 w-8">
+                        <input
+                          type="checkbox"
+                          checked={schools.length > 0 && schools.every((b) => selectedSchoolIds.includes(b.id))}
+                          onChange={(e) => setSelectedSchoolIds(e.target.checked ? schools.map((b) => b.id) : [])}
+                        />
+                      </th>
                       <th className="p-3">School Name</th>
                       <th className="p-3">Location</th>
                       <th className="p-3">Type / Gender</th>
-                      <th className="p-3">Boards</th>
+                      <th className="p-3">Boards &amp; Classes</th>
+                      <th className="p-3">Annual Fee</th>
                       <th className="p-3">Status</th>
                       <th className="p-3 text-right">Actions</th>
                     </tr>
@@ -2853,10 +2908,22 @@ export const SuperAdminDashboard: React.FC = () => {
                   <tbody className="divide-y divide-slate-100">
                     {schools.map((b) => (
                       <tr key={b.id} className="hover:bg-slate-50">
+                        <td className="p-3">
+                          <input
+                            type="checkbox"
+                            checked={selectedSchoolIds.includes(b.id)}
+                            onChange={(e) =>
+                              setSelectedSchoolIds(
+                                e.target.checked ? [...selectedSchoolIds, b.id] : selectedSchoolIds.filter((x) => x !== b.id)
+                              )
+                            }
+                          />
+                        </td>
                         <td className="p-3 font-semibold text-slate-900">{b.name}</td>
                         <td className="p-3 text-slate-600">{b.city}, {b.state}</td>
                         <td className="p-3 text-slate-600">{b.boarding_type || 'Full Boarding'} · {b.gender_type || 'Co-ed'}</td>
-                        <td className="p-3 text-slate-600">{(b.boards || []).join(', ') || '—'}</td>
+                        <td className="p-3 text-slate-600">{(b.boards || []).join(', ') || '—'} · {b.grades_offered || 'All'}</td>
+                        <td className="p-3 text-slate-600">{b.annual_fee_min_inr ? `₹${Number(b.annual_fee_min_inr).toLocaleString('en-IN')}` : '—'}</td>
                         <td className="p-3">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${b.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                             {b.status || 'published'}

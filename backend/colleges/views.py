@@ -572,6 +572,17 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         old_desc = old_inst.seo_description or ''
         obj = serializer.save()
         self._sync_nested(obj, self.request.data)
+        try:
+            from accounts.field_approvals import notify_super_admins
+            notify_super_admins(
+                title=f'Boarding School Updated: {obj.name}',
+                body=f'{obj.name} ({obj.city}, {obj.state}) profile details were updated.',
+                link=f'/boarding-school/{obj.slug}',
+                event_key='profile_change',
+                send_email_alert=True,
+            )
+        except Exception:
+            pass
         if 'seo_title' in self.request.data or 'seo_description' in self.request.data:
             if (obj.seo_title or '') != old_title or (obj.seo_description or '') != old_desc:
                 from sections.models import SeoVersion
@@ -784,13 +795,18 @@ class CounsellingLeadViewSet(viewsets.ModelViewSet):
             lead.college.name if lead.college else
             (lead.boarding_school.name if lead.boarding_school else 'AdmissionQuest')
         )
-        for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
-            UserNotification.objects.create(
-                user=admin_u,
+        try:
+            from accounts.field_approvals import notify_super_admins
+            notify_super_admins(
                 title=f'New Counselling Lead: {lead.name}',
-                body=f'{lead.name} enquired for {inst_name}.',
+                body=f'{lead.name} ({lead.phone}) enquired for {inst_name}.',
                 link='/super-admin?tab=leads',
+                event_key='new_enquiry',
+                send_email_alert=True,
+                email_subject=f'New Student Enquiry for {inst_name} — {lead.name}',
             )
+        except Exception:
+            pass
         owner_users = set()
         if lead.assigned_owner and lead.assigned_owner.user:
             owner_users.add(lead.assigned_owner.user)
