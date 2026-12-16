@@ -11,12 +11,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/colleges?section=management`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${SITE_URL}/colleges?section=engineering`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
     { url: `${SITE_URL}/boarding-schools`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${SITE_URL}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${SITE_URL}/privacy`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${SITE_URL}/terms`, lastModified: now, changeFrequency: 'yearly', priority: 0.4 },
   ];
 
   try {
     const res = await fetch(`${API_ORIGIN}/api/sections/sitemap-urls/`, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
+      for (const p of data.seo_pages || []) {
+        const slug = String(p.url_path || p.page_key || '').replace(/^\/+|\/+$/g, '');
+        if (slug) {
+          entries.push({
+            url: `${SITE_URL}/${slug}`,
+            lastModified: p.updated_at ? new Date(p.updated_at) : now,
+            changeFrequency: 'weekly',
+            priority: 0.85,
+          });
+        }
+      }
       for (const c of data.colleges || []) {
         if (c.slug) {
           entries.push({

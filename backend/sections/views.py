@@ -821,10 +821,17 @@ class SitemapURLsView(views.APIView):
         blogs = list(
             NewsBlog.objects.filter(is_active=True).values('slug', 'updated_at')
         )
+        seo_pages = list(
+            ListingPageSEO.objects.filter(status='published')
+            .exclude(page_key__startswith='shared_')
+            .exclude(page_key__in=['home', 'colleges', 'engineering', 'management', 'boarding_school'])
+            .values('url_path', 'page_key', 'updated_at')
+        )
         return Response({
             'colleges': colleges,
             'boarding_schools': schools,
             'blogs': blogs,
+            'seo_pages': seo_pages,
         })
 
 

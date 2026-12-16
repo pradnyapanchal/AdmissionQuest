@@ -1,4 +1,16 @@
+import type { Metadata } from 'next';
 import { LegalDocumentClient } from '@/components/LegalDocumentClient';
+import { SITE_URL } from '@/lib/seo';
+
+export const metadata: Metadata = {
+  title: 'AdmissionQuest.com Privacy Policy – How We Respect and Protect Your Data',
+  description:
+    'Your privacy matters at AdmissionQuest.com. Learn how we collect, use, and protect your personal information while keeping your admission journey secure and transparent.',
+  keywords:
+    'AdmissionQuest.com, Admission Quest, privacy policy India, student data privacy India, secure admission portal, online education platform security',
+  robots: { index: true, follow: true },
+  alternates: { canonical: `${SITE_URL}/privacy` },
+};
 
 export default function PrivacyPage() {
   return (

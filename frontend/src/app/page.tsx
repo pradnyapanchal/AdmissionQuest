@@ -8,17 +8,19 @@ export async function generateMetadata(): Promise<Metadata> {
     fetchInitialHomeData(),
   ]);
   const sc = hp?.homepage?.content?.site_config || {};
-  const title = sc.seo_title || seo?.seo_title || 'AdmissionQuest – Find the right school or college';
+  const title = sc.seo_title || seo?.seo_title || 'Find Top Boarding Schools & Colleges in India | AdmissionQuest.com';
   const description =
     sc.seo_description ||
     seo?.seo_description ||
-    'Compare verified fees, admission dates and rankings across management, engineering colleges and boarding schools in India.';
+    'Simplify your search with AdmissionQuest.com. Explore top boarding schools, engineering colleges, and management institutes in India. View fees, and academics, and apply online today.';
   const canonical = seo?.canonical_url || `${SITE_URL}/`;
 
   return {
     title,
     description,
-    keywords: seo?.focus_keyword || undefined,
+    keywords:
+      seo?.focus_keyword ||
+      'AdmissionQuest.com, Admission Quest, boarding schools India, engineering colleges India, management colleges India, admissions India, online application India, best colleges India',
     robots: parseMetaRobots(seo?.meta_robots),
     alternates: {
       canonical,
