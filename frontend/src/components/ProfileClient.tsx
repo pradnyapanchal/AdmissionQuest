@@ -972,16 +972,16 @@ export const ProfileClient: React.FC<{
       {/* Unified Shared AdmissionQuest Navigation Header */}
       <SiteHeader />
 
-      {/* ADMISSIONQUEST CURVED-CUTOUT SPLIT-HERO BANNER (NAVY/BLUE/TEAL/ORANGE THEME) */}
+      {/* ADMISSIONQUEST DOUBLE-WAVE SKY/BLUE CUTOUT HERO (CAMPUS IN MIDDLE, WAVES LEFT & RIGHT) */}
       <section
         ref={heroRef}
         className="relative overflow-hidden text-white bg-[#0b1e4d]"
         style={{
-          borderBottom: '1px solid rgba(147, 197, 253, 0.22)',
+          borderBottom: '1px solid rgba(147, 197, 253, 0.25)',
         }}
       >
-        {/* Full-bleed right-side campus photo on desktop */}
-        <div className="hidden lg:block absolute inset-y-0 right-0 w-[52%] bg-[#09193c]">
+        {/* Center-Right Campus Photo framed cleanly between Left & Right-Corner Wave Cutouts */}
+        <div className="hidden lg:block absolute inset-y-0 left-[44%] right-0 bg-[#09193c]">
           {coverImg ? (
             <img
               src={coverImg}
@@ -1011,8 +1011,31 @@ export const ProfileClient: React.FC<{
           )}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-l from-[#0b1e4d]/20 via-transparent to-[#0b1e4d]/40"
+            className="absolute inset-0 bg-gradient-to-r from-[#0b1e4d]/45 via-transparent to-[#0284c7]/25"
           />
+          {/* Right-Corner Layered Sky-Blue Wave Cutout (mirrors Image 3) */}
+          <svg
+            viewBox="0 0 420 520"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="absolute inset-y-0 right-0 w-[34%] h-full pointer-events-none z-10"
+          >
+            <defs>
+              <linearGradient id="aqRightWaveTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.88" />
+                <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.96" />
+              </linearGradient>
+              <linearGradient id="aqRightWaveBot" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#0284c7" stopOpacity="0.92" />
+                <stop offset="100%" stopColor="#0b1e4d" stopOpacity="0.98" />
+              </linearGradient>
+            </defs>
+            <path d="M 160 0 C 240 60, 320 95, 420 75 L 420 0 Z" fill="url(#aqRightWaveTop)" />
+            <path d="M 185 0 C 255 48, 330 80, 420 62" fill="none" stroke="rgba(224,242,254,0.85)" strokeWidth="2.5" />
+            <path d="M 80 520 C 185 450, 295 435, 420 330 L 420 520 Z" fill="url(#aqRightWaveBot)" />
+            <path d="M 110 520 C 205 462, 310 448, 420 355" fill="none" stroke="rgba(186,230,253,0.8)" strokeWidth="2.5" />
+          </svg>
+
           {(data.logo || data.logo_url) && (
             <div className="absolute bottom-5 right-6 z-20 w-16 h-16 rounded-2xl bg-white p-1.5 shadow-2xl border border-slate-200 flex items-center justify-center overflow-hidden">
               <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
@@ -1023,9 +1046,6 @@ export const ProfileClient: React.FC<{
               type="button"
               onClick={() => {
                 selectTab('campus');
-                setTimeout(() => {
-                  document.getElementById('gallery-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }, 80);
               }}
               className="absolute bottom-5 right-24 z-20 px-3.5 py-1.5 rounded-full bg-[#0b1e4d]/85 border border-white/30 text-white text-xs font-semibold backdrop-blur-sm hover:bg-[#1d4ed8] transition cursor-pointer"
             >
@@ -1034,89 +1054,76 @@ export const ProfileClient: React.FC<{
           )}
         </div>
 
-        {/* Left Layered S-Curve & Crescent Cutout Panel on Desktop (matches AdmissionQuest Navy-Blue-Ice palette) */}
+        {/* Left Center-Cutout Gradient Panel on Desktop (double-wave sky-blue ribbon from Image 3) */}
         <div
           aria-hidden="true"
-          className="hidden lg:block absolute inset-y-0 left-0 w-[64%] pointer-events-none z-10"
+          className="hidden lg:block absolute inset-y-0 left-0 w-[60%] pointer-events-none z-10"
         >
           <svg
-            viewBox="0 0 920 540"
+            viewBox="0 0 900 540"
             preserveAspectRatio="none"
             className="w-full h-full block"
           >
             <defs>
-              <linearGradient id="aqCutoutCrescent" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#eff6ff" />
-                <stop offset="45%" stopColor="#93c5fd" />
+              <linearGradient id="aqCutoutIce" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#e0f2fe" />
+                <stop offset="50%" stopColor="#38bdf8" />
                 <stop offset="100%" stopColor="#2563eb" />
               </linearGradient>
               <linearGradient id="aqCutoutMain" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#061332" />
-                <stop offset="52%" stopColor="#0c2459" />
-                <stop offset="100%" stopColor="#163b8a" />
-              </linearGradient>
-              <linearGradient id="aqCutoutRibbon" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#1d4ed8" stopOpacity="0.9" />
-                <stop offset="55%" stopColor="#0ea5e9" stopOpacity="0.55" />
-                <stop offset="100%" stopColor="#14b8a6" stopOpacity="0.7" />
+                <stop offset="0%" stopColor="#071739" />
+                <stop offset="50%" stopColor="#0e2c6b" />
+                <stop offset="100%" stopColor="#0284c7" />
               </linearGradient>
             </defs>
-            {/* Outer soft ice-blue crescent peeking into the campus photo */}
+            {/* Soft sky-blue outer double wave */}
             <path
-              d="M 0 0 L 755 0 C 745 85, 865 155, 875 265 C 885 385, 760 465, 595 540 L 0 540 Z"
-              fill="url(#aqCutoutCrescent)"
+              d="M 0 0 L 790 0 C 710 130, 860 220, 845 340 C 830 445, 715 495, 625 540 L 0 540 Z"
+              fill="url(#aqCutoutIce)"
               opacity="0.92"
             />
-            {/* Main deep navy-to-royal-blue S-curve body */}
+            {/* Main deep navy -> royal blue -> ocean blue body */}
             <path
-              d="M 0 0 L 755 0 C 730 90, 825 165, 835 270 C 845 380, 725 462, 545 540 L 0 540 Z"
+              d="M 0 0 L 765 0 C 685 130, 828 220, 812 340 C 798 445, 685 495, 590 540 L 0 540 Z"
               fill="url(#aqCutoutMain)"
             />
-            {/* Lower secondary wave ribbon */}
+            {/* Crisp white/ice inner wave highlight */}
             <path
-              d="M 380 540 C 555 485, 735 445, 852 340 C 805 425, 695 492, 570 540 Z"
-              fill="url(#aqCutoutRibbon)"
-            />
-            {/* Crisp subtle inner highlight along the S-curve */}
-            <path
-              d="M 755 0 C 730 90, 825 165, 835 270 C 845 380, 725 462, 545 540"
+              d="M 765 0 C 685 130, 828 220, 812 340 C 798 445, 685 495, 590 540"
               fill="none"
-              stroke="rgba(147, 197, 253, 0.48)"
-              strokeWidth="2.5"
+              stroke="rgba(224, 242, 254, 0.85)"
+              strokeWidth="3"
             />
           </svg>
         </div>
 
         {/* Content Container */}
         <div
-          className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9 lg:py-10"
-          style={{
-            background: 'linear-gradient(135deg, rgba(11,30,77,0.0) 0%, rgba(11,30,77,0.0) 100%)',
-          }}
+          className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10 lg:py-12"
           ref={infoRef}
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            {/* Left Editorial Info Column */}
-            <div className="lg:col-span-7 space-y-4 min-w-0 pr-0 lg:pr-8">
-              <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-blue-100/90">
+            {/* Left Editorial Info Column (Image 2 Bold Highlighted Typography) */}
+            <div className="lg:col-span-7 space-y-4 min-w-0 pr-0 lg:pr-10">
+              <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-blue-100/95">
                 <Link
                   href={backHref}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3 py-1 font-semibold text-white hover:bg-white/20 transition no-underline"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-3 py-1 font-semibold text-white hover:bg-white/25 transition no-underline"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>{kind === 'boarding_school' ? 'Boarding Schools' : 'Institutes'}</span>
                 </Link>
-                <span className="text-white/40">›</span>
+                <span className="text-white/50">›</span>
                 <span className="truncate font-semibold text-white">{data.name}</span>
               </nav>
 
               {eyebrowText && (
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#38bdf8] m-0">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#7dd3fc] m-0">
                   {eyebrowText}
                 </p>
               )}
 
-              <h1 className="font-serif text-2xl sm:text-3xl lg:text-[2.45rem] font-bold leading-[1.14] tracking-tight text-white m-0">
+              <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.12] tracking-tight text-white m-0 drop-shadow-sm">
                 {(() => {
                   const words = String(data.name || '').trim().split(/\s+/);
                   if (words.length <= 1) return data.name;
@@ -1130,40 +1137,49 @@ export const ProfileClient: React.FC<{
                 })()}
               </h1>
 
-              {/* Compact Fact Pills */}
-              <div className="flex flex-wrap items-center gap-2 text-xs">
+              {/* High-Contrast Fact Pills */}
+              <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-[13px]">
                 {Number(data.rating) > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f97316] px-3 py-1 font-bold text-white shadow-sm">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f97316] px-3.5 py-1 font-bold text-white shadow-md">
                     ★ {Number(data.rating).toFixed(1)}
                   </span>
                 )}
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3 py-1 text-blue-50 font-medium">
-                  <MapPin className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-3.5 py-1 text-white font-semibold backdrop-blur-sm">
+                  <MapPin className="w-3.5 h-3.5 text-[#7dd3fc] shrink-0" />
                   <span>{[data.city, data.state].filter(Boolean).join(', ')}</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3 py-1 text-blue-50 font-medium">
-                  <Eye className="w-3.5 h-3.5 text-[#38bdf8]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-3.5 py-1 text-white font-semibold backdrop-blur-sm">
+                  <Eye className="w-3.5 h-3.5 text-[#7dd3fc]" />
                   <span>{viewCount.toLocaleString('en-IN')} {viewCount === 1 ? 'view' : 'views'}</span>
                 </span>
                 {Number(data.reviews_count ?? 0) > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#0d9488]/30 border border-[#14b8a6]/40 px-3 py-1 text-teal-100 font-semibold">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#0d9488] px-3.5 py-1 text-white font-bold shadow-sm">
                     {Number(data.reviews_count).toLocaleString('en-IN')} reviews
                   </span>
                 )}
               </div>
 
               {shortDesc && (
-                <p className="text-sm sm:text-[15px] leading-relaxed text-blue-100/90 line-clamp-3 max-w-2xl m-0">
-                  {shortDesc}
-                </p>
+                <div className="space-y-1.5 max-w-2xl">
+                  <p className="text-[15px] sm:text-base leading-relaxed text-blue-50/95 line-clamp-3 m-0">
+                    {shortDesc}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => selectTab('overview')}
+                    className="inline-flex items-center gap-1 text-xs sm:text-[13px] font-bold text-[#7dd3fc] hover:text-white underline underline-offset-4 cursor-pointer"
+                  >
+                    Read Full About &amp; Highlights ↓
+                  </button>
+                </div>
               )}
 
               {/* Key Facts Strip (only real values) */}
               {topStats.length > 0 && (
-                <div className="flex flex-wrap items-center gap-5 pt-1">
+                <div className="flex flex-wrap items-center gap-6 pt-1">
                   {topStats.slice(0, 3).map((s) => (
-                    <div key={s.label}>
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#93c5fd]">
+                    <div key={s.label} className="border-l-2 border-[#38bdf8] pl-3">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#bae6fd]">
                         {s.label}
                       </div>
                       <div className="text-base sm:text-lg font-extrabold text-white">
@@ -1191,7 +1207,7 @@ export const ProfileClient: React.FC<{
                   className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border text-xs sm:text-sm font-semibold transition cursor-pointer ${
                     shortlisted
                       ? 'bg-[#0d9488] border-[#14b8a6] text-white'
-                      : 'bg-white/10 border-white/25 text-white hover:bg-white/20'
+                      : 'bg-white/15 border-white/30 text-white hover:bg-white/25'
                   }`}
                 >
                   <span>{shortlisted ? '♥ Shortlisted' : '♡ Shortlist'}</span>
@@ -1199,14 +1215,14 @@ export const ProfileClient: React.FC<{
 
                 <Link
                   href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 border border-white/25 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold transition no-underline"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/15 border border-white/30 text-white hover:bg-white/25 text-xs sm:text-sm font-semibold transition no-underline"
                 >
                   <span>Compare</span>
                 </Link>
 
                 <Link
                   href={`/institution/register?claim=1&id=${encodeURIComponent(String(data.id || ''))}&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 border border-white/25 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold transition no-underline"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/15 border border-white/30 text-white hover:bg-white/25 text-xs sm:text-sm font-semibold transition no-underline"
                 >
                   <span>Claim {kind === 'boarding_school' ? 'School' : 'College'}</span>
                 </Link>
@@ -1215,7 +1231,7 @@ export const ProfileClient: React.FC<{
                   <button
                     type="button"
                     onClick={() => window.open(brochureUrl, '_blank', 'noopener,noreferrer')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 border border-white/25 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/15 border border-white/30 text-white hover:bg-white/25 text-xs sm:text-sm font-semibold transition cursor-pointer"
                   >
                     <span>Brochure</span>
                   </button>
@@ -1223,7 +1239,7 @@ export const ProfileClient: React.FC<{
               </div>
             </div>
 
-            {/* Mobile Framed Campus Photo (Desktop uses full-bleed right cutout above) */}
+            {/* Mobile Framed Campus Photo (Desktop uses center-right cutout above) */}
             <div className="lg:hidden">
               <div className="relative rounded-2xl overflow-hidden border-2 border-white/25 shadow-2xl bg-[#09193c] aspect-[16/10]">
                 {coverImg ? (
@@ -1313,7 +1329,7 @@ export const ProfileClient: React.FC<{
         <path fill="none" stroke="rgba(56,189,248,0.22)" strokeWidth="1.5" d="M 0 640 C 460 480, 920 820, 1440 560" />
       </svg>
       <div className="pg">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
           <main role="tabpanel" className="min-w-0 flex flex-col space-y-8">
             {/* SECTION 1: OVERVIEW — CLEAN EDITORIAL CARDS & HIGHLIGHT BOXES */}
             {Boolean(data) && (
@@ -2819,8 +2835,8 @@ export const ProfileClient: React.FC<{
             )}
           </main>
 
-          {/* COMPACT STICKY RIGHT SIDEBAR — CLEANLY BELOW SECONDARY NAV, ZERO CROPPING */}
-          <aside className="lg:sticky lg:top-[118px] space-y-3 pb-4">
+          {/* COMPACT STICKY RIGHT SIDEBAR — STAYS PINNED ON SCROLL */}
+          <aside className="lg:sticky lg:top-[124px] lg:self-start space-y-3 pb-4">
             <form
               id="profile-counselling-form"
               onSubmit={handleLeadSubmit}
