@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
 import CategoryContactBar from '@/components/CategoryContactBar';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -49,6 +50,9 @@ export const ListingClient: React.FC<{
   const [enquiryStatus, setEnquiryStatus] = useState('');
   const [showFullDesc, setShowFullDesc] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [filterSearch, setFilterSearch] = useState('');
+  const [showAllStates, setShowAllStates] = useState(false);
+  const [showAllCities, setShowAllCities] = useState(false);
   const shortOpt = (s: string, max = 28) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
   const [facets, setFacets] = useState<{
     sections?: string[];
@@ -533,79 +537,176 @@ export const ListingClient: React.FC<{
                 mobileFiltersOpen
                   ? 'fixed inset-x-0 bottom-0 z-50 max-h-[82vh] overflow-y-auto rounded-t-3xl lg:static lg:max-h-[calc(100vh-148px)]'
                   : 'hidden'
-              } lg:block lg:col-span-3 bg-[#0f264c]/95 lg:bg-[#0f264c]/88 backdrop-blur-md border border-[#3d7bff]/35 rounded-xl p-4 lg:rounded-xl lg:px-5 lg:py-4 space-y-4 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shadow-[0_8px_28px_rgba(4,13,26,0.45)]`}
+              } lg:block lg:col-span-3 bg-white border border-[#bfdbfe] rounded-2xl p-5 space-y-5 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto [scrollbar-width:thin] shadow-[0_12px_32px_-16px_rgba(11,30,77,0.16)] text-[#0b1e4d]`}
             >
-              <div className="flex items-center justify-between pb-2 border-b border-[#3d7bff]/20">
-                <h2 className="text-[17px] font-semibold border-l-4 border-[#35d0c0] pl-3">Filters</h2>
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-[#0b1e4d]" />
+                  <h2
+                    className="text-lg font-bold text-[#0b1e4d] m-0"
+                    style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                  >
+                    {mode === 'boarding_school' ? 'Boarding Filters' : 'College Filters'}
+                  </h2>
+                </div>
                 {activeFilters.length > 0 && (
-                  <button type="button" onClick={clearAllFilters} className="text-xs text-[#35d0c0] hover:underline cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="text-xs font-bold text-[#1d4ed8] hover:underline cursor-pointer"
+                  >
                     Reset
                   </button>
                 )}
               </div>
 
-              {/* STATES FROM DB */}
-              {facets.states && facets.states.length > 0 && (
-                <div className="border-b border-[#3d7bff]/15 pb-3">
-                  <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-1.5">State</label>
-                  <select
-                    value={state}
-                    onChange={(e) => {
-                      const next = new URLSearchParams(searchParams.toString());
-                      if (e.target.value) next.set('state', e.target.value);
-                      else next.delete('state');
-                      next.delete('city');
-                      next.set('page', '1');
-                      router.push(`${mode === 'boarding_school' ? '/boarding-schools' : '/colleges'}?${next.toString()}`);
-                    }}
-                    className="w-full bg-transparent border-b border-[#8cafeb]/30 py-1.5 text-sm text-white outline-none focus:border-[#35d0c0] cursor-pointer"
-                  >
-                    <option value="" className="bg-[#10284f]">All States ({facets.states.length})</option>
-                    {facets.states.map((st) => (
-                      <option key={st} value={st} className="bg-[#10284f]">
-                        {st}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              {/* Search inside Filter */}
+              <div className="relative">
+                <svg viewBox="0 0 24 24" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 fill-none stroke-current pointer-events-none" strokeWidth="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <input
+                  type="text"
+                  value={filterSearch}
+                  onChange={(e) => setFilterSearch(e.target.value)}
+                  placeholder="Search state or city..."
+                  className="w-full rounded-xl bg-[#f8fbff] border border-[#cbd5e1] pl-9 pr-3 py-2 text-xs sm:text-sm text-[#0b1e4d] placeholder-slate-400 outline-none focus:border-[#1d4ed8]"
+                />
+              </div>
 
-              {/* CITIES FROM DB */}
-              {facets.cities && facets.cities.length > 0 && (
-                <div className="border-b border-[#3d7bff]/15 pb-3">
-                  <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-1.5">City</label>
-                  <select
-                    value={city}
-                    onChange={(e) => updateParam('city', e.target.value)}
-                    className="w-full bg-transparent border-b border-[#8cafeb]/30 py-1.5 text-sm text-white outline-none focus:border-[#35d0c0] cursor-pointer"
-                  >
-                    <option value="" className="bg-[#10284f]">All Cities ({facets.cities.length})</option>
-                    {facets.cities.map((ct) => (
-                      <option key={ct} value={ct} className="bg-[#10284f]">
-                        {ct}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              {/* STATES RADIO LIST FROM DB */}
+              {facets.states && facets.states.length > 0 && (() => {
+                const q = filterSearch.trim().toLowerCase();
+                const filteredStates = q
+                  ? facets.states.filter((st) => st.toLowerCase().includes(q))
+                  : facets.states;
+                const visibleStates = showAllStates || q ? filteredStates : filteredStates.slice(0, 8);
+                const remaining = filteredStates.length - visibleStates.length;
+                return (
+                  <div className="border-b border-slate-200 pb-4 space-y-2.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      STATE ({filteredStates.length})
+                    </div>
+                    <div className="space-y-1.5">
+                      {visibleStates.map((st) => {
+                        const checked = state === st;
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => {
+                              const next = new URLSearchParams(searchParams.toString());
+                              if (!checked) next.set('state', st);
+                              else next.delete('state');
+                              next.delete('city');
+                              next.set('page', '1');
+                              router.push(`${mode === 'boarding_school' ? '/boarding-schools' : '/colleges'}?${next.toString()}`);
+                            }}
+                            className="w-full flex items-center gap-2.5 py-1 text-left text-sm text-[#1e293b] hover:text-[#1d4ed8] transition cursor-pointer"
+                          >
+                            <span
+                              className={`w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 ${
+                                checked ? 'border-[#1d4ed8]' : 'border-slate-400'
+                              }`}
+                            >
+                              {checked && <span className="w-2 h-2 rounded-full bg-[#1d4ed8]" />}
+                            </span>
+                            <span className={`truncate ${checked ? 'font-bold text-[#1d4ed8]' : 'font-normal'}`}>
+                              {st}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {!q && filteredStates.length > 8 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllStates((v) => !v)}
+                        className="text-xs font-bold text-[#b45309] hover:text-[#1d4ed8] transition cursor-pointer"
+                      >
+                        {showAllStates ? 'Show Less' : `+ Show More (${remaining})`}
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
 
-              {/* OWNERSHIP DROPDOWN FROM DB */}
+              {/* CITIES CHECKBOX LIST FROM DB */}
+              {facets.cities && facets.cities.length > 0 && (() => {
+                const q = filterSearch.trim().toLowerCase();
+                const filteredCities = q
+                  ? facets.cities.filter((ct) => ct.toLowerCase().includes(q))
+                  : facets.cities;
+                const visibleCities = showAllCities || q ? filteredCities : filteredCities.slice(0, 6);
+                const remaining = filteredCities.length - visibleCities.length;
+                return (
+                  <div className="border-b border-slate-200 pb-4 space-y-2.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      CITY IN INDIA ({filteredCities.length})
+                    </div>
+                    <div className="space-y-1.5">
+                      {visibleCities.map((ct) => {
+                        const checked = city === ct;
+                        return (
+                          <button
+                            key={ct}
+                            type="button"
+                            onClick={() => updateParam('city', checked ? '' : ct)}
+                            className="w-full flex items-center gap-2.5 py-1 text-left text-sm text-[#1e293b] hover:text-[#1d4ed8] transition cursor-pointer"
+                          >
+                            <span
+                              className={`w-4 h-4 rounded border-[1.5px] flex items-center justify-center shrink-0 text-[10px] font-bold ${
+                                checked
+                                  ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
+                                  : 'border-slate-400 bg-white'
+                              }`}
+                            >
+                              {checked ? '✓' : ''}
+                            </span>
+                            <span className={`truncate ${checked ? 'font-bold text-[#1d4ed8]' : 'font-normal'}`}>
+                              {ct}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {!q && filteredCities.length > 6 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllCities((v) => !v)}
+                        className="text-xs font-bold text-[#b45309] hover:text-[#1d4ed8] transition cursor-pointer"
+                      >
+                        {showAllCities ? 'Show Less' : `+ Show More (${remaining})`}
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* OWNERSHIP RADIO LIST FROM DB */}
               {facets.ownerships && facets.ownerships.length > 0 && (
-                <div className="border-b border-[#3d7bff]/15 pb-3">
-                  <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-1.5">Ownership</label>
-                  <select
-                    value={ownership}
-                    onChange={(e) => updateParam('ownership', e.target.value)}
-                    aria-label="Filter by Ownership"
-                    className="w-full bg-transparent border-b border-[#8cafeb]/30 py-1.5 text-sm text-white outline-none focus:border-[#35d0c0] cursor-pointer"
-                  >
-                    <option value="" className="bg-[#10284f]">All Ownerships ({facets.ownerships.length})</option>
-                    {facets.ownerships.map((own) => (
-                      <option key={own} value={own} className="bg-[#10284f]">
-                        {own}
-                      </option>
-                    ))}
-                  </select>
+                <div className="border-b border-slate-200 pb-4 space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Ownership</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {facets.ownerships.map((own) => {
+                      const active = ownership === own;
+                      return (
+                        <button
+                          key={own}
+                          type="button"
+                          onClick={() => updateParam('ownership', active ? '' : own)}
+                          className={`px-3 py-1 rounded-lg border text-xs font-semibold transition cursor-pointer ${
+                            active
+                              ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
+                              : 'bg-[#f8fbff] border-slate-200 text-[#1e293b] hover:border-[#1d4ed8]'
+                          }`}
+                        >
+                          {own}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -613,18 +714,18 @@ export const ListingClient: React.FC<{
               {mode === 'boarding_school' && (
                 <>
                   {facets.gender_types && facets.gender_types.length > 0 && (
-                    <div className="border-b border-[#3d7bff]/15 pb-3">
-                      <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-2">Gender</label>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+                    <div className="border-b border-slate-200 pb-4 space-y-2">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Gender</div>
+                      <div className="flex flex-wrap gap-1.5">
                         {facets.gender_types.map((g) => (
                           <button
                             key={g}
                             type="button"
                             onClick={() => updateParam('gender_type', gender === g ? '' : g)}
-                            className={`py-0.5 border-b-2 transition cursor-pointer ${
+                            className={`px-3 py-1 rounded-lg border text-xs font-semibold transition cursor-pointer ${
                               gender === g
-                                ? 'border-[#35d0c0] text-[#35d0c0] font-semibold'
-                                : 'border-transparent text-[#b7ccf0] hover:text-white'
+                                ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
+                                : 'bg-[#f8fbff] border-slate-200 text-[#1e293b] hover:border-[#1d4ed8]'
                             }`}
                           >
                             {g}
@@ -635,16 +736,16 @@ export const ListingClient: React.FC<{
                   )}
 
                   {facets.classes && facets.classes.length > 0 && (
-                    <div className="border-b border-[#3d7bff]/15 pb-3">
-                      <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-1.5">Classes / Grades</label>
+                    <div className="border-b border-slate-200 pb-4 space-y-1.5">
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Classes / Grades</label>
                       <select
                         value={grades}
                         onChange={(e) => updateParam('grades', e.target.value)}
-                        className="w-full bg-transparent border-b border-[#8cafeb]/30 py-1.5 text-sm text-white outline-none focus:border-[#35d0c0] cursor-pointer"
+                        className="w-full rounded-xl bg-[#f8fbff] border border-slate-200 px-3 py-2 text-xs sm:text-sm text-[#0b1e4d] outline-none focus:border-[#1d4ed8] cursor-pointer"
                       >
-                        <option value="" className="bg-[#10284f]">All Classes</option>
+                        <option value="">All Classes</option>
                         {facets.classes.map((cl) => (
-                          <option key={cl} value={cl} className="bg-[#10284f]">
+                          <option key={cl} value={cl}>
                             {cl}
                           </option>
                         ))}
@@ -653,44 +754,52 @@ export const ListingClient: React.FC<{
                   )}
 
                   {facets.boarding_types && facets.boarding_types.length > 0 && (
-                    <div className="border-b border-[#3d7bff]/15 pb-3">
-                      <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-2">Boarding Type</label>
-                      <div className="flex flex-col gap-1 text-sm">
-                        {facets.boarding_types.map((bt) => (
-                          <button
-                            key={bt}
-                            type="button"
-                            onClick={() => updateParam('boarding_type', boardingType === bt ? '' : bt)}
-                            className={`text-left py-1 pl-2 border-l-2 transition cursor-pointer ${
-                              boardingType === bt ? 'border-[#35d0c0] text-white font-medium' : 'border-transparent text-[#9db0ca] hover:text-white'
-                            }`}
-                          >
-                            {bt}
-                          </button>
-                        ))}
+                    <div className="border-b border-slate-200 pb-4 space-y-2">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Boarding Type</div>
+                      <div className="space-y-1.5">
+                        {facets.boarding_types.map((bt) => {
+                          const checked = boardingType === bt;
+                          return (
+                            <button
+                              key={bt}
+                              type="button"
+                              onClick={() => updateParam('boarding_type', checked ? '' : bt)}
+                              className="w-full flex items-center gap-2.5 py-0.5 text-left text-sm text-[#1e293b] hover:text-[#1d4ed8] cursor-pointer"
+                            >
+                              <span
+                                className={`w-4 h-4 rounded border-[1.5px] flex items-center justify-center shrink-0 text-[10px] font-bold ${
+                                  checked ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white' : 'border-slate-400 bg-white'
+                                }`}
+                              >
+                                {checked ? '✓' : ''}
+                              </span>
+                              <span className={checked ? 'font-bold text-[#1d4ed8]' : ''}>{bt}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
                 </>
               )}
 
-              {/* COLLEGE DB-DRIVEN FILTERS: SPECIALIZATION, MAX FEE (Accreditation removed) */}
+              {/* COLLEGE DB-DRIVEN FILTERS: SPECIALIZATION, MAX FEE */}
               {mode !== 'boarding_school' && (
                 <>
-                  <div className="border-b border-[#3d7bff]/15 pb-3">
-                    <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-1.5">Specialization</label>
+                  <div className="border-b border-slate-200 pb-4 space-y-1.5">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Specialization</label>
                     <input
                       type="text"
                       value={specialty}
                       onChange={(e) => updateParam('specialty', e.target.value)}
                       placeholder="e.g. AI, Finance, Mechanical"
-                      className="w-full bg-transparent border-b border-[#8cafeb]/30 py-1.5 text-sm text-white placeholder-[#8cafeb]/60 outline-none focus:border-[#35d0c0]"
+                      className="w-full rounded-xl bg-[#f8fbff] border border-slate-200 px-3 py-2 text-xs sm:text-sm text-[#0b1e4d] placeholder-slate-400 outline-none focus:border-[#1d4ed8]"
                     />
                   </div>
 
-                  <div className="border-b border-[#3d7bff]/15 pb-3">
-                    <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-2">
-                      Max Annual Fee: {maxFee ? `₹${(Number(maxFee) / 100000).toFixed(1)}L` : 'Any'}
+                  <div className="border-b border-slate-200 pb-4">
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                      Max Annual Fee: <span className="text-[#1d4ed8]">{maxFee ? `₹${(Number(maxFee) / 100000).toFixed(1)}L` : 'Any'}</span>
                     </label>
                     <input
                       type="range"
@@ -699,9 +808,9 @@ export const ListingClient: React.FC<{
                       step={50000}
                       value={maxFee || 1000000}
                       onChange={(e) => updateParam('max_fee', e.target.value === '1000000' ? '' : e.target.value)}
-                      className="w-full accent-[#35d0c0]"
+                      className="w-full accent-[#1d4ed8]"
                     />
-                    <div className="flex justify-between text-[11px] text-[#9db0ca] mt-1">
+                    <div className="flex justify-between text-[11px] text-slate-500 mt-1">
                       <span>₹50K</span>
                       <span>₹5L</span>
                       <span>₹10L+</span>
@@ -710,24 +819,32 @@ export const ListingClient: React.FC<{
                 </>
               )}
 
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-[#9db0ca] mb-2">Budget Bracket</label>
-                <div className="flex flex-col gap-1 text-sm">
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Budget Bracket</div>
+                <div className="space-y-1.5">
                   {[
                     ['', 'All Budgets'],
                     ...feeTiers.map((t) => [t.slug, t.label]),
-                  ].map(([val, label]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => updateParam('budget', val)}
-                      className={`text-left py-1 pl-2 border-l-2 transition cursor-pointer ${
-                        budget === val ? 'border-[#35d0c0] text-white font-medium' : 'border-transparent text-[#9db0ca] hover:text-white'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                  ].map(([val, label]) => {
+                    const checked = budget === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => updateParam('budget', val)}
+                        className="w-full flex items-center gap-2.5 py-0.5 text-left text-sm text-[#1e293b] hover:text-[#1d4ed8] cursor-pointer"
+                      >
+                        <span
+                          className={`w-4 h-4 rounded-full border-[1.5px] flex items-center justify-center shrink-0 ${
+                            checked ? 'border-[#1d4ed8]' : 'border-slate-400'
+                          }`}
+                        >
+                          {checked && <span className="w-2 h-2 rounded-full bg-[#1d4ed8]" />}
+                        </span>
+                        <span className={checked ? 'font-bold text-[#1d4ed8]' : ''}>{label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </aside>
