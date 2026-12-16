@@ -558,7 +558,7 @@ export const HomeClient: React.FC<{
           if (!courses.some((x: string) => x.includes(budgetBoardFilter.toLowerCase()))) return false;
         }
         if (budgetGenderFilter) {
-          const g = String(c.gender_type || '').toLowerCase();
+          const g = String((c as any).gender_type || '').toLowerCase();
           if (g && !g.includes(budgetGenderFilter.toLowerCase())) return false;
         }
         if (budgetCategoryFilter) {
