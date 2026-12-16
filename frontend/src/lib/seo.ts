@@ -221,3 +221,77 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
     ...(sameAs.length > 0 ? { sameAs } : {}),
   };
 }
+
+export async function fetchListingInitialData(
+  mode: 'colleges' | 'boarding_school',
+  filters: Record<string, string | undefined> = {}
+) {
+  const endpoint = mode === 'boarding_school' ? '/api/boarding-schools/' : '/api/colleges/';
+  const facetEp = mode === 'boarding_school' ? '/api/boarding-schools/facets/' : '/api/colleges/facets/';
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(filters)) {
+    if (v && !(mode === 'boarding_school' && k === 'section')) {
+      params.set(k, v);
+    }
+  }
+  if (!params.get('page')) params.set('page', '1');
+
+  const facetParams = new URLSearchParams();
+  if (mode !== 'boarding_school' && filters.section) facetParams.set('section', filters.section);
+  if (filters.state) facetParams.set('state', filters.state);
+
+  try {
+    const [listRes, facetRes] = await Promise.allSettled([
+      fetch(`${API_ORIGIN}${endpoint}?${params.toString()}`, { cache: 'no-store' }),
+      fetch(`${API_ORIGIN}${facetEp}?${facetParams.toString()}`, { cache: 'no-store' }),
+    ]);
+    const listJson = listRes.status === 'fulfilled' && listRes.value.ok ? await listRes.value.json() : null;
+    const facetJson = facetRes.status === 'fulfilled' && facetRes.value.ok ? await facetRes.value.json() : {};
+    const items = listJson?.results || (Array.isArray(listJson) ? listJson : []);
+    const count = listJson?.count ?? (Array.isArray(items) ? items.length : 0);
+    return { items: Array.isArray(items) ? items : [], count, facets: facetJson || {} };
+  } catch {
+    return { items: [], count: 0, facets: {} };
+  }
+}
+
+export function buildListingJsonLd({
+  mode,
+  items,
+  breadcrumbs,
+  canonicalUrl,
+  title,
+}: {
+  mode: 'colleges' | 'boarding_school';
+  items: any[];
+  breadcrumbs: { name: string; item: string }[];
+  canonicalUrl: string;
+  title: string;
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: breadcrumbs.map((b, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: b.name,
+          item: b.item,
+        })),
+      },
+      {
+        '@type': 'ItemList',
+        name: title,
+        url: canonicalUrl,
+        numberOfItems: items.length,
+        itemListElement: items.slice(0, 20).map((it, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: it.name,
+          url: `${SITE_URL}/${mode === 'boarding_school' ? 'boarding-school' : 'college'}/${it.slug}`,
+        })),
+      },
+    ],
+  };
+}

@@ -1,15 +1,37 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { ListingClient } from '@/components/ListingClient';
-import { buildHreflang, buildListingSEO, fetchListingSEO, parseMetaRobots, SITE_URL } from '@/lib/seo';
+import {
+  buildHreflang,
+  buildListingJsonLd,
+  buildListingSEO,
+  fetchListingInitialData,
+  fetchListingSEO,
+  parseMetaRobots,
+  SITE_URL,
+} from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+type BoardingSearchParams = {
+  search?: string;
+  state?: string;
+  city?: string;
+  board?: string;
+  gender_type?: string;
+  boarding_type?: string;
+  grades?: string;
+  max_fee?: string;
+  budget?: string;
+  ordering?: string;
+  page?: string;
+};
+
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ state?: string; city?: string; page?: string }>;
+  searchParams: Promise<BoardingSearchParams>;
 }): Promise<Metadata> {
   const sp = await searchParams;
   const seo = await fetchListingSEO('boarding_school');
@@ -21,6 +43,7 @@ export async function generateMetadata({
   });
   const pageNum = Number(sp.page || 1);
   const canonicalPath = pageNum > 1 ? `/boarding-schools?page=${pageNum}` : '/boarding-schools';
+  const canonical = seo?.canonical_url || `${SITE_URL}${canonicalPath}`;
 
   return {
     title: computed.title,
@@ -28,18 +51,68 @@ export async function generateMetadata({
     keywords: seo?.focus_keyword || undefined,
     robots: parseMetaRobots(seo?.meta_robots),
     alternates: {
-      canonical: seo?.canonical_url || `${SITE_URL}${canonicalPath}`,
+      canonical,
       languages: buildHreflang(canonicalPath, seo?.hreflang_tags),
+    },
+    openGraph: {
+      title: computed.title,
+      description: computed.description,
+      url: canonical,
+      siteName: 'AdmissionQuest',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: computed.title,
+      description: computed.description,
     },
   };
 }
 
-export default async function BoardingSchoolsPage() {
-  const seo = await fetchListingSEO('boarding_school');
+export default async function BoardingSchoolsPage({
+  searchParams,
+}: {
+  searchParams: Promise<BoardingSearchParams>;
+}) {
+  const sp = await searchParams;
+  const [seo, initialData] = await Promise.all([
+    fetchListingSEO('boarding_school'),
+    fetchListingInitialData('boarding_school', sp),
+  ]);
+  const computed = buildListingSEO({
+    mode: 'boarding_school',
+    state: sp.state,
+    city: sp.city,
+    count: initialData.count,
+    seoOverride: seo,
+  });
+  const canonicalUrl = seo?.canonical_url || `${SITE_URL}/boarding-schools`;
+  const jsonLd = buildListingJsonLd({
+    mode: 'boarding_school',
+    items: initialData.items,
+    canonicalUrl,
+    title: computed.title,
+    breadcrumbs: [
+      { name: 'Home', item: `${SITE_URL}/` },
+      { name: 'Boarding Schools', item: canonicalUrl },
+    ],
+  });
 
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#040d1a] text-[#e8f0fb] p-10">Loading...</div>}>
-      <ListingClient mode="boarding_school" initialSeo={seo} />
-    </Suspense>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <Suspense fallback={<div className="min-h-screen bg-[#f4f8ff] text-[#0e2140] p-10">Loading...</div>}>
+        <ListingClient
+          mode="boarding_school"
+          initialSeo={seo}
+          initialItems={initialData.items}
+          initialCount={initialData.count}
+          initialFacets={initialData.facets}
+        />
+      </Suspense>
+    </>
   );
 }

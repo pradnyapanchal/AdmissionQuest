@@ -22,12 +22,26 @@ export const ListingClient: React.FC<{
   defaultSection?: string;
   defaultState?: string;
   defaultCity?: string;
-}> = ({ mode = 'colleges', initialSeo, landingSlug = '', defaultSection = '', defaultState = '', defaultCity = '' }) => {
+  initialItems?: (CollegeItem | BoardingSchoolItem)[];
+  initialCount?: number;
+  initialFacets?: any;
+}> = ({
+  mode = 'colleges',
+  initialSeo,
+  landingSlug = '',
+  defaultSection = '',
+  defaultState = '',
+  defaultCity = '',
+  initialItems = [],
+  initialCount = 0,
+  initialFacets = {},
+}) => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [items, setItems] = useState<(CollegeItem | BoardingSchoolItem)[]>([]);
-  const [count, setCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<(CollegeItem | BoardingSchoolItem)[]>(initialItems);
+  const [count, setCount] = useState(initialCount);
+  const [loading, setLoading] = useState(initialItems.length === 0);
+  const initialMountRef = React.useRef(initialItems.length > 0);
   const [error, setError] = useState('');
   const [savedIds, setSavedIds] = useState<Record<number, boolean>>({});
   const [enquiryTarget, setEnquiryTarget] = useState<string | null>(null);
@@ -48,7 +62,7 @@ export const ListingClient: React.FC<{
     boarding_types?: string[];
     classes?: string[];
     boards?: string[];
-  }>({});
+  }>(initialFacets || {});
   const [feeTiers, setFeeTiers] = useState<FeeTierOption[]>(DEFAULT_FEE_TIERS);
   useEffect(() => {
     document.body.classList.add('aq-listing-light');
@@ -95,6 +109,10 @@ export const ListingClient: React.FC<{
   }, [mode, section, state]);
 
   useEffect(() => {
+    if (initialMountRef.current) {
+      initialMountRef.current = false;
+      return;
+    }
     setLoading(true);
     setError('');
     const endpoint = mode === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
@@ -147,13 +165,18 @@ export const ListingClient: React.FC<{
     page,
   ]);
 
-  const updateParam = (key: string, val: string) => {
+  const buildParamHref = (key: string, val: string) => {
     const next = new URLSearchParams(searchParams.toString());
     if (val) next.set(key, val);
     else next.delete(key);
     if (key !== 'page') next.set('page', '1');
     const base = mode === 'boarding_school' ? '/boarding-schools' : '/colleges';
-    router.push(`${base}?${next.toString()}`);
+    const qs = next.toString();
+    return qs ? `${base}?${qs}` : base;
+  };
+
+  const updateParam = (key: string, val: string) => {
+    router.push(buildParamHref(key, val));
   };
 
   const clearAllFilters = () => {
@@ -348,7 +371,7 @@ export const ListingClient: React.FC<{
                 <span>{mobileFiltersOpen ? 'Close ✕' : 'Filters ▾'}</span>
               </button>
 
-              {/* Segmented Stream / Board pill buttons */}
+              {/* Segmented Stream / Board crawlable links */}
               {mode !== 'boarding_school' ? (
                 <div className="inline-flex items-center rounded-full bg-[#081733]/90 p-0.5 border border-[#3d7bff]/25">
                   {[
@@ -356,44 +379,41 @@ export const ListingClient: React.FC<{
                     ['engineering', 'Engineering'],
                     ['management', 'Management'],
                   ].map(([val, label]) => (
-                    <button
+                    <Link
                       key={val}
-                      type="button"
-                      onClick={() => updateParam('section', val)}
-                      className={`px-2.5 sm:px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-medium transition cursor-pointer whitespace-nowrap ${
+                      href={buildParamHref('section', val)}
+                      className={`px-2.5 sm:px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-medium transition cursor-pointer whitespace-nowrap no-underline ${
                         section === val
                           ? 'bg-[#2563eb] text-white shadow-sm'
                           : 'text-[#b7ccf0] hover:text-white'
                       }`}
                     >
                       {label}
-                    </button>
+                    </Link>
                   ))}
                 </div>
               ) : (
                 facets.boards &&
                 facets.boards.length > 0 && (
                   <div className="inline-flex flex-wrap items-center rounded-full bg-[#081733]/90 p-0.5 border border-[#3d7bff]/25">
-                    <button
-                      type="button"
-                      onClick={() => updateParam('board', '')}
-                      className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-medium transition cursor-pointer ${
+                    <Link
+                      href={buildParamHref('board', '')}
+                      className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-medium transition cursor-pointer no-underline ${
                         !board ? 'bg-[#2563eb] text-white' : 'text-[#b7ccf0] hover:text-white'
                       }`}
                     >
                       All Boards
-                    </button>
+                    </Link>
                     {facets.boards.slice(0, 5).map((b) => (
-                      <button
+                      <Link
                         key={b}
-                        type="button"
-                        onClick={() => updateParam('board', board === b ? '' : b)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-medium transition cursor-pointer ${
+                        href={buildParamHref('board', board === b ? '' : b)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-medium transition cursor-pointer no-underline ${
                           board === b ? 'bg-[#2563eb] text-white' : 'text-[#b7ccf0] hover:text-white'
                         }`}
                       >
                         {b}
-                      </button>
+                      </Link>
                     ))}
                   </div>
                 )
@@ -453,11 +473,21 @@ export const ListingClient: React.FC<{
 
           {/* 12-COLUMN GRID: 3-COL LEFT RAIL + 9-COL FULL-WIDTH RESULTS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* LEFT FILTER RAIL — CLEARLY VISIBLE, SLIDING STICKY WITHOUT SCROLLBAR */}
+            {/* MOBILE BOTTOM DRAWER BACKDROP */}
+            {mobileFiltersOpen && (
+              <div
+                className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs lg:hidden"
+                onClick={() => setMobileFiltersOpen(false)}
+                aria-hidden="true"
+              />
+            )}
+            {/* LEFT FILTER RAIL (SIDEBAR ON DESKTOP, BOTTOM DRAWER ON MOBILE) */}
             <aside
               className={`${
-                mobileFiltersOpen ? 'block' : 'hidden'
-              } lg:block lg:col-span-3 bg-[#0f264c]/88 backdrop-blur-md border border-[#3d7bff]/35 rounded-xl p-4 lg:rounded-xl lg:px-5 lg:py-4 space-y-4 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shadow-[0_8px_28px_rgba(4,13,26,0.45)]`}
+                mobileFiltersOpen
+                  ? 'fixed inset-x-0 bottom-0 z-50 max-h-[82vh] overflow-y-auto rounded-t-3xl lg:static lg:max-h-[calc(100vh-148px)]'
+                  : 'hidden'
+              } lg:block lg:col-span-3 bg-[#0f264c]/95 lg:bg-[#0f264c]/88 backdrop-blur-md border border-[#3d7bff]/35 rounded-xl p-4 lg:rounded-xl lg:px-5 lg:py-4 space-y-4 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shadow-[0_8px_28px_rgba(4,13,26,0.45)]`}
             >
               <div className="flex items-center justify-between pb-2 border-b border-[#3d7bff]/20">
                 <h2 className="text-[17px] font-semibold border-l-4 border-[#35d0c0] pl-3">Filters</h2>
@@ -759,36 +789,38 @@ export const ListingClient: React.FC<{
                 )}
               </div>
 
-              {/* PAGINATION */}
+              {/* CRAWLABLE PAGINATION */}
               <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-2 pt-6">
-                <button
-                  type="button"
-                  disabled={page <= 1}
-                  onClick={() => updateParam('page', String(page - 1))}
-                  className="btn o disabled:opacity-40"
-                >
-                  &larr; Previous
-                </button>
+                {page > 1 ? (
+                  <Link href={buildParamHref('page', String(page - 1))} className="btn o no-underline">
+                    &larr; Previous
+                  </Link>
+                ) : (
+                  <span className="btn o opacity-40 pointer-events-none" aria-disabled="true">
+                    &larr; Previous
+                  </span>
+                )}
                 {Array.from({ length: Math.min(7, totalPages) }, (_, i) => i + 1).map((p) => (
-                  <button
+                  <Link
                     key={p}
-                    type="button"
-                    onClick={() => updateParam('page', String(p))}
-                    className={`px-3.5 py-2 rounded-lg text-sm font-medium tabular-nums ${
-                      p === page ? 'bg-[#3d7bff] text-white' : 'bg-[#10284f] border border-[#8cafeb]/20 text-[#9db0ca]'
+                    href={buildParamHref('page', String(p))}
+                    aria-current={p === page ? 'page' : undefined}
+                    className={`px-3.5 py-2 rounded-lg text-sm font-medium tabular-nums no-underline ${
+                      p === page ? 'bg-[#3d7bff] text-white' : 'bg-[#10284f] border border-[#8cafeb]/20 text-[#9db0ca] hover:text-white'
                     }`}
                   >
                     {p}
-                  </button>
+                  </Link>
                 ))}
-                <button
-                  type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => updateParam('page', String(page + 1))}
-                  className="btn o disabled:opacity-40"
-                >
-                  Next →
-                </button>
+                {page < totalPages ? (
+                  <Link href={buildParamHref('page', String(page + 1))} className="btn o no-underline">
+                    Next →
+                  </Link>
+                ) : (
+                  <span className="btn o opacity-40 pointer-events-none" aria-disabled="true">
+                    Next →
+                  </span>
+                )}
               </nav>
             </div>
           </div>
