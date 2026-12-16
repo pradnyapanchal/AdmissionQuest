@@ -210,7 +210,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             </div>
           )}
           {shortDescription && (
-            <p className="block text-[10.5px] sm:text-[11px] leading-snug text-[#4d6288] mb-1 line-clamp-1">
+            <p className="block text-[10.5px] sm:text-[11px] leading-snug text-[#4d6288] mb-1 line-clamp-2">
               {shortDescription}
             </p>
           )}

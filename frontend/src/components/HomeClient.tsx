@@ -1640,12 +1640,12 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="hd rv">
             <div>
-              <span className="eb">{secHead('rankings', 'Rankings', 'Top ranked colleges', 'Ranked by profile completeness, verified rating, results and popularity.').eb}</span>
-              {renderSteppedTitle(secHead('rankings', 'Rankings', 'Top ranked colleges', 'Ranked by profile completeness, verified rating, results and popularity.').title)}
-              <p className="sub">{secHead('rankings', 'Rankings', 'Top ranked colleges', 'Ranked by profile completeness, verified rating, results and popularity.').sub}</p>
+              <span className="eb">{secHead('rankings', 'Best in India', 'Best Boarding Schools & Colleges in India', 'Ranked by profile completeness, verified rating, results and popularity across India.').eb}</span>
+              {renderSteppedTitle(secHead('rankings', 'Best in India', 'Best Boarding Schools & Colleges in India', 'Ranked by profile completeness, verified rating, results and popularity across India.').title)}
+              <p className="sub">{secHead('rankings', 'Best in India', 'Best Boarding Schools & Colleges in India', 'Ranked by profile completeness, verified rating, results and popularity across India.').sub}</p>
             </div>
             <Link className="btn o" href={rankTab === 'boarding_school' ? '/boarding-schools?ordering=-rating' : `/colleges?section=${rankTab}&ordering=-rating`}>
-              Top {rankTab === 'boarding_school' ? 'Boarding Schools' : rankTab === 'engineering' ? 'Engineering' : 'Management'} →
+              Best {rankTab === 'boarding_school' ? 'Boarding Schools' : rankTab === 'engineering' ? 'Engineering Colleges' : 'Management Colleges'} in India →
             </Link>
           </div>
           {renderTabBar(rankTab, setRankTab)}

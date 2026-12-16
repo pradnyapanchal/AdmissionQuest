@@ -3900,11 +3900,11 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
   }
   body.aq-home-light .tk-i p:not(.lc) {
     display: -webkit-box !important;
-    -webkit-line-clamp: 1 !important;
+    -webkit-line-clamp: 2 !important;
     -webkit-box-orient: vertical !important;
     overflow: hidden !important;
-    font-size: 0.7rem !important;
-    line-height: 1.3 !important;
+    font-size: 0.72rem !important;
+    line-height: 1.32 !important;
     margin-bottom: 4px !important;
   }
   body.aq-home-light .tk-c {
