@@ -977,19 +977,32 @@ export const ProfileClient: React.FC<{
         className="relative overflow-hidden text-[#0B1B3F]"
         style={{
           background: 'linear-gradient(135deg,#86ACD8 0%,#A8C4E7 48%,#DCE8F7 100%)',
-          minHeight: '540px',
-          padding: '28px 5% 36px',
+          minHeight: '580px',
+          padding: '28px 5% 44px',
           boxSizing: 'border-box',
         }}
       >
-        {/* Top Breadcrumb & Views Pill Bar */}
-        <div className="relative z-30 mb-5 flex items-center justify-between gap-3 text-xs">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[#1F3559] min-w-0">
+        {/* Top Back Button + Breadcrumb & Views Pill Bar */}
+        <div className="relative z-30 mb-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2.5 text-[#1F3559] min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.history.length > 1) {
+                  router.back();
+                } else {
+                  router.push(backHref);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 min-h-[38px] rounded-full bg-white border-[1.5px] border-[#0A3578] px-4 py-1.5 font-extrabold text-[#0A3578] hover:bg-[#eff6ff] transition shadow-sm shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
             <Link
               href={backHref}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/90 border border-[#9FC6EA] px-3 py-1 font-bold text-[#08214F] hover:bg-white transition no-underline shadow-xs shrink-0"
+              className="inline-flex items-center gap-1.5 min-h-[38px] rounded-full bg-white/90 border border-[#9FC6EA] px-3.5 py-1.5 font-bold text-[#08214F] hover:bg-white transition no-underline shadow-xs shrink-0"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
               <span>{kind === 'boarding_school' ? 'Boarding Schools' : 'Institutes'}</span>
             </Link>
             <span className="text-[#2B466E]">/</span>
@@ -1014,7 +1027,10 @@ export const ProfileClient: React.FC<{
             )}
           </div>
 
-          <h1 className="font-serif font-bold text-[30px] sm:text-[38px] lg:text-[44px] leading-[1.16] tracking-[-0.01em] text-[#08214F] m-0">
+          <h1
+            className="font-serif font-bold text-[30px] sm:text-[38px] lg:text-[44px] leading-[1.16] tracking-[-0.01em] m-0"
+            style={{ color: '#08214F' }}
+          >
             {data.name}
           </h1>
 
@@ -1189,6 +1205,13 @@ export const ProfileClient: React.FC<{
             onMouseLeave={() => updateTabIndicator()}
           >
             <span className="ind" ref={indRef} />
+            <Link
+              href={backHref}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 mr-1 rounded-full border border-[#bfdbfe] bg-[#eff6ff] hover:bg-[#dbeafe] text-[#0b1e4d] text-xs font-bold transition no-underline shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
+            </Link>
             {availableTabs.map((t) => (
               <button
                 key={t.id}

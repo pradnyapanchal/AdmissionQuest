@@ -678,23 +678,24 @@
 .pf-ribbon .pg main > div {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 28px;
 }
-.pf-ribbon .pg main > div > section {
+.pf-ribbon .pg main > div > section,
+.pf-ribbon .pg main > div > div[id^="sec-"] {
   display: block !important;
-  min-height: 0 !important;
+  min-height: 360px !important;
   background: #ffffff;
   border: 1px solid rgba(203, 213, 225, 0.85);
   border-top: none;
-  border-radius: 16px;
-  padding: 20px 24px !important;
+  border-radius: 18px;
+  padding: 30px 32px !important;
   box-shadow: 0 10px 28px -12px rgba(15, 38, 96, 0.12);
   justify-content: flex-start !important;
   align-items: stretch !important;
 }
 .pf-ribbon .pg main .overflow-x-auto {
-  max-height: 460px;
-  overflow-y: auto;
+  max-height: none;
+  overflow-y: visible;
   scrollbar-width: thin;
 }
 .pf-ribbon .pg table {
