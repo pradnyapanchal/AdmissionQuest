@@ -960,6 +960,7 @@ class SlugRedirectViewSet(viewsets.ModelViewSet):
         from django.forms.models import model_to_dict
         from accounts.change_history_views import record_change_and_notify
         obj = serializer.save()
+        cache.delete('aq_redirect_map_v1')
         record_change_and_notify(self.request.user, 'redirect', obj.pk, f'{obj.old_path} -> {obj.new_path}', 'create', None, model_to_dict(obj), notify_owners=True)
 
     def perform_update(self, serializer):
@@ -967,6 +968,7 @@ class SlugRedirectViewSet(viewsets.ModelViewSet):
         from accounts.change_history_views import record_change_and_notify
         before = model_to_dict(serializer.instance)
         obj = serializer.save()
+        cache.delete('aq_redirect_map_v1')
         record_change_and_notify(self.request.user, 'redirect', obj.pk, f'{obj.old_path} -> {obj.new_path}', 'update', before, model_to_dict(obj), notify_owners=True)
 
     def perform_destroy(self, instance):
@@ -976,6 +978,7 @@ class SlugRedirectViewSet(viewsets.ModelViewSet):
         pk = instance.pk
         lbl = f'{instance.old_path} -> {instance.new_path}'
         instance.delete()
+        cache.delete('aq_redirect_map_v1')
         record_change_and_notify(self.request.user, 'redirect', pk, lbl, 'delete', before, None, notify_owners=True)
 
 
@@ -1055,14 +1058,37 @@ class WebVitalsLogViewSet(viewsets.ModelViewSet):
         })
 
 
+def _normalize_redirect_path(raw: str) -> str:
+    from urllib.parse import urlparse
+    s = (raw or '').strip()
+    if not s:
+        return ''
+    if s.startswith(('http://', 'https://')):
+        p = urlparse(s)
+        s = p.path + (f'?{p.query}' if p.query else '')
+    if not s.startswith('/'):
+        s = '/' + s
+    if len(s) > 1 and '?' not in s and s.endswith('/'):
+        s = s.rstrip('/')
+    return s[:500]
+
+
 class ResolveRedirectAPIView(views.APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        path = (request.query_params.get('path') or '').strip()
-        if not path:
+        raw_path = (request.query_params.get('path') or '').strip()
+        if not raw_path:
             return Response({'found': False})
-        obj = SlugRedirect.objects.filter(old_path=path, is_active=True).first()
+        norm = _normalize_redirect_path(raw_path)
+        candidates = [raw_path, norm]
+        if '?' in norm:
+            candidates.append(norm.split('?', 1)[0])
+        obj = None
+        for cand in candidates:
+            obj = SlugRedirect.objects.filter(old_path=cand, is_active=True).first()
+            if obj:
+                break
         if not obj:
             return Response({'found': False})
         return Response({
@@ -1071,6 +1097,152 @@ class ResolveRedirectAPIView(views.APIView):
             'new_path': obj.new_path,
             'status_code': obj.status_code,
         })
+
+
+class RedirectMapAPIView(views.APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        cached = cache.get('aq_redirect_map_v1')
+        if cached is not None:
+            return Response(cached)
+        rows = SlugRedirect.objects.filter(is_active=True).values('old_path', 'new_path', 'status_code')
+        mapping = {}
+        for r in rows:
+            op = _normalize_redirect_path(r['old_path'])
+            if op:
+                mapping[op] = {'new_path': r['new_path'], 'status_code': r['status_code'] or 301}
+        payload = {'redirects': mapping, 'count': len(mapping)}
+        cache.set('aq_redirect_map_v1', payload, timeout=60)
+        return Response(payload)
+
+
+class BulkRedirectAndSeoImportAPIView(views.APIView):
+    """
+    Bulk import 301 redirects AND old website SEO titles/descriptions from CSV, Excel (.xlsx), JSON, or Sitemap XML.
+    Expected columns/keys: old_url (or old_path), new_url (or new_path), seo_title, seo_description, focus_keyword, status_code.
+    """
+    permission_classes = [IsSuperAdmin]
+
+    def post(self, request):
+        import csv, io, json, openpyxl, xml.etree.ElementTree as ET
+        from urllib.parse import urlparse
+        from colleges.models import College, BoardingSchool
+
+        rows = []
+        uploaded = request.FILES.get('file')
+        if uploaded:
+            fname = uploaded.name.lower()
+            if fname.endswith('.json'):
+                data = json.loads(uploaded.read().decode('utf-8'))
+                rows = data if isinstance(data, list) else data.get('rows', data.get('redirects', [data]))
+            elif fname.endswith('.csv'):
+                text = uploaded.read().decode('utf-8-sig')
+                rows = list(csv.DictReader(io.StringIO(text)))
+            elif fname.endswith(('.xlsx', '.xlsm', '.xls')):
+                wb = openpyxl.load_workbook(uploaded, read_only=True, data_only=True)
+                ws = wb.active
+                raw_rows = list(ws.iter_rows(values_only=True))
+                if len(raw_rows) >= 2:
+                    headers = [str(h).strip() if h is not None else f'col_{i}' for i, h in enumerate(raw_rows[0])]
+                    for r in raw_rows[1:]:
+                        if any(c is not None and str(c).strip() != '' for c in r):
+                            rows.append(dict(zip(headers, r)))
+            elif fname.endswith('.xml'):
+                root = ET.fromstring(uploaded.read().decode('utf-8-sig'))
+                for elem in root.iter():
+                    if elem.tag.endswith('url'):
+                        loc = ''
+                        for child in elem:
+                            if child.tag.endswith('loc') and child.text:
+                                loc = child.text.strip()
+                        if loc:
+                            rows.append({'old_url': loc, 'new_url': urlparse(loc).path or '/'})
+            else:
+                return Response({'error': 'Upload .csv, .xlsx, .json, or .xml sitemap file.'}, status=400)
+        elif isinstance(request.data.get('rows'), list):
+            rows = request.data.get('rows')
+        else:
+            return Response({'error': 'Provide a file or rows list.'}, status=400)
+
+        redirects_saved = 0
+        seo_updated = 0
+        for raw in rows:
+            if not isinstance(raw, dict):
+                continue
+            r = {str(k).strip().lower().replace(' ', '_'): v for k, v in raw.items() if k is not None}
+            old_raw = str(r.get('old_url') or r.get('old_path') or r.get('from') or r.get('loc') or '').strip()
+            new_raw = str(r.get('new_url') or r.get('new_path') or r.get('to') or r.get('target') or '').strip()
+            old_path = _normalize_redirect_path(old_raw)
+            new_path = _normalize_redirect_path(new_raw) if new_raw else ''
+            code = int(r.get('status_code') or 301) if str(r.get('status_code') or '').isdigit() else 301
+
+            if old_path and new_path and old_path != new_path:
+                SlugRedirect.objects.update_or_create(
+                    old_path=old_path,
+                    defaults={'new_path': new_path, 'status_code': code, 'is_active': True},
+                )
+                redirects_saved += 1
+
+            seo_title = str(r.get('seo_title') or r.get('title') or r.get('meta_title') or '').strip()
+            seo_desc = str(r.get('seo_description') or r.get('description') or r.get('meta_description') or '').strip()
+            focus_kw = str(r.get('focus_keyword') or r.get('keyword') or '').strip()
+            target_for_seo = new_path or old_path
+            if (seo_title or seo_desc or focus_kw) and target_for_seo:
+                clean_seg = target_for_seo.split('?', 1)[0].strip('/').split('/')[-1]
+                if clean_seg:
+                    col = College.objects.filter(slug__iexact=clean_seg).first()
+                    sch = BoardingSchool.objects.filter(slug__iexact=clean_seg).first() if not col else None
+                    inst = col or sch
+                    if inst:
+                        upd_fields = []
+                        if seo_title:
+                            inst.seo_title = seo_title
+                            upd_fields.append('seo_title')
+                        if seo_desc:
+                            inst.seo_description = seo_desc
+                            upd_fields.append('seo_description')
+                        if focus_kw:
+                            inst.focus_keyword = focus_kw
+                            upd_fields.append('focus_keyword')
+                        if upd_fields:
+                            inst.save(update_fields=upd_fields)
+                            seo_updated += 1
+
+        cache.delete('aq_redirect_map_v1')
+        return Response({
+            'message': f'Imported {redirects_saved} 301 redirect(s) and updated SEO metadata on {seo_updated} institution(s).',
+            'redirects_saved': redirects_saved,
+            'seo_updated': seo_updated,
+        })
+
+
+class BulkRedirectDeleteAPIView(views.APIView):
+    permission_classes = [IsSuperAdmin]
+
+    def post(self, request):
+        ids = request.data.get('ids') or []
+        if not isinstance(ids, list) or not ids:
+            return Response({'error': 'No redirect IDs provided.'}, status=400)
+        deleted, _ = SlugRedirect.objects.filter(id__in=ids).delete()
+        cache.delete('aq_redirect_map_v1')
+        return Response({'deleted': deleted})
+
+
+class NginxRedirectExportAPIView(views.APIView):
+    permission_classes = [IsSuperAdmin]
+
+    def get(self, request):
+        from django.http import HttpResponse
+        rows = SlugRedirect.objects.filter(is_active=True).order_by('old_path')
+        lines = ['# Auto-generated Layer 1 Nginx static 301 redirects (paths without query strings)']
+        for r in rows:
+            if '?' in r.old_path or not r.new_path:
+                continue
+            lines.append(f'location = {r.old_path} {{ return {r.status_code or 301} {r.new_path}; }}')
+        resp = HttpResponse('\n'.join(lines) + '\n', content_type='text/plain')
+        resp['Content-Disposition'] = 'attachment; filename="nginx-301-redirects.conf"'
+        return resp
 
 
 class SeoAuditAPIView(views.APIView):

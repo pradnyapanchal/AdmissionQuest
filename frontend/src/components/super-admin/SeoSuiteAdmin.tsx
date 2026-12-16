@@ -14,6 +14,36 @@ export const SeoSuiteAdmin: React.FC = () => {
   const [msg, setMsg] = useState('');
 
   const [redirForm, setRedirForm] = useState({ old_path: '', new_path: '', status_code: 301 });
+  const [selectedRedirectIds, setSelectedRedirectIds] = useState<number[]>([]);
+  const [bulkImporting, setBulkImporting] = useState(false);
+
+  async function handleBulkRedirectUpload(file: File | null) {
+    if (!file) return;
+    setBulkImporting(true);
+    setMsg('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await api.post('/sections/redirects/bulk-import/', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setMsg(res.data?.message || 'Bulk redirects & SEO metadata imported.');
+      loadAll();
+    } catch (err: any) {
+      setMsg(err?.response?.data?.error || 'Bulk import failed.');
+    } finally {
+      setBulkImporting(false);
+    }
+  }
+
+  async function handleBulkDeleteRedirects() {
+    if (selectedRedirectIds.length === 0) return;
+    if (!confirm(`Delete ${selectedRedirectIds.length} selected redirect(s)?`)) return;
+    await api.post('/sections/redirects/bulk-delete/', { ids: selectedRedirectIds });
+    setSelectedRedirectIds([]);
+    setMsg('Selected redirect rules deleted.');
+    loadAll();
+  }
   const [serpTitle, setSerpTitle] = useState('IIIT Delhi: Fees, Cutoffs, Placements 2026 | AdmissionQuest');
   const [serpDesc, setSerpDesc] = useState('Explore IIIT Delhi B.Tech & M.Tech fees, JEE Main cutoffs, highest placement packages, campus facilities & verified reviews.');
   const [serpKw, setSerpKw] = useState('iiit delhi');
@@ -197,15 +227,61 @@ export const SeoSuiteAdmin: React.FC = () => {
             <button type="submit" className="w-full py-2 rounded-lg bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-semibold cursor-pointer">
               + Save Redirect Rule
             </button>
+
+            <div className="pt-3 border-t border-slate-200 space-y-2">
+              <div className="text-[11px] font-bold text-slate-800">Bulk Import Old Sitemap &amp; SEO</div>
+              <p className="text-[10px] text-slate-500">
+                Upload CSV, Excel, JSON, or XML sitemap with <code>old_url</code>, <code>new_url</code>, <code>seo_title</code>, <code>seo_description</code>.
+              </p>
+              <label className="block text-center w-full py-2 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#1d4ed8] font-bold text-xs cursor-pointer">
+                <input
+                  type="file"
+                  accept=".csv,.xlsx,.xlsm,.xls,.json,.xml"
+                  className="hidden"
+                  disabled={bulkImporting}
+                  onChange={(e) => {
+                    handleBulkRedirectUpload(e.target.files?.[0] || null);
+                    e.target.value = '';
+                  }}
+                />
+                {bulkImporting ? 'Importing...' : 'Upload Sitemap / SEO CSV'}
+              </label>
+              <a
+                href={`${process.env.NEXT_PUBLIC_API_URL || 'https://admissionquest-production.up.railway.app/api'}/sections/redirects/nginx-export/`}
+                target="_blank"
+                rel="noreferrer"
+                className="block text-center w-full py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-[11px]"
+              >
+                Export Layer 1 Nginx Rules
+              </a>
+            </div>
           </form>
           <div className="md:col-span-2 bg-white border border-slate-200 rounded-xl overflow-x-auto">
             <div className="px-3 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
-              <span className="font-bold">URL Redirect Rules ({redirects.length})</span>
+              <div className="flex items-center gap-2">
+                <span className="font-bold">URL Redirect Rules ({redirects.length})</span>
+                {selectedRedirectIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleBulkDeleteRedirects}
+                    className="px-2.5 py-1 rounded bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
+                  >
+                    Delete Selected ({selectedRedirectIds.length})
+                  </button>
+                )}
+              </div>
               <DataActionsBar rows={redirects} filename="slug_redirects" title="Slug Redirects" onRefresh={loadAll} />
             </div>
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
                 <tr>
+                  <th className="px-3 py-2 w-8">
+                    <input
+                      type="checkbox"
+                      checked={redirects.length > 0 && selectedRedirectIds.length === redirects.length}
+                      onChange={(e) => setSelectedRedirectIds(e.target.checked ? redirects.map((x) => x.id) : [])}
+                    />
+                  </th>
                   <th className="px-3 py-2">From Old Path</th>
                   <th className="px-3 py-2">To New Path</th>
                   <th className="px-3 py-2">Code</th>
@@ -216,13 +292,26 @@ export const SeoSuiteAdmin: React.FC = () => {
               <tbody className="divide-y divide-slate-100">
                 {redirects.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-3 py-6 text-center text-slate-400">
+                    <td colSpan={6} className="px-3 py-6 text-center text-slate-400">
                       No redirect rules added yet. Add your first redirect on the left.
                     </td>
                   </tr>
                 ) : (
                   redirects.map((r) => (
                     <tr key={r.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-2">
+                        <input
+                          type="checkbox"
+                          checked={selectedRedirectIds.includes(r.id)}
+                          onChange={(e) =>
+                            setSelectedRedirectIds(
+                              e.target.checked
+                                ? [...selectedRedirectIds, r.id]
+                                : selectedRedirectIds.filter((id) => id !== r.id)
+                            )
+                          }
+                        />
+                      </td>
                       <td className="px-3 py-2 font-mono text-[11px] text-slate-900">{r.old_path}</td>
                       <td className="px-3 py-2 font-mono text-[11px] text-blue-700">{r.new_path || '410 Gone'}</td>
                       <td className="px-3 py-2 font-semibold">{r.status_code}</td>
