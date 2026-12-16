@@ -75,6 +75,10 @@ export const HomeClient: React.FC<{
   const [eligChoice, setEligChoice] = useState<string>('12');
   const [budgetTab, setBudgetTab] = useState<SectionTab>('management');
   const [budgetFilter, setBudgetFilter] = useState('');
+  const [budgetBoardFilter, setBudgetBoardFilter] = useState('');
+  const [budgetGenderFilter, setBudgetGenderFilter] = useState('');
+  const [budgetCategoryFilter, setBudgetCategoryFilter] = useState('');
+  useEffect(() => { setBudgetBoardFilter(''); }, [budgetTab]);
   const [searchQ, setSearchQ] = useState('');
   const [searchSec, setSearchSec] = useState<SectionTab>('management');
   const [leadForm, setLeadForm] = useState({ name: '', phone: '', email: '', stream_interest: 'Management Colleges' });
@@ -523,9 +527,21 @@ export const HomeClient: React.FC<{
       return schools
         .filter((s) => {
           const fee = s.annual_fee_min_inr || 0;
-          if (budgetFilter === 'under_1l') return fee > 0 && fee < 100000;
-          if (budgetFilter === '1_3l') return fee >= 100000 && fee <= 300000;
-          if (budgetFilter === '3l_plus') return fee > 300000;
+          if (budgetFilter === 'under_1l' && !(fee > 0 && fee < 100000)) return false;
+          if (budgetFilter === '1_3l' && !(fee >= 100000 && fee <= 300000)) return false;
+          if (budgetFilter === '3l_plus' && !(fee > 300000)) return false;
+          if (budgetBoardFilter) {
+            const boards = (s.boards || []).map((b: any) => String(b).toLowerCase());
+            if (!boards.some((b: string) => b.includes(budgetBoardFilter.toLowerCase()))) return false;
+          }
+          if (budgetGenderFilter) {
+            const g = String(s.gender_type || s.boarding_type || '').toLowerCase();
+            if (!g.includes(budgetGenderFilter.toLowerCase())) return false;
+          }
+          if (budgetCategoryFilter) {
+            const cat = String(s.boarding_type || s.ownership || '').toLowerCase();
+            if (!cat.includes(budgetCategoryFilter.toLowerCase())) return false;
+          }
           return true;
         })
         .slice(0, 3);
@@ -534,13 +550,25 @@ export const HomeClient: React.FC<{
       .filter((c) => (c.sections || []).includes(budgetTab))
       .filter((c) => {
         const fee = c.min_fee_inr || 0;
-        if (budgetFilter === 'under_1l') return fee > 0 && fee < 100000;
-        if (budgetFilter === '1_3l') return fee >= 100000 && fee <= 300000;
-        if (budgetFilter === '3l_plus') return fee > 300000;
+        if (budgetFilter === 'under_1l' && !(fee > 0 && fee < 100000)) return false;
+        if (budgetFilter === '1_3l' && !(fee >= 100000 && fee <= 300000)) return false;
+        if (budgetFilter === '3l_plus' && !(fee > 300000)) return false;
+        if (budgetBoardFilter) {
+          const courses = (c.top_courses || []).map((x: any) => String(x).toLowerCase());
+          if (!courses.some((x: string) => x.includes(budgetBoardFilter.toLowerCase()))) return false;
+        }
+        if (budgetGenderFilter) {
+          const g = String(c.gender_type || '').toLowerCase();
+          if (g && !g.includes(budgetGenderFilter.toLowerCase())) return false;
+        }
+        if (budgetCategoryFilter) {
+          const cat = String(c.ownership || '').toLowerCase();
+          if (!cat.includes(budgetCategoryFilter.toLowerCase())) return false;
+        }
         return true;
       })
       .slice(0, 3);
-  }, [budgetTab, budgetFilter, colleges, schools]);
+  }, [budgetTab, budgetFilter, budgetBoardFilter, budgetGenderFilter, budgetCategoryFilter, colleges, schools]);
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1843,8 +1871,8 @@ export const HomeClient: React.FC<{
         </div>
       </section>
 
-      <section id="exams" className="alt" data-hx="exams" style={{ scrollMarginTop: '112px', padding: '72px 0' }}>
-        <div className="exams-flow">
+      <section id="exams" className="hz alt" data-hz data-hx="exams" style={{ scrollMarginTop: '112px' }}>
+        <div className="stick">
           <div className="hx-fallw" aria-hidden="true">
             <canvas className="hx-net" data-m="water"></canvas>
           </div>
@@ -2046,16 +2074,106 @@ export const HomeClient: React.FC<{
             {secHead('budget', 'Refine by attributes', 'Search by budget and type').sub && <p className="sub">{secHead('budget', 'Refine by attributes', 'Search by budget and type').sub}</p>}
           </div>
           {renderTabBar(budgetTab, setBudgetTab)}
-          <div className="fl rv">
-            <select value={budgetFilter} onChange={(e) => setBudgetFilter(e.target.value)}>
-              <option value="">All yearly budgets</option>
-              <option value="under_1l">Under ₹1 lakh</option>
-              <option value="1_3l">₹1–3 lakh</option>
-              <option value="3l_plus">₹3 lakh+</option>
-            </select>
-            <Link className="btn o" href={budgetTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${budgetTab}&budget=${budgetFilter}`}>
-              Open full filter view →
-            </Link>
+          <div className="rv" style={{ marginTop: '14px', marginBottom: '20px' }}>
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm px-4 sm:px-6 py-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                <label className="flex flex-col gap-1 border-b border-slate-200 pb-2 cursor-pointer">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                    <span className="text-orange-500 font-bold">₹</span> Yearly fees
+                  </span>
+                  <select
+                    value={budgetFilter}
+                    onChange={(e) => setBudgetFilter(e.target.value)}
+                    className="w-full bg-transparent text-[13.5px] font-bold text-[#0e2140] focus:outline-none cursor-pointer"
+                  >
+                    <option value="">All yearly budgets</option>
+                    <option value="under_1l">Under ₹1 lakh</option>
+                    <option value="1_3l">₹1–3 lakh</option>
+                    <option value="3l_plus">₹3 lakh+</option>
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1 border-b border-slate-200 pb-2 cursor-pointer">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                    <span className="text-sky-600">📖</span> {budgetTab === 'boarding_school' ? 'Board' : 'Stream / Degree'}
+                  </span>
+                  <select
+                    value={budgetBoardFilter}
+                    onChange={(e) => setBudgetBoardFilter(e.target.value)}
+                    className="w-full bg-transparent text-[13.5px] font-bold text-[#0e2140] focus:outline-none cursor-pointer"
+                  >
+                    {budgetTab === 'boarding_school' ? (
+                      <>
+                        <option value="">All boards</option>
+                        <option value="CBSE">CBSE</option>
+                        <option value="ICSE">ICSE</option>
+                        <option value="IB">IB</option>
+                        <option value="IGCSE">IGCSE</option>
+                        <option value="State">State Board</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="">All streams</option>
+                        <option value="MBA">MBA</option>
+                        <option value="PGDM">PGDM</option>
+                        <option value="B.Tech">B.Tech</option>
+                        <option value="B.E.">B.E.</option>
+                        <option value="BBA">BBA</option>
+                        <option value="M.Tech">M.Tech</option>
+                      </>
+                    )}
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1 border-b border-slate-200 pb-2 cursor-pointer">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                    <span className="text-indigo-700">👥</span> Gender
+                  </span>
+                  <select
+                    value={budgetGenderFilter}
+                    onChange={(e) => setBudgetGenderFilter(e.target.value)}
+                    className="w-full bg-transparent text-[13.5px] font-bold text-[#0e2140] focus:outline-none cursor-pointer"
+                  >
+                    <option value="">All genders</option>
+                    <option value="Co-ed">Co-ed</option>
+                    <option value="Boys">Boys</option>
+                    <option value="Girls">Girls</option>
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1 border-b border-slate-200 pb-2 cursor-pointer">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                    <span className="text-amber-500">🏷</span> Category
+                  </span>
+                  <select
+                    value={budgetCategoryFilter}
+                    onChange={(e) => setBudgetCategoryFilter(e.target.value)}
+                    className="w-full bg-transparent text-[13.5px] font-bold text-[#0e2140] focus:outline-none cursor-pointer"
+                  >
+                    <option value="">All categories</option>
+                    <option value="Private">Private</option>
+                    <option value="Government">Government</option>
+                    <option value="Deemed">Deemed</option>
+                    <option value="Autonomous">Autonomous</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] text-slate-500 m-0">
+                * Day and play school fees are converted to yearly (monthly × 12).
+              </p>
+              <Link
+                className="btn o"
+                href={
+                  budgetTab === 'boarding_school'
+                    ? `/boarding-schools?budget=${budgetFilter}&board=${encodeURIComponent(budgetBoardFilter)}&gender=${encodeURIComponent(budgetGenderFilter)}`
+                    : `/colleges?section=${budgetTab}&budget=${budgetFilter}&course=${encodeURIComponent(budgetBoardFilter)}&ownership=${encodeURIComponent(budgetCategoryFilter)}`
+                }
+              >
+                Open full filter view →
+              </Link>
+            </div>
           </div>
           <div className="gr">
             {budgetItems.length > 0 ? (
