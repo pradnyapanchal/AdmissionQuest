@@ -466,28 +466,24 @@ footer .logo span{font-size:1.3rem!important}
 .logo span{font-family:var(--serif);font-weight:700;font-size:1.22rem;letter-spacing:-.01em;color:#fff}
 .logo b{font-style:normal!important;font-weight:700!important;color:#7fb2ff!important;background:linear-gradient(180deg,#b4d3ff,#5b9bff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 
-/* ---- ticket cards: the SAME horizontal ticket on every screen size ---- */
-.tk{--ps:38%;--ph:0px;grid-template-columns:var(--ps) minmax(0,1fr)!important;grid-template-rows:none!important}
-.tk-p{border-right:2px dashed rgba(140,175,235,.38)!important;border-bottom:0!important}
+/* ---- ticket cards: side-by-side on tablet/desktop, compact stacked on mobile (<= 640px) ---- */
+.tk{--ps:38%;--ph:0px;grid-template-columns:var(--ps) minmax(0,1fr);grid-template-rows:none}
+.tk-p{border-right:2px dashed rgba(140,175,235,.38);border-bottom:0}
 .tk-h{top:12px!important}
-@container (max-width:440px){
- .tk{--ps:36%;--n:8px;min-height:168px}
- .tk-p{min-height:0}
- .tk-i{padding:11px 11px 10px}
- .tk-i h4{font-size:.88rem!important;padding-right:32px}
- .tk-i .lc{font-size:.72rem}
- .tk-c{margin:7px 0 0;gap:4px}.tk-c span{font-size:.6rem;padding:3px 8px}
- .tk-c{margin-bottom:9px}
- .tk-f{gap:6px;padding-top:8px}.tk-f .v{font-size:.68rem}
- .tk-f .btn{min-height:28px;padding:4px 10px;font-size:.7rem}
- .tk-h{width:25px!important;height:25px!important;top:9px!important;right:9px!important;font-size:.68rem}
- .tk-bd{font-size:.52rem;left:6px;bottom:7px;padding:3px 6px}
- .tk-rk{left:6px;top:7px;font-size:.62rem;padding:2px 7px}
-}
-@container (max-width:330px){
- .tk{--ps:31%}
- .tk-i h4{font-size:.82rem!important}
- .tk-f .v{font-size:.64rem}.tk-f .btn{padding:4px 8px;font-size:.66rem}
+@media(max-width:640px){
+  .tk,.gr .tk,.gr.listing-one-col .tk{grid-template-columns:1fr!important;height:auto!important;min-height:0!important;max-height:none!important;-webkit-mask:none!important;mask:none!important}
+  .tk-p{height:128px!important;min-height:128px!important;max-height:128px!important;border-right:0!important;border-bottom:2px dashed rgba(140,175,235,.38)!important}
+  .tk-i{padding:10px 12px!important}
+  .tk-i h4{font-size:.92rem!important;line-height:1.25!important;padding-right:32px!important;margin-bottom:2px!important}
+  .tk-i .lc{font-size:.72rem!important}
+  .tk-c{margin:6px 0!important;gap:4px!important}
+  .tk-c span{font-size:.62rem!important;padding:2px 7px!important}
+  .tk-f{gap:6px!important;padding-top:8px!important;margin-top:6px!important}
+  .tk-f .v{font-size:.72rem!important}
+  .tk-f .btn{min-height:28px!important;padding:5px 10px!important;font-size:.7rem!important}
+  .tk-h{width:26px!important;height:26px!important;top:10px!important;right:10px!important;font-size:.7rem!important}
+  .tk-bd{font-size:.58rem!important;left:8px!important;bottom:8px!important;padding:2px 7px!important}
+  .tk-rk{left:8px!important;top:8px!important;font-size:.64rem!important;padding:2px 7px!important}
 }
 
 /* ---- Choose-your-path: every panel fits inside one screen, all three pictures share one size ---- */
