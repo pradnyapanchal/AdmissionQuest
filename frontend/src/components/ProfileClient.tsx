@@ -1122,12 +1122,12 @@ export const ProfileClient: React.FC<{
             </div>
           )}
 
-          {/* Professional Pill Action Buttons Row with Icons */}
+          {/* Executive Pill/Rounded-Rectangle Action Buttons Row with Icons */}
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="button"
               onClick={() => document.getElementById('profile-counselling-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-full bg-gradient-to-r from-[#f97316] to-[#ea580c] hover:brightness-105 text-white text-[14.5px] font-bold shadow-[0_10px_22px_rgba(249,115,22,.35)] transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-xl bg-gradient-to-r from-[#f97316] to-[#ea580c] hover:brightness-105 text-white text-[14.5px] font-bold shadow-[0_10px_22px_rgba(249,115,22,.32)] transition cursor-pointer"
             >
               <Mail className="w-4 h-4 shrink-0" />
               <span>Enquire now</span>
@@ -1137,9 +1137,9 @@ export const ProfileClient: React.FC<{
               type="button"
               aria-pressed={shortlisted}
               onClick={toggleShortlist}
-              className={`inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-full border-[1.5px] text-[14.5px] font-bold transition cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl border-[1.5px] text-[14.5px] font-bold transition shadow-xs cursor-pointer ${
                 shortlisted
-                  ? 'bg-[#0d9488] border-[#0d9488] text-white'
+                  ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white'
                   : 'bg-white border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff]'
               }`}
             >
@@ -1149,7 +1149,7 @@ export const ProfileClient: React.FC<{
 
             <Link
               href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-full bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[14.5px] font-bold transition no-underline"
+              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[14.5px] font-bold shadow-xs transition no-underline"
             >
               <BarChart3 className="w-4 h-4 shrink-0" />
               <span>Compare</span>
@@ -1157,7 +1157,7 @@ export const ProfileClient: React.FC<{
 
             <Link
               href={`/institution/register?claim=1&id=${encodeURIComponent(String(data.id || ''))}&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-full bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[14.5px] font-bold transition no-underline"
+              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[14.5px] font-bold shadow-xs transition no-underline"
             >
               <Award className="w-4 h-4 shrink-0" />
               <span>Claim {kind === 'boarding_school' ? 'school' : 'college'}</span>
@@ -1167,7 +1167,7 @@ export const ProfileClient: React.FC<{
               <button
                 type="button"
                 onClick={() => window.open(brochureUrl, '_blank', 'noopener,noreferrer')}
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-full bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[14.5px] font-bold transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[14.5px] font-bold shadow-xs transition cursor-pointer"
               >
                 <BookOpen className="w-4 h-4 shrink-0" />
                 <span>Brochure</span>
@@ -1524,7 +1524,7 @@ export const ProfileClient: React.FC<{
                 <section className="bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0b1e4d] border-l-4 border-[#2563eb] pl-3">
-                      {formatSectionHeading(data.popular_name || data.name, data.city, data.state)} — Courses &amp; Eligibility ({filteredCourses.length})
+                      Courses &amp; Eligibility at {formatSectionHeading(data.popular_name || data.name, data.city, data.state)} ({filteredCourses.length})
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5 pl-3.5">
                       Each degree programme is listed in its own table with intake, eligibility, entrance exams, and tuition fee.
@@ -1610,7 +1610,7 @@ export const ProfileClient: React.FC<{
               <div id="sec-fees" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
                 <section className="pb-4 space-y-1">
                   <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0b1e4d] border-l-4 border-[#2563eb] pl-3">
-                    {data.section_headings?.fees || `${data.popular_name || data.name}${data.city ? `, ${data.city}` : ''}${data.state ? `, ${data.state}` : ''} — Fee Structure (${data.fees?.length || feeSections.programmeBreakdowns.length})`}
+                    {data.section_headings?.fees || `Fee Structure of ${formatSectionHeading(data.popular_name || data.name, data.city, data.state)} (${data.fees?.length || feeSections.programmeBreakdowns.length})`}
                   </h2>
                   <p className="text-xs text-slate-500 pl-3.5">
                     {kind === 'boarding_school'
@@ -2273,8 +2273,8 @@ export const ProfileClient: React.FC<{
                   data.placement_percent ||
                   data.placements?.length > 0) && (
                   <section className="py-5 first:pt-0 last:pb-0 space-y-4">
-                    <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">
-                      Placement Report
+                    <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0b1e4d] border-l-4 border-[#1d4ed8] pl-3">
+                      Placement Report of {formatSectionHeading(data.popular_name || data.name, data.city, data.state)}
                     </h2>
                     <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#c7d8f5] border-y border-[#dbeafe] py-3">
                       {data.highest_package_lpa && (
@@ -2564,18 +2564,16 @@ export const ProfileClient: React.FC<{
                     return true;
                   });
                   const badgePalettes = [
-                    { bg: 'bg-[#eff6ff]', border: 'border-[#bfdbfe]', iconBg: 'bg-[#1d4ed8]', titleColor: 'text-[#0b1e4d]' },
-                    { bg: 'bg-[#f0fdfa]', border: 'border-[#99f6e4]', iconBg: 'bg-[#0d9488]', titleColor: 'text-[#064e3b]' },
-                    { bg: 'bg-[#fff7ed]', border: 'border-[#fed7aa]', iconBg: 'bg-[#f97316]', titleColor: 'text-[#7c2d12]' },
-                    { bg: 'bg-[#eef2ff]', border: 'border-[#c7d2fe]', iconBg: 'bg-[#0b1e4d]', titleColor: 'text-[#0b1e4d]' },
+                    { bg: 'bg-white', border: 'border-slate-200 hover:border-[#1d4ed8]/45', iconBg: 'bg-gradient-to-br from-[#0b1e4d] to-[#1e3a8a]', titleColor: 'text-[#0b1e4d]' },
+                    { bg: 'bg-[#f8fbff]', border: 'border-[#dbeafe] hover:border-[#1d4ed8]/45', iconBg: 'bg-gradient-to-br from-[#1e3a8a] to-[#2563eb]', titleColor: 'text-[#0b1e4d]' },
                   ];
                   return (
                     <section className="py-5 first:pt-0 last:pb-0 space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0b1e4d] border-l-4 border-[#1d4ed8] pl-3">
-                          {formatSectionHeading(data.popular_name || data.name, data.city, data.state)} — Campus Facilities
+                          Campus Facilities at {formatSectionHeading(data.popular_name || data.name, data.city, data.state)}
                         </h2>
-                        <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-xs font-bold text-[#1d4ed8]">
+                        <span className="inline-flex items-center px-3 py-1 rounded-lg bg-[#f1f5f9] border border-slate-200 text-xs font-bold text-[#0b1e4d]">
                           {uniqueFacs.length} Campus Facilities
                         </span>
                       </div>
@@ -2647,7 +2645,9 @@ export const ProfileClient: React.FC<{
                 {data.images?.length > 0 && (
                   <section id="gallery-section" className="py-5 first:pt-0 last:pb-0 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#35d0c0] pl-3">{data.popular_name || data.name}, {data.city || data.state} — Photo Gallery</h2>
+                      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0b1e4d] border-l-4 border-[#1d4ed8] pl-3">
+                        Photo Gallery of {formatSectionHeading(data.popular_name || data.name, data.city, data.state)}
+                      </h2>
                       <span className="text-xs text-slate-500">Click any photo to view full screen ({data.images.length})</span>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -2716,31 +2716,33 @@ export const ProfileClient: React.FC<{
                 {(data.address || data.website || data.social_links?.length > 0) && (
                   <section className="py-5 first:pt-0 last:pb-0 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">Contact &amp; Location</h2>
-                      <span className="text-xs text-[#0f766e] font-medium">
+                      <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0b1e4d] border-l-4 border-[#1d4ed8] pl-3">
+                        Contact &amp; Location of {formatSectionHeading(data.popular_name || data.name, data.city, data.state)}
+                      </h2>
+                      <span className="inline-flex items-center px-3 py-1 rounded-lg bg-[#eff6ff] border border-[#bfdbfe] text-xs font-bold text-[#0b1e4d]">
                         {[data.city, data.state].filter(Boolean).join(', ')}
                       </span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-                      <div className="bg-[#fbf7ef] border border-[#c7d8f5] rounded-xl p-4 divide-y divide-[#dbeafe] flex flex-col justify-center">
+                      <div className="bg-gradient-to-br from-[#f8fbff] to-white border border-[#bfdbfe] rounded-2xl p-5 divide-y divide-[#e2e8f0] flex flex-col justify-center shadow-xs">
                         {data.address && (
                           <div className="py-3 first:pt-0 flex items-start gap-3">
-                            <span className="w-8 h-8 rounded-lg bg-blue-50 text-[#1d4ed8] border border-blue-200/70 flex items-center justify-center shrink-0 mt-0.5">
+                            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0b1e4d] to-[#1e3a8a] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
                               <MapPin className="w-4 h-4" />
                             </span>
                             <div>
-                              <small className="block text-[10px] uppercase tracking-wider text-slate-500">Address</small>
-                              <b className="text-xs sm:text-sm font-medium text-[#0f1f3d] leading-relaxed">
+                              <small className="block text-[10px] font-bold uppercase tracking-wider text-[#475569]">Campus Address</small>
+                              <b className="text-xs sm:text-sm font-semibold text-[#0b1e4d] leading-relaxed">
                                 {[data.address, data.city, data.state, data.pincode].filter(Boolean).join(', ')}
                               </b>
                             </div>
                           </div>
                         )}
                         {(data.website || data.social_links?.length > 0) && (
-                          <div className="pt-3 flex flex-wrap items-center justify-between gap-4">
+                          <div className="pt-3.5 flex flex-wrap items-center justify-between gap-4">
                             {data.website && (
                               <div className="flex items-center gap-3 min-w-0">
-                                <span className="w-8 h-8 rounded-lg bg-[#d8b36a]/15 text-amber-700 flex items-center justify-center shrink-0">
+                                <span className="w-9 h-9 rounded-xl bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8] flex items-center justify-center shrink-0">
                                   <Globe className="w-4 h-4" />
                                 </span>
                                 <div className="min-w-0">

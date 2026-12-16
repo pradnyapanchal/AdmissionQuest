@@ -703,129 +703,129 @@
   width: 100%;
   font-size: 0.92rem;
 }
-/* Default / Overview & Courses Tables: Royal Indigo-Blue */
+/* Default / Overview & Courses Tables: Executive Royal Navy */
 .pf-ribbon .pg table thead tr {
-  background: linear-gradient(90deg, #dbeafe 0%, #e0e7ff 55%, #e0f2fe 100%) !important;
-  color: #1e3a8a !important;
+  background: linear-gradient(90deg, #0b1e4d 0%, #1e3a8a 100%) !important;
+  color: #ffffff !important;
   border-bottom: 2px solid #2563eb !important;
   box-shadow: none;
 }
 .pf-ribbon .pg table thead th {
-  color: #1e3a8a !important;
+  color: #ffffff !important;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  border: 1px solid #bfdbfe !important;
+  letter-spacing: 0.025em;
+  border: 1px solid #1e40af !important;
 }
 .pf-ribbon .pg table tbody td {
-  border: 1px solid #dbeafe !important;
+  border: 1px solid #e2e8f0 !important;
   color: #0e2140;
 }
 .pf-ribbon .pg table tfoot td {
-  border: 1px solid #93c5fd !important;
+  border: 1px solid #cbd5e1 !important;
 }
 .pf-ribbon .pg table tbody tr {
   transition: background-color 0.18s ease;
 }
 .pf-ribbon .pg table tbody tr:nth-child(even) {
-  background-color: #f8fbff;
+  background-color: #f8fafc;
 }
 .pf-ribbon .pg table tbody tr:hover {
   background-color: #eff6ff !important;
 }
 
-/* Fee Structure Tables: Crisp Emerald-Teal */
+/* Fee Structure & Alternating Courses Tables: Executive Slate Charcoal */
 .pf-ribbon .pg #sec-fees table thead tr,
 .pf-ribbon .pg #sec-courses table:nth-of-type(even) thead tr {
-  background: linear-gradient(90deg, #ccfbf1 0%, #d1fae5 100%) !important;
-  color: #065f46 !important;
-  border-bottom: 2px solid #0d9488 !important;
+  background: linear-gradient(90deg, #1e293b 0%, #334155 100%) !important;
+  color: #ffffff !important;
+  border-bottom: 2px solid #0b1e4d !important;
 }
 .pf-ribbon .pg #sec-fees table thead th,
 .pf-ribbon .pg #sec-courses table:nth-of-type(even) thead th {
-  color: #065f46 !important;
-  border: 1px solid #99f6e4 !important;
+  color: #ffffff !important;
+  border: 1px solid #475569 !important;
 }
 .pf-ribbon .pg #sec-fees table tbody td,
 .pf-ribbon .pg #sec-courses table:nth-of-type(even) tbody td {
-  border: 1px solid #ccfbf1 !important;
+  border: 1px solid #e2e8f0 !important;
 }
 .pf-ribbon .pg #sec-fees table tbody tr:nth-child(even),
 .pf-ribbon .pg #sec-courses table:nth-of-type(even) tbody tr:nth-child(even) {
-  background-color: #f0fdfa;
+  background-color: #f8fafc;
 }
 .pf-ribbon .pg #sec-fees table tbody tr:hover,
 .pf-ribbon .pg #sec-courses table:nth-of-type(even) tbody tr:hover {
-  background-color: #ccfbf1 !important;
+  background-color: #f1f5f9 !important;
 }
 
-/* Admissions & Cutoffs Tables: Warm Amber-Orange */
+/* Admissions & Cutoffs Tables: Deep Formal Indigo */
 .pf-ribbon .pg #sec-admission table thead tr,
 .pf-ribbon .pg #sec-cutoffs table thead tr {
-  background: linear-gradient(90deg, #ffedd5 0%, #fef3c7 100%) !important;
-  color: #9a3412 !important;
-  border-bottom: 2px solid #ea580c !important;
+  background: linear-gradient(90deg, #312e81 0%, #1e1b4b 100%) !important;
+  color: #ffffff !important;
+  border-bottom: 2px solid #4f46e5 !important;
 }
 .pf-ribbon .pg #sec-admission table thead th,
 .pf-ribbon .pg #sec-cutoffs table thead th {
-  color: #9a3412 !important;
-  border: 1px solid #fed7aa !important;
+  color: #ffffff !important;
+  border: 1px solid #3730a3 !important;
 }
 .pf-ribbon .pg #sec-admission table tbody td,
 .pf-ribbon .pg #sec-cutoffs table tbody td {
-  border: 1px solid #ffedd5 !important;
+  border: 1px solid #e0e7ff !important;
 }
 .pf-ribbon .pg #sec-admission table tbody tr:nth-child(even),
 .pf-ribbon .pg #sec-cutoffs table tbody tr:nth-child(even) {
-  background-color: #fffbeb;
+  background-color: #f5f3ff;
 }
 .pf-ribbon .pg #sec-admission table tbody tr:hover,
 .pf-ribbon .pg #sec-cutoffs table tbody tr:hover {
-  background-color: #ffedd5 !important;
+  background-color: #ede9fe !important;
 }
 
-/* Placements Tables: Deep Navy-Slate */
+/* Placements Tables: Steel-Blue to Pearl-Silver Gradient */
 .pf-ribbon .pg #sec-placements table thead tr {
-  background: linear-gradient(90deg, #0b1e4d 0%, #1e3a8a 100%) !important;
-  color: #ffffff !important;
-  border-bottom: 2px solid #0d9488 !important;
+  background: linear-gradient(90deg, #dbeafe 0%, #e2e8f0 100%) !important;
+  color: #0b1e4d !important;
+  border-bottom: 2px solid #0b1e4d !important;
 }
 .pf-ribbon .pg #sec-placements table thead th {
-  color: #ffffff !important;
-  border: 1px solid #1e40af !important;
+  color: #0b1e4d !important;
+  border: 1px solid #cbd5e1 !important;
 }
 .pf-ribbon .pg #sec-placements table tbody td {
-  border: 1px solid #cbd5e1 !important;
+  border: 1px solid #e2e8f0 !important;
 }
 .pf-ribbon .pg #sec-placements table tbody tr:nth-child(even) {
   background-color: #f8fafc;
 }
 .pf-ribbon .pg #sec-placements table tbody tr:hover {
-  background-color: #e2e8f0 !important;
+  background-color: #eff6ff !important;
 }
 
-/* Rankings & Scholarships Tables: Soft Violet-Indigo */
+/* Rankings & Scholarships Tables: Warm Champagne-Bronze */
 .pf-ribbon .pg #sec-rankings table thead tr,
 .pf-ribbon .pg #sec-scholarships table thead tr {
-  background: linear-gradient(90deg, #ede9fe 0%, #e0e7ff 100%) !important;
-  color: #3730a3 !important;
-  border-bottom: 2px solid #6366f1 !important;
+  background: linear-gradient(90deg, #fef3c7 0%, #fde68a 100%) !important;
+  color: #78350f !important;
+  border-bottom: 2px solid #b45309 !important;
 }
 .pf-ribbon .pg #sec-rankings table thead th,
 .pf-ribbon .pg #sec-scholarships table thead th {
-  color: #3730a3 !important;
-  border: 1px solid #c7d2fe !important;
+  color: #78350f !important;
+  border: 1px solid #fcd34d !important;
 }
 .pf-ribbon .pg #sec-rankings table tbody td,
 .pf-ribbon .pg #sec-scholarships table tbody td {
-  border: 1px solid #e0e7ff !important;
+  border: 1px solid #fef3c7 !important;
 }
 .pf-ribbon .pg #sec-rankings table tbody tr:nth-child(even),
 .pf-ribbon .pg #sec-scholarships table tbody tr:nth-child(even) {
-  background-color: #f5f3ff;
+  background-color: #fffbeb;
 }
 .pf-ribbon .pg #sec-rankings table tbody tr:hover,
 .pf-ribbon .pg #sec-scholarships table tbody tr:hover {
-  background-color: #ede9fe !important;
+  background-color: #fef3c7 !important;
 }
 /* Clean Similar/Recommended cards without height clipping */
 .pf-ribbon .pg .tw,
@@ -1445,8 +1445,17 @@
   padding-bottom: 28px !important;
   background: transparent !important;
 }
+.pf-ribbon .pg-wrap {
+  background: linear-gradient(180deg, #dbe8fc 0%, #eaf1fe 35%, #f4f8ff 72%, #dfebfc 100%) !important;
+}
+@keyframes pgRibbonDrift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-18px, 12px, 0) scale(1.03); }
+}
 .pf-ribbon .pg-curves {
-  display: none !important;
+  display: block !important;
+  opacity: 0.62 !important;
+  animation: pgRibbonDrift 14s ease-in-out infinite alternate;
 }
 .pf-ribbon .pg main > div > section {
   background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%) !important;
@@ -1466,6 +1475,25 @@
   font-family: 'Fraunces', 'Source Serif 4', Georgia, serif !important;
   color: #0b1e4d !important;
   letter-spacing: -0.015em;
+}
+.pf-ribbon .pg main h2 {
+  position: relative;
+}
+.pf-ribbon .pg main h2::after,
+.pf-ribbon section h1::after {
+  content: '';
+  display: block;
+  width: 48px;
+  height: 2.5px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0b1e4d 0%, #2563eb 100%);
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-ribbon .pg main section:hover h2::after,
+.pf-ribbon .pg main h2:hover::after,
+.pf-ribbon section:hover h1::after {
+  width: 150px;
 }
 
 @media (max-width: 768px) {

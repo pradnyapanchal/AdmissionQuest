@@ -24,10 +24,10 @@ export function PublicPageShell({
 }: PublicPageShellProps) {
   const router = useRouter();
   return (
-    <div className="min-h-screen flex flex-col bg-[#0c2042] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#f4f8ff] text-[#0b1e4d]">
       <SiteHeader hideStudentAuth={hideStudentAuth} />
 
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#04112c] via-[#082052] to-[#0c3178] border-b border-blue-400/20 text-white py-12 sm:py-16">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0b1e4d] via-[#132d6e] to-[#1e3a8a] border-b border-blue-400/20 text-white py-10 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
           {badge && (
             <span className="inline-block px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-cyan-200 text-xs font-semibold uppercase tracking-wider mb-3">
