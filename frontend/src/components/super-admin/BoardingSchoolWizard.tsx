@@ -11,9 +11,12 @@ interface ClassFeeRow {
   annual_fee_inr: number | '';
   monthly_fee_inr: number | '';
   one_time_fee_inr: number | '';
+  first_year_total?: number | '';
   apply_by: string;
   min_age: string;
+  age_as_on?: string;
   is_open: boolean;
+  items?: Array<{ fee_type: string; frequency: string; amount: number; refundable?: boolean | null }>;
 }
 
 const STANDARD_CLASSES = [
@@ -128,7 +131,10 @@ export const BoardingSchoolWizard: React.FC<{
   const [studentCount, setStudentCount] = useState(initialData?.student_count ? String(initialData.student_count) : '');
   const [teacherCount, setTeacherCount] = useState(initialData?.teacher_count ? String(initialData.teacher_count) : '');
   const [ratio, setRatio] = useState(initialData?.student_teacher_ratio || '12:1');
-  const [campusAcres, setCampusAcres] = useState(initialData?.campus_area_acres ? String(initialData.campus_area_acres) : '');
+  const [campusAcres, setCampusAcres] = useState(
+    initialData?.campus_area_acres ? String(initialData.campus_area_acres) : initialData?.campus_size || ''
+  );
+  const [foodOptions, setFoodOptions] = useState(initialData?.food_options || '');
   const [description, setDescription] = useState(initialData?.description || '');
   const [about, setAbout] = useState(initialData?.about || '');
   const [highlights, setHighlights] = useState<string[]>(initialData?.highlights || []);
@@ -146,19 +152,20 @@ export const BoardingSchoolWizard: React.FC<{
       'Fees shown are approximate for {session}. Includes tuition, hostel accommodation, and mess charges.'
   );
   const [classFees, setClassFees] = useState<ClassFeeRow[]>(
-    initialData?.fees?.length
-      ? initialData.fees.map((f: any) => ({
-          grade_group: f.grade_group || 'All',
-          session: f.session || '2027-28',
-          boarding_type: f.boarding_type || initialData?.boarding_type || 'Full Boarding',
-          annual_fee_inr: f.annual_fee_inr || f.amount_min_inr || '',
-          monthly_fee_inr: f.monthly_fee_inr || '',
-          one_time_fee_inr: f.one_time_fee_inr || '',
-          apply_by: f.apply_by || '',
-          min_age: f.min_age || '',
-          is_open: f.is_open ?? true,
-        }))
-      : []
+    (initialData?.fees?.length ? initialData.fees : initialData?.class_fees?.length ? initialData.class_fees : []).map((f: any) => ({
+      grade_group: f.grade_group || f.class_name || 'All',
+      session: f.session || f.fee_session || '2027-28',
+      boarding_type: f.boarding_type || initialData?.boarding_type || 'Full Boarding',
+      annual_fee_inr: f.annual_fee_inr ?? f.annual_fee ?? f.amount_min_inr ?? '',
+      monthly_fee_inr: f.monthly_fee_inr ?? f.monthly_fee ?? '',
+      one_time_fee_inr: f.one_time_fee_inr ?? f.one_time_fee ?? '',
+      first_year_total: f.first_year_total ?? '',
+      apply_by: f.apply_by || '',
+      min_age: f.min_age || '',
+      age_as_on: f.age_as_on || '',
+      is_open: f.is_open ?? f.admissions_open ?? true,
+      items: Array.isArray(f.items) ? f.items : [],
+    }))
   );
   const [manualFeeClass, setManualFeeClass] = useState('');
   const [manualFeeSession, setManualFeeSession] = useState('2027-28');
@@ -170,18 +177,34 @@ export const BoardingSchoolWizard: React.FC<{
   const [manualFeeOpen, setManualFeeOpen] = useState(true);
 
   // Step 5: Categorized Facilities
-  const [facilities, setFacilities] = useState<{ category: string; facility: string }[]>(
-    initialData?.facilities?.length
-      ? initialData.facilities.map((f: any) => ({ category: f.category || 'general', facility: f.facility }))
-      : []
-  );
+  const [facilities, setFacilities] = useState<{ category: string; facility: string }[]>(() => {
+    if (Array.isArray(initialData?.facilities) && initialData.facilities.length) {
+      return initialData.facilities.map((f: any) =>
+        typeof f === 'string' ? { category: 'general', facility: f } : { category: f.category || 'general', facility: f.facility }
+      );
+    }
+    if (initialData?.facility_groups && typeof initialData.facility_groups === 'object') {
+      const out: { category: string; facility: string }[] = [];
+      for (const [cat, items] of Object.entries(initialData.facility_groups)) {
+        if (Array.isArray(items)) {
+          items.forEach((item) => out.push({ category: cat, facility: String(item) }));
+        }
+      }
+      return out;
+    }
+    return [];
+  });
   const [customFacility, setCustomFacility] = useState('');
 
   // Step 6: Media, Gallery & Videos
   const [logoUrl, setLogoUrl] = useState(initialData?.logo_url || '');
   const [coverUrl, setCoverUrl] = useState(initialData?.cover_image_url || '');
   const [images, setImages] = useState<{ kind: string; url: string }[]>(
-    initialData?.images?.length ? initialData.images.map((im: any) => ({ kind: im.kind || 'gallery', url: im.url || im.image })) : []
+    initialData?.images?.length
+      ? initialData.images.map((im: any) =>
+          typeof im === 'string' ? { kind: 'gallery', url: im } : { kind: im.kind || 'gallery', url: im.url || im.image }
+        )
+      : []
   );
   const [newImg, setNewImg] = useState({ kind: 'Campus Overview', url: '' });
   const [videos, setVideos] = useState<{ title: string; youtubeId: string }[]>(initialData?.videos || []);
@@ -341,6 +364,15 @@ export const BoardingSchoolWizard: React.FC<{
     setSaving(true);
     setErr('');
     try {
+      const parsedAcres = parseFloat(campusAcres);
+      const facilityGroupsPayload: Record<string, string[]> = {};
+      facilities.forEach((fc) => {
+        const cat = fc.category || 'general';
+        if (!facilityGroupsPayload[cat]) facilityGroupsPayload[cat] = [];
+        if (!facilityGroupsPayload[cat].includes(fc.facility)) {
+          facilityGroupsPayload[cat].push(fc.facility);
+        }
+      });
       const payload = {
         name: name.trim(),
         popular_name: popularName.trim(),
@@ -359,6 +391,7 @@ export const BoardingSchoolWizard: React.FC<{
         max_grade: maxGrade.trim() || (selectedClasses[selectedClasses.length - 1] || ''),
         established_year: founded ? Number(founded) : null,
         address: address.trim(),
+        area: locality.trim(),
         locality: locality.trim(),
         city: city.trim(),
         state: state.trim(),
@@ -374,7 +407,9 @@ export const BoardingSchoolWizard: React.FC<{
         student_count: studentCount ? Number(studentCount) : null,
         teacher_count: teacherCount ? Number(teacherCount) : null,
         student_teacher_ratio: ratio.trim(),
-        campus_area_acres: campusAcres ? Number(campusAcres) : null,
+        campus_area_acres: !isNaN(parsedAcres) && isFinite(parsedAcres) ? parsedAcres : null,
+        campus_size: campusAcres.trim() ? (isNaN(parsedAcres) ? campusAcres.trim() : `${parsedAcres} Acres`) : '',
+        food_options: foodOptions.trim(),
         description: description.trim(),
         about: about.trim(),
         highlights,
@@ -383,6 +418,7 @@ export const BoardingSchoolWizard: React.FC<{
         annual_fee_max_inr: feeMax ? Number(feeMax) : null,
         admission_fee_inr: admissionFeeInr ? Number(admissionFeeInr) : null,
         application_fee: applicationFee ? Number(applicationFee) : null,
+        fee_label: feeLabel.trim(),
         fees_note: feesNote.trim(),
         logo_url: logoUrl.trim(),
         cover_image_url: coverUrl.trim(),
@@ -415,8 +451,10 @@ export const BoardingSchoolWizard: React.FC<{
           annual_fee_inr: f.annual_fee_inr ? Number(f.annual_fee_inr) : null,
           monthly_fee_inr: f.monthly_fee_inr ? Number(f.monthly_fee_inr) : null,
           one_time_fee_inr: f.one_time_fee_inr ? Number(f.one_time_fee_inr) : null,
+          first_year_total: f.first_year_total ? Number(f.first_year_total) : null,
         })),
         facilities,
+        facility_groups: facilityGroupsPayload,
         faqs,
         images,
         social_links: socialLinks,
@@ -734,6 +772,7 @@ export const BoardingSchoolWizard: React.FC<{
               ))}
             </div>
           </div>
+          <div><label className={lbl}>Food &amp; Mess Options</label><input placeholder="e.g. Vegetarian & Non-Vegetarian, Nutritious Mess" value={foodOptions} onChange={(e) => setFoodOptions(e.target.value)} className={inp} /></div>
           <div><label className={lbl}>Short Overview Description</label><textarea placeholder="Concise overview..." value={description} onChange={(e) => setDescription(e.target.value)} className={`h-20 ${inp}`} /></div>
           <div><label className={lbl}>About Us &amp; School Ethos</label><textarea placeholder="Detailed history, residential care, and ethos..." value={about} onChange={(e) => setAbout(e.target.value)} className={`h-24 ${inp}`} /></div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

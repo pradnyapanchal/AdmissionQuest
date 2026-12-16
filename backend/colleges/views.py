@@ -463,29 +463,49 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             BoardingSchoolFee, BoardingSchoolFacility, BoardingSchoolContact,
             BoardingSchoolSocialLink, BoardingSchoolFAQ, BoardingSchoolImage,
         )
-        if 'fees' in data and isinstance(data.get('fees'), list):
+        fees_payload = data.get('fees') if isinstance(data.get('fees'), list) else data.get('class_fees')
+        if isinstance(fees_payload, list):
             school.fees.all().delete()
-            for f in data['fees']:
+            for idx, f in enumerate(fees_payload):
                 if not isinstance(f, dict):
                     continue
+                annual_val = f.get('annual_fee_inr') if f.get('annual_fee_inr') is not None else (f.get('annual_fee') if f.get('annual_fee') is not None else f.get('annualFee'))
+                monthly_val = f.get('monthly_fee_inr') if f.get('monthly_fee_inr') is not None else (f.get('monthly_fee') if f.get('monthly_fee') is not None else f.get('monthlyFee'))
+                one_time_val = f.get('one_time_fee_inr') if f.get('one_time_fee_inr') is not None else (f.get('one_time_fee') if f.get('one_time_fee') is not None else f.get('oneTimeFee'))
                 BoardingSchoolFee.objects.create(
                     school=school,
                     fee_type=f.get('fee_type') or 'tuition',
-                    grade_group=f.get('grade_group') or f.get('className') or 'All',
+                    grade_group=f.get('grade_group') or f.get('class_name') or f.get('className') or 'All',
                     boarding_type=f.get('boarding_type') or school.boarding_type or 'Full Boarding',
                     period=f.get('period') or 'per_year',
-                    session=f.get('session') or school.academic_session or '2027-28',
-                    annual_fee_inr=f.get('annual_fee_inr') or f.get('annualFee') or None,
-                    monthly_fee_inr=f.get('monthly_fee_inr') or f.get('monthlyFee') or None,
-                    one_time_fee_inr=f.get('one_time_fee_inr') or f.get('oneTimeFee') or None,
-                    amount_min_inr=f.get('amount_min_inr') or f.get('annual_fee_inr') or f.get('annualFee') or None,
+                    session=f.get('session') or f.get('fee_session') or school.latest_fee_session or school.academic_session or '2027-28',
+                    annual_fee_inr=annual_val if annual_val not in ('', None) else None,
+                    monthly_fee_inr=monthly_val if monthly_val not in ('', None) else None,
+                    one_time_fee_inr=one_time_val if one_time_val not in ('', None) else None,
+                    first_year_total=f.get('first_year_total') if f.get('first_year_total') not in ('', None) else None,
+                    amount_min_inr=f.get('amount_min_inr') or (annual_val if annual_val not in ('', None) else None),
                     amount_max_inr=f.get('amount_max_inr') or None,
                     apply_by=f.get('apply_by') or f.get('applyBy') or '',
-                    is_open=bool(f.get('is_open', f.get('open', True))),
+                    is_open=bool(f.get('is_open', f.get('admissions_open', f.get('open', True)))),
                     min_age=str(f.get('min_age') or f.get('minAge') or ''),
+                    age_as_on=str(f.get('age_as_on') or f.get('ageAsOn') or ''),
+                    sort_order=int(f.get('sort_order') or idx),
+                    items=f.get('items') if isinstance(f.get('items'), list) else [],
                     raw_text=f.get('raw_text') or '',
                 )
-        if 'facilities' in data and isinstance(data.get('facilities'), list):
+        if isinstance(data.get('facility_groups'), dict) and data.get('facility_groups'):
+            school.facilities.all().delete()
+            seen_fac = set()
+            for cat, items in data['facility_groups'].items():
+                if not isinstance(items, list):
+                    continue
+                for fc in items:
+                    label = str(fc or '').strip()
+                    if not label or (cat, label) in seen_fac:
+                        continue
+                    seen_fac.add((cat, label))
+                    BoardingSchoolFacility.objects.create(school=school, category=str(cat)[:64], facility=label)
+        elif 'facilities' in data and isinstance(data.get('facilities'), list):
             school.facilities.all().delete()
             for fc in data['facilities']:
                 if isinstance(fc, str) and fc.strip():
@@ -507,9 +527,9 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
                     )
         if 'images' in data and isinstance(data.get('images'), list):
             school.images.all().delete()
-            for im in data['images']:
+            for idx, im in enumerate(data['images']):
                 if isinstance(im, str) and im.strip():
-                    BoardingSchoolImage.objects.create(school=school, kind='gallery', url=im.strip())
+                    BoardingSchoolImage.objects.create(school=school, kind='cover' if idx == 0 else 'gallery', url=im.strip())
                 elif isinstance(im, dict) and str(im.get('url') or '').strip():
                     BoardingSchoolImage.objects.create(
                         school=school,
@@ -525,6 +545,11 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
                         platform=str(sl.get('platform') or 'website'),
                         url=str(sl['url']),
                     )
+        elif isinstance(data.get('social'), dict) and data.get('social'):
+            school.social_links.all().delete()
+            for plat, url in data['social'].items():
+                if url:
+                    BoardingSchoolSocialLink.objects.create(school=school, platform=str(plat)[:32], url=str(url))
 
     def perform_create(self, serializer):
         obj = serializer.save()

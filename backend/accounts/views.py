@@ -115,6 +115,10 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
     sec_raw = norm_row.get('section')
     if not sec_raw and isinstance(norm_row.get('sections'), list) and norm_row.get('sections'):
         sec_raw = norm_row.get('sections')[0]
+    if not sec_raw:
+        type_hint = str(norm_row.get('type') or '').strip().lower()
+        if 'boarding' in type_hint or 'school' in type_hint or norm_row.get('boarding_type') or norm_row.get('class_fees'):
+            sec_raw = 'boarding_school'
     sec = str(sec_raw or target_section or 'management').strip().lower()
     if sec in ('boarding', 'boarding school', 'boarding_school', 'school'):
         sec = 'boarding_school'
@@ -128,65 +132,163 @@ def _upsert_institution_row(row, target_section='management', add_to_featured=Fa
     canonical_key = str(norm_row.get('canonical_key') or slugify(f"{name}-{city}-{state}")).strip()
 
     if sec == 'boarding_school':
+        from colleges.models import BoardingSchoolImage, BoardingSchoolSocialLink, BoardingSchoolFAQ
+        raw_images = _parse_json_list(norm_row.get('images'))
+        first_img = ''
+        for im in raw_images:
+            if isinstance(im, str) and im.strip():
+                first_img = im.strip()
+                break
+            elif isinstance(im, dict) and str(im.get('url') or '').strip():
+                first_img = str(im['url']).strip()
+                break
+        logo_val = norm_row.get('logo_url') or (norm_row.get('logo') if isinstance(norm_row.get('logo'), str) else '') or ''
+        cover_val = norm_row.get('cover_image_url') or norm_row.get('image') or first_img or ''
+        facility_groups_val = norm_row.get('facility_groups') if isinstance(norm_row.get('facility_groups'), dict) else {}
         defaults = {
             'name': name,
             'popular_name': norm_row.get('popular_name') or '',
             'country': norm_row.get('country') or 'India',
             'state': state,
             'city': city,
-            'locality': norm_row.get('locality') or '',
+            'area': norm_row.get('area') or norm_row.get('locality') or '',
+            'locality': norm_row.get('locality') or norm_row.get('area') or '',
             'address': norm_row.get('address') or '',
             'pincode': str(norm_row.get('pincode') or '')[:16],
+            'latitude': _to_float(norm_row.get('latitude') if norm_row.get('latitude') is not None else norm_row.get('lat')),
+            'longitude': _to_float(norm_row.get('longitude') if norm_row.get('longitude') is not None else norm_row.get('lng')),
             'website': norm_row.get('website') or '',
             'phone': norm_row.get('phone') or '',
             'email': norm_row.get('email') or '',
             'boards': _split_list(norm_row.get('boards') or norm_row.get('board')),
             'boarding_type': norm_row.get('boarding_type') or 'Full Boarding',
             'gender_type': norm_row.get('gender_type') or norm_row.get('gender') or 'Co-ed',
-            'grades_offered': norm_row.get('grades_offered') or '',
-            'medium_of_instruction': norm_row.get('medium_of_instruction') or 'English',
+            'grades_offered': norm_row.get('grades_offered') or norm_row.get('classes') or '',
+            'medium_of_instruction': norm_row.get('medium_of_instruction') or norm_row.get('medium') or 'English',
             'ownership': norm_row.get('ownership') or 'Private',
-            'established_year': _to_int(norm_row.get('established_year') or norm_row.get('established')),
+            'established_year': _to_int(norm_row.get('established_year') or norm_row.get('established') or norm_row.get('founded')),
             'annual_fee_min_inr': _to_int(norm_row.get('annual_fee_min_inr') or norm_row.get('fee_min')),
             'annual_fee_max_inr': _to_int(norm_row.get('annual_fee_max_inr') or norm_row.get('fee_max')),
             'description': norm_row.get('description') or '',
-            'logo_url': norm_row.get('logo_url') or '',
-            'cover_image_url': norm_row.get('cover_image_url') or '',
+            'about': norm_row.get('about') or norm_row.get('description') or '',
+            'hostel': bool(norm_row.get('hostel')) if norm_row.get('hostel') is not None else True,
+            'academic_session': str(norm_row.get('academic_session') or norm_row.get('latest_fee_session') or '2027-28')[:64],
+            'student_teacher_ratio': str(norm_row.get('student_teacher_ratio') or '')[:32],
+            'campus_size': str(norm_row.get('campus_size') or '')[:100],
+            'languages': _split_list(norm_row.get('languages')),
+            'food_options': str(norm_row.get('food_options') or '')[:250],
+            'is_verified': bool(norm_row.get('is_verified')) if norm_row.get('is_verified') is not None else bool(norm_row.get('verified') or False),
+            'page_last_updated': str(norm_row.get('page_last_updated') or '')[:64],
+            'affiliation_no': str(norm_row.get('affiliation_no') or '')[:100],
+            'school_timing': str(norm_row.get('school_timing') or '')[:120],
+            'student_count': _to_int(norm_row.get('student_count')),
+            'teacher_count': _to_int(norm_row.get('teacher_count')),
+            'source_site': str(norm_row.get('source_site') or '')[:120],
+            'source_url': str(norm_row.get('source_url') or ''),
+            'latest_fee_session': str(norm_row.get('latest_fee_session') or '')[:32],
+            'current_admission_session': str(norm_row.get('current_admission_session') or '')[:32],
+            'facility_groups': facility_groups_val,
+            'admissions': norm_row.get('admissions') if isinstance(norm_row.get('admissions'), list) else [],
+            'warnings': norm_row.get('warnings') if isinstance(norm_row.get('warnings'), list) else [],
+            'mongo_extra': norm_row.get('mongo_extra') if isinstance(norm_row.get('mongo_extra'), dict) else {},
+            'highlights': _split_list(norm_row.get('highlights')),
+            'awards': _split_list(norm_row.get('awards')),
+            'logo_url': logo_val,
+            'cover_image_url': cover_val,
             'rating': _to_float(norm_row.get('rating')) or 4.5,
+            'reviews_count': _to_int(norm_row.get('reviews_count') if norm_row.get('reviews_count') is not None else norm_row.get('reviews')) or 0,
         }
+        if norm_row.get('slug'):
+            defaults['slug'] = str(norm_row['slug']).strip()
         obj, _ = BoardingSchool.objects.update_or_create(canonical_key=canonical_key, defaults=defaults)
 
-        for f in _parse_json_list(norm_row.get('fees')):
-            if isinstance(f, dict):
-                _safe_get_or_create(
-                    BoardingSchoolFee,
+        fees_rows = _parse_json_list(norm_row.get('class_fees')) or _parse_json_list(norm_row.get('fees'))
+        if fees_rows:
+            obj.fees.all().delete()
+            for idx, f in enumerate(fees_rows):
+                if not isinstance(f, dict):
+                    continue
+                BoardingSchoolFee.objects.create(
                     school=obj,
-                    fee_type=str(f.get('fee_type') or 'tuition')[:100],
-                    grade_group=str(f.get('grade_group') or f.get('label') or 'All')[:200],
-                    defaults={
-                        'amount_min_inr': _to_int(f.get('amount_min_inr') or f.get('annual_fee_min_inr')),
-                        'amount_max_inr': _to_int(f.get('amount_max_inr') or f.get('annual_fee_max_inr')),
-                        'raw_text': str(f.get('raw_text') or ''),
-                    },
+                    fee_type=str(f.get('fee_type') or 'tuition')[:64],
+                    grade_group=str(f.get('class_name') or f.get('grade_group') or f.get('label') or 'All')[:100],
+                    boarding_type=str(f.get('boarding_type') or obj.boarding_type or 'Full Boarding')[:64],
+                    session=str(f.get('fee_session') or f.get('session') or obj.latest_fee_session or '2026-2027')[:32],
+                    annual_fee_inr=_to_int(f.get('annual_fee') if f.get('annual_fee') is not None else f.get('annual_fee_inr')),
+                    monthly_fee_inr=_to_int(f.get('monthly_fee') if f.get('monthly_fee') is not None else f.get('monthly_fee_inr')),
+                    one_time_fee_inr=_to_int(f.get('one_time_fee') if f.get('one_time_fee') is not None else f.get('one_time_fee_inr')),
+                    first_year_total=_to_int(f.get('first_year_total')),
+                    amount_min_inr=_to_int(f.get('annual_fee') or f.get('amount_min_inr') or f.get('annual_fee_min_inr')),
+                    amount_max_inr=_to_int(f.get('amount_max_inr') or f.get('annual_fee_max_inr')),
+                    apply_by=str(f.get('apply_by') or '')[:64],
+                    is_open=bool(f.get('is_open', f.get('admissions_open', True))),
+                    min_age=str(f.get('min_age') or '')[:32],
+                    age_as_on=str(f.get('age_as_on') or '')[:64],
+                    sort_order=idx,
+                    items=f.get('items') if isinstance(f.get('items'), list) else [],
+                    raw_text=str(f.get('raw_text') or ''),
                 )
-        for fac in _parse_json_list(norm_row.get('facilities')):
-            if isinstance(fac, dict) and fac.get('facility'):
+
+        if facility_groups_val:
+            obj.facilities.all().delete()
+            seen_fac = set()
+            for cat, fac_list in facility_groups_val.items():
+                if not isinstance(fac_list, list):
+                    continue
+                for fac in fac_list:
+                    label = str(fac or '').strip()
+                    if not label or (cat, label) in seen_fac:
+                        continue
+                    seen_fac.add((cat, label))
+                    BoardingSchoolFacility.objects.create(school=obj, category=str(cat)[:64], facility=label)
+        else:
+            for fac in _parse_json_list(norm_row.get('facilities')):
+                if isinstance(fac, dict) and fac.get('facility'):
+                    _safe_get_or_create(
+                        BoardingSchoolFacility,
+                        school=obj,
+                        facility=str(fac.get('facility')).strip(),
+                        defaults={'category': str(fac.get('category') or 'general')[:64]},
+                    )
+                elif isinstance(fac, str) and fac.strip():
+                    _safe_get_or_create(BoardingSchoolFacility, school=obj, facility=fac.strip())
+
+        if raw_images:
+            obj.images.all().delete()
+            for idx, im in enumerate(raw_images):
+                if isinstance(im, str) and im.strip():
+                    BoardingSchoolImage.objects.create(school=obj, kind='cover' if idx == 0 else 'gallery', url=im.strip())
+                elif isinstance(im, dict) and str(im.get('url') or '').strip():
+                    BoardingSchoolImage.objects.create(
+                        school=obj,
+                        kind=str(im.get('kind') or ('cover' if idx == 0 else 'gallery'))[:32],
+                        url=str(im['url']).strip(),
+                    )
+
+        social_dict = norm_row.get('social')
+        if isinstance(social_dict, dict) and social_dict:
+            obj.social_links.all().delete()
+            for plat, url in social_dict.items():
+                if url:
+                    BoardingSchoolSocialLink.objects.create(school=obj, platform=str(plat)[:32], url=str(url))
+
+        for fq in _parse_json_list(norm_row.get('faqs')):
+            if isinstance(fq, dict) and (fq.get('question') or fq.get('q')):
                 _safe_get_or_create(
-                    BoardingSchoolFacility,
+                    BoardingSchoolFAQ,
                     school=obj,
-                    facility=str(fac.get('facility')).strip(),
-                    defaults={'description': str(fac.get('description') or '')},
+                    question=str(fq.get('question') or fq.get('q')),
+                    defaults={'answer': str(fq.get('answer') or fq.get('a') or '')},
                 )
-            elif isinstance(fac, str) and fac.strip():
-                _safe_get_or_create(BoardingSchoolFacility, school=obj, facility=fac.strip())
+
         for c in _parse_json_list(norm_row.get('contacts')):
             if isinstance(c, dict) and c.get('value'):
                 _safe_get_or_create(
                     BoardingSchoolContact,
                     school=obj,
-                    type=str(c.get('type') or 'phone')[:60],
+                    type=str(c.get('type') or 'phone')[:16],
                     value=str(c.get('value')).strip(),
-                    defaults={'role': str(c.get('role') or 'general')[:80]},
+                    defaults={'role': str(c.get('role') or 'general')[:64]},
                 )
 
         if add_to_featured or str(norm_row.get('featured') or '').lower() in ('true', '1', 'yes'):

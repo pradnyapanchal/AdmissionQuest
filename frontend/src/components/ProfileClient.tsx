@@ -11,6 +11,7 @@ import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { ProfileReviewsSection } from './ProfileReviewsSection';
 import { PortalLoadingLogo } from './PortalLoadingLogo';
+import { BoardingSchoolProfileView } from './boarding/BoardingSchoolProfileView';
 import '@/styles/profile-ribbon.css';
 
 type TabKey = string;
@@ -903,6 +904,50 @@ export const ProfileClient: React.FC<{
     .join(' · ');
 
   const brochureUrl = data.documents?.[0]?.file || data.documents?.[0]?.url || '';
+
+  if (String(kind) === 'boarding_school') {
+    return (
+      <>
+        <BoardingSchoolProfileView
+          data={data}
+          slug={slug}
+          viewCount={viewCount}
+          similarItems={similarItems}
+          isSaved={shortlisted}
+          onToggleSave={toggleShortlist}
+          isCompared={false}
+          onToggleCompare={() => {
+            try {
+              const key = 'aq_compare_boarding_schools';
+              const prev = JSON.parse(localStorage.getItem(key) || '[]');
+              const exists = Array.isArray(prev) && prev.some((x: any) => x.slug === slug);
+              const next = exists
+                ? prev.filter((x: any) => x.slug !== slug)
+                : [...(Array.isArray(prev) ? prev : []), { id: data.id, slug, name: data.name, city: data.city, state: data.state }].slice(-3);
+              localStorage.setItem(key, JSON.stringify(next));
+              window.location.href = '/compare';
+            } catch {
+              window.location.href = '/compare';
+            }
+          }}
+          onOpenEnquiry={(interest?: string) => {
+            if (interest) setLeadForm((prev) => ({ ...prev, interest }));
+            const el = document.getElementById('boarding-enquiry-card');
+            if (el) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              const input = el.querySelector('input');
+              if (input instanceof HTMLInputElement) input.focus();
+            }
+          }}
+        />
+        <FavouriteAuthModal
+          open={showFavAuth}
+          onClose={() => setShowFavAuth(false)}
+          institutionName={data?.name || 'this school'}
+        />
+      </>
+    );
+  }
 
   return (
     <div className="pf-ribbon">

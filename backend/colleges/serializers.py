@@ -435,6 +435,59 @@ class BoardingSchoolDetailSerializer(serializers.ModelSerializer):
             'slug': {'required': False, 'allow_blank': True},
         }
 
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            data = dict(data)
+            # Accept Gurukul Gateway & scraper field aliases alongside native field names
+            if not data.get('gender_type') and data.get('gender'):
+                data['gender_type'] = data['gender']
+            if not data.get('grades_offered') and data.get('classes'):
+                data['grades_offered'] = data['classes']
+            if data.get('established_year') in (None, '') and data.get('founded') not in (None, ''):
+                data['established_year'] = data['founded']
+            if not data.get('medium_of_instruction') and data.get('medium'):
+                data['medium_of_instruction'] = data['medium']
+            if data.get('annual_fee_min_inr') in (None, '') and data.get('fee_min') not in (None, ''):
+                data['annual_fee_min_inr'] = data['fee_min']
+            if data.get('annual_fee_max_inr') in (None, '') and data.get('fee_max') not in (None, ''):
+                data['annual_fee_max_inr'] = data['fee_max']
+            if data.get('latitude') in (None, '') and data.get('lat') not in (None, ''):
+                data['latitude'] = data['lat']
+            if data.get('longitude') in (None, '') and data.get('lng') not in (None, ''):
+                data['longitude'] = data['lng']
+            if not data.get('logo_url') and isinstance(data.get('logo'), str) and data['logo'].startswith('http'):
+                data['logo_url'] = data.pop('logo')
+            elif isinstance(data.get('logo'), str):
+                # Avoid ImageField validation error when logo is sent as a URL or empty string
+                if not data.get('logo_url') and data['logo']:
+                    data['logo_url'] = data['logo']
+                data.pop('logo', None)
+            if isinstance(data.get('cover_image'), str):
+                if not data.get('cover_image_url') and data['cover_image']:
+                    data['cover_image_url'] = data['cover_image']
+                data.pop('cover_image', None)
+            if data.get('reviews_count') in (None, '') and data.get('reviews') not in (None, ''):
+                try:
+                    data['reviews_count'] = int(data['reviews'])
+                except (TypeError, ValueError):
+                    pass
+            if data.get('is_verified') is None and data.get('verified') is not None:
+                data['is_verified'] = bool(data['verified'])
+            if not data.get('locality') and data.get('area'):
+                data['locality'] = data['area']
+            if not data.get('area') and data.get('locality'):
+                data['area'] = data['locality']
+            # Coerce empty strings on nullable numeric fields to None so DRF doesn't reject ''
+            for num_field in (
+                'established_year', 'campus_area_acres', 'total_students',
+                'annual_fee_min_inr', 'annual_fee_max_inr', 'admission_fee_inr',
+                'student_count', 'teacher_count', 'application_fee',
+                'latitude', 'longitude', 'manual_rank', 'reviews_count',
+            ):
+                if data.get(num_field) == '':
+                    data[num_field] = None
+        return super().to_internal_value(data)
+
     def create(self, validated_data):
         import uuid
         from django.utils.text import slugify
@@ -450,10 +503,42 @@ class BoardingSchoolDetailSerializer(serializers.ModelSerializer):
             validated_data['canonical_key'] = f"{validated_data['slug']}-{uuid.uuid4().hex[:6]}"
         return super().create(validated_data)
 
-
     def to_representation(self, instance):
         rep = super().to_representation(instance)
-        return _apply_aq_display_counts(rep, 'boarding_school', instance.id, instance=instance)
+        rep = _apply_aq_display_counts(rep, 'boarding_school', instance.id, instance=instance)
+        # Provide Gurukul Gateway normalized aliases for profile rendering
+        fees_list = rep.get('fees') or []
+        rep['class_fees'] = [
+            {
+                'id': f.get('id'),
+                'class_name': f.get('grade_group') or 'All',
+                'session': f.get('session') or instance.academic_session or '2027-28',
+                'boarding_type': f.get('boarding_type') or instance.boarding_type or 'Full Boarding',
+                'annual_fee': f.get('annual_fee_inr') if f.get('annual_fee_inr') is not None else f.get('amount_min_inr'),
+                'monthly_fee': f.get('monthly_fee_inr'),
+                'one_time_fee': f.get('one_time_fee_inr'),
+                'first_year_total': f.get('first_year_total'),
+                'apply_by': f.get('apply_by') or '',
+                'admissions_open': f.get('is_open', True),
+                'min_age': f.get('min_age') or '',
+                'age_as_on': f.get('age_as_on') or '',
+                'items': f.get('items') or [],
+            }
+            for f in fees_list
+        ]
+        rep['gallery'] = [
+            im.get('image') or im.get('url')
+            for im in (rep.get('images') or [])
+            if (im.get('image') or im.get('url')) and im.get('kind') != 'logo'
+        ]
+        rep['social'] = {
+            sl.get('platform'): sl.get('url')
+            for sl in (rep.get('social_links') or [])
+            if sl.get('platform') and sl.get('url')
+        }
+        if not rep.get('campus_size') and instance.campus_area_acres:
+            rep['campus_size'] = f"{instance.campus_area_acres} Acres"
+        return rep
 
 
 class CounsellingLeadSerializer(serializers.ModelSerializer):

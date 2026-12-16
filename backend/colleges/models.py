@@ -69,6 +69,21 @@ class College(models.Model):
     section_headings = models.JSONField(default=dict, blank=True)
     fee_breakdown_override = models.JSONField(default=dict, blank=True)
 
+    # Extended GurukulGateway & Scraper schema fields
+    area = models.CharField(max_length=200, blank=True, default='')
+    campus_size = models.CharField(max_length=100, blank=True, default='')
+    food_options = models.CharField(max_length=250, blank=True, default='')
+    fee_label = models.CharField(max_length=100, blank=True, default='')
+    page_last_updated = models.CharField(max_length=64, blank=True, default='')
+    source_site = models.CharField(max_length=120, blank=True, default='')
+    source_url = models.TextField(blank=True, default='')
+    latest_fee_session = models.CharField(max_length=32, blank=True, default='')
+    current_admission_session = models.CharField(max_length=32, blank=True, default='')
+    facility_groups = models.JSONField(default=dict, blank=True)
+    admissions = models.JSONField(default=list, blank=True)
+    warnings = models.JSONField(default=list, blank=True)
+    mongo_extra = models.JSONField(default=dict, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -456,6 +471,21 @@ class BoardingSchool(models.Model):
     section_headings = models.JSONField(default=dict, blank=True)
     fee_breakdown_override = models.JSONField(default=dict, blank=True)
 
+    # Extended GurukulGateway & Scraper schema fields
+    area = models.CharField(max_length=200, blank=True, default='')
+    campus_size = models.CharField(max_length=100, blank=True, default='')
+    food_options = models.CharField(max_length=250, blank=True, default='')
+    fee_label = models.CharField(max_length=100, blank=True, default='')
+    page_last_updated = models.CharField(max_length=64, blank=True, default='')
+    source_site = models.CharField(max_length=120, blank=True, default='')
+    source_url = models.TextField(blank=True, default='')
+    latest_fee_session = models.CharField(max_length=32, blank=True, default='')
+    current_admission_session = models.CharField(max_length=32, blank=True, default='')
+    facility_groups = models.JSONField(default=dict, blank=True)
+    admissions = models.JSONField(default=list, blank=True)
+    warnings = models.JSONField(default=list, blank=True)
+    mongo_extra = models.JSONField(default=dict, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -501,9 +531,13 @@ class BoardingSchoolFee(models.Model):
     annual_fee_inr = models.IntegerField(blank=True, null=True)
     monthly_fee_inr = models.IntegerField(blank=True, null=True)
     one_time_fee_inr = models.IntegerField(blank=True, null=True)
+    first_year_total = models.IntegerField(blank=True, null=True)
     apply_by = models.CharField(max_length=64, default='', blank=True)
     is_open = models.BooleanField(default=True)
     min_age = models.CharField(max_length=32, default='', blank=True)
+    age_as_on = models.CharField(max_length=64, default='', blank=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    items = models.JSONField(default=list, blank=True)
     raw_text = models.TextField(blank=True, null=True)
 
     class Meta:
