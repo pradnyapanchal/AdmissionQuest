@@ -539,7 +539,10 @@ export const HomeClient: React.FC<{
           isFeatured={Boolean(bs.is_featured ?? true)}
           rankLabel={entry.rank_display || rankFallback}
           rating={bs.rating}
-          viewCount={typeof bs.view_count === 'number' ? bs.view_count : typeof bs.views === 'number' ? bs.views : null}
+          viewCount={typeof bs.view_count === 'number' ? bs.view_count : typeof bs.views === 'number' ? bs.views : 0}
+          establishedYear={bs.established_year}
+          coursesCount={bs.courses_count}
+          shortDescription={bs.short_description || `${bs.name} in ${bs.city || 'India'} — verified residential school with transparent fees and admissions.`}
           chips={bs.boards?.length ? bs.boards : [bs.boarding_type || 'Full Boarding']}
           feeText={bs.annual_fee_min_inr ? `₹${(bs.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
           href={`/boarding-school/${bs.slug}`}
@@ -560,7 +563,12 @@ export const HomeClient: React.FC<{
           isFeatured={Boolean(col.is_featured ?? true)}
           rankLabel={entry.rank_display || rankFallback}
           rating={col.rating}
-          viewCount={typeof col.view_count === 'number' ? col.view_count : typeof col.views === 'number' ? col.views : null}
+          viewCount={typeof col.view_count === 'number' ? col.view_count : typeof col.views === 'number' ? col.views : 0}
+          establishedYear={col.established_year}
+          coursesCount={col.courses_count}
+          highestPackageLpa={col.highest_package_lpa}
+          averagePackageLpa={col.average_package_lpa}
+          shortDescription={col.short_description || `${col.name} in ${col.city || 'India'} — verified courses, fees, cutoffs & placements.`}
           chips={col.top_courses?.length ? col.top_courses : col.sections || ['College']}
           feeText={col.min_fee_inr ? `₹${(col.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
           href={`/college/${col.slug}`}
@@ -582,7 +590,12 @@ export const HomeClient: React.FC<{
           isFeatured={Boolean(entry.is_featured)}
           rankLabel={entry.manual_rank ? `#${entry.manual_rank}` : rankFallback}
           rating={entry.rating}
-          viewCount={typeof entry.view_count === 'number' ? entry.view_count : typeof entry.views === 'number' ? entry.views : null}
+          viewCount={typeof entry.view_count === 'number' ? entry.view_count : typeof entry.views === 'number' ? entry.views : 0}
+          establishedYear={entry.established_year}
+          coursesCount={entry.courses_count}
+          highestPackageLpa={entry.highest_package_lpa}
+          averagePackageLpa={entry.average_package_lpa}
+          shortDescription={entry.short_description || `${entry.name} in ${entry.city || 'India'} — verified fees, admissions, and campus overview.`}
           chips={entry.streams?.length ? entry.streams : entry.sections || [isBs ? 'Boarding' : 'College']}
           feeText={entry.annual_fee_inr ? `₹${(entry.annual_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
           href={entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`)}
@@ -1529,7 +1542,12 @@ export const HomeClient: React.FC<{
                   badge={p.ownership || 'College'}
                   rankLabel={`#${idx + 1}`}
                   rating={p.rating}
-                  viewCount={typeof p.view_count === 'number' ? p.view_count : typeof p.views === 'number' ? p.views : null}
+                  viewCount={typeof p.view_count === 'number' ? p.view_count : typeof p.views === 'number' ? p.views : 0}
+                  establishedYear={p.established_year}
+                  coursesCount={p.courses_count}
+                  highestPackageLpa={p.highest_package_lpa}
+                  averagePackageLpa={p.average_package_lpa}
+                  shortDescription={p.short_description || `${p.name} in ${p.city || 'India'} — top placement outcomes and verified programmes.`}
                   chips={p.top_courses?.length ? p.top_courses : p.streams || ['Placements']}
                   feeText={`₹${p.highest_package_lpa} LPA`}
                   href={`/college/${p.slug}`}
@@ -1968,7 +1986,10 @@ export const HomeClient: React.FC<{
                     state={item.state}
                     badge={item.boarding_type || 'Boarding'}
                     rating={item.rating}
-                    viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : null}
+                    viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : 0}
+                    establishedYear={item.established_year}
+                    coursesCount={item.courses_count}
+                    shortDescription={item.short_description || `${item.name} in ${item.city || 'India'} — verified residential campus and fee details.`}
                     chips={item.boards || ['CBSE']}
                     feeText={item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
                     href={`/boarding-school/${item.slug}`}
@@ -1984,7 +2005,12 @@ export const HomeClient: React.FC<{
                     state={item.state}
                     badge={item.ownership || 'College'}
                     rating={item.rating}
-                    viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : null}
+                    viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : 0}
+                    establishedYear={item.established_year}
+                    coursesCount={item.courses_count}
+                    highestPackageLpa={item.highest_package_lpa}
+                    averagePackageLpa={item.average_package_lpa}
+                    shortDescription={item.short_description || `${item.name} in ${item.city || 'India'} — verified courses, fees & placements.`}
                     chips={item.top_courses?.length ? item.top_courses : ['Degree']}
                     feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
                     href={`/college/${item.slug}`}

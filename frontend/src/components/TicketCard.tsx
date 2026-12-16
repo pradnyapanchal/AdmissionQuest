@@ -197,11 +197,11 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             </span>
           </div>
           {metaParts.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] sm:text-[11px] font-medium text-[#cfe0ff] mb-1">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] sm:text-[11px] font-medium text-[#4d6288] mb-1">
               {(compact ? metaParts.slice(0, 2) : metaParts).map((part, idx) => (
                 <span
                   key={idx}
-                  className={`${idx >= 2 ? 'hidden sm:inline-flex' : 'inline-flex'} items-center gap-1 whitespace-nowrap`}
+                  className="inline-flex items-center gap-1 whitespace-nowrap"
                 >
                   {idx > 0 && <span className="text-[#60a5fa]/70">•</span>}
                   <span>{part}</span>
@@ -211,7 +211,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           )}
           {shortDescription && (
             <p
-              className={`hidden sm:block text-[11px] leading-snug text-[#9fb8dc] mb-1 ${
+              className={`block text-[11px] leading-snug text-[#4d6288] mb-1 ${
                 compact ? 'line-clamp-1' : 'line-clamp-2'
               }`}
             >
