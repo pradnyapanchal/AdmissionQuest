@@ -848,7 +848,7 @@ export const SuperAdminDashboard: React.FC = () => {
     e.preventDefault();
     if (!cms?.id) return;
     await api.patch(`/sections/content/${cms.id}/`, cms);
-    await triggerInstantRevalidate(['/', '/colleges', '/schools', '/blogs']);
+    await triggerInstantRevalidate(['/', '/colleges', '/engineering-colleges', '/management-colleges', '/boarding-schools', '/blogs']);
     addToast('Homepage settings saved & synced live!');
     setMsg('Homepage content saved to PostgreSQL!');
     loadAll();
@@ -1928,10 +1928,9 @@ export const SuperAdminDashboard: React.FC = () => {
                   <div>
                     <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
                       <label>Homepage SEO Title</label>
-                      <span className="text-[10px] text-slate-400">{(cms.site_config?.seo_title || '').length}/70</span>
+                      <span className="text-[10px] text-slate-400">{(cms.site_config?.seo_title || '').length} chars (no limit)</span>
                     </div>
                     <input
-                      maxLength={70}
                       value={cms.site_config?.seo_title || ''}
                       onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), seo_title: e.target.value } })}
                       placeholder="AdmissionQuest – Find the right school or college"
@@ -1942,11 +1941,10 @@ export const SuperAdminDashboard: React.FC = () => {
                 <div>
                   <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
                     <label>Homepage SEO Meta Description</label>
-                    <span className="text-[10px] text-slate-400">{(cms.site_config?.seo_description || '').length}/165</span>
+                    <span className="text-[10px] text-slate-400">{(cms.site_config?.seo_description || '').length} chars (no limit)</span>
                   </div>
                   <textarea
                     rows={3}
-                    maxLength={165}
                     value={cms.site_config?.seo_description || ''}
                     onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), seo_description: e.target.value } })}
                     placeholder="Compare verified fees, admission dates and rankings across management, engineering colleges and boarding schools in India."
@@ -2224,24 +2222,50 @@ export const SuperAdminDashboard: React.FC = () => {
                   <textarea rows={2} value={cms.about_desc || ''} onChange={(e) => setCms({ ...cms, about_desc: e.target.value })} placeholder="About section paragraph text" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">FAQ — Eyebrow Tag</label>
-                  <input value={cms.site_config?.faq_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_eyebrow: e.target.value } })} placeholder="e.g. FAQ" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                    <label>FAQ — Eyebrow Tag</label>
+                    <span className="text-[10px] text-slate-400">{(cms.site_config?.faq_eyebrow || '').length}/40</span>
+                  </div>
+                  <input maxLength={40} value={cms.site_config?.faq_eyebrow || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_eyebrow: e.target.value } })} placeholder="e.g. FAQ" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">FAQ — Main Heading</label>
-                  <input value={cms.site_config?.faq_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_heading: e.target.value } })} placeholder="e.g. Frequently asked questions" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                    <label>FAQ — Main Heading</label>
+                    <span className="text-[10px] text-slate-400">{(cms.site_config?.faq_heading || '').length}/80</span>
+                  </div>
+                  <input maxLength={80} value={cms.site_config?.faq_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_heading: e.target.value } })} placeholder="e.g. Frequently asked questions" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer — Tagline</label>
-                  <input value={cms.footer_tagline || ''} onChange={(e) => setCms({ ...cms, footer_tagline: e.target.value })} placeholder="Short footer tagline" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">FAQ — Display Limit (1–20)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={cms.site_config?.faq_limit ?? 4}
+                    onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), faq_limit: Math.max(1, Math.min(20, Number(e.target.value) || 4)) } })}
+                    className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                    <label>Footer — Tagline</label>
+                    <span className="text-[10px] text-slate-400">{(cms.footer_tagline || '').length}/90</span>
+                  </div>
+                  <input maxLength={90} value={cms.footer_tagline || ''} onChange={(e) => setCms({ ...cms, footer_tagline: e.target.value })} placeholder="Short footer tagline" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer — Brand Description</label>
-                  <textarea rows={2} value={cms.site_config?.footer_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_desc: e.target.value } })} placeholder="Footer Brand Description" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                    <label>Footer — Brand Description</label>
+                    <span className="text-[10px] text-slate-400">{(cms.site_config?.footer_desc || '').length}/240</span>
+                  </div>
+                  <textarea maxLength={240} rows={2} value={cms.site_config?.footer_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_desc: e.target.value } })} placeholder="Footer Brand Description" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer — Copyright Line</label>
-                  <input value={cms.site_config?.footer_copyright || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_copyright: e.target.value } })} placeholder="© 2026 AdmissionQuest. All rights reserved." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                  <div className="flex justify-between text-[11px] font-semibold text-slate-700 mb-1">
+                    <label>Footer — Copyright Line</label>
+                    <span className="text-[10px] text-slate-400">{(cms.site_config?.footer_copyright || '').length}/100</span>
+                  </div>
+                  <input maxLength={100} value={cms.site_config?.footer_copyright || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_copyright: e.target.value } })} placeholder="© 2026 AdmissionQuest. All rights reserved." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                 </div>
               </div>
             </div>

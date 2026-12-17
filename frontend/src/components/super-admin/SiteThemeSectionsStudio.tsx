@@ -247,27 +247,45 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
                     Reset
                   </button>
                 </div>
-                <input
-                  maxLength={45}
-                  value={h.eyebrow || ''}
-                  onChange={(e) => updateHeading(meta.id, { eyebrow: e.target.value })}
-                  placeholder="Eyebrow label (leave blank for default)"
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  maxLength={75}
-                  value={h.title || ''}
-                  onChange={(e) => updateHeading(meta.id, { title: e.target.value })}
-                  placeholder="Section Heading (leave blank for default)"
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  maxLength={160}
-                  value={h.subtitle || ''}
-                  onChange={(e) => updateHeading(meta.id, { subtitle: e.target.value })}
-                  placeholder="Section Subtitle (leave blank for default)"
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-                />
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[10px] text-slate-400">
+                    <span>Eyebrow</span>
+                    <span>{(h.eyebrow || '').length}/45</span>
+                  </div>
+                  <input
+                    maxLength={45}
+                    value={h.eyebrow || ''}
+                    onChange={(e) => updateHeading(meta.id, { eyebrow: e.target.value })}
+                    placeholder="Eyebrow label (leave blank for default)"
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[10px] text-slate-400">
+                    <span>Heading</span>
+                    <span>{(h.title || '').length}/75</span>
+                  </div>
+                  <input
+                    maxLength={75}
+                    value={h.title || ''}
+                    onChange={(e) => updateHeading(meta.id, { title: e.target.value })}
+                    placeholder="Section Heading (leave blank for default)"
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[10px] text-slate-400">
+                    <span>Description / Subtitle</span>
+                    <span>{(h.subtitle || '').length}/160</span>
+                  </div>
+                  <input
+                    maxLength={160}
+                    value={h.subtitle || ''}
+                    onChange={(e) => updateHeading(meta.id, { subtitle: e.target.value })}
+                    placeholder="Section Subtitle (leave blank for default)"
+                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                  />
+                </div>
               </div>
             );
           })}

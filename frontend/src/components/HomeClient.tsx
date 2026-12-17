@@ -155,6 +155,17 @@ export const HomeClient: React.FC<{
     const tryInit = () => {
       if (cancelled) return;
       document.body.classList.add('aq-home-light');
+      if (siteConfig?.theme) {
+        const t = siteConfig.theme;
+        const root = document.documentElement.style;
+        if (t.headerBg) root.setProperty('--aq-header-bg', t.headerBg);
+        if (t.headerText) root.setProperty('--aq-header-text', t.headerText);
+        if (t.primary) root.setProperty('--aq-primary', t.primary);
+        if (t.accent) root.setProperty('--aq-accent', t.accent);
+        if (t.heroBg) root.setProperty('--aq-hero-bg', t.heroBg);
+        if (t.headingText) root.setProperty('--aq-heading-text', t.headingText);
+        if (t.bodyText) root.setProperty('--aq-body-text', t.bodyText);
+      }
       if (typeof window.initAQHomeFX === 'function') {
         window.initAQHomeFX();
       }
@@ -2434,7 +2445,7 @@ export const HomeClient: React.FC<{
               {siteConfig.faq_heading || 'Frequently asked questions'}
             </h2>
             {(homepage?.faqs?.length
-              ? homepage.faqs
+              ? homepage.faqs.slice(0, Number(siteConfig.faq_limit) > 0 ? Number(siteConfig.faq_limit) : homepage.faqs.length)
               : [
                   {
                     id: 1,
