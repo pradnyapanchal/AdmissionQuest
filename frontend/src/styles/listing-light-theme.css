@@ -36,6 +36,12 @@ body.aq-listing-light .aq-listing-root main h1 {
   color: #06214f !important;
   font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif !important;
 }
+body.aq-listing-light .aq-listing-root main .aq-listing-hero-head h1 {
+  text-align: center !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  width: 100%;
+}
 body.aq-listing-light .aq-listing-root main > div > div p,
 body.aq-listing-light .aq-listing-root main > div > div > span {
   color: #36507a !important;

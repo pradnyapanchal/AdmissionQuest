@@ -504,7 +504,7 @@ export const ListingClient: React.FC<{
               <span className="tabular-nums text-[#0f766e]">{count.toLocaleString('en-IN')} Listed</span>
             </div>
             <h1
-              className="text-2xl sm:text-3xl md:text-[2.35rem] font-semibold leading-tight text-[#0b2249] tracking-tight"
+              className="w-full mx-auto text-center text-2xl sm:text-3xl md:text-[2.35rem] font-semibold leading-tight text-[#0b2249] tracking-tight"
               style={{ fontFamily: "'Fraunces', Georgia, serif" }}
             >
               {computedHeading}
