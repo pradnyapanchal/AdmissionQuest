@@ -67,7 +67,15 @@ def import_gurukul_boarding_schools(apps, schema_editor):
 
     records = json.loads(dump_path.read_text(encoding='utf-8-sig'))
 
-    schools_raw = [r for r in records if r.get('model') == 'core.school']
+    schools_raw = [
+        r for r in records
+        if r.get('model') == 'core.school'
+        and (
+            'boarding' in ((r.get('fields') or {}).get('type') or '').lower()
+            or 'boarding' in ((r.get('fields') or {}).get('boarding_type') or '').lower()
+            or 'residential' in ((r.get('fields') or {}).get('type') or '').lower()
+        )
+    ]
     if not schools_raw:
         return
 
