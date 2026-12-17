@@ -380,7 +380,9 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[#0f1f3d]">Write Your Review for {institutionName}</h3>
           <span className="text-[11px] text-slate-500">
-            {isLoggedIn ? `Signed in as ${user.name || user.email}` : 'Sign in or register to post a review (only logged-in users can post reviews)'}
+            {isLoggedIn
+              ? `Signed in${user?.name || user?.email ? ` as ${user?.name || user?.email}` : ''}`
+              : 'Sign in or register to post a review (only logged-in users can post reviews)'}
           </span>
         </div>
 
