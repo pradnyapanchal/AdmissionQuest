@@ -888,6 +888,29 @@ export const HomeClient: React.FC<{
                 <span>Search</span>
               </button>
             </form>
+            <div
+              className="aq-hero-seo-strip"
+              style={{
+                marginTop: '12px',
+                padding: '10px 14px',
+                borderRadius: '14px',
+                background: 'rgba(255, 255, 255, 0.92)',
+                border: '1px solid rgba(147, 197, 253, 0.7)',
+                boxShadow: '0 8px 20px -10px rgba(11, 30, 77, 0.28)',
+                fontSize: '12px',
+                lineHeight: 1.45,
+                color: '#0b1e4d',
+              }}
+            >
+              <div>
+                <strong style={{ color: '#1d4ed8' }}>SEO Title: </strong>
+                <span>{BUNDLED_CORE_SEO.home.seo_title}</span>
+              </div>
+              <div style={{ marginTop: '3px', color: '#334e7b' }}>
+                <strong style={{ color: '#0b1e4d' }}>SEO Description: </strong>
+                <span>{BUNDLED_CORE_SEO.home.seo_description}</span>
+              </div>
+            </div>
             {smartOpen && searchQ.trim().length > 0 && (
               <div
                 style={{

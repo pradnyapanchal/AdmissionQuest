@@ -520,6 +520,16 @@ export const ListingClient: React.FC<{
             <div className="text-[11px] font-medium text-[#4d6288] tabular-nums">
               Showing {items.length} of {count.toLocaleString('en-IN')} · Page {page} of {totalPages}
             </div>
+            <div className="max-w-3xl mx-auto rounded-xl bg-white/90 border border-[#bfdbfe] px-3.5 py-2 text-left text-[11px] sm:text-xs shadow-xs space-y-0.5">
+              <div>
+                <span className="font-bold text-[#0b1e4d]">SEO Title: </span>
+                <span className="text-[#1e3a8a]">{dynamicSeo.title}</span>
+              </div>
+              <div>
+                <span className="font-bold text-[#0b1e4d]">SEO Description: </span>
+                <span className="text-[#334e7b]">{dynamicSeo.description}</span>
+              </div>
+            </div>
             <CategoryContactBar
               category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
               state={state}
