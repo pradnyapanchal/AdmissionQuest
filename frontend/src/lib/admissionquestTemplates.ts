@@ -367,3 +367,285 @@ export function getAdmissionQuestFaqs(
     },
   ];
 }
+
+export function getAdmissionQuestBottomGuide(
+  category: AQCategory,
+  loc: string,
+  contactPhone: string = '+91 98100 22001',
+): { heading: string; sections: AQGuideSection[] } | null {
+  const place = loc.trim() || 'India';
+
+  if (category === 'management') {
+    return {
+      heading: `Management Colleges in ${place} for 2027-28 Session: Fees, Admission, Reviews & Contact No`,
+      sections: [
+        {
+          title: `Management Colleges in ${place} for 2027-28: Soft Skills That Shape Long-Term Success`,
+          paragraphs: [
+            `Parents often ask us, “Marks are important, but will my child be confident after studying in Management Colleges in ${place} or reputed MBA/PGDM Colleges in ${place}?”`,
+            `That’s where soft skills training in Management Colleges in ${place} truly makes the difference. Leading Management Colleges in ${place} and quality MBA/PGDM Colleges in ${place} invest heavily in:`,
+          ],
+          bullets: [
+            { text: `Communication and presentation workshops across Management Colleges in ${place}` },
+            { text: `Teamwork and leadership labs in MBA/PGDM Colleges in ${place}` },
+            { text: `Negotiation and conflict management sessions offered by Management Colleges in ${place}` },
+          ],
+          intro: `Guest lectures, industry visits and business conclaves in Management Colleges in ${place} are not “extra activities.” They are rehearsals for real corporate life. Students who experience this environment in MBA/PGDM Colleges in ${place} graduate with polish and that polish matters in interviews and beyond.`,
+        },
+        {
+          title: `Management Colleges in ${place} for 2027-28: The Rising Importance of Global Exposure`,
+          paragraphs: [
+            `The business world your child will enter is borderless. Today, even entry-level managers work with global teams, which is why global exposure has become a defining factor in leading Management Colleges in ${place} and reputed MBA/PGDM Colleges in ${place}.`,
+            `We often ask parents a simple question while discussing Management Colleges in ${place}: “Would you want your child learning only local examples in a global job market shaped by MBA/PGDM Colleges in ${place}?” The answer is always NO.`,
+          ],
+        },
+        {
+          title: `Management Colleges in ${place} for 2027-28 Session: International Study Tours and Immersion Programs`,
+          paragraphs: [
+            `Many reputed Management Colleges in ${place} and well-established MBA/PGDM Colleges in ${place} now offer international immersion experiences as part of their programs. These opportunities in Management Colleges in ${place} typically include:`,
+          ],
+          bullets: [
+            { text: `1–2 week study tours to global business hubs through MBA/PGDM Colleges in ${place}` },
+            { text: `Academic modules at partner universities associated with Management Colleges in ${place}` },
+            { text: `Visits to multinational companies facilitated by MBA/PGDM Colleges in ${place}` },
+          ],
+          intro: `Students return from these programs in Management Colleges in ${place} with sharper cultural awareness. They understand that business etiquette in Singapore differs from Europe and that adaptability is a managerial skill.`,
+        },
+        {
+          title: `Management Colleges in ${place} for 2027-28: Semester Exchange Programs and Global Networks`,
+          paragraphs: [
+            `Some Management Colleges in ${place} and leading MBA/PGDM Colleges in ${place} go a step further with semester-long exchange programs. Here, students from Management Colleges in ${place}:`,
+          ],
+          bullets: [
+            { text: `Study abroad for 3–6 months through MBA/PGDM Colleges in ${place}` },
+            { text: `Earn transferable academic credits in collaboration with Management Colleges in ${place}` },
+            { text: `Build international peer networks supported by MBA/PGDM Colleges in ${place}` },
+          ],
+          intro: `Living and studying in another country through Management Colleges in ${place} builds resilience, independence and confidence, qualities recruiters instantly recognize. Even a single semester abroad can redefine how a student sees the world.`,
+        },
+        {
+          title: `Management Colleges in ${place} for 2027-28 Session: International Faculty and Global Curriculum`,
+          paragraphs: [
+            `Not every student travels abroad and that’s okay. The top Management Colleges in ${place} and leading MBA/PGDM Colleges in ${place} bring the world into the classroom through:`,
+          ],
+          bullets: [
+            { text: `Visiting international faculty at Management Colleges in ${place}` },
+            { text: `Global case studies from Europe, the US, and Asia integrated by MBA/PGDM Colleges in ${place}` },
+            { text: `Courses in International Business and Cross-Cultural Management offered by Management Colleges in ${place}` },
+          ],
+          intro: `When students in Management Colleges in ${place} debate a case on global brands, they learn to think beyond borders. That mindset stays with them for life, a hallmark of top MBA/PGDM Colleges in ${place}.`,
+        },
+        {
+          title: `Management Colleges in ${place} for 2027-28: How Parents Can Verify College Claims`,
+          paragraphs: [
+            `Brochures are glossy. Websites are polished. So how do you verify what Management Colleges in ${place} and top MBA/PGDM Colleges in ${place} actually promise? Here’s our practical checklist for evaluating Management Colleges in ${place}:`,
+          ],
+          bullets: [
+            { text: `Ask for detailed syllabi in Management Colleges in ${place}, not just subject names.` },
+            { text: `Request internship and placement statistics from MBA/PGDM Colleges in ${place}.` },
+            { text: `Speak to current students or alumni of Management Colleges in ${place} if possible.` },
+            { text: `Check for active industry MOUs and global tie-ups maintained by MBA/PGDM Colleges in ${place}.` },
+          ],
+          intro: `A genuine institution among Management Colleges in ${place} will welcome these questions. Transparency is always a good sign when choosing among MBA/PGDM Colleges in ${place}.`,
+        },
+        {
+          title: `Management Colleges in ${place} for 2027-28: Thinking Beyond Placements`,
+          paragraphs: [
+            `Placements matter, but they are not everything. The right Management Colleges in ${place} and leading MBA/PGDM Colleges in ${place} give your child:`,
+          ],
+          bullets: [
+            { text: `Career clarity cultivated by Management Colleges in ${place}` },
+            { text: `Professional confidence built in MBA/PGDM Colleges in ${place}` },
+            { text: `Adaptability in a changing Indian job market emphasized by Management Colleges in ${place}` },
+          ],
+          intro: `When all foundations are strong, placements naturally follow, which is why top Management Colleges in ${place} focus on holistic development alongside career outcomes in MBA/PGDM Colleges in ${place}.`,
+        },
+        {
+          title: `Management Colleges in ${place} for 2027-28: A Final Word to Parents and Students`,
+          paragraphs: [
+            `Choosing among Management Colleges in ${place} is not just an academic decision, it’s an emotional one. Contact AdmissionQuest.com today at ${contactPhone} for a one-on-one, personalized consultation. Let us put our expertise in Management Colleges in ${place} admissions to work for you. We are here to guide your family to the best decision, a decision that will define your child’s career trajectory.`,
+            `Your expert admission journey starts now. Reach out to AdmissionQuest.com at ${contactPhone} and let's secure your child's success.`,
+          ],
+        },
+      ],
+    };
+  }
+
+  if (category === 'engineering') {
+    return {
+      heading: `Top Engineering Colleges in ${place} 2027-28: Fees, Admission, Reviews & Contact No`,
+      sections: [
+        {
+          title: `Engineering Colleges in ${place} 2027-28: Health, Safety and Emotional Security`,
+          paragraphs: [
+            `Every parent worries about emergencies. Responsible Engineering Colleges in ${place} make this easier to breathe through. Check for:`,
+          ],
+          bullets: [
+            { text: `On-campus medical rooms or nursing staff in B.Tech Colleges in ${place}` },
+            { text: `Tie-ups with nearby hospitals in top Engineering Colleges in ${place}` },
+            { text: `Clear emergency protocols and ambulance access in well-managed B.Tech Colleges in ${place}` },
+            { text: `Visible security systems and responsive administration in Engineering Colleges in ${place}` },
+          ],
+          intro: `If a college handles health and safety well, it usually handles academics responsibly too. Even small signals, like attentive staff or efficient reporting systems, set great B.Tech Colleges in ${place} apart from the rest.`,
+        },
+        {
+          title: `Look Beyond the Brochures for Engineering Colleges in ${place}`,
+          paragraphs: [
+            `Here’s the truth: students can thrive at a modest Engineering College in ${place} and feel lost at a glittering one. What makes the difference at these B.Tech Colleges in ${place}? It’s always the faculty.`,
+            `The real foundation of great Engineering Colleges in ${place} walks into the classroom each day. At the best B.Tech Colleges in ${place}, professors do more than lecture — they mentor, challenge, and inspire. Ask: are professors approachable, and do they push for hands-on projects and current industry research?`,
+          ],
+        },
+        {
+          title: `Engineering Colleges in ${place} for 2027-28: Teachers Who Mentor, Not Just Lecture`,
+          paragraphs: [
+            `Will your child feel comfortable raising a hand here? That single question tells you more than any ranking. In supportive Engineering Colleges in ${place}, faculty know students by name and doubts feel welcome:`,
+          ],
+          bullets: [
+            { text: `Professors actually recognize students, not just roll numbers` },
+            { text: `Questions spark discussion instead of awkward silence` },
+            { text: `Extra help happens beyond lecture hours, without students having to beg for it` },
+          ],
+          intro: `In the strongest Engineering Colleges in ${place}, mentorship goes past academics and builds confidence, curiosity, and resilience.`,
+        },
+        {
+          title: `Engineering Colleges in ${place} for 2027-28 Session: Industry-Experienced Faculty & Student-Faculty Ratio`,
+          paragraphs: [
+            `Some professors shine at theory while others bring years of real industry work into the classroom. The best Engineering Colleges in ${place} balance both — breaking down concepts using real engineering problems and guiding projects that actually function.`,
+            `Website numbers won’t tell you how accessible teachers really are. In student-friendly B.Tech Colleges in ${place}, professors keep open-door hours, reply to emails, and make space for quick follow-ups outside scheduled lectures.`,
+          ],
+        },
+        {
+          title: `Engineering Colleges in ${place} for 2027-28 Session: Research, Sponsored Projects & Undergraduate Confidence`,
+          paragraphs: [
+            `When professors are actively solving real problems through research, abstract concepts click because they link directly to live applications. At forward-thinking Engineering Colleges in ${place}, students get hands-on access to advanced tools, sponsored projects, workshops, and conference publications — building a standout resume before graduation.`,
+          ],
+        },
+        {
+          title: `Engineering Colleges in ${place} for 2027-28 Session: Reading the Human Signals During Campus Visits`,
+          paragraphs: [
+            `Watch interactions during your visit to Engineering Colleges in ${place}:`,
+          ],
+          bullets: [
+            { text: `Students greet professors naturally in top B.Tech Colleges in ${place}` },
+            { text: `Faculty speak about students with pride in leading Engineering Colleges in ${place}` },
+            { text: `Notice boards showcase student projects and prototypes, not just rules` },
+          ],
+        },
+        {
+          title: `Engineering Colleges in ${place} for 2027-28 Session: How AdmissionQuest.com Helps Navigate Admissions`,
+          paragraphs: [
+            `Choosing among Engineering Colleges in ${place} doesn’t have to be a lonely process. AdmissionQuest.com works like a calm guide, listening first about marks, interests, budget, and location comfort before shortlisting B.Tech Colleges in ${place} that actually fit:`,
+          ],
+          bullets: [
+            { text: `Counseling stays realistic and personalized for families exploring Engineering Colleges in ${place}` },
+            { text: `College options align with academic profile and long-term goals across B.Tech Colleges in ${place}` },
+            { text: `Confusion around counseling rounds and seat choices reduces dramatically` },
+          ],
+          intro: `Contact AdmissionQuest.com at ${contactPhone} for personalized Engineering admissions guidance in ${place}.`,
+        },
+      ],
+    };
+  }
+
+  if (category === 'boarding') {
+    return {
+      heading: `Best Boarding Schools in ${place} for 2027-28: Fees, Admission, Reviews & Contact No`,
+      sections: [
+        {
+          title: `Discovering ${place}'s World of Boarding Education Excellence: Embrace the Journey`,
+          paragraphs: [
+            `Empower your child for a successful future by enrolling them in one of the best boarding schools in ${place}, offering a balanced blend of academics and character development.`,
+            `${place} boasts not only a rich history and traditional culture but also a thriving education landscape. Explore verified residential and day-cum-boarding schools in ${place} on AdmissionQuest.com.`,
+          ],
+        },
+        {
+          title: `Admission Deadlines for Boarding Schools in ${place} for Academic Session 2027-28`,
+          paragraphs: [
+            `Understanding admission deadlines is essential for securing a place at the best boarding schools in ${place}. Here’s what you need to know:`,
+          ],
+          bullets: [
+            {
+              label: `Application Deadlines for ${place} Boarding Schools`,
+              text: `Most boarding schools in ${place} have application deadlines between November and January. Prepare and submit your admission application early to ensure consideration for the upcoming academic year.`,
+            },
+            {
+              label: `Entrance Exam Dates for Boarding Schools in ${place}`,
+              text: `Many ${place} schools require students to take entrance exams, usually scheduled between December and February. Check specific dates for each ${place} school so your child can prepare without conflicts.`,
+            },
+            {
+              label: `Interview and Selection Process Timelines`,
+              text: `Interviews and selection processes typically occur from January to March once initial application review is complete.`,
+            },
+          ],
+        },
+        {
+          title: `Best Time to Visit Boarding Schools in ${place} for Academic Session 2027-28`,
+          bullets: [
+            {
+              label: `Academic Year Start Dates`,
+              text: `The best time to visit is just before the start of the academic year, typically in late March to early April, to observe the environment, meet faculty, and see daily routines.`,
+            },
+            {
+              label: `Open House and Admission Events`,
+              text: `Many schools hold open house events or admission fairs between November and January, offering a comprehensive overview of facilities, programs, and admission requirements.`,
+            },
+            {
+              label: `Summer Break Visits`,
+              text: `If you’re unable to visit during term time, summer break (May to June) allows you to tour the campus and meet admissions staff.`,
+            },
+          ],
+        },
+        {
+          title: `Rankings and Ratings of Best Boarding Schools in ${place} for Academic Session 2027-28`,
+          bullets: [
+            {
+              label: `Academic Excellence`,
+              text: `Performance in national and international board exams (CBSE, ICSE/CISCE, IB, IGCSE/Cambridge) and consistency of academic support.`,
+            },
+            {
+              label: `Student-Teacher Ratio`,
+              text: `A favorable student-teacher ratio ensures personalized attention and smaller class sizes in ${place} boarding schools.`,
+            },
+            {
+              label: `Alumni Success`,
+              text: `Notable achievements of former students across higher education, professional careers, and leadership roles.`,
+            },
+            {
+              label: `Parental Feedback`,
+              text: `Reviews and testimonials from parents and current students highlight campus culture, safety, and pastoral care.`,
+            },
+          ],
+        },
+        {
+          title: `Comparison of Best Boarding Schools in ${place} for Academic Session 2027-28`,
+          bullets: [
+            {
+              label: `Location of ${place} Best Boarding Schools`,
+              text: `Consider proximity to home and accessibility versus serene, distraction-free hill or countryside campuses.`,
+            },
+            {
+              label: `Facilities at Best Boarding Schools in ${place}`,
+              text: `Evaluate smart classrooms, science & computer laboratories, libraries, sports arenas, medical infirmaries, and residential hostels.`,
+            },
+            {
+              label: `Fees Structure for ${place} Boarding Schools`,
+              text: `Review total annual costs including tuition fees, boarding & lodging fees, and extra-curricular or field trip charges.`,
+            },
+            {
+              label: `Academic Programs`,
+              text: `Compare core curricula, subject streams, and co-curricular electives to match your child’s goals.`,
+            },
+          ],
+        },
+        {
+          title: `${place} Boarding Admission Help by AdmissionQuest.com for Academic Session 2027-28`,
+          paragraphs: [
+            `For expert assistance with ${place} boarding school admissions, the AdmissionQuest.com team is here to help. Call us at ${contactPhone} for personalized guidance and support throughout the admission process.`,
+          ],
+        },
+      ],
+    };
+  }
+
+  return null;
+}

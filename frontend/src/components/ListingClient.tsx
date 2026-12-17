@@ -13,7 +13,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { BelowListingSeoBlock } from '@/components/BelowListingSeoBlock';
 import { findBundledLocationSEO, buildListingSEO, getLocationHref } from '@/lib/seo';
-import { AQCategory, AQGuideSection, getAdmissionQuestGuideSections, getAdmissionQuestListingHeader } from '@/lib/admissionquestTemplates';
+import { AQCategory, AQGuideSection, getAdmissionQuestBottomGuide, getAdmissionQuestGuideSections, getAdmissionQuestListingHeader } from '@/lib/admissionquestTemplates';
 import { DEFAULT_FEE_TIERS, fetchFeeTiers, type FeeTierOption } from '@/lib/feeTiers';
 import '@/styles/listing-light-theme.css';
 
@@ -79,6 +79,7 @@ export const ListingClient: React.FC<{
   }>(initialFacets || {});
   const [feeTiers, setFeeTiers] = useState<FeeTierOption[]>(DEFAULT_FEE_TIERS);
   const [guideCfg, setGuideCfg] = useState<any>(null);
+  const [showBottomGuide, setShowBottomGuide] = useState(false);
   useEffect(() => {
     document.body.classList.add('aq-listing-light');
     if (typeof window !== 'undefined' && !window.location.hash) {
@@ -1418,6 +1419,85 @@ export const ListingClient: React.FC<{
                 )}
               </nav>
             </div>
+
+            {(() => {
+              const bCat: AQCategory =
+                mode === 'boarding_school'
+                  ? 'boarding'
+                  : section === 'management'
+                    ? 'management'
+                    : section === 'engineering'
+                      ? 'engineering'
+                      : 'all';
+              const bLoc = city || state || 'India';
+              const bPhone =
+                bCat === 'boarding'
+                  ? '+91 98100 22001'
+                  : bCat === 'management'
+                    ? '+91 98100 22003'
+                    : '+91 98100 22002';
+              const bottomGuide = getAdmissionQuestBottomGuide(bCat, bLoc, bPhone);
+              if (!bottomGuide) return null;
+              return (
+                <div className="mt-8 rounded-2xl bg-white border border-[#dbeafe] shadow-sm overflow-hidden">
+                  <div className="px-4 sm:px-6 pt-5 pb-3 border-b border-[#eff6ff] flex flex-wrap items-center justify-between gap-2">
+                    <h2
+                      className="text-lg sm:text-xl font-extrabold text-[#0b2249] m-0"
+                      style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                    >
+                      {bottomGuide.heading}
+                    </h2>
+                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-bold text-[#1d4ed8]">
+                      Helpline: {bPhone}
+                    </span>
+                  </div>
+                  <div className="px-4 sm:px-6 py-4 relative">
+                    <div
+                      className={`space-y-4 text-[13.5px] leading-relaxed text-[#334155] ${
+                        !showBottomGuide ? 'max-h-[144px] overflow-hidden' : ''
+                      }`}
+                    >
+                      {bottomGuide.sections.map((sec, idx) => (
+                        <div key={idx} className="space-y-2">
+                          <h3 className="text-[15px] font-bold text-[#0b2249] m-0">{sec.title}</h3>
+                          {sec.paragraphs?.map((p, pi) => (
+                            <p key={pi} className="m-0">
+                              {p}
+                            </p>
+                          ))}
+                          {sec.bullets && sec.bullets.length > 0 && (
+                            <ul className="space-y-1.5 pl-4 m-0 list-disc text-[#334155]">
+                              {sec.bullets.map((b, bi) => (
+                                <li key={bi}>
+                                  {b.label && <strong className="text-[#0b2249]">{b.label}: </strong>}
+                                  <span>{b.text}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {sec.intro && <p className="m-0">{sec.intro}</p>}
+                        </div>
+                      ))}
+                    </div>
+                    {!showBottomGuide && (
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white to-transparent" />
+                    )}
+                  </div>
+                  <div className="px-4 sm:px-6 py-2.5 bg-[#f8fbff] border-t border-[#dbeafe] flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setShowBottomGuide((v) => !v)}
+                      className="font-bold text-[#1d4ed8] hover:text-[#0b2249] transition cursor-pointer"
+                    >
+                      {showBottomGuide ? 'Show Less ⌃' : 'Read More ⌄'}
+                    </button>
+                    <span className="text-[11px] font-medium text-[#64748b]">
+                      AdmissionQuest.com &bull; 2027-28 Admissions Guide
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>
       </main>
