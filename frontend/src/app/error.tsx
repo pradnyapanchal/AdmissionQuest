@@ -26,10 +26,21 @@ export default function GlobalAppError({
         <p className="text-sm text-[#4d6288] leading-relaxed m-0">
           A temporary connection or deployment refresh occurred. Please reload or return to the homepage.
         </p>
+        {error?.message && (
+          <p className="text-[11px] font-mono text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 break-words m-0">
+            {error.message}
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button
             type="button"
-            onClick={() => reset()}
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.location.reload();
+              } else {
+                reset();
+              }
+            }}
             className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#0b1e4d] text-white text-xs font-bold shadow-sm hover:brightness-110 transition cursor-pointer"
           >
             Reload Page
