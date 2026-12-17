@@ -49,6 +49,13 @@ async function getRedirectMap(): Promise<Record<string, RedirectRule>> {
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  const host = (req.headers.get('host') || req.nextUrl.hostname || '').split(':')[0].toLowerCase();
+
+  // Force non-www admissionquest.com -> www.admissionquest.com (301) without affecting localhost or *.vercel.app
+  if (host === 'admissionquest.com') {
+    const target = new URL(`https://www.admissionquest.com${pathname}${search}`);
+    return NextResponse.redirect(target, 301);
+  }
 
   if (
     pathname.startsWith('/_next') ||
