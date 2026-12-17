@@ -209,7 +209,7 @@ function resolveBuiltInListingSlug(slug: string) {
   }
 
   const locMatch = clean.match(
-    /^(engineering-colleges?|management-colleges?|management-college-available|boarding-schools?)-in-(.+)$/,
+    /^(engineering-colleges?|management-colleges?|management-college-available|boarding-schools?|boarding-school-available)-in-(.+)$/,
   );
   if (locMatch) {
     const [, prefix, rawLoc] = locMatch;

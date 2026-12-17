@@ -190,8 +190,10 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
             {filtered.map((item) => {
               const targetHref = item.slug
-                ? `/boarding-school-in-${item.slug}?board=${encodeURIComponent(boardLabel)}`
-                : `/boarding-schools?board=${encodeURIComponent(boardLabel)}&${scope}=${encodeURIComponent(item.name)}`;
+                ? scope === 'state'
+                  ? `/boarding-school-available-in-${item.slug}`
+                  : `/boarding-school-in-${item.slug}`
+                : `/boarding-schools?${scope}=${encodeURIComponent(item.name)}`;
               const subtitle =
                 scope === 'state'
                   ? item.top_cities && item.top_cities.length > 0
