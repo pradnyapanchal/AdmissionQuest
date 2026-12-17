@@ -592,30 +592,18 @@ export const ListingClient: React.FC<{
                             : 'INSTITUTIONS GUIDE'}{' '}
                       • {loc.toUpperCase()}
                     </span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <a
-                        href={`tel:${helplinePhone.replace(/\s+/g, '')}`}
-                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-[#0f2b66] to-[#1d4ed8] text-white text-[11px] font-bold shadow-xs hover:brightness-110 transition no-underline"
-                      >
-                        📞 Helpline: {helplinePhone}
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => setShowFullDesc((v) => !v)}
-                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#0b2249] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition cursor-pointer"
-                      >
-                        {showFullDesc ? 'Show Less ⌃' : 'Read More ⌄'}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowFullDesc((v) => !v)}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#0b2249] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition cursor-pointer"
+                    >
+                      {showFullDesc ? 'Show Less ⌃' : 'Read More ⌄'}
+                    </button>
                   </div>
 
-                  {/* Card Body */}
+                  {/* Card Body — Always renders actual guide content, clamped to 6 lines until Read More */}
                   <div className={`px-4 sm:px-7 py-4 bg-white ${guideAlign}`}>
-                    {!showFullDesc ? (
-                      <p className="text-xs sm:text-sm leading-relaxed text-[#2c4466] m-0 line-clamp-5">
-                        {descText}
-                      </p>
-                    ) : (
+                    <div className={`relative transition-all ${!showFullDesc ? 'max-h-[136px] overflow-hidden' : ''}`}>
                       <div className={`${guideSpace} text-xs sm:text-sm leading-relaxed text-[#2c4466]`}>
                         {guideSections.map((sec, sIdx) => (
                           <div key={`${sec.title}-${sIdx}`} className="space-y-1.5 pt-2 first:pt-0 first:border-t-0 border-t border-[#dbe7f7]/80">
@@ -666,7 +654,10 @@ export const ListingClient: React.FC<{
                           </div>
                         ))}
                       </div>
-                    )}
+                      {!showFullDesc && (
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
+                      )}
+                    </div>
                   </div>
 
                   {/* Bottom Bar */}
