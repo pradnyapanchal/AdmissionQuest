@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import bundledSeoPages from '@/data/seo_pages_867.json';
 
 export const API_ORIGIN =
   process.env.NEXT_PUBLIC_API_ORIGIN ||
@@ -39,18 +40,102 @@ export function buildHreflang(path: string, customTags?: { lang: string; url: st
   return languages;
 }
 
+type BundledSeoEntry = {
+  page_key: string;
+  url_path: string;
+  live_href?: string;
+  status?: string;
+  city?: string;
+  state?: string;
+  institution_type?: string;
+  h1?: string;
+  seo_title?: string;
+  seo_description?: string;
+  focus_keyword?: string;
+  full_meta_keywords?: string;
+  canonical_url?: string;
+  meta_robots?: string;
+};
+
+const BUNDLED_BY_SLUG = new Map<string, BundledSeoEntry>();
+const BUNDLED_BY_LOC = new Map<string, BundledSeoEntry>();
+
+for (const entry of bundledSeoPages as BundledSeoEntry[]) {
+  const pk = (entry.page_key || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+  const up = (entry.url_path || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+  if (pk) BUNDLED_BY_SLUG.set(pk, entry);
+  if (up) BUNDLED_BY_SLUG.set(up, entry);
+
+  const inst = (entry.institution_type || '').trim().toLowerCase();
+  const st = (entry.state || '').trim().toLowerCase();
+  const ct = (entry.city || '').trim().toLowerCase();
+  if (inst && ct) {
+    BUNDLED_BY_LOC.set(`${inst}|city|${ct}`, entry);
+    if (st) BUNDLED_BY_LOC.set(`${inst}|${st}|${ct}`, entry);
+  } else if (inst && st) {
+    BUNDLED_BY_LOC.set(`${inst}|state|${st}`, entry);
+  }
+}
+
+export function findBundledSEOBySlug(slug: string): BundledSeoEntry | null {
+  const clean = decodeURIComponent(slug || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+  return clean ? BUNDLED_BY_SLUG.get(clean) || null : null;
+}
+
+export function findBundledLocationSEO({
+  mode,
+  section,
+  state,
+  city,
+}: {
+  mode: 'colleges' | 'boarding_school';
+  section?: string;
+  state?: string;
+  city?: string;
+}): BundledSeoEntry | null {
+  const inst =
+    mode === 'boarding_school'
+      ? 'boarding_school'
+      : section === 'management'
+        ? 'management'
+        : section === 'engineering'
+          ? 'engineering'
+          : '';
+  const st = (state || '').trim().toLowerCase();
+  const ct = (city || '').trim().toLowerCase();
+  const typesToCheck = inst ? [inst] : ['engineering', 'management'];
+
+  for (const t of typesToCheck) {
+    if (ct && st) {
+      const m = BUNDLED_BY_LOC.get(`${t}|${st}|${ct}`);
+      if (m) return m;
+    }
+    if (ct) {
+      const m = BUNDLED_BY_LOC.get(`${t}|city|${ct}`);
+      if (m) return m;
+    }
+    if (st) {
+      const m = BUNDLED_BY_LOC.get(`${t}|state|${st}`);
+      if (m) return m;
+    }
+  }
+  return null;
+}
+
 export async function fetchListingSEO(pageKey: string) {
   try {
     const res = await fetch(`${API_ORIGIN}/api/sections/seo-pages/?page_key=${encodeURIComponent(pageKey)}`, {
       cache: 'no-store',
     });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const list = data?.results || data;
-    return Array.isArray(list) && list.length > 0 ? list[0] : null;
+    if (res.ok) {
+      const data = await res.json();
+      const list = data?.results || data;
+      if (Array.isArray(list) && list.length > 0) return list[0];
+    }
   } catch {
-    return null;
+    // Fall back to bundled 867 SEO dataset
   }
+  return findBundledSEOBySlug(pageKey);
 }
 
 function toLocationSlug(val?: string): string {
@@ -102,6 +187,9 @@ export async function fetchLocationListingSEO({
       if (matched) return matched;
     }
   }
+
+  const bundledLoc = findBundledLocationSEO({ mode, section, state, city });
+  if (bundledLoc) return bundledLoc;
 
   return fetchListingSEO(defaultKey);
 }

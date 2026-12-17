@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import staticRedirects from './data/redirects_301.json';
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ||
@@ -6,6 +7,19 @@ const API_BASE =
   'https://admissionquest-production.up.railway.app/api';
 
 type RedirectRule = { new_path: string; status_code: number };
+
+const STATIC_REDIRECT_MAP: Record<string, RedirectRule> = {};
+for (const r of staticRedirects as Array<{ old_path?: string; new_path?: string; status_code?: number }>) {
+  const raw = (r.old_path || '').trim();
+  const norm = raw.length > 1 && raw.endsWith('/') ? raw.slice(0, -1) : raw;
+  if (norm && r.new_path) {
+    STATIC_REDIRECT_MAP[norm] = {
+      new_path: r.new_path,
+      status_code: r.status_code === 302 ? 302 : 301,
+    };
+  }
+}
+
 let cachedMap: Record<string, RedirectRule> | null = null;
 let cachedAt = 0;
 const CACHE_TTL_MS = 30_000;
@@ -22,15 +36,15 @@ async function getRedirectMap(): Promise<Record<string, RedirectRule>> {
     if (res.ok) {
       const data = await res.json();
       if (data && typeof data.redirects === 'object') {
-        cachedMap = data.redirects;
+        cachedMap = { ...STATIC_REDIRECT_MAP, ...data.redirects };
         cachedAt = now;
         return cachedMap!;
       }
     }
   } catch {
-    // Fail open: never block page rendering if API is temporarily unreachable
+    // Fail open: fall back to bundled 301/302 redirect rules
   }
-  return cachedMap || {};
+  return cachedMap || STATIC_REDIRECT_MAP;
 }
 
 export async function middleware(req: NextRequest) {

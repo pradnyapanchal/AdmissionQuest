@@ -5,6 +5,7 @@ import { ListingClient } from '@/components/ListingClient';
 import {
   buildListingJsonLd,
   fetchListingInitialData,
+  findBundledSEOBySlug,
   parseMetaRobots,
   SITE_URL,
 } from '@/lib/seo';
@@ -243,7 +244,7 @@ async function resolveCustomLandingPage(slug: string) {
   } catch {
     // Fallback to built-in clean URLs below
   }
-  return resolveBuiltInListingSlug(clean);
+  return resolveBuiltInListingSlug(clean) || findBundledSEOBySlug(clean);
 }
 
 export async function generateMetadata({
