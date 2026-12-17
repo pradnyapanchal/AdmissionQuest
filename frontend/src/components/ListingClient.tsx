@@ -250,6 +250,15 @@ export const ListingClient: React.FC<{
       state: 'state-boarding-schools',
     };
 
+    const singularPrefix =
+      mode === 'boarding_school'
+        ? 'boarding-school'
+        : targetSection === 'engineering'
+          ? 'engineering-college'
+          : targetSection === 'management'
+            ? 'management-college'
+            : '';
+
     if (targetState && !targetCity) {
       const seoMatch = findBundledLocationSEO({
         mode: mode === 'boarding_school' ? 'boarding_school' : 'colleges',
@@ -259,8 +268,8 @@ export const ListingClient: React.FC<{
       if (seoMatch?.url_path) {
         base = `/${seoMatch.url_path}`;
         next.delete('state');
-      } else if (prefix !== 'colleges') {
-        base = `/${prefix}-in-${toSlug(targetState)}`;
+      } else if (singularPrefix) {
+        base = `/${singularPrefix}-available-in-${toSlug(targetState)}`;
         next.delete('state');
       }
     } else if (!targetState && targetCity) {
@@ -272,8 +281,8 @@ export const ListingClient: React.FC<{
       if (seoMatch?.url_path) {
         base = `/${seoMatch.url_path}`;
         next.delete('city');
-      } else if (prefix !== 'colleges') {
-        base = `/${prefix}-in-${toSlug(targetCity)}`;
+      } else if (singularPrefix) {
+        base = `/${singularPrefix}-in-${toSlug(targetCity)}`;
         next.delete('city');
       } else {
         base = `/city/${toSlug(targetCity)}`;

@@ -81,37 +81,42 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
         const scoped = await fetchList(scopedParams);
         if (!active) return;
-        if (scoped.length > 0) {
-          setItems(scoped);
-          setScopeLabel(city || state || (section ? section.toUpperCase() : ''));
-          setLoaded(true);
-          return;
-        }
 
-        if (city && state) {
-          const stateOnly = await fetchList({ ...(mode !== 'boarding_school' && section ? { section } : {}), state });
-          if (!active) return;
-          if (stateOnly.length > 0) {
-            setItems(stateOnly);
-            setScopeLabel(state);
-            setLoaded(true);
-            return;
+        const merged: FeaturedItem[] = [...scoped];
+        const seenIds = new Set(merged.map((x) => x.id));
+        const appendUnique = (arr: FeaturedItem[]) => {
+          for (const item of arr) {
+            if (!seenIds.has(item.id)) {
+              seenIds.add(item.id);
+              merged.push(item);
+            }
           }
+        };
+
+        const inferredState = state || (scoped[0]?.state ? String(scoped[0].state) : '');
+        if (merged.length < 10 && inferredState) {
+          const stateOnly = await fetchList({
+            ...(mode !== 'boarding_school' && section ? { section } : {}),
+            state: inferredState,
+          });
+          if (!active) return;
+          appendUnique(stateOnly);
         }
 
-        const catOnly = await fetchList(mode !== 'boarding_school' && section ? { section } : {});
-        if (!active) return;
-        if (catOnly.length > 0) {
-          setItems(catOnly);
-          setScopeLabel(section ? section.toUpperCase() : '');
-          setLoaded(true);
-          return;
+        if (merged.length < 10 && mode !== 'boarding_school' && section) {
+          const catOnly = await fetchList({ section });
+          if (!active) return;
+          appendUnique(catOnly);
         }
 
-        const anyFeatured = await fetchList({});
-        if (!active) return;
-        setItems(anyFeatured);
-        setScopeLabel('');
+        if (merged.length < 10) {
+          const anyFeatured = await fetchList({});
+          if (!active) return;
+          appendUnique(anyFeatured);
+        }
+
+        setItems(merged.slice(0, 20));
+        setScopeLabel(city || state || (section ? section.toUpperCase() : ''));
       } catch {
         if (active) setItems([]);
       } finally {
