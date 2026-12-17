@@ -1010,7 +1010,7 @@ export const HomeClient: React.FC<{
               {['MBA', 'PGDM', 'BBA'].map((deg) => (
                 <Link
                   key={deg}
-                  href={`/management-colleges?course=${encodeURIComponent(deg)}`}
+                  href={`/${deg.toLowerCase()}-colleges`}
                   className="px-3 py-1 rounded-full text-xs font-semibold border border-[#1d4ed8]/25 bg-white/80 text-[#0e2140] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
                 >
                   {deg} Colleges →
@@ -1082,15 +1082,23 @@ export const HomeClient: React.FC<{
               </small>
             </div>
             <div className="flex flex-wrap gap-2 mt-3">
-              {['B.Tech', 'B.E.', 'M.Tech', 'Diploma'].map((deg) => (
-                <Link
-                  key={deg}
-                  href={`/engineering-colleges?course=${encodeURIComponent(deg)}`}
-                  className="px-3 py-1 rounded-full text-xs font-semibold border border-[#1d4ed8]/25 bg-white/80 text-[#0e2140] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
-                >
-                  {deg} Colleges →
-                </Link>
-              ))}
+              {['B.Tech', 'B.E.', 'M.Tech', 'Diploma'].map((deg) => {
+                const slugMap: Record<string, string> = {
+                  'B.Tech': '/btech-colleges',
+                  'B.E.': '/be-colleges',
+                  'M.Tech': '/mtech-colleges',
+                  Diploma: '/diploma-in-engineering-colleges',
+                };
+                return (
+                  <Link
+                    key={deg}
+                    href={slugMap[deg] || `/engineering-colleges?course=${encodeURIComponent(deg)}`}
+                    className="px-3 py-1 rounded-full text-xs font-semibold border border-[#1d4ed8]/25 bg-white/80 text-[#0e2140] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
+                  >
+                    {deg} Colleges →
+                  </Link>
+                );
+              })}
             </div>
           </div>
           <div className="pn-v rr">
@@ -1155,7 +1163,7 @@ export const HomeClient: React.FC<{
               {['CBSE', 'ICSE', 'IB', 'IGCSE', 'State'].map((brd) => (
                 <Link
                   key={brd}
-                  href={`/boarding-schools?board=${encodeURIComponent(brd)}`}
+                  href={`/${brd.toLowerCase()}-boarding-schools`}
                   className="px-3 py-1 rounded-full text-xs font-semibold border border-[#0d9488]/30 bg-white/80 text-[#0e2140] hover:bg-[#0d9488] hover:text-white transition no-underline"
                 >
                   {brd} Boarding →
@@ -1402,7 +1410,7 @@ export const HomeClient: React.FC<{
                       </div>
                       <Link
                         className="feat-glass-cta"
-                        href={featTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${featTab}`}
+                        href={featTab === 'boarding_school' ? '/boarding-schools' : featTab === 'management' ? '/management-colleges' : '/engineering-colleges'}
                       >
                         <span>Explore Campuses</span>
                         <i aria-hidden="true">→</i>
@@ -1621,7 +1629,7 @@ export const HomeClient: React.FC<{
               {renderSteppedTitle(secHead('recommended', 'Recommended', 'Recommended for you', 'Top-rated institutions taking admissions right now.').title)}
               <p className="sub">{secHead('recommended', 'Recommended', 'Recommended for you', 'Top-rated institutions taking admissions right now.').sub}</p>
             </div>
-            <Link className="btn o" href={recTab === 'boarding_school' ? '/boarding-schools' : `/colleges?section=${recTab}`}>
+            <Link className="btn o" href={recTab === 'boarding_school' ? '/boarding-schools' : recTab === 'management' ? '/management-colleges' : '/engineering-colleges'}>
               View all {recTab === 'boarding_school' ? 'Boarding Schools' : recTab === 'engineering' ? 'Engineering' : 'Management'} →
             </Link>
           </div>
@@ -1646,7 +1654,7 @@ export const HomeClient: React.FC<{
               {renderSteppedTitle(secHead('rankings', 'Best in India', 'Best Boarding Schools & Colleges in India', 'Ranked by profile completeness, verified rating, results and popularity across India.').title)}
               <p className="sub">{secHead('rankings', 'Best in India', 'Best Boarding Schools & Colleges in India', 'Ranked by profile completeness, verified rating, results and popularity across India.').sub}</p>
             </div>
-            <Link className="btn o" href={rankTab === 'boarding_school' ? '/boarding-schools?ordering=-rating' : `/colleges?section=${rankTab}&ordering=-rating`}>
+            <Link className="btn o" href={rankTab === 'boarding_school' ? '/boarding-schools?ordering=-rating' : rankTab === 'management' ? '/management-colleges?ordering=-rating' : '/engineering-colleges?ordering=-rating'}>
               Best {rankTab === 'boarding_school' ? 'Boarding Schools' : rankTab === 'engineering' ? 'Engineering Colleges' : 'Management Colleges'} in India →
             </Link>
           </div>
@@ -1921,13 +1929,24 @@ export const HomeClient: React.FC<{
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {(homepage?.exams || []).map((ex: any) => {
                 const streamLower = String(ex.stream || '').toLowerCase();
+                const tLower = String(ex.title || '').toLowerCase();
+                const examPathMap: Record<string, string> = {
+                  'jee main': '/jee-main-colleges',
+                  'mht-cet': '/mht-cet-colleges',
+                  cat: '/cat-colleges',
+                  cmat: '/cmat-colleges',
+                  xat: '/xat-colleges',
+                  mat: '/mat-colleges',
+                };
                 const examHref = ex.is_highlight
                   ? '/counselling'
-                  : streamLower.includes('manage') || streamLower.includes('mba')
-                    ? `/management-colleges?exam=${encodeURIComponent(ex.title || '')}`
-                    : streamLower.includes('eng')
-                      ? `/engineering-colleges?exam=${encodeURIComponent(ex.title || '')}`
-                      : `/colleges?exam=${encodeURIComponent(ex.title || '')}`;
+                  : examPathMap[tLower]
+                    ? examPathMap[tLower]
+                    : streamLower.includes('manage') || streamLower.includes('mba')
+                      ? `/management-colleges?exam=${encodeURIComponent(ex.title || '')}`
+                      : streamLower.includes('eng')
+                        ? `/engineering-colleges?exam=${encodeURIComponent(ex.title || '')}`
+                        : `/colleges?exam=${encodeURIComponent(ex.title || '')}`;
                 return (
                   <Link
                     key={ex.id}

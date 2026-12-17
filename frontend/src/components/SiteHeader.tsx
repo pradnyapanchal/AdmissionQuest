@@ -201,14 +201,14 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
             })}
             <div className="mt-3 pt-3 border-t border-white/15 grid grid-cols-2 gap-2">
               <Link
-                href="/colleges?section=management"
+                href="/management-colleges"
                 onClick={() => setMobileMenuOpen(false)}
                 className="px-3 py-2 rounded-xl bg-white/10 text-center text-xs font-semibold text-white hover:bg-white/15 no-underline"
               >
                 Management
               </Link>
               <Link
-                href="/colleges?section=engineering"
+                href="/engineering-colleges"
                 onClick={() => setMobileMenuOpen(false)}
                 className="px-3 py-2 rounded-xl bg-white/10 text-center text-xs font-semibold text-white hover:bg-white/15 no-underline"
               >

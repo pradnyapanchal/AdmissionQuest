@@ -23,6 +23,9 @@ export const ListingClient: React.FC<{
   defaultSection?: string;
   defaultState?: string;
   defaultCity?: string;
+  defaultCourse?: string;
+  defaultBoard?: string;
+  defaultExam?: string;
   initialItems?: (CollegeItem | BoardingSchoolItem)[];
   initialCount?: number;
   initialFacets?: any;
@@ -33,6 +36,9 @@ export const ListingClient: React.FC<{
   defaultSection = '',
   defaultState = '',
   defaultCity = '',
+  defaultCourse = '',
+  defaultBoard = '',
+  defaultExam = '',
   initialItems = [],
   initialCount = 0,
   initialFacets = {},
@@ -89,11 +95,11 @@ export const ListingClient: React.FC<{
   const state = searchParams.get('state') || defaultState || '';
   const city = searchParams.get('city') || defaultCity || '';
   const ownership = searchParams.get('ownership') || '';
-  const course = searchParams.get('course') || '';
+  const course = searchParams.get('course') || defaultCourse || '';
   const specialty = searchParams.get('specialty') || '';
-  const exam = searchParams.get('exam') || '';
+  const exam = searchParams.get('exam') || defaultExam || '';
   const accreditation = searchParams.get('accreditation') || '';
-  const board = searchParams.get('board') || '';
+  const board = searchParams.get('board') || defaultBoard || '';
   const gender = searchParams.get('gender_type') || searchParams.get('gender') || '';
   const boardingType = searchParams.get('boarding_type') || '';
   const grades = searchParams.get('grades') || '';
@@ -189,6 +195,9 @@ export const ListingClient: React.FC<{
     const targetSection = mode === 'boarding_school' ? '' : key === 'section' ? val : section;
     const targetState = key === 'state' ? val : key === 'section' ? '' : state;
     const targetCity = key === 'city' ? val : key === 'state' || key === 'section' ? '' : city;
+    const targetBoard = key === 'board' ? val : board;
+    const targetCourse = key === 'course' ? val : course;
+    const targetExam = key === 'exam' ? val : exam;
 
     const prefix =
       mode === 'boarding_school'
@@ -202,6 +211,31 @@ export const ListingClient: React.FC<{
     next.delete('section');
     let base = `/${prefix}`;
 
+    const courseSlugMap: Record<string, string> = {
+      'b.tech': 'btech-colleges',
+      'b.e.': 'be-colleges',
+      'm.tech': 'mtech-colleges',
+      'diploma in engineering': 'diploma-in-engineering-colleges',
+      mba: 'mba-colleges',
+      pgdm: 'pgdm-colleges',
+      bba: 'bba-colleges',
+    };
+    const examSlugMap: Record<string, string> = {
+      'jee main': 'jee-main-colleges',
+      'mht-cet': 'mht-cet-colleges',
+      cat: 'cat-colleges',
+      cmat: 'cmat-colleges',
+      xat: 'xat-colleges',
+      mat: 'mat-colleges',
+    };
+    const boardSlugMap: Record<string, string> = {
+      cbse: 'cbse-boarding-schools',
+      icse: 'icse-boarding-schools',
+      ib: 'ib-boarding-schools',
+      igcse: 'igcse-boarding-schools',
+      state: 'state-boarding-schools',
+    };
+
     if (targetState && prefix !== 'colleges') {
       base = `/${prefix}-in-${toSlug(targetState)}`;
       next.delete('state');
@@ -212,6 +246,15 @@ export const ListingClient: React.FC<{
         base = `/city/${toSlug(targetCity)}`;
       }
       next.delete('city');
+    } else if (!targetState && !targetCity && mode === 'boarding_school' && targetBoard && boardSlugMap[targetBoard.toLowerCase()]) {
+      base = `/${boardSlugMap[targetBoard.toLowerCase()]}`;
+      next.delete('board');
+    } else if (!targetState && !targetCity && mode !== 'boarding_school' && targetCourse && courseSlugMap[targetCourse.toLowerCase()]) {
+      base = `/${courseSlugMap[targetCourse.toLowerCase()]}`;
+      next.delete('course');
+    } else if (!targetState && !targetCity && mode !== 'boarding_school' && targetExam && examSlugMap[targetExam.toLowerCase()]) {
+      base = `/${examSlugMap[targetExam.toLowerCase()]}`;
+      next.delete('exam');
     }
 
     const qs = next.toString();
