@@ -339,9 +339,9 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
                 <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
                   <span className="font-bold text-[#0d9488]">{fee || 'Verified'}</span>
-                  <span className="inline-flex items-center gap-2 text-[#475569] font-semibold">
-                    <span className="inline-flex items-center gap-1">
-                      <Eye className="w-3 h-3 text-[#2563eb]" /> {viewsRaw}
+                  <span className="inline-flex items-center gap-2 font-semibold">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#fff7ed] border border-[#fed7aa] text-[#c2410c] text-[10px] font-extrabold">
+                      <Eye className="w-3 h-3 text-[#f97316]" /> {viewsRaw} {viewsRaw === 1 ? 'view' : 'views'}
                     </span>
                     <span className="text-[#1d4ed8] font-bold">View →</span>
                   </span>

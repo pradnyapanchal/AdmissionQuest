@@ -125,3 +125,22 @@ header#nv.aq-shared-nv a.gs .ar {
 header#nv.aq-shared-nv a.gs .ar svg {
   stroke: #ffffff !important;
 }
+
+/* Highlighted Views Badge on All Cards across Mobile & Desktop */
+.tk .tk-c span.tk-views-chip,
+.pf-ribbon .tk .tk-c span.tk-views-chip,
+body.aq-home-light .tk .tk-c span.tk-views-chip,
+body.aq-listing-light .tk .tk-c span.tk-views-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(234, 88, 12, 0.9) !important;
+  box-shadow: 0 4px 10px -3px rgba(249, 115, 22, 0.5) !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+}
+.tk .tk-c span.tk-views-chip svg {
+  stroke: #ffffff !important;
+}

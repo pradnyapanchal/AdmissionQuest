@@ -188,12 +188,27 @@ export const TicketCard: React.FC<TicketCardProps> = ({
                 <BookOpen className="w-3 h-3" aria-hidden="true" /> Verified
               </span>
             )}
-            <span className="tk-views-chip" title={`${(viewCount ?? 0).toLocaleString()} views`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <span
+              className="tk-views-chip shrink-0"
+              title={`${(viewCount ?? 0).toLocaleString()} views`}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+                color: '#ffffff',
+                borderColor: '#ea580c',
+                fontWeight: 800,
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
-              {(viewCount ?? 0) >= 1000 ? `${((viewCount ?? 0) / 1000).toFixed(1)}k` : (viewCount ?? 0)}
+              <span>
+                {(viewCount ?? 0) >= 1000 ? `${((viewCount ?? 0) / 1000).toFixed(1)}k` : (viewCount ?? 0)}{' '}
+                {(viewCount ?? 0) === 1 ? 'view' : 'views'}
+              </span>
             </span>
           </div>
           {metaParts.length > 0 && (
