@@ -570,11 +570,9 @@ export const ListingClient: React.FC<{
               const pointerStyle: 'disc' | 'arrow' | 'check' | 'number' | 'none' =
                 guideCfg?.pointer_style || 'disc';
               const guideCardSurface =
-                guideCfg?.card_theme === 'white'
-                  ? 'bg-white border-[#cbd5e1]'
-                  : guideCfg?.card_theme === 'navy'
-                    ? 'bg-gradient-to-br from-[#eef4ff] via-[#f8fbff] to-[#e6f0ff] border-[#93c5fd]'
-                    : 'bg-white/92 backdrop-blur-sm border-[#bfdbfe]';
+                guideCfg?.card_theme === 'navy'
+                  ? 'bg-[#f4f8ff] border-[#93c5fd]'
+                  : 'bg-white border-[#bfdbfe]';
 
               return (
                 <div
@@ -611,9 +609,9 @@ export const ListingClient: React.FC<{
                   </div>
 
                   {/* Card Body */}
-                  <div className={`px-4 sm:px-7 py-3.5 ${guideAlign}`}>
+                  <div className={`px-4 sm:px-7 py-4 bg-white ${guideAlign}`}>
                     {!showFullDesc ? (
-                      <p className="text-xs sm:text-sm leading-relaxed text-[#2c4466] m-0 line-clamp-3">
+                      <p className="text-xs sm:text-sm leading-relaxed text-[#2c4466] m-0 line-clamp-5">
                         {descText}
                       </p>
                     ) : (
@@ -622,7 +620,7 @@ export const ListingClient: React.FC<{
                           <div key={`${sec.title}-${sIdx}`} className="space-y-1.5 pt-2 first:pt-0 first:border-t-0 border-t border-[#dbe7f7]/80">
                             {sIdx === 0 ? (
                               <h2
-                                className="text-lg sm:text-xl font-bold text-[#0b2249] m-0"
+                                className="text-lg sm:text-xl font-bold text-[#0b2249] m-0 text-center"
                                 style={{ fontFamily: "'Fraunces', Georgia, serif" }}
                               >
                                 {sec.title}

@@ -312,12 +312,18 @@ export function buildListingSEO({
   count?: number;
   seoOverride?: { seo_title?: string; seo_description?: string; city?: string; state?: string } | null;
 }) {
-  const isLocationMatch = Boolean(seoOverride?.city || seoOverride?.state);
-  if (seoOverride?.seo_title && ((!state && !city && !degree) || (isLocationMatch && !degree))) {
+  const effectiveSeo =
+    seoOverride ||
+    (!degree ? findBundledLocationSEO({ mode, section, state, city }) : null) ||
+    (!state && !city && !degree
+      ? BUNDLED_CORE_SEO[mode === 'boarding_school' ? 'boarding_school' : section || 'colleges'] || null
+      : null);
+
+  if (effectiveSeo?.seo_title && !degree) {
     return {
-      title: seoOverride.seo_title,
+      title: effectiveSeo.seo_title,
       description:
-        seoOverride.seo_description ||
+        effectiveSeo.seo_description ||
         'Explore verified colleges and boarding schools in India on AdmissionQuest.',
     };
   }
