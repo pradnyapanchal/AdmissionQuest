@@ -6,7 +6,7 @@ import {
   buildListingJsonLd,
   buildListingSEO,
   fetchListingInitialData,
-  fetchListingSEO,
+  fetchLocationListingSEO,
   parseMetaRobots,
   SITE_URL,
 } from '@/lib/seo';
@@ -36,9 +36,12 @@ export async function generateMetadata({
   searchParams: Promise<CollegesSearchParams>;
 }): Promise<Metadata> {
   const sp = await searchParams;
-  const pageKey =
-    sp.section === 'management' ? 'management' : sp.section === 'engineering' ? 'engineering' : 'colleges';
-  const seo = await fetchListingSEO(pageKey);
+  const seo = await fetchLocationListingSEO({
+    mode: 'colleges',
+    section: sp.section,
+    state: sp.state,
+    city: sp.city,
+  });
   const computed = buildListingSEO({
     mode: 'colleges',
     section: sp.section,
@@ -82,10 +85,13 @@ export default async function CollegesPage({
   searchParams: Promise<CollegesSearchParams>;
 }) {
   const sp = await searchParams;
-  const pageKey =
-    sp.section === 'management' ? 'management' : sp.section === 'engineering' ? 'engineering' : 'colleges';
   const [seo, initialData] = await Promise.all([
-    fetchListingSEO(pageKey),
+    fetchLocationListingSEO({
+      mode: 'colleges',
+      section: sp.section,
+      state: sp.state,
+      city: sp.city,
+    }),
     fetchListingInitialData('colleges', sp),
   ]);
   const computed = buildListingSEO({

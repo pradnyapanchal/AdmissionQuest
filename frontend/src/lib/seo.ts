@@ -53,6 +53,59 @@ export async function fetchListingSEO(pageKey: string) {
   }
 }
 
+function toLocationSlug(val?: string): string {
+  return String(val || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export async function fetchLocationListingSEO({
+  mode,
+  section,
+  state,
+  city,
+}: {
+  mode: 'colleges' | 'boarding_school';
+  section?: string;
+  state?: string;
+  city?: string;
+}) {
+  const defaultKey =
+    mode === 'boarding_school'
+      ? 'boarding_school'
+      : section === 'management'
+        ? 'management'
+        : section === 'engineering'
+          ? 'engineering'
+          : 'colleges';
+
+  const prefix =
+    mode === 'boarding_school'
+      ? 'boarding-school'
+      : section === 'management'
+        ? 'management-college'
+        : section === 'engineering'
+          ? 'engineering-college'
+          : '';
+
+  if (prefix) {
+    const citySlug = toLocationSlug(city);
+    if (citySlug) {
+      const matched = await fetchListingSEO(`${prefix}-in-${citySlug}`);
+      if (matched) return matched;
+    }
+    const stateSlug = toLocationSlug(state);
+    if (stateSlug) {
+      const matched = await fetchListingSEO(`${prefix}-available-in-${stateSlug}`);
+      if (matched) return matched;
+    }
+  }
+
+  return fetchListingSEO(defaultKey);
+}
+
 export async function fetchInstitutionSEO(kind: 'college' | 'boarding_school', slug: string) {
   try {
     const ep = kind === 'boarding_school' ? `/api/boarding-schools/${slug}/` : `/api/colleges/${slug}/`;
@@ -79,9 +132,10 @@ export function buildListingSEO({
   city?: string;
   degree?: string;
   count?: number;
-  seoOverride?: { seo_title?: string; seo_description?: string } | null;
+  seoOverride?: { seo_title?: string; seo_description?: string; city?: string; state?: string } | null;
 }) {
-  if (seoOverride?.seo_title && !state && !city && !degree) {
+  const isLocationMatch = Boolean(seoOverride?.city || seoOverride?.state);
+  if (seoOverride?.seo_title && ((!state && !city && !degree) || (isLocationMatch && !degree))) {
     return {
       title: seoOverride.seo_title,
       description:

@@ -6,7 +6,7 @@ import {
   buildListingJsonLd,
   buildListingSEO,
   fetchListingInitialData,
-  fetchListingSEO,
+  fetchLocationListingSEO,
   parseMetaRobots,
   SITE_URL,
 } from '@/lib/seo';
@@ -34,7 +34,11 @@ export async function generateMetadata({
   searchParams: Promise<BoardingSearchParams>;
 }): Promise<Metadata> {
   const sp = await searchParams;
-  const seo = await fetchListingSEO('boarding_school');
+  const seo = await fetchLocationListingSEO({
+    mode: 'boarding_school',
+    state: sp.state,
+    city: sp.city,
+  });
   const computed = buildListingSEO({
     mode: 'boarding_school',
     state: sp.state,
@@ -76,7 +80,11 @@ export default async function BoardingSchoolsPage({
 }) {
   const sp = await searchParams;
   const [seo, initialData] = await Promise.all([
-    fetchListingSEO('boarding_school'),
+    fetchLocationListingSEO({
+      mode: 'boarding_school',
+      state: sp.state,
+      city: sp.city,
+    }),
     fetchListingInitialData('boarding_school', sp),
   ]);
   const computed = buildListingSEO({

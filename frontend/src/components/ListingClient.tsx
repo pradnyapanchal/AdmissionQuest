@@ -293,6 +293,17 @@ export const ListingClient: React.FC<{
     ['budget', budget],
   ].filter(([, v]) => Boolean(v)) as [string, string][];
 
+  const seoMatchesCurrentLocation =
+    !initialSeo || board || course || exam
+      ? false
+      : initialSeo.city
+        ? initialSeo.city.toLowerCase() === city.toLowerCase()
+        : initialSeo.state
+          ? initialSeo.state.toLowerCase() === state.toLowerCase() && !city
+          : !city && !state;
+
+  const activeSeoOverride = seoMatchesCurrentLocation ? initialSeo : null;
+
   const dynamicSeo = buildListingSEO({
     mode,
     section,
@@ -300,7 +311,7 @@ export const ListingClient: React.FC<{
     city,
     degree: course,
     count,
-    seoOverride: city || state || board || course || exam ? null : initialSeo,
+    seoOverride: activeSeoOverride,
   });
 
   const computedHeading = (() => {
