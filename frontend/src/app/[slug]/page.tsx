@@ -48,9 +48,9 @@ function resolveBuiltInListingSlug(slug: string) {
     'engineering-colleges': {
       institution_type: 'engineering',
       h1: 'Best Engineering Colleges in India',
-      seo_title: 'Best Engineering Colleges in India 2026: Fees, Cutoffs & Placements',
+      seo_title: 'Build Your Engineering Dreams: AdmissionQuest.com',
       seo_description:
-        'Compare verified B.Tech, B.E. and M.Tech engineering colleges across India by JEE Main and state CET cutoffs, tuition fees, placements and campus facilities.',
+        "Ready to build the future? AdmissionQuest.com connects you with India's best engineering colleges, top entrance exams, verified fees, placements, and admission details.",
     },
     'btech-colleges': {
       institution_type: 'engineering',
@@ -87,9 +87,9 @@ function resolveBuiltInListingSlug(slug: string) {
     'management-colleges': {
       institution_type: 'management',
       h1: 'Best Management & MBA Colleges in India',
-      seo_title: 'Best Management & MBA Colleges in India 2026: Fees, Cutoffs & Placements',
+      seo_title: 'Chart Your Management Course: AdmissionQuest.com',
       seo_description:
-        'Compare verified MBA, PGDM and BBA business schools across India by CAT, XAT and CMAT cutoffs, fee structure, placements and rankings.',
+        "Stop overthinking your MBA. AdmissionQuest.com connects you with India's best management colleges, MBA/PGDM programs, fees, placements, and CAT/MAT/XAT cutoffs.",
     },
     'mba-colleges': {
       institution_type: 'management',
@@ -282,7 +282,7 @@ export async function generateMetadata({
   return {
     title,
     description,
-    keywords: page.focus_keyword || undefined,
+    keywords: page.full_meta_keywords || page.focus_keyword || undefined,
     robots: page.no_index ? { index: false, follow: true } : parseMetaRobots(page.meta_robots),
     alternates: { canonical },
     openGraph: {
