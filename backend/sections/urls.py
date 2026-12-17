@@ -34,6 +34,8 @@ from .views import (
     PhotoModerationQueueView,
     DynamicListingStatsAPIView,
     AboutPageLiveStatsView,
+    ExamsDirectoryAPIView,
+    ScholarshipsDirectoryAPIView,
 )
 
 from .fee_tiers import FeeTierViewSet
@@ -90,6 +92,8 @@ urlpatterns = [
     path('photo-queue/', PhotoModerationQueueView.as_view(), name='sections_photo_queue'),
     path('listing-stats/', DynamicListingStatsAPIView.as_view(), name='sections_listing_stats'),
     path('about-stats/', AboutPageLiveStatsView.as_view(), name='sections_about_stats'),
+    path('exams-directory/', ExamsDirectoryAPIView.as_view(), name='sections_exams_directory'),
+    path('scholarships-directory/', ScholarshipsDirectoryAPIView.as_view(), name='sections_scholarships_directory'),
     path('landing-cms/pages/', AQLandingCmsPagesView.as_view(), name='aq_landing_cms_pages'),
     path('landing-cms/pages/<str:page_key>/', AQLandingCmsPageDetailView.as_view(), name='aq_landing_cms_page_detail'),
     path('landing-cms/institutions-picker/', AQLandingCmsInstitutionsPickerView.as_view(), name='aq_landing_cms_institutions_picker'),

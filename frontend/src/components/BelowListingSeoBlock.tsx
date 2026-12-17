@@ -191,8 +191,42 @@ export const BelowListingSeoBlock: React.FC<{
             {seo?.h1 || `${catTitle} — Complete Guide, Fees & Rankings`}
           </h2>
           <p className="text-xs sm:text-sm leading-relaxed text-[#2c4466]">
-            {seo?.intro_paragraph || defaultCategoryIntro}
+            {seo?.intro_paragraph || seo?.seo_description || defaultCategoryIntro}
           </p>
+          {(seo?.seo_title || seo?.seo_description || seo?.focus_keyword) && (
+            <div className="mt-3 rounded-xl bg-white/90 border border-[#bfdbfe] p-3.5 space-y-2 text-xs">
+              {seo?.seo_title && (
+                <div>
+                  <span className="font-bold text-[#0b1e4d]">SEO Title: </span>
+                  <span className="text-[#1e3a8a]">{seo.seo_title}</span>
+                </div>
+              )}
+              {seo?.seo_description && (
+                <div>
+                  <span className="font-bold text-[#0b1e4d]">SEO Description: </span>
+                  <span className="text-[#334e7b]">{seo.seo_description}</span>
+                </div>
+              )}
+              {seo?.focus_keyword && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span className="font-bold text-[#0b1e4d] mr-1">Keywords:</span>
+                  {String(seo.focus_keyword)
+                    .split(',')
+                    .map((kw) => kw.trim())
+                    .filter(Boolean)
+                    .slice(0, 8)
+                    .map((kw) => (
+                      <span
+                        key={kw}
+                        className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-semibold text-[#1d4ed8]"
+                      >
+                        {kw}
+                      </span>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Key Highlights Summary Table */}

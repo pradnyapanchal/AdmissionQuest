@@ -5,7 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from accounts.permissions import IsSuperAdmin, IsSuperAdminOrReadOnly
-from colleges.models import College, BoardingSchool, CollegeCourse, CollegeScholarship
+from colleges.models import College, BoardingSchool, CollegeCourse, CollegeScholarship, CollegeEntranceExam, CollegeImportantDate
 from .models import (
     HomepageContent,
     FeaturedInstitution,
@@ -935,12 +935,51 @@ class HomepageAggregateView(views.APIView):
             )
         )
 
+        exams_data = EntranceExamItemSerializer(exams_qs, many=True).data
+        if not exams_data:
+            # Fallback to live entrance exams aggregated from college profiles
+            exam_buckets = {}
+            for row in (
+                CollegeEntranceExam.objects.select_related('college')
+                .values('exam', 'event', 'date_text', 'college_id', 'college__sections')
+            ):
+                ex_name = (row.get('exam') or '').strip()
+                if not ex_name:
+                    continue
+                b = exam_buckets.setdefault(ex_name, {
+                    'title': ex_name,
+                    'colleges': set(),
+                    'streams': set(),
+                    'events': [],
+                })
+                b['colleges'].add(row['college_id'])
+                for sec in (row.get('college__sections') or []):
+                    b['streams'].add(sec)
+                if row.get('event') or row.get('date_text'):
+                    b['events'].append(f"{row.get('event') or ''} {row.get('date_text') or ''}".strip())
+
+            top_exams = sorted(exam_buckets.values(), key=lambda x: len(x['colleges']), reverse=True)[:8]
+            exams_data = [
+                {
+                    'id': idx + 1,
+                    'title': item['title'],
+                    'stream': 'Management' if 'management' in item['streams'] and 'engineering' not in item['streams'] else 'Engineering',
+                    'description': (
+                        f"Accepted by {len(item['colleges']):,} verified colleges on AdmissionQuest."
+                        + (f" Latest update: {item['events'][0]}" if item['events'] else '')
+                    ),
+                    'footer_note': f"{len(item['colleges']):,} Colleges",
+                    'is_highlight': False,
+                }
+                for idx, item in enumerate(top_exams)
+            ]
+
         payload = {
             'content': HomepageContentSerializer(content_obj).data,
             'featured': FeaturedInstitutionSerializer(featured_qs, many=True).data,
             'recommended': RecommendedInstitutionSerializer(recommended_qs, many=True).data,
             'rankings': TransparentRankingSerializer(rankings_qs, many=True).data,
-            'exams': EntranceExamItemSerializer(exams_qs, many=True).data,
+            'exams': exams_data,
             'blogs': NewsBlogSerializer(blogs_qs, many=True).data,
             'qna': HomepageQnASerializer(qna_qs, many=True).data,
             'faqs': HomepageFAQSerializer(faqs_qs, many=True).data,
@@ -1821,3 +1860,125 @@ class AboutPageLiveStatsView(views.APIView):
             'verified_count': verified_count,
             'enquiries_count': enquiries_count,
         })
+
+
+class ExamsDirectoryAPIView(views.APIView):
+    """Aggregates ALL entrance exams & upcoming exam dates from college profiles."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        stream_filter = (request.GET.get('stream') or '').strip().lower()
+        search_q = (request.GET.get('search') or '').strip().lower()
+
+        buckets = {}
+        for row in (
+            CollegeEntranceExam.objects.select_related('college')
+            .filter(college__status='published')
+            .values(
+                'exam', 'event', 'date_text',
+                'college__id', 'college__name', 'college__slug',
+                'college__city', 'college__state', 'college__sections',
+            )
+        ):
+            ex_name = (row.get('exam') or '').strip()
+            if not ex_name:
+                continue
+            secs = row.get('college__sections') or []
+            if stream_filter and stream_filter not in [s.lower() for s in secs]:
+                continue
+            if search_q and search_q not in ex_name.lower():
+                continue
+
+            b = buckets.setdefault(ex_name, {
+                'exam': ex_name,
+                'streams': set(),
+                'college_ids': set(),
+                'colleges': [],
+                'dates': [],
+                'seen_dates': set(),
+            })
+            for s in secs:
+                b['streams'].add(s)
+            cid = row['college__id']
+            if cid not in b['college_ids']:
+                b['college_ids'].add(cid)
+                if len(b['colleges']) < 8:
+                    b['colleges'].append({
+                        'id': cid,
+                        'name': row['college__name'],
+                        'slug': row['college__slug'],
+                        'city': row['college__city'],
+                        'state': row['college__state'],
+                    })
+            ev = (row.get('event') or '').strip()
+            dt = (row.get('date_text') or '').strip()
+            if ev or dt:
+                dk = f'{ev}|{dt}'
+                if dk not in b['seen_dates'] and len(b['dates']) < 6:
+                    b['seen_dates'].add(dk)
+                    b['dates'].append({'event': ev or 'Exam Schedule', 'date_text': dt})
+
+        # Also enrich with CollegeImportantDate rows that reference an exam
+        for drow in (
+            CollegeImportantDate.objects.select_related('college')
+            .filter(college__status='published')
+            .exclude(exam__isnull=True)
+            .exclude(exam='')
+            .values('exam', 'event', 'date_text', 'status', 'college__sections')[:1500]
+        ):
+            ex_name = (drow.get('exam') or '').strip()
+            if not ex_name or ex_name not in buckets:
+                continue
+            b = buckets[ex_name]
+            ev = (drow.get('event') or '').strip()
+            dt = (drow.get('date_text') or '').strip()
+            dk = f'{ev}|{dt}'
+            if (ev or dt) and dk not in b['seen_dates'] and len(b['dates']) < 8:
+                b['seen_dates'].add(dk)
+                b['dates'].append({
+                    'event': ev or 'Upcoming Event',
+                    'date_text': dt,
+                    'status': drow.get('status') or '',
+                })
+
+        items = []
+        for b in sorted(buckets.values(), key=lambda x: len(x['college_ids']), reverse=True):
+            items.append({
+                'exam': b['exam'],
+                'streams': sorted(b['streams']),
+                'colleges_count': len(b['college_ids']),
+                'colleges': b['colleges'],
+                'upcoming_dates': b['dates'],
+            })
+
+        return Response({'count': len(items), 'results': items})
+
+
+class ScholarshipsDirectoryAPIView(views.APIView):
+    """Returns ALL scholarships published across college profiles."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        stream_filter = (request.GET.get('stream') or '').strip().lower()
+        search_q = (request.GET.get('search') or '').strip().lower()
+
+        qs = CollegeScholarship.objects.select_related('college').filter(college__status='published')
+        if stream_filter:
+            qs = qs.filter(college__sections__contains=[stream_filter])
+        if search_q:
+            qs = qs.filter(
+                Q(name__icontains=search_q)
+                | Q(college__name__icontains=search_q)
+                | Q(college__city__icontains=search_q)
+                | Q(eligibility__icontains=search_q)
+            )
+
+        rows = list(
+            qs.order_by('-is_featured_homepage', 'display_order', '-college__rating')[:240]
+            .values(
+                'id', 'name', 'amount_raw', 'eligibility',
+                'college__id', 'college__name', 'college__slug',
+                'college__city', 'college__state', 'college__sections',
+            )
+        )
+        return Response({'count': len(rows), 'results': rows})

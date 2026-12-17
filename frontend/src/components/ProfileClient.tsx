@@ -3137,10 +3137,18 @@ export const ProfileClient: React.FC<{
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/compare" className="px-3 py-1.5 rounded-full bg-[#0b1e4d] text-white font-semibold hover:bg-[#1d4ed8] transition no-underline">
+            <Link
+              href="/compare"
+              style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)', color: '#ffffff' }}
+              className="px-4 py-2 rounded-full font-semibold shadow-sm hover:brightness-110 transition no-underline"
+            >
               Compare Institutions
             </Link>
-            <Link href="/counselling" className="px-3 py-1.5 rounded-full bg-[#0d9488] text-white font-semibold hover:brightness-110 transition no-underline">
+            <Link
+              href="/counselling"
+              style={{ background: 'linear-gradient(135deg, #0d9488 0%, #0f766e 100%)', color: '#ffffff' }}
+              className="px-4 py-2 rounded-full font-semibold shadow-sm hover:brightness-110 transition no-underline"
+            >
               Free Counselling
             </Link>
           </div>
@@ -3162,9 +3170,10 @@ export const ProfileClient: React.FC<{
           prefetch={true}
           aria-label="Go to Homepage"
           title="Go to Homepage"
-          className="w-11 h-11 rounded-full bg-[#0f1f3d] border border-[#3d7bff]/70 text-white shadow-[0_6px_20px_rgba(13,25,48,0.65)] hover:bg-[#2563eb] transform-gpu will-change-transform transition-transform duration-150 ease-out hover:scale-105 active:scale-95 flex items-center justify-center"
+          style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%)', color: '#ffffff' }}
+          className="w-11 h-11 rounded-full border border-[#60a5fa]/70 shadow-[0_6px_20px_rgba(13,25,48,0.45)] transform-gpu will-change-transform transition-transform duration-150 ease-out hover:scale-105 active:scale-95 flex items-center justify-center"
         >
-          <Home className="w-5 h-5" />
+          <Home className="w-5 h-5" style={{ color: '#ffffff' }} />
         </Link>
       </div>
       <FavouriteAuthModal open={showFavAuth} onClose={() => setShowFavAuth(false)} institutionName={data?.name || ''} />

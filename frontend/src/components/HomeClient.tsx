@@ -1542,23 +1542,68 @@ export const HomeClient: React.FC<{
 
                               {/* Bottom Crisp White Details Area */}
                               {offset === 0 ? (
-                                <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between bg-white">
+                                <div className="flex-1 p-3.5 sm:p-4 flex flex-col justify-between bg-white">
                                   <div>
                                     <div className="flex items-baseline justify-between gap-2">
-                                      <h3 className="text-base sm:text-lg font-bold leading-snug line-clamp-1 m-0" style={{ color: '#0b1e4d' }}>
+                                      <h3 className="text-[15px] sm:text-base font-bold leading-snug line-clamp-1 m-0" style={{ color: '#0b1e4d' }}>
                                         {name}
                                       </h3>
                                       <span className="text-xs font-bold shrink-0 tabular-nums" style={{ color: '#1d4ed8' }}>
                                         {idx + 1} / {total}
                                       </span>
                                     </div>
-                                    <p className="mt-1.5 text-xs leading-relaxed line-clamp-3 m-0" style={{ color: '#334e7b' }}>
+                                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                                      <span className="px-2 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8]">
+                                        {isBs ? (obj?.boards?.[0] || 'Boarding') : (obj?.top_courses?.[0] || obj?.sections?.[0] || 'Campus')}
+                                      </span>
+                                      {obj?.is_verified && (
+                                        <span className="px-2 py-0.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[#047857]">
+                                          Verified
+                                        </span>
+                                      )}
+                                      <span
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full"
+                                        style={{ background: 'linear-gradient(135deg, #0b1e4d 0%, #1d4ed8 100%)', color: '#ffffff' }}
+                                      >
+                                        {(obj?.view_count ?? obj?.views ?? 0).toLocaleString('en-IN')} views
+                                      </span>
+                                    </div>
+                                    <p className="mt-1.5 text-[11.5px] leading-snug line-clamp-2 m-0" style={{ color: '#334e7b' }}>
                                       {desc}
                                     </p>
                                   </div>
-                                  <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs font-semibold">
-                                    <span className="truncate" style={{ color: '#1d4ed8' }}>{cityState || 'India'}</span>
-                                    {feeStr && <span className="font-bold shrink-0" style={{ color: '#0d9488' }}>{feeStr}</span>}
+                                  <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <div className="text-[11px] font-semibold truncate" style={{ color: '#1d4ed8' }}>{cityState || 'India'}</div>
+                                      {feeStr && <div className="text-xs font-bold" style={{ color: '#0d9488' }}>{feeStr}</div>}
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      <span
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={(e) => {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          window.location.href = `${href}?enquire=1`;
+                                        }}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            window.location.href = `${href}?enquire=1`;
+                                          }
+                                        }}
+                                        className="px-2.5 py-1 rounded-full border border-[#bfdbfe] bg-[#eff6ff] text-[10.5px] font-bold text-[#1d4ed8] hover:bg-[#dbeafe] transition cursor-pointer"
+                                      >
+                                        Enquire
+                                      </span>
+                                      <span
+                                        className="px-2.5 py-1 rounded-full text-[10.5px] font-bold"
+                                        style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%)', color: '#ffffff' }}
+                                      >
+                                        View Profile →
+                                      </span>
+                                    </div>
                                   </div>
                                 </div>
                               ) : (
@@ -1931,14 +1976,36 @@ export const HomeClient: React.FC<{
             <canvas className="hx-net" data-m="water"></canvas>
           </div>
           <div className="w">
-            <div className="rv">
-              <span className="eb">{siteConfig.exams_eyebrow || 'Popular entrance exams'}</span>
-              {renderSteppedTitle(siteConfig.exams_heading || 'Know what you are preparing for.')}
+            <div className="rv flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <span className="eb">{siteConfig.exams_eyebrow || 'Popular entrance exams'}</span>
+                {renderSteppedTitle(siteConfig.exams_heading || 'Know what you are preparing for.')}
+              </div>
+              <Link
+                href="/exams"
+                style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%)', color: '#ffffff' }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold shadow-sm hover:brightness-110 transition no-underline"
+              >
+                <span>View All Upcoming Exams</span>
+                <span>→</span>
+              </Link>
             </div>
           </div>
           <div className="w" style={{ marginTop: '24px' }}>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {(homepage?.exams || []).map((ex: any) => {
+              {((homepage?.exams && homepage.exams.length > 0)
+                ? homepage.exams
+                : [
+                    { id: 'ex-jee', title: 'JEE Main', stream: 'Engineering', description: 'National-level engineering entrance exam for B.Tech / B.E. admissions across NITs, IIITs and private universities.', footer_note: 'Explore JEE Main Colleges' },
+                    { id: 'ex-gate', title: 'GATE', stream: 'Engineering', description: 'Postgraduate engineering & technology entrance exam for M.Tech and doctoral admissions across India.', footer_note: 'Explore GATE Colleges' },
+                    { id: 'ex-mhtcet', title: 'MHT-CET', stream: 'Engineering', description: 'Maharashtra State Common Entrance Test for B.E. / B.Tech and allied engineering programmes.', footer_note: 'Explore MHT-CET Colleges' },
+                    { id: 'ex-cat', title: 'CAT', stream: 'Management', description: 'Common Admission Test accepted by IIMs and leading MBA/PGDM business schools across India.', footer_note: 'Explore CAT Colleges' },
+                    { id: 'ex-cmat', title: 'CMAT', stream: 'Management', description: 'National-level AICTE-approved management entrance exam for MBA and PGDM programmes.', footer_note: 'Explore CMAT Colleges' },
+                    { id: 'ex-xat', title: 'XAT', stream: 'Management', description: 'Xavier Aptitude Test accepted by XLRI and top management institutes across India.', footer_note: 'Explore XAT Colleges' },
+                    { id: 'ex-mat', title: 'MAT', stream: 'Management', description: 'Management Aptitude Test conducted across multiple sessions for MBA and PGDM admissions.', footer_note: 'Explore MAT Colleges' },
+                    { id: 'ex-all', title: 'All Upcoming Exams', stream: 'Directory', description: 'Browse every entrance exam, upcoming schedule, and accepting engineering & management college from our database.', footer_note: 'Open Exams Directory', is_highlight: true },
+                  ]
+              ).map((ex: any) => {
                 const streamLower = String(ex.stream || '').toLowerCase();
                 const tLower = String(ex.title || '').toLowerCase();
                 const examPathMap: Record<string, string> = {
@@ -1950,7 +2017,7 @@ export const HomeClient: React.FC<{
                   mat: '/mat-colleges',
                 };
                 const examHref = ex.is_highlight
-                  ? '/counselling'
+                  ? '/exams'
                   : examPathMap[tLower]
                     ? examPathMap[tLower]
                     : streamLower.includes('manage') || streamLower.includes('mba')
@@ -2001,26 +2068,36 @@ export const HomeClient: React.FC<{
               {renderSteppedTitle(siteConfig.scholarships_heading || 'Colleges offering scholarships', 'hx-sc')}
               <p className="sub">{siteConfig.scholarships_desc || 'Eligibility and details as published by each institution.'}</p>
             </div>
-            {(() => {
-              const allSch = (homepage?.scholarships || []) as any[];
-              const filterQ = String(siteConfig.scholarships_filter_college || '').trim().toLowerCase();
-              const filteredSch = filterQ
-                ? allSch.filter((s: any) =>
-                    String(s.college_name || s.institution_name || s.title || '').toLowerCase().includes(filterQ)
-                  )
-                : allSch;
-              return filteredSch.length > 3 ? (
-                <button
-                  type="button"
-                  className="btn o"
-                  onClick={() => setShowAllScholarships((v) => !v)}
-                >
-                  {showAllScholarships
-                    ? 'Show less ▴'
-                    : `Show all scholarships (${filteredSch.length}) →`}
-                </button>
-              ) : null;
-            })()}
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/scholarships"
+                style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%)', color: '#ffffff' }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold shadow-sm hover:brightness-110 transition no-underline"
+              >
+                <span>All Scholarships Directory</span>
+                <span>→</span>
+              </Link>
+              {(() => {
+                const allSch = (homepage?.scholarships || []) as any[];
+                const filterQ = String(siteConfig.scholarships_filter_college || '').trim().toLowerCase();
+                const filteredSch = filterQ
+                  ? allSch.filter((s: any) =>
+                      String(s.college_name || s.institution_name || s.title || '').toLowerCase().includes(filterQ)
+                    )
+                  : allSch;
+                return filteredSch.length > 3 ? (
+                  <button
+                    type="button"
+                    className="btn o"
+                    onClick={() => setShowAllScholarships((v) => !v)}
+                  >
+                    {showAllScholarships
+                      ? 'Show less ▴'
+                      : `Show more (${filteredSch.length}) →`}
+                  </button>
+                ) : null;
+              })()}
+            </div>
           </div>
           <div className={`hx-g ${showAllScholarships ? 'show-all' : ''}`} id="hx-scholarships">
             {(() => {

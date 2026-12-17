@@ -79,11 +79,11 @@ const DIRECTORY_ACCORDIONS = [
     title: 'Entrance Exams Directory',
     sub: 'CAT, JEE Main, MHT-CET, AISSEE, RIMC & cutoff guides',
     links: [
-      { label: 'Admissions & Exams Overview', href: '/admissions' },
+      { label: 'All Upcoming Entrance Exams', href: '/exams' },
+      { label: 'All College Scholarships', href: '/scholarships' },
       { label: 'JEE Main Accepting Colleges', href: '/jee-main-colleges' },
       { label: 'CAT Accepting Colleges', href: '/cat-colleges' },
       { label: 'MHT-CET Accepting Colleges', href: '/mht-cet-colleges' },
-      { label: 'Compare Institutions', href: '/compare' },
       { label: 'Free Counselling', href: '/counselling' },
     ],
   },
@@ -147,11 +147,11 @@ const FOOTER_COLUMNS = [
   {
     title: 'Student Tools',
     links: [
-      { label: 'Cutoff Predictor 2026', href: '/admissions' },
+      { label: 'Upcoming Entrance Exams', href: '/exams' },
       { label: 'Fee & ROI Comparison', href: '/compare' },
       { label: 'Hostel Quality Directory', href: '/boarding-schools' },
-      { label: 'Scholarship Finder', href: '/admissions' },
-      { label: 'Syllabus & Exam Guides', href: '/guides' },
+      { label: 'Scholarship Finder', href: '/scholarships' },
+      { label: 'Syllabus & Exam Guides', href: '/exams' },
       { label: 'Multi-College Comparison', href: '/compare' },
       { label: 'Parent Admission Handbook', href: '/blogs' },
       { label: 'Free Counselling', href: '/counselling' },
