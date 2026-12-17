@@ -3,12 +3,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Award, BarChart3, BookOpen, Briefcase, ChevronLeft, ChevronRight, Eye, Globe, GraduationCap, Heart, Home, Images, IndianRupee, Landmark, Mail, MapPin, Phone, X } from 'lucide-react';
+import { ArrowLeft, Award, BarChart3, BookOpen, Briefcase, Building2, Calendar, CheckCircle2, ChevronLeft, ChevronRight, Eye, Globe, GraduationCap, Heart, Home, Images, IndianRupee, Landmark, Mail, MapPin, Phone, Users, X } from 'lucide-react';
 import { api, getStoredUser } from '@/lib/api';
 import { FavouriteAuthModal } from '@/components/FavouriteAuthModal';
 import { TicketCard } from './TicketCard';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
+import { MobileBottomNav } from './MobileBottomNav';
 import { ProfileReviewsSection } from './ProfileReviewsSection';
 import { PortalLoadingLogo } from './PortalLoadingLogo';
 import { getLocationHref } from '@/lib/seo';
@@ -1279,26 +1280,110 @@ export const ProfileClient: React.FC<{
             {/* SECTION 1: OVERVIEW — CLEAN EDITORIAL CARDS & HIGHLIGHT BOXES */}
             {Boolean(data) && (
               <div id="sec-overview" className="scroll-mt-[132px] space-y-5 flex-1">
-                {data.description && (
-                  <section className="bg-white rounded-2xl border border-slate-200/85 border-l-4 border-l-[#f97316] shadow-sm p-5 sm:p-7 space-y-3">
-                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#f97316]">
-                      Institution Profile
-                    </div>
-                    <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0b1e4d] m-0">
-                      About {data.popular_name || data.name}{data.city ? `, ${data.city}` : ''}{data.state ? `, ${data.state}` : ''}
-                    </h2>
-                    <p className={`text-slate-700 text-[15px] sm:text-base leading-relaxed whitespace-pre-line ${!showFullAbout ? 'line-clamp-5' : ''}`}>
-                      {data.description}
-                    </p>
-                    {data.description.length > 260 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowFullAbout((v) => !v)}
-                        className="text-xs font-bold text-[#f97316] hover:underline cursor-pointer"
+                {(data.description || data.city || data.state) && (
+                  <section className="bg-white rounded-2xl border border-[#dbeafe] border-l-4 border-l-[#1d4ed8] shadow-sm p-4 sm:p-7 space-y-4">
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#1d4ed8]">
+                        Institution Profile
+                      </div>
+                      <h2
+                        className="text-xl sm:text-2xl font-bold text-[#0b1e4d] m-0 leading-snug"
+                        style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
                       >
-                        {showFullAbout ? 'Show Less ▴' : 'Read More ▾'}
-                      </button>
+                        About {data.popular_name || data.name}{data.city ? `, ${data.city}` : ''}{data.state ? `, ${data.state}` : ''}
+                      </h2>
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        {(data.boards?.length ? data.boards : data.accreditations?.length ? data.accreditations : [data.ownership || 'Verified Institution'])
+                          .slice(0, 3)
+                          .map((tag: string) => (
+                            <span
+                              key={tag}
+                              className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-bold text-[#1d4ed8]"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                      </div>
+                    </div>
+
+                    {data.description && (
+                      <>
+                        <p className={`text-slate-700 text-sm sm:text-[15.5px] leading-relaxed whitespace-pre-line m-0 ${!showFullAbout ? 'line-clamp-5' : ''}`}>
+                          {data.description}
+                        </p>
+                        {data.description.length > 260 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowFullAbout((v) => !v)}
+                            className="text-xs font-bold text-[#1d4ed8] hover:underline cursor-pointer"
+                          >
+                            {showFullAbout ? 'Show Less ▴' : 'Read More ▾'}
+                          </button>
+                        )}
+                      </>
                     )}
+
+                    {/* 2-Column Mobile / 3-Column Desktop Icon Fact Grid */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-2">
+                      {[
+                        {
+                          icon: BookOpen,
+                          label: kind === 'boarding_school' ? 'Affiliation / Board' : 'Accreditation / Approval',
+                          value: (data.boards?.length ? data.boards.join(', ') : data.accreditations?.join(', ')) || 'Recognized',
+                        },
+                        {
+                          icon: Building2,
+                          label: kind === 'boarding_school' ? 'Boarding Type' : 'Ownership',
+                          value: (kind === 'boarding_school' ? data.boarding_type : data.ownership) || 'Private',
+                        },
+                        {
+                          icon: Users,
+                          label: kind === 'boarding_school' ? 'Gender' : 'Campus Type',
+                          value: data.gender_type || (data.hostel ? 'Hostel Available' : 'Co-ed'),
+                        },
+                        {
+                          icon: GraduationCap,
+                          label: kind === 'boarding_school' ? 'Grades Offered' : 'Programs',
+                          value: data.grades_offered || (data.courses?.length ? `${data.courses.length} Courses` : 'UG & PG'),
+                        },
+                        {
+                          icon: Calendar,
+                          label: 'Established',
+                          value: data.established_year ? String(data.established_year) : '—',
+                        },
+                        {
+                          icon: Award,
+                          label: 'Campus Area',
+                          value: data.campus_area_acres ? `${data.campus_area_acres} Acres` : data.campus_size || '—',
+                        },
+                        {
+                          icon: MapPin,
+                          label: 'Locality / Area',
+                          value: data.area || data.locality || data.city || '—',
+                        },
+                        {
+                          icon: Globe,
+                          label: 'City & State',
+                          value: [data.city, data.state].filter(Boolean).join(', ') || 'India',
+                        },
+                      ].map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <div
+                            key={item.label}
+                            className="rounded-xl bg-[#f8fbff] border border-[#dbeafe] p-3 space-y-1"
+                          >
+                            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#4d6288]">
+                              <Icon className="w-3.5 h-3.5 text-[#1d4ed8] shrink-0" />
+                              <span className="truncate">{item.label}</span>
+                            </div>
+                            <div className="text-xs sm:text-sm font-bold text-[#0b1e4d] leading-snug break-words">
+                              {item.value}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </section>
                 )}
 
@@ -1387,12 +1472,10 @@ export const ProfileClient: React.FC<{
                     )}
                     {data.highlights?.length > 0 && (
                       typeof data.highlights[0] === 'string' ? (
-                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                           {data.highlights.map((h: string, idx: number) => (
-                            <li key={idx} className="text-sm text-slate-700 flex items-center gap-2.5 rounded-xl bg-[#f0fdfa] border border-[#99f6e4] px-3.5 py-2.5">
-                              <span className="w-6 h-6 rounded-lg bg-[#0d9488] text-white inline-flex items-center justify-center shrink-0">
-                                <Award className="w-3.5 h-3.5" />
-                              </span>
+                            <li key={idx} className="text-xs sm:text-sm text-[#334155] flex items-start gap-2.5 rounded-xl bg-[#f8fbff] border border-[#dbeafe] px-3.5 py-2.5">
+                              <CheckCircle2 className="w-4 h-4 text-[#1d4ed8] shrink-0 mt-0.5" />
                               <span className="font-medium text-[#0b1e4d]">{h}</span>
                             </li>
                           ))}
@@ -2763,39 +2846,50 @@ export const ProfileClient: React.FC<{
                         )}
                       </div>
 
-                      <div className="rounded-xl border border-[#c7d8f5] overflow-hidden bg-[#e8f0fe] min-h-[240px] flex flex-col">
-                        {data.latitude && data.longitude ? (
-                          <>
-                            <iframe
-                              title={`${data.name} Map`}
-                              className="w-full flex-1 min-h-[200px] border-0"
-                              loading="lazy"
-                              src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(data.longitude) - 0.02}%2C${Number(data.latitude) - 0.02}%2C${Number(data.longitude) + 0.02}%2C${Number(data.latitude) + 0.02}&layer=mapnik&marker=${data.latitude}%2C${data.longitude}`}
-                            />
-                            <div className="px-3 py-2 border-t border-[#c7d8f5] flex justify-between text-xs">
-                              <span className="text-slate-500 tabular-nums">{data.latitude}, {data.longitude}</span>
-                              <a
-                                href={`https://www.google.com/maps/search/?api=1&query=${data.latitude},${data.longitude}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-[#0f766e] hover:underline"
-                              >
-                                Get Directions ↗
-                              </a>
-                            </div>
-                          </>
-                        ) : (
-                          <div className="flex-1 flex items-center justify-center p-6 text-sm text-slate-500">
-                            <a
-                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${data.name} ${data.city} ${data.state}`)}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-[#0f766e] underline"
-                            >
-                              Open {data.name} on Google Maps ↗
-                            </a>
-                          </div>
-                        )}
+                      <div className="rounded-xl border border-[#c7d8f5] overflow-hidden bg-[#f4f8ff] w-full">
+                        {(() => {
+                          const hasCoords = Boolean(data.latitude && data.longitude);
+                          const mapQuery = hasCoords
+                            ? `${data.latitude},${data.longitude}`
+                            : encodeURIComponent(`${data.name} ${data.city || ''} ${data.state || ''}`);
+                          const embedSrc = `https://maps.google.com/maps?q=${mapQuery}&z=15&output=embed`;
+                          const fullUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
+                          return (
+                            <>
+                              <iframe
+                                title={`${data.name} Map`}
+                                className="w-full h-[280px] sm:h-[340px] border-0 block"
+                                loading="lazy"
+                                allowFullScreen
+                                referrerPolicy="no-referrer-when-downgrade"
+                                src={embedSrc}
+                              />
+                              <div className="px-3.5 py-2.5 bg-white border-t border-[#c7d8f5] flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span className="text-slate-500 tabular-nums">
+                                  {hasCoords ? `${data.latitude}, ${data.longitude}` : [data.city, data.state].filter(Boolean).join(', ')}
+                                </span>
+                                <div className="flex items-center gap-3">
+                                  <a
+                                    href={fullUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="font-bold text-[#1d4ed8] hover:underline no-underline"
+                                  >
+                                    Full Screen Map ↗
+                                  </a>
+                                  <a
+                                    href={fullUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="font-bold text-[#0d9488] hover:underline no-underline"
+                                  >
+                                    Get Directions ↗
+                                  </a>
+                                </div>
+                              </div>
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                   </section>
@@ -3157,9 +3251,10 @@ export const ProfileClient: React.FC<{
       </nav>
 
       <SiteFooter />
+      <MobileBottomNav institutesHref={kind === 'boarding_school' ? '/boarding-schools' : '/colleges'} />
 
-      {/* FLOATING HOME BUTTON */}
-      <div className="group fixed bottom-5 right-5 z-50 flex items-center transform-gpu">
+      {/* FLOATING HOME BUTTON (Desktop) */}
+      <div className="hidden md:flex group fixed bottom-5 right-5 z-50 items-center transform-gpu">
         <span
           aria-hidden="true"
           className="pointer-events-none absolute right-full mr-2.5 whitespace-nowrap rounded-full bg-[#0f1f3d] border border-[#3d7bff]/40 px-3 py-1 text-[11px] font-semibold text-white shadow-md opacity-0 translate-x-1.5 transform-gpu transition-[opacity,transform] duration-150 ease-out group-hover:opacity-100 group-hover:translate-x-0"

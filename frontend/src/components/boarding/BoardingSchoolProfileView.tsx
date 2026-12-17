@@ -39,6 +39,7 @@ import {
   Utensils,
   X,
 } from 'lucide-react';
+import { MobileBottomNav } from '@/components/MobileBottomNav';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { api } from '@/lib/api';
@@ -683,31 +684,80 @@ export const BoardingSchoolProfileView: React.FC<BoardingSchoolProfileViewProps>
               </div>
 
               {/* About Us Card */}
-              {aboutText && (
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#0d9488]">About School</span>
-                  <h2 className="text-xl font-extrabold text-[#0b1e4d] mb-3">About {data?.name}</h2>
-                  <p className={`text-sm leading-relaxed text-slate-700 whitespace-pre-line ${!aboutExpanded && aboutText.length > 480 ? 'line-clamp-5' : ''}`}>
-                    {aboutText}
-                  </p>
-                  {aboutText.length > 480 && (
-                    <button
-                      type="button"
-                      onClick={() => setAboutExpanded((v) => !v)}
-                      className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#1d4ed8] hover:underline cursor-pointer"
+              {(aboutText || data?.city || data?.state) && (
+                <div className="rounded-2xl border border-[#dbeafe] border-l-4 border-l-[#1d4ed8] bg-white p-4 sm:p-6 shadow-xs space-y-4">
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#1d4ed8]">
+                      Institution Profile
+                    </span>
+                    <h2
+                      className="text-xl sm:text-2xl font-extrabold text-[#0b1e4d] m-0 leading-snug"
+                      style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
                     >
-                      {aboutExpanded ? 'Read less' : 'Read full overview'}
-                    </button>
+                      About {data?.name}
+                    </h2>
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-bold text-[#1d4ed8]">
+                      {boardsText}
+                    </span>
+                  </div>
+
+                  {aboutText && (
+                    <>
+                      <p className={`text-sm leading-relaxed text-slate-700 whitespace-pre-line m-0 ${!aboutExpanded && aboutText.length > 320 ? 'line-clamp-5' : ''}`}>
+                        {aboutText}
+                      </p>
+                      {aboutText.length > 320 && (
+                        <button
+                          type="button"
+                          onClick={() => setAboutExpanded((v) => !v)}
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#1d4ed8] hover:underline cursor-pointer"
+                        >
+                          {aboutExpanded ? 'Show Less ▴' : 'Read More ▾'}
+                        </button>
+                      )}
+                    </>
                   )}
 
+                  {/* 2-Column Mobile / 3-Column Desktop Icon Fact Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
+                    {[
+                      { icon: BookOpen, label: 'Affiliation / Board', value: boardsText },
+                      { icon: Building2, label: 'Boarding Type', value: data?.boarding_type || 'Full Boarding' },
+                      { icon: Users, label: 'Gender', value: data?.gender_type || 'Co-ed' },
+                      { icon: GraduationCap, label: 'Grades Offered', value: data?.grades_offered || 'All Classes' },
+                      { icon: Globe, label: 'Medium', value: data?.medium_of_instruction || 'English' },
+                      { icon: School, label: 'Ownership', value: data?.ownership || 'Private' },
+                      { icon: Calendar, label: 'Established', value: data?.established_year ? String(data.established_year) : '—' },
+                      { icon: Compass, label: 'Campus Area', value: data?.campus_area_acres ? `${data.campus_area_acres} Acres` : data?.campus_size || '—' },
+                      { icon: Scale, label: 'Student-Teacher Ratio', value: data?.student_teacher_ratio || '—' },
+                      { icon: MapPin, label: 'Locality / Area', value: data?.area || data?.locality || data?.city || '—' },
+                      { icon: MapPin, label: 'City & State', value: [data?.city, data?.state].filter(Boolean).join(', ') || 'India' },
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <div key={item.label} className="rounded-xl bg-[#f8fbff] border border-[#dbeafe] p-3 space-y-1">
+                          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#4d6288]">
+                            <Icon className="w-3.5 h-3.5 text-[#1d4ed8] shrink-0" />
+                            <span className="truncate">{item.label}</span>
+                          </div>
+                          <div className="text-xs sm:text-sm font-bold text-[#0b1e4d] leading-snug break-words">
+                            {item.value}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
                   {Array.isArray(data?.highlights) && data.highlights.length > 0 && (
-                    <div className="mt-5 pt-5 border-t border-slate-100">
-                      <h3 className="text-sm font-bold text-[#0b1e4d] mb-3">Key Highlights</h3>
+                    <div className="mt-4 pt-4 border-t border-slate-100">
+                      <h3 className="text-sm font-bold text-[#0b1e4d] mb-3">
+                        Key Highlights of {data?.name}
+                      </h3>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {data.highlights.map((h: string, i: number) => (
-                          <div key={i} className="flex items-start gap-2 text-sm text-slate-700">
-                            <CheckCircle2 className="w-4 h-4 text-[#0d9488] shrink-0 mt-0.5" />
-                            <span>{h}</span>
+                          <div key={i} className="flex items-start gap-2.5 rounded-xl bg-[#f8fbff] border border-[#dbeafe] px-3 py-2.5 text-xs sm:text-sm text-slate-700">
+                            <CheckCircle2 className="w-4 h-4 text-[#1d4ed8] shrink-0 mt-0.5" />
+                            <span className="font-medium text-[#0b1e4d]">{h}</span>
                           </div>
                         ))}
                       </div>
@@ -1295,17 +1345,37 @@ export const BoardingSchoolProfileView: React.FC<BoardingSchoolProfileViewProps>
                 )}
               </div>
 
-              {(data?.latitude && data?.longitude) && (
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${data.latitude},${data.longitude}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-[#f4f8ff] hover:bg-blue-50 px-3 py-2.5 text-xs font-bold text-[#1d4ed8] transition"
-                >
-                  <Navigation className="w-3.5 h-3.5" />
-                  <span>Open in Google Maps</span>
-                </a>
-              )}
+              {(() => {
+                const hasCoords = Boolean(data?.latitude && data?.longitude);
+                const mapQuery = hasCoords
+                  ? `${data.latitude},${data.longitude}`
+                  : encodeURIComponent(`${data?.name || ''} ${data?.city || ''} ${data?.state || ''}`);
+                const embedSrc = `https://maps.google.com/maps?q=${mapQuery}&z=15&output=embed`;
+                const fullUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
+                return (
+                  <div className="mt-3 space-y-2">
+                    <div className="rounded-xl overflow-hidden border border-blue-200 bg-[#f4f8ff] w-full">
+                      <iframe
+                        title={`${data?.name || 'School'} Map`}
+                        className="w-full h-[220px] border-0 block"
+                        loading="lazy"
+                        allowFullScreen
+                        referrerPolicy="no-referrer-when-downgrade"
+                        src={embedSrc}
+                      />
+                    </div>
+                    <a
+                      href={fullUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-[#f4f8ff] hover:bg-blue-50 px-3 py-2.5 text-xs font-bold text-[#1d4ed8] transition"
+                    >
+                      <Navigation className="w-3.5 h-3.5" />
+                      <span>Full Screen Map &amp; Directions</span>
+                    </a>
+                  </div>
+                );
+              })()}
             </div>
           </aside>
         </div>
@@ -1420,6 +1490,7 @@ export const BoardingSchoolProfileView: React.FC<BoardingSchoolProfileViewProps>
       )}
 
       <SiteFooter />
+      <MobileBottomNav institutesHref="/boarding-schools" />
     </div>
   );
 };
