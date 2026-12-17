@@ -18,7 +18,10 @@ def _as_decimal(val):
     if val in (None, ''):
         return None
     try:
-        return Decimal(str(val).strip())
+        num = float(str(val).strip())
+        if abs(num) > 180:
+            return None
+        return Decimal(f'{num:.6f}')
     except (InvalidOperation, Exception):
         return None
 
@@ -86,7 +89,7 @@ def import_ezy_boarding_schools(apps, schema_editor):
             country='India',
             state=(r.get('state') or 'India')[:100],
             city=(r.get('city') or '')[:100],
-            area=(r.get('area') or '')[:200],
+            locality=(r.get('area') or '')[:200],
             address=r.get('address') or '',
             latitude=_as_decimal(r.get('lat')),
             longitude=_as_decimal(r.get('lng')),
@@ -135,10 +138,8 @@ def import_ezy_boarding_schools(apps, schema_editor):
             images_to_create.append(
                 BoardingSchoolImage(
                     school=school_obj,
-                    image_url=im_url[:500],
-                    caption='',
-                    is_cover=(im_idx == 0),
-                    sort_order=im_idx,
+                    kind='cover' if im_idx == 0 else 'gallery',
+                    url=im_url,
                 )
             )
 
@@ -156,7 +157,7 @@ def import_ezy_boarding_schools(apps, schema_editor):
                     grade_group=str(cf.get('class_name') or 'All')[:100],
                     boarding_type=(r.get('type') or 'Boarding School')[:64],
                     period='per_year',
-                    session=str(cf.get('fee_session') or '2027-28')[:64],
+                    session=str(cf.get('fee_session') or '2027-28')[:32],
                     annual_fee_inr=annual_v,
                     monthly_fee_inr=monthly_v,
                     one_time_fee_inr=one_time_v,
