@@ -1521,101 +1521,89 @@ export const HomeClient: React.FC<{
                                     img.src = isBs ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg';
                                   }}
                                 />
-                                {offset === 0 && (
-                                  <span
-                                    style={{
-                                      position: 'absolute',
-                                      top: 12,
-                                      left: 12,
-                                      padding: '4px 12px',
-                                      borderRadius: 999,
-                                      fontSize: 11,
-                                      fontWeight: 700,
-                                      background: 'rgba(11,30,77,0.85)',
-                                      color: '#ffffff',
-                                      whiteSpace: 'nowrap',
-                                    }}
-                                  >
-                                    {entry.badge || 'Featured'} · Explore
-                                  </span>
-                                )}
+                                <span
+                                  style={{
+                                    position: 'absolute',
+                                    top: 12,
+                                    left: 12,
+                                    padding: '4px 12px',
+                                    borderRadius: 999,
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    background: 'rgba(11,30,77,0.85)',
+                                    color: '#ffffff',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                >
+                                  {entry.badge || 'Featured'} · Explore
+                                </span>
                               </div>
 
-                              {/* Bottom Crisp White Details Area */}
-                              {offset === 0 ? (
-                                <div className="flex-1 p-3.5 sm:p-4 flex flex-col justify-between bg-white">
-                                  <div>
-                                    <div className="flex items-baseline justify-between gap-2">
-                                      <h3 className="text-[15px] sm:text-base font-bold leading-snug line-clamp-1 m-0" style={{ color: '#0b1e4d' }}>
-                                        {name}
-                                      </h3>
-                                      <span className="text-xs font-bold shrink-0 tabular-nums" style={{ color: '#1d4ed8' }}>
-                                        {idx + 1} / {total}
-                                      </span>
-                                    </div>
-                                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
-                                      <span className="px-2 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8]">
-                                        {isBs ? (obj?.boards?.[0] || 'Boarding') : (obj?.top_courses?.[0] || obj?.sections?.[0] || 'Campus')}
-                                      </span>
-                                      {obj?.is_verified && (
-                                        <span className="px-2 py-0.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[#047857]">
-                                          Verified
-                                        </span>
-                                      )}
-                                      <span
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full"
-                                        style={{ background: 'linear-gradient(135deg, #0b1e4d 0%, #1d4ed8 100%)', color: '#ffffff' }}
-                                      >
-                                        {(obj?.view_count ?? obj?.views ?? 0).toLocaleString('en-IN')} views
-                                      </span>
-                                    </div>
-                                    <p className="mt-1.5 text-[11.5px] leading-snug line-clamp-2 m-0" style={{ color: '#334e7b' }}>
-                                      {desc}
-                                    </p>
+                              {/* Bottom Crisp White Details Area (shown on all cards) */}
+                              <div className="flex-1 p-3.5 sm:p-4 flex flex-col justify-between bg-white">
+                                <div>
+                                  <div className="flex items-baseline justify-between gap-2">
+                                    <h3 className="text-[15px] sm:text-base font-bold leading-snug line-clamp-1 m-0" style={{ color: '#0b1e4d' }}>
+                                      {name}
+                                    </h3>
+                                    <span className="text-xs font-bold shrink-0 tabular-nums" style={{ color: '#1d4ed8' }}>
+                                      {idx + 1} / {total}
+                                    </span>
                                   </div>
-                                  <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                                    <div className="min-w-0">
-                                      <div className="text-[11px] font-semibold truncate" style={{ color: '#1d4ed8' }}>{cityState || 'India'}</div>
-                                      {feeStr && <div className="text-xs font-bold" style={{ color: '#0d9488' }}>{feeStr}</div>}
-                                    </div>
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                      <span
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={(e) => {
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                                    <span className="px-2 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8]">
+                                      {isBs ? (obj?.boards?.[0] || 'Boarding') : (obj?.top_courses?.[0] || obj?.sections?.[0] || 'Campus')}
+                                    </span>
+                                    {obj?.is_verified && (
+                                      <span className="px-2 py-0.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[#047857]">
+                                        Verified
+                                      </span>
+                                    )}
+                                    <span
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full"
+                                      style={{ background: 'linear-gradient(135deg, #0b1e4d 0%, #1d4ed8 100%)', color: '#ffffff' }}
+                                    >
+                                      {(obj?.view_count ?? obj?.views ?? 0).toLocaleString('en-IN')} views
+                                    </span>
+                                  </div>
+                                  <p className="mt-1.5 text-[11.5px] leading-snug line-clamp-2 m-0" style={{ color: '#334e7b' }}>
+                                    {desc}
+                                  </p>
+                                </div>
+                                <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="text-[11px] font-semibold truncate" style={{ color: '#1d4ed8' }}>{cityState || 'India'}</div>
+                                    {feeStr && <div className="text-xs font-bold" style={{ color: '#0d9488' }}>{feeStr}</div>}
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <span
+                                      role="button"
+                                      tabIndex={0}
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        window.location.href = `${href}?enquire=1`;
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
                                           e.preventDefault();
                                           e.stopPropagation();
                                           window.location.href = `${href}?enquire=1`;
-                                        }}
-                                        onKeyDown={(e) => {
-                                          if (e.key === 'Enter') {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            window.location.href = `${href}?enquire=1`;
-                                          }
-                                        }}
-                                        className="px-2.5 py-1 rounded-full border border-[#bfdbfe] bg-[#eff6ff] text-[10.5px] font-bold text-[#1d4ed8] hover:bg-[#dbeafe] transition cursor-pointer"
-                                      >
-                                        Enquire
-                                      </span>
-                                      <span
-                                        className="px-2.5 py-1 rounded-full text-[10.5px] font-bold"
-                                        style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%)', color: '#ffffff' }}
-                                      >
-                                        View Profile →
-                                      </span>
-                                    </div>
+                                        }
+                                      }}
+                                      className="px-2.5 py-1 rounded-full border border-[#bfdbfe] bg-[#eff6ff] text-[10.5px] font-bold text-[#1d4ed8] hover:bg-[#dbeafe] transition cursor-pointer"
+                                    >
+                                      Enquire
+                                    </span>
+                                    <span
+                                      className="px-2.5 py-1 rounded-full text-[10.5px] font-bold"
+                                      style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%)', color: '#ffffff' }}
+                                    >
+                                      View Profile →
+                                    </span>
                                   </div>
                                 </div>
-                              ) : (
-                                <div className="flex-1 p-3.5 flex flex-col justify-between bg-white">
-                                  <div className="text-sm font-bold leading-snug line-clamp-2" style={{ color: '#0b1e4d' }}>{name}</div>
-                                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
-                                    <span className="truncate" style={{ color: '#1d4ed8' }}>{cityState || 'India'}</span>
-                                    {feeStr && <span className="font-bold shrink-0" style={{ color: '#0d9488' }}>{feeStr}</span>}
-                                  </div>
-                                </div>
-                              )}
+                              </div>
                             </div>
                           </Link>
                         );
