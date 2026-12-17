@@ -52,13 +52,13 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
   const scopeTitle = scope === 'state' ? 'State Wise' : 'City Wise';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f8fbff] text-[#0b1e4d]">
+    <div className="min-h-screen bg-[#f8fbff] text-[#0b1e4d]">
       <SiteHeader />
 
-      <main className="flex-1 max-w-[1260px] w-full mx-auto px-4 sm:px-6 pt-20 pb-16 space-y-7">
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-16">
         {/* Top Header Row */}
-        <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pt-2">
-          <div className="space-y-1.5 max-w-xl">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div className="space-y-1.5 max-w-2xl">
             <nav className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#64748b]">
               <Link href="/" className="hover:text-[#1d4ed8] transition no-underline text-[#64748b]">
                 Home
@@ -78,8 +78,12 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
             </div>
 
             <h1
-              className="text-3xl sm:text-[40px] font-extrabold tracking-tight text-[#0b1e4d] m-0 leading-[1.12]"
-              style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+              className="text-3xl sm:text-[40px] font-extrabold tracking-tight text-[#0b1e4d] leading-[1.12]"
+              style={{
+                margin: 0,
+                maxWidth: 'none',
+                fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif",
+              }}
             >
               {scopeTitle} {boardLabel} Boarding Schools
             </h1>
@@ -113,10 +117,10 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
               City Wise
             </Link>
           </div>
-        </section>
+        </div>
 
         {/* Board Filter Pills + Search Input */}
-        <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-7">
           <div className="flex flex-wrap items-center gap-2">
             {boards.map((b) => {
               const active = b.slug === boardSlug;
@@ -146,7 +150,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
               className="w-full rounded-xl bg-white border border-[#dbeafe] pl-10 pr-4 py-2 text-xs font-medium text-[#0b1e4d] placeholder-[#94a3b8] outline-none focus:border-[#1d4ed8] shadow-2xs transition"
             />
           </div>
-        </section>
+        </div>
 
         {/* 4-Column State / City Cards Grid */}
         {filtered.length === 0 ? (
