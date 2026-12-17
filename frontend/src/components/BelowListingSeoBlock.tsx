@@ -4,6 +4,13 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { BUNDLED_CORE_SEO, findBundledLocationSEO, findBundledSEOBySlug, sanitizeSeoRecord } from '@/lib/seo';
+import {
+  AQCategory,
+  AQGuideSection,
+  getAdmissionQuestFaqs,
+  getAdmissionQuestGuideIntro,
+  getAdmissionQuestGuideSections,
+} from '@/lib/admissionquestTemplates';
 import { LandingSectionsRenderer } from './LandingSectionsRenderer';
 
 export const BelowListingSeoBlock: React.FC<{
@@ -130,67 +137,37 @@ export const BelowListingSeoBlock: React.FC<{
     );
   }
 
-  const defaultCategoryIntro =
+  const aqCategory: AQCategory =
     pageKey === 'boarding_school'
-      ? `Explore ${totalCount.toLocaleString('en-IN')} verified ${catTitle.toLowerCase()} with complete annual tuition and boarding fee structures, academic curriculum details (${board || 'CBSE, ICSE, IB & IGCSE'}), hostel and pastoral care standards, sports infrastructure, and admission timelines.`
+      ? 'boarding'
       : pageKey === 'management'
-        ? `Explore ${totalCount.toLocaleString('en-IN')} verified ${catTitle.toLowerCase()} with complete MBA, PGDM and BBA fee breakdowns, CAT/XAT/CMAT/MAT cutoffs, specialization options (Finance, Marketing, HR, Business Analytics), placement reports, and verified alumni & student reviews.`
+        ? 'management'
         : pageKey === 'engineering'
-          ? `Explore ${totalCount.toLocaleString('en-IN')} verified ${catTitle.toLowerCase()} with complete B.Tech, B.E. and M.Tech fee structures, JEE Main and state CET cutoffs, branch-wise seat intake, NBA/NAAC accreditations, laboratory facilities, and highest/average placement packages.`
-          : `Explore ${totalCount.toLocaleString('en-IN')} verified ${catTitle.toLowerCase()} with complete fee breakdowns, accepted entrance exams, cutoffs, placement packages, and verified student reviews.`;
+          ? 'engineering'
+          : 'all';
+
+  const defaultCategoryIntro = getAdmissionQuestGuideIntro(aqCategory, locLabel);
+
+  const guideSections: AQGuideSection[] = getAdmissionQuestGuideSections(aqCategory, locLabel);
 
   const sections = [
-    {
-      title: `Why ${catTitle} Stand Out`,
-      body:
-        seo?.why_popular_text ||
-        (pageKey === 'boarding_school'
-          ? `Families choose ${catTitle} for structured residential discipline, balanced academics and co-curricular development, supervised hostel life, sports and leadership programs, and transparent annual fee disclosures.`
-          : pageKey === 'management'
-            ? `Aspiring managers and entrepreneurs evaluate ${catTitle} for ROI-driven curriculum design, corporate mentorship, case-based learning, industry exposure, and verified recruiter participation across Finance, Consulting, Marketing, and Operations.`
-            : `Students and parents across India trust ${catTitle} for structured academic pathways, industry-aligned curricula, experienced faculty, campus placements, and verified accreditation standards.`),
-    },
-    {
-      title: 'Admission Process & Eligibility',
-      body:
-        seo?.admission_process_text ||
-        `Admissions typically follow a transparent multi-step process: Online Application → National / State Entrance Exam (JEE Main, GATE, CAT, XAT, or School Aptitude Test) → Counselling / Interview → Document Verification & Fee Payment.`,
-    },
-    {
-      title: `How to Choose the Right Institution`,
-      body:
-        seo?.how_to_choose_text ||
-        `Compare institutions across verified accreditation (NAAC/NBA/CBSE/IB), complete 4-year or annual fee transparency, placement packages & recruiter records, campus infrastructure, and student/parent reviews.`,
-    },
-    {
-      title: 'Our Ranking & Verification Methodology',
-      body:
-        seo?.methodology_text ||
-        `AdmissionQuest compiles verified data from official institution portals, AICTE/NIRF disclosures, board records, and authentic student feedback. We do not accept paid rank manipulation.`,
-    },
-    ...(seo?.overview_text ? [{ title: 'Overview', body: seo.overview_text }] : []),
-    ...(seo?.bottom_text ? [{ title: 'Key Takeaways', body: seo.bottom_text }] : []),
-  ].filter((s) => (s.body || '').trim().length > 0);
+    ...guideSections.map((g) => ({
+      title: g.title,
+      intro: g.intro,
+      paragraphs: g.paragraphs,
+      bullets: g.bullets,
+      body: '',
+    })),
+    ...(seo?.overview_text ? [{ title: 'Overview', body: seo.overview_text, intro: undefined, paragraphs: undefined, bullets: undefined }] : []),
+    ...(seo?.bottom_text ? [{ title: 'Key Takeaways', body: seo.bottom_text, intro: undefined, paragraphs: undefined, bullets: undefined }] : []),
+  ];
 
   const faqs =
     Array.isArray(seo?.resolved_faqs) && seo.resolved_faqs.length > 0
       ? seo.resolved_faqs
       : Array.isArray(seo?.custom_faqs) && seo.custom_faqs.length > 0
         ? seo.custom_faqs
-      : [
-          {
-            question: `How many ${catTitle.toLowerCase()} are listed on AdmissionQuest?`,
-            answer: `There are ${totalCount.toLocaleString('en-IN')} verified ${catTitle.toLowerCase()} listed with transparent fee structures, courses, and admission timelines.`,
-          },
-          {
-            question: `How can I compare fees and placements across ${catTitle.toLowerCase()}?`,
-            answer: `Use the Compare button on any institution card or filter by State, City, Fee Range, and Entrance Exam on the left panel.`,
-          },
-          {
-            question: `Does AdmissionQuest offer free counselling for admissions?`,
-            answer: `Yes! Click "Get Free Counselling" on any profile or listing page to connect with our admissions team at zero cost.`,
-          },
-        ];
+        : getAdmissionQuestFaqs(aqCategory, locLabel, totalCount);
 
   return (
     <section className="w-full px-4 sm:px-6 lg:px-10 py-8 space-y-6 text-[#0f2344]">
@@ -417,10 +394,35 @@ export const BelowListingSeoBlock: React.FC<{
             {sections.map((sec) => (
               <div key={sec.title} className="space-y-1.5">
                 <h3 className="text-sm font-bold text-[#1d4ed8]">{sec.title}</h3>
-                {/<[a-z][\s\S]*>/i.test(sec.body) ? (
-                  <div className="text-xs leading-relaxed text-[#2c4466] prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sec.body }} />
-                ) : (
-                  <p className="text-xs leading-relaxed text-[#2c4466] whitespace-pre-line">{sec.body}</p>
+                {sec.intro && (
+                  <p className="text-xs leading-relaxed text-[#2c4466]">{sec.intro}</p>
+                )}
+                {sec.paragraphs?.map((p, idx) => (
+                  <p key={idx} className="text-xs leading-relaxed text-[#2c4466]">
+                    {p}
+                  </p>
+                ))}
+                {sec.bullets && sec.bullets.length > 0 && (
+                  <ul className="list-disc pl-5 space-y-1 text-xs leading-relaxed text-[#2c4466]">
+                    {sec.bullets.map((b, idx) => (
+                      <li key={idx}>
+                        {b.label ? (
+                          <>
+                            <strong className="text-[#0c1e3d]">{b.label}:</strong> {b.text}
+                          </>
+                        ) : (
+                          b.text
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {sec.body && (
+                  /<[a-z][\s\S]*>/i.test(sec.body) ? (
+                    <div className="text-xs leading-relaxed text-[#2c4466] prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sec.body }} />
+                  ) : (
+                    <p className="text-xs leading-relaxed text-[#2c4466] whitespace-pre-line">{sec.body}</p>
+                  )
                 )}
               </div>
             ))}

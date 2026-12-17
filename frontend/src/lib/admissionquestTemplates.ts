@@ -1,0 +1,354 @@
+export type AQCategory = 'boarding' | 'engineering' | 'management' | 'all';
+
+export interface AQGuideSection {
+  title: string;
+  intro?: string;
+  paragraphs?: string[];
+  bullets?: { label?: string; text: string }[];
+}
+
+export interface AQFaqItem {
+  question: string;
+  answer: string;
+}
+
+export function getAdmissionQuestListingHeader(
+  category: AQCategory,
+  loc: string,
+): { heading: string; description: string } {
+  const place = loc.trim() || 'India';
+  if (category === 'boarding') {
+    return {
+      heading: `Best Boarding Schools in ${place} for 2027-28 Session`,
+      description: `Choosing the right boarding school for your child's future is a crucial decision. ${place}, known for its serene landscapes and educational excellence, offers some of the finest boarding schools in India, each with its unique strengths. Our guide presents you with the best boarding schools in ${place}, covering infrastructure, average annual fees, fee structure, and admissions criteria for the 2027-28 session.`,
+    };
+  }
+  if (category === 'engineering') {
+    return {
+      heading: `Top Engineering Colleges in ${place} for 2027-28 Session`,
+      description: `Choosing among Engineering Colleges in ${place} for 2027-28 goes beyond rankings and glossy brochures. Explore verified B.Tech and Engineering Colleges in ${place} with complete details on laboratories, digital libraries, hostel & Wi-Fi basics, research culture, fees, and admissions guidance.`,
+    };
+  }
+  if (category === 'management') {
+    return {
+      heading: `Management Colleges in ${place} for 2027-28 Session`,
+      description: `Look beyond rankings while choosing Management Colleges in ${place} for the 2027-28 session. Compare MBA and PGDM Colleges in ${place} across the three pillars of a future-proof management degree: career-ready curriculum, high-impact internships, and global exposure.`,
+    };
+  }
+  return {
+    heading: `Best Colleges & Institutes in ${place} for 2027-28 Session`,
+    description: `Compare verified engineering, management, and residential institutions in ${place} on AdmissionQuest. Review annual fees, accepted entrance exams, campus infrastructure, hostel facilities, and admissions criteria for the 2027-28 session.`,
+  };
+}
+
+export function getAdmissionQuestGuideIntro(category: AQCategory, loc: string): string {
+  const place = loc.trim() || 'India';
+  if (category === 'boarding') {
+    return `Choosing the right boarding school for your child's future is a crucial decision. ${place}, known for its serene landscapes and educational excellence, offers some of the finest boarding schools in India, each with its unique strengths. ${place} boasts not only a rich history and traditional culture but also a thriving education landscape. Our guide presents you with the best boarding schools in ${place}, where students experience a blend of culture and quality education.`;
+  }
+  if (category === 'engineering') {
+    return `When parents and students start shortlisting Engineering Colleges in ${place} for 2027-28, there are rankings, cut-offs, and glossy brochures everywhere. The best Engineering Colleges in ${place} get three things right together: daily campus life, quality of faculty, and exposure to future-ready thinking.`;
+  }
+  if (category === 'management') {
+    return `Look beyond rankings while choosing Management Colleges in ${place} for Session 2027-28. Focus on the three pillars of a future-proof MBA offered by leading MBA/PGDM Colleges in ${place}: a curriculum that practices what it preaches, high-impact internships, and essential global exposure.`;
+  }
+  return getAdmissionQuestListingHeader('all', place).description;
+}
+
+export function getAdmissionQuestGuideSections(
+  category: AQCategory,
+  loc: string,
+): AQGuideSection[] {
+  const place = loc.trim() || 'India';
+
+  if (category === 'boarding') {
+    return [
+      {
+        title: `Best Boarding Schools in ${place} for 2027-28 Session: Infrastructure, Fees & Admissions`,
+        paragraphs: [
+          `Choosing the right boarding school for your child's future is a crucial decision. ${place}, known for its serene landscapes and educational excellence, offers some of the finest boarding schools in India, each with its unique strengths. ${place} boasts not only a rich history and traditional culture but also a thriving education landscape. Our guide presents you with the best boarding schools in ${place}, where students experience a blend of culture and quality Education.`,
+        ],
+      },
+      {
+        title: `Infrastructure at Best Boarding Schools in ${place}`,
+        intro: `When considering boarding schools, infrastructure plays a crucial role. The best boarding schools in ${place} are renowned for their state-of-the-art facilities, including:`,
+        bullets: [
+          {
+            label: `Modern Classrooms in ${place} Best Boarding Schools`,
+            text: `These classrooms are equipped with smart boards, high-tech learning tools, and interactive technology to enhance the learning experience. Students benefit from a dynamic and engaging educational environment that fosters creativity and critical thinking.`,
+          },
+          {
+            label: `Libraries in Best Boarding Schools in ${place}`,
+            text: `Extensive collections of books, digital resources, and study materials are a hallmark of these libraries. ${place} Boarding School's libraries provide students with access to a wealth of knowledge and resources, supporting their academic and personal growth.`,
+          },
+          {
+            label: `Laboratories in ${place} Best Boarding Schools`,
+            text: `Advanced science and computer labs are designed to foster practical learning. These ${place} Boarding School's labs are equipped with the latest technology and equipment, allowing students to conduct experiments and research in a controlled and safe environment.`,
+          },
+          {
+            label: `Sports Facilities in Best Boarding Schools in ${place}`,
+            text: `Well-maintained sports fields, courts, and indoor arenas are available to students. These ${place} Boarding School's sports facilities encourage physical fitness and provide opportunities for students to participate in various sports and recreational activities, promoting a healthy and active lifestyle.`,
+          },
+          {
+            label: `Hostel Facilities in ${place} Best Boarding Schools`,
+            text: `Comfortable and secure living arrangements with 24/7 supervision ensure that students have a safe and supportive environment. ${place} Boarding School's hostels are designed to provide a home-like atmosphere, with amenities that cater to the needs of students, including nutritious meals, medical care, and recreational activities.`,
+          },
+        ],
+      },
+      {
+        title: `Average Annual Fees in ${place} Boarding Schools for 2027-28 Session`,
+        intro: `The average annual fees for boarding schools in ${place} can vary widely depending on the school's reputation, facilities, and the level of education provided. Generally, you can expect the following fee ranges:`,
+        bullets: [
+          {
+            label: `Fees - Basic Boarding Schools in ${place}`,
+            text: `₹1,80,000 to ₹2,20,000 per year. These ${place} schools typically offer standard facilities and basic amenities, including accommodation and meals.`,
+          },
+          {
+            label: `Fees - Mid-Range Boarding Schools in ${place}`,
+            text: `₹2,40,000 to ₹3,50,000 per year. ${place} schools in this range often provide enhanced infrastructure, such as better sports facilities, modern classrooms, and additional co-curricular activities.`,
+          },
+          {
+            label: `Fees - High-End Boarding Schools in ${place}`,
+            text: `₹4,00,000 to ₹6,00,000 or more per year. These prestigious ${place} institutions offer premium facilities, including advanced laboratories, extensive libraries, and a wide range of extra-curricular programs. Fees in this category also cover comprehensive boarding services and personalized academic support.`,
+          },
+        ],
+      },
+      {
+        title: `Fees Structure at Best Boarding Schools in ${place}`,
+        intro: `Understanding the fee structure is essential for planning your child's education. The fees for boarding schools in ${place} vary depending on the amenities and quality of education provided. Typically, the fee structure includes:`,
+        bullets: [
+          {
+            label: `${place} School Tuition Fees`,
+            text: `Covers academic instructions and classroom activities.`,
+          },
+          {
+            label: `${place} School Boarding Fees`,
+            text: `Includes accommodation, meals, and basic utilities.`,
+          },
+          {
+            label: `${place} School Additional Costs`,
+            text: `Extra-curricular activities, field trips, and special programs.`,
+          },
+        ],
+      },
+      {
+        title: `Admissions Criteria for Best Boarding Schools in ${place} for 2027-28 Session`,
+        intro: `Each of the best boarding schools in ${place} has its own set of admission criteria, which generally include the following key elements:`,
+        bullets: [
+          {
+            label: `Age Requirement for ${place} Best Boarding Schools`,
+            text: `Each ${place} school establishes specific age brackets for different grades, ensuring that students are placed in appropriate classes based on their age and developmental stage. This criterion helps maintain a structured and balanced educational environment.`,
+          },
+          {
+            label: `Entrance Exams at Best Boarding Schools in ${place}`,
+            text: `Many ${place} schools require students to take written tests as part of the admission process. These entrance exams typically cover core subjects such as mathematics, language arts, and general knowledge, providing insights into the student's academic potential.`,
+          },
+          {
+            label: `Interviews for ${place} Best Boarding Schools`,
+            text: `Personal interviews with the student and parents are often a crucial component of the admission process in ${place}. These interviews help ensure that the ${place} school and the family are well-aligned in their expectations and goals.`,
+          },
+          {
+            label: `Previous Academic Records at Best Boarding Schools in ${place}`,
+            text: `Schools evaluate a student's past academic performance as part of the admissions assessment, including report cards, transcripts, and relevant academic achievements or awards.`,
+          },
+        ],
+      },
+      {
+        title: `Best Time to Visit & Rankings of Best Boarding Schools in ${place} (2027-28)`,
+        bullets: [
+          {
+            label: `Academic Year Start Dates & Open Houses`,
+            text: `The best time to visit boarding schools in ${place} is before the academic year starts (late March to early April) or during open house events (November to January), with summer break (May to June) as a campus-tour alternative.`,
+          },
+          {
+            label: `Rankings, Student-Teacher Ratio & Alumni Success`,
+            text: `Best boarding schools in ${place} are evaluated on national/international exam performance, favorable student-teacher ratios, alumni achievements, and parent/student feedback.`,
+          },
+          {
+            label: `Making an Informed Choice for Best Boarding Schools in ${place}`,
+            text: `Compare schools in ${place} across location accessibility, campus facilities, transparent fee structure, and curriculum options (CBSE, ICSE, IB, IGCSE).`,
+          },
+        ],
+      },
+      {
+        title: `AdmissionQuest.com: Your Partner to ${place} Boarding School Admissions`,
+        paragraphs: [
+          `AdmissionQuest.com offers expert assistance in navigating the boarding school admission process in ${place}. For more information or to get started with the ${place}'s Best Boarding Schools admissions process for 2027-28, contact us at 8828912891.`,
+        ],
+      },
+    ];
+  }
+
+  if (category === 'engineering') {
+    return [
+      {
+        title: `Engineering Colleges in ${place} for 2027-28 Session: Why Choosing the Right College Feels So Overwhelming for Parents`,
+        paragraphs: [
+          `When parents start shortlisting Engineering Colleges in ${place} for 2027-28, there are rankings, cut-offs, glossy brochures, and a child who is unsure but hopeful. You are not just choosing a college—you are choosing where your child will live, struggle, grow, and discover confidence.`,
+          `The best Engineering Colleges in ${place} get three things right together: daily campus life, quality of faculty, and exposure to future-ready thinking. Top B.Tech Colleges in ${place} blend strong academics, real-world innovation, and personal growth in a way that prepares students for life beyond classrooms.`,
+        ],
+      },
+      {
+        title: `Engineering Colleges in ${place} for 2027-28 Session: Labs That Build Skills, Not Just Screenshots`,
+        intro: `Labs drive engineering education. In the best B.Tech Colleges in ${place}, labs buzz with activity where students test ideas, fix problems, and learn hands-on. Watch for these details while evaluating Engineering Colleges in ${place}:`,
+        bullets: [
+          {
+            text: `Equipment that shows regular use and stays well maintained, not hidden under covers`,
+          },
+          {
+            text: `Faculty members guiding students during lab hours at B.Tech Colleges in ${place}, not disappearing after lectures`,
+          },
+          {
+            text: `Student projects, prototypes, or final-year work displayed openly in hallways of Engineering Colleges in ${place}`,
+          },
+        ],
+      },
+      {
+        title: `Engineering Colleges in ${place} for 2027-28: Libraries That Match How Students Actually Study`,
+        intro: `Libraries in Engineering Colleges in ${place} shape how students learn, focus, and collaborate. Look closely at:`,
+        bullets: [
+          {
+            text: `Digital journals and online resources students can reach anytime in Engineering Colleges in ${place}`,
+          },
+          {
+            text: `Quiet corners for focused reading alongside spaces built for group discussions in B.Tech Colleges in ${place}`,
+          },
+          {
+            text: `Extended or late-night access for students during project and exam seasons in ${place}`,
+          },
+        ],
+      },
+      {
+        title: `Engineering Colleges in ${place} for 2027-28 Session: Internet, Hostels and the Unspoken Basics`,
+        intro: `Wi-Fi, hostels, food, and transport are not "extras" in Engineering Colleges in ${place}—they decide whether a student stays focused. In well-managed B.Tech Colleges in ${place}:`,
+        bullets: [
+          { text: `Internet works reliably in hostels and labs at Engineering Colleges in ${place}` },
+          { text: `Hostels feel safe, clean, and supervised without being suffocating in B.Tech Colleges in ${place}` },
+          { text: `Food stays simple, hygienic, and consistent across Engineering Colleges in ${place}` },
+          { text: `Transport systems remain predictable and safe in ${place}` },
+        ],
+      },
+      {
+        title: `Engineering Colleges in ${place} for 2027-28 Session: Research, Sponsored Projects & Campus Culture`,
+        paragraphs: [
+          `When professors win funded projects and publish actively, the entire classroom benefits. Forward-thinking Engineering Colleges in ${place} involve undergraduates in workshops, conferences, and sponsored industry projects so theory meets practice early.`,
+          `AdmissionQuest.com helps families navigate Engineering Colleges in ${place} with realistic counseling, profile-aligned shortlisting, and clarity on CAP/counselling rounds. Call 8828992899 for engineering admission guidance.`,
+        ],
+      },
+    ];
+  }
+
+  if (category === 'management') {
+    return [
+      {
+        title: `The Management Colleges in ${place}: Charting Your Child's Future with Confidence for 2027-28 Session`,
+        paragraphs: [
+          `Look beyond glossy brochures and rankings while choosing Management Colleges in ${place} for Session 2027-28. Focus on the three pillars of a future-proof MBA offered by the right MBA/PGDM Colleges in ${place}: a curriculum that practices what it preaches, high-impact internships, and essential global exposure.`,
+        ],
+      },
+      {
+        title: `Pillar 1: Designing a Career-Ready Curriculum at Management Colleges in ${place} for 2027-28`,
+        paragraphs: [
+          `The business world is dynamic and demands people who can execute, not just memorize. The structure of the curriculum in Management Colleges in ${place} and leading MBA/PGDM Colleges in ${place} is your first and most important lever when choosing among Management Colleges in ${place} for the 2027-28 Session.`,
+        ],
+      },
+      {
+        title: `Pillar 2: High-Impact Internships as the Bridge to a Career in Management Colleges in ${place}`,
+        paragraphs: [
+          `An internship is more than just a line on a resume; it is the meeting point where classroom theory taught in Management Colleges in ${place} and MBA/PGDM Colleges in ${place} meets real-world business execution. Strong Management Colleges in ${place} prioritize structured summer internships and corporate mentorship.`,
+        ],
+      },
+      {
+        title: `Pillar 3: Unlocking Global Exposure in Management Colleges in ${place} for 2027-28 Session`,
+        paragraphs: [
+          `Even if a graduate plans to work in ${place}, teams, customers, and supply chains span continents. Leading Management Colleges in ${place} and reputed MBA/PGDM Colleges in ${place} integrate global case studies, cross-cultural teamwork, and international industry exposure.`,
+        ],
+      },
+      {
+        title: `Management Colleges in ${place}: How AdmissionQuest.com Simplifies the Journey for 2027-28 Session`,
+        intro: `At AdmissionQuest.com, we match students with the right environment among Management Colleges in ${place} and trusted MBA/PGDM Colleges in ${place} by:`,
+        bullets: [
+          { text: `Shortlisting suitable Management Colleges in ${place} and reputed MBA/PGDM Colleges in ${place}` },
+          { text: `Explaining admission processes, CAT/XAT/CMAT/MAT cutoffs, and GD-PI rounds in simple language` },
+          { text: `Guiding through applications, counseling, and seat confirmation for MBA/PGDM Colleges in ${place}` },
+          { text: `Offering transparent, ethical support—call 8828992899 for management admission help` },
+        ],
+      },
+    ];
+  }
+
+  return [
+    {
+      title: `Verified Colleges & Boarding Schools in ${place} for 2027-28 Session`,
+      paragraphs: [
+        `AdmissionQuest helps families compare verified engineering colleges, management institutes, and residential boarding schools in ${place} with transparent fee structures, accepted entrance exams, campus facilities, and admissions guidance.`,
+      ],
+    },
+  ];
+}
+
+export function getAdmissionQuestFaqs(
+  category: AQCategory,
+  loc: string,
+  totalCount: number,
+): AQFaqItem[] {
+  const place = loc.trim() || 'India';
+  if (category === 'boarding') {
+    return [
+      {
+        question: `1. Why choose a boarding school in ${place} for my child?`,
+        answer: `Boarding schools in ${place} offer academic excellence with a rigorous curriculum, personal development through extracurricular activities and mentorship, character building (independence, responsibility, resilience), cultural diversity, and a safe 24/7 supervised environment.`,
+      },
+      {
+        question: `2. What factors to consider when choosing a ${place} Boarding School?`,
+        answer: `Key factors include academic reputation and board curriculum (CBSE, ICSE, IB, IGCSE), extracurricular & sports activities, qualified faculty, campus facilities (libraries, computer/science labs, hostels), and location suitability in ${place}.`,
+      },
+      {
+        question: `3. What are the average annual fees for boarding schools in ${place}?`,
+        answer: `Basic boarding schools in ${place} range from ₹1,80,000 to ₹2,20,000/year, mid-range schools from ₹2,40,000 to ₹3,50,000/year, and high-end residential schools from ₹4,00,000 to ₹6,00,000+ per year.`,
+      },
+    ];
+  }
+  if (category === 'engineering') {
+    return [
+      {
+        question: `1. How do I shortlist the best Engineering Colleges in ${place} for 2027-28?`,
+        answer: `Compare Engineering Colleges in ${place} on active laboratory infrastructure, faculty mentorship, digital library access, hostel & Wi-Fi reliability, undergraduate research/projects, NAAC/NBA accreditation, and verified placement outcomes.`,
+      },
+      {
+        question: `2. Which entrance exams are accepted by B.Tech Colleges in ${place}?`,
+        answer: `Most Engineering Colleges in ${place} accept JEE Main, state-level CET exams, or institute-specific engineering entrance tests alongside 10+2 PCM eligibility.`,
+      },
+      {
+        question: `3. How can AdmissionQuest help with Engineering admissions in ${place}?`,
+        answer: `AdmissionQuest lists ${totalCount.toLocaleString('en-IN')}+ verified institutions with transparent fees and cutoffs, and offers free one-on-one counselling at 8828992899.`,
+      },
+    ];
+  }
+  if (category === 'management') {
+    return [
+      {
+        question: `1. What should I look for when choosing Management Colleges in ${place} for 2027-28?`,
+        answer: `Evaluate MBA/PGDM Colleges in ${place} across three core pillars: a career-ready curriculum, high-impact summer internships with corporate mentorship, and global business exposure.`,
+      },
+      {
+        question: `2. Which entrance exams are accepted by MBA/PGDM Colleges in ${place}?`,
+        answer: `Management Colleges in ${place} commonly accept CAT, XAT, CMAT, MAT, GMAT, and state MBA CET scores followed by GD/PI rounds.`,
+      },
+      {
+        question: `3. Does AdmissionQuest offer free counselling for Management admissions in ${place}?`,
+        answer: `Yes! Call 8828992899 or click Get Free Counselling to shortlist MBA/PGDM Colleges in ${place} tailored to your score, budget, and career goals.`,
+      },
+    ];
+  }
+  return [
+    {
+      question: `How many verified institutions in ${place} are listed on AdmissionQuest?`,
+      answer: `There are ${totalCount.toLocaleString('en-IN')} verified institutions in ${place} listed with transparent fee structures, courses, and admission timelines.`,
+    },
+    {
+      question: `Does AdmissionQuest offer free counselling for admissions?`,
+      answer: `Yes! Click Get Free Counselling on any listing or profile page to connect with our admissions team at zero cost.`,
+    },
+  ];
+}

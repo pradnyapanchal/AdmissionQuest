@@ -12,8 +12,8 @@ import { FeaturedListingCarousel } from '@/components/FeaturedListingCarousel';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { BelowListingSeoBlock } from '@/components/BelowListingSeoBlock';
-import { findBundledLocationSEO } from '@/lib/seo';
-import { buildListingSEO } from '@/lib/seo';
+import { findBundledLocationSEO, buildListingSEO } from '@/lib/seo';
+import { AQCategory, getAdmissionQuestListingHeader } from '@/lib/admissionquestTemplates';
 import { DEFAULT_FEE_TIERS, fetchFeeTiers, type FeeTierOption } from '@/lib/feeTiers';
 import '@/styles/listing-light-theme.css';
 
@@ -334,44 +334,30 @@ export const ListingClient: React.FC<{
     seoOverride: activeSeoOverride,
   });
 
+  const aqCat: AQCategory =
+    mode === 'boarding_school'
+      ? 'boarding'
+      : section === 'engineering'
+        ? 'engineering'
+        : section === 'management'
+          ? 'management'
+          : 'all';
+
   const computedHeading = (() => {
-    const cleanBase = (dynamicSeo.title || '').replace(/\s*[|\-–]\s*AdmissionQuest\s*$/i, '').trim();
     const loc = city && state ? `${city}, ${state}` : city || state || '';
-    if (mode === 'boarding_school') {
-      const bPrefix = board ? `${board} ` : '';
-      return loc ? `Best ${bPrefix}Boarding Schools in ${loc}` : `Best ${bPrefix}Boarding Schools in India`;
+    const base = getAdmissionQuestListingHeader(aqCat, loc).heading;
+    if (mode === 'boarding_school' && board) {
+      return base.replace('Best Boarding Schools', `Best ${board} Boarding Schools`);
     }
-    if (loc) {
-      const secTitle =
-        section === 'engineering'
-          ? 'Engineering Colleges'
-          : section === 'management'
-            ? 'Management & MBA Colleges'
-            : 'Colleges & Institutes';
-      const degPrefix = course ? `${course} ` : '';
-      return `Best ${degPrefix}${secTitle} in ${loc}`;
+    if (aqCat !== 'boarding' && course) {
+      return base.replace('Engineering Colleges', `${course} Engineering Colleges`).replace('Management Colleges', `${course} Management Colleges`);
     }
-    if (!course && !exam) {
-      if (section === 'engineering') return 'Best Engineering Colleges in India';
-      if (section === 'management') return 'Best Management & MBA Colleges in India';
-      return 'Best Colleges & Institutes in India';
-    }
-    return cleanBase || 'Best Colleges & Boarding Schools in India';
+    return base;
   })();
 
   const computedDescription = (() => {
     const loc = city && state ? `${city}, ${state}` : city || state || 'India';
-    if (mode === 'boarding_school') {
-      const boardLabel = board ? `${board} ` : 'CBSE, ICSE, IB and IGCSE ';
-      return `Compare verified ${boardLabel}residential and day-cum-boarding schools in ${loc} on AdmissionQuest. Review annual tuition and boarding fee structures, hostel and pastoral care standards, sports infrastructure, student-teacher ratios, safety protocols, and admission timelines side by side—with zero paywalls or marketing spin—to shortlist the best residential school for your child.`;
-    }
-    if (section === 'engineering') {
-      return `Compare verified ${course ? `${course} ` : 'B.Tech, B.E., M.Tech and Polytechnic '}engineering colleges in ${loc} on AdmissionQuest. Explore JEE Main, GATE and state CET cutoffs, annual and total tuition fees, highest and average placement packages, NBA/NAAC accreditations, research laboratories, and campus facilities to evaluate real return on investment.`;
-    }
-    if (section === 'management') {
-      return `Compare verified ${course ? `${course} ` : 'MBA, PGDM and BBA '}management colleges in ${loc} on AdmissionQuest. Review CAT, XAT, CMAT and MAT cutoffs, complete fee structures, median and highest placement packages, specializations in Finance, Marketing, HR and Business Analytics, faculty depth, and industry exposure across India.`;
-    }
-    return `Compare verified engineering, management and residential institutions in ${loc} on AdmissionQuest. Filter colleges and universities by annual fee structure, accepted entrance exams (JEE Main, CAT, XAT, CMAT, GATE), ownership (Government & Private), NAAC/NBA accreditation, placement packages, campus facilities, and verified student reviews—helping families make confident, data-backed admission decisions.`;
+    return getAdmissionQuestListingHeader(aqCat, loc).description;
   })();
 
   useEffect(() => {
