@@ -53,6 +53,8 @@ export const ListingClient: React.FC<{
   const [filterSearch, setFilterSearch] = useState('');
   const [showAllStates, setShowAllStates] = useState(false);
   const [showAllCities, setShowAllCities] = useState(false);
+  const cityStripRef = React.useRef<HTMLDivElement | null>(null);
+  const [cityStripPaused, setCityStripPaused] = useState(false);
   const shortOpt = (s: string, max = 28) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
   const [facets, setFacets] = useState<{
     sections?: string[];
@@ -233,8 +235,68 @@ export const ListingClient: React.FC<{
     city,
     degree: course,
     count,
-    seoOverride: initialSeo,
+    seoOverride: city || state || board || course || exam ? null : initialSeo,
   });
+
+  const computedHeading = (() => {
+    const cleanBase = (dynamicSeo.title || '').replace(/\s*[|\-–]\s*AdmissionQuest\s*$/i, '').trim();
+    const loc = city && state ? `${city}, ${state}` : city || state || '';
+    if (mode === 'boarding_school') {
+      const bPrefix = board ? `${board} ` : '';
+      return loc ? `Best ${bPrefix}Boarding Schools in ${loc}` : `Best ${bPrefix}Boarding Schools in India`;
+    }
+    if (loc) {
+      const secTitle =
+        section === 'engineering'
+          ? 'Engineering Colleges'
+          : section === 'management'
+            ? 'Management & MBA Colleges'
+            : 'Colleges & Institutes';
+      const degPrefix = course ? `${course} ` : '';
+      return `Best ${degPrefix}${secTitle} in ${loc}`;
+    }
+    if (!course && !exam) {
+      if (section === 'engineering') return 'Best Engineering Colleges in India';
+      if (section === 'management') return 'Best Management & MBA Colleges in India';
+      return 'Explore Top Colleges & Institutes in India';
+    }
+    return cleanBase || 'Explore Top Colleges & Boarding Schools';
+  })();
+
+  const computedDescription = (() => {
+    const loc = city && state ? `${city}, ${state}` : city || state || 'India';
+    if (mode === 'boarding_school') {
+      const boardLabel = board ? `${board} ` : 'CBSE, ICSE, IB and IGCSE ';
+      return `Compare verified ${boardLabel}residential and day-cum-boarding schools in ${loc} on AdmissionQuest. Review annual tuition and boarding fees, hostel facilities, sports infrastructure, student-teacher ratios, safety standards, and admission timelines to shortlist the best fit for your child.`;
+    }
+    if (section === 'engineering') {
+      return `Compare verified ${course ? `${course} ` : 'B.Tech, B.E. and M.Tech '}engineering colleges in ${loc} on AdmissionQuest. Explore JEE Main and state CET cutoffs, annual tuition fees, highest and average placement packages, NBA/NAAC accreditations, laboratories, and campus facilities.`;
+    }
+    if (section === 'management') {
+      return `Compare verified ${course ? `${course} ` : 'MBA, PGDM and BBA '}management colleges in ${loc} on AdmissionQuest. Review CAT, XAT, CMAT and MAT cutoffs, complete fee structures, median placement packages, specializations in Finance, Marketing and Analytics, and alumni networks.`;
+    }
+    return `Compare verified engineering, management and residential institutions in ${loc} on AdmissionQuest. Filter by annual fee structure, accepted entrance exams, placement records, rankings, campus facilities and student reviews without paywalls or pressure.`;
+  })();
+
+  useEffect(() => {
+    if (typeof document !== 'undefined' && computedHeading) {
+      document.title = `${computedHeading} | AdmissionQuest`;
+    }
+  }, [computedHeading]);
+
+  useEffect(() => {
+    const el = cityStripRef.current;
+    if (!el || cityStripPaused) return;
+    const id = window.setInterval(() => {
+      if (document.hidden) return;
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: 190, behavior: 'smooth' });
+      }
+    }, 2600);
+    return () => window.clearInterval(id);
+  }, [cityStripPaused, facets.cities, state]);
 
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
@@ -290,8 +352,8 @@ export const ListingClient: React.FC<{
     >
       <SiteHeader />
 
-      <main className="w-full min-h-[82vh] px-3 sm:px-4 md:px-8 pt-6 sm:pt-8 pb-8">
-        <div className="w-full space-y-4 sm:space-y-5">
+      <main className="w-full min-h-[82vh] px-3 sm:px-4 md:px-8 pt-5 sm:pt-6 pb-8">
+        <div className="w-full space-y-3 sm:space-y-4">
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs pt-1">
             <Breadcrumbs items={breadcrumbItems} />
             <div className="flex flex-wrap items-center gap-2">
@@ -325,16 +387,7 @@ export const ListingClient: React.FC<{
               className="text-2xl sm:text-3xl md:text-[2.35rem] font-semibold leading-tight text-[#0b2249] tracking-tight"
               style={{ fontFamily: "'Fraunces', Georgia, serif" }}
             >
-              {(() => {
-                const rawTitle = (dynamicSeo.title || '').replace(/\s*[|\-–]\s*AdmissionQuest\s*$/i, '').trim();
-                if (!city && !state && !course) {
-                  if (mode === 'boarding_school') return 'Best Boarding Schools in India';
-                  if (section === 'engineering') return 'Best Engineering Colleges in India';
-                  if (section === 'management') return 'Best Management & MBA Colleges in India';
-                  return 'Explore Top Colleges & Institutes in India';
-                }
-                return rawTitle || 'Explore Top Colleges & Boarding Schools';
-              })()}
+              {computedHeading}
             </h1>
             <svg className="mx-auto w-44 h-3" viewBox="0 0 180 12" fill="none" aria-hidden="true">
               <path d="M4 9 C54 2, 126 2, 176 9" stroke="url(#aqListHeadCurve)" strokeWidth="2.8" strokeLinecap="round" />
@@ -347,18 +400,10 @@ export const ListingClient: React.FC<{
               </defs>
             </svg>
             {(() => {
-              const fallbackDesc =
-                mode === 'boarding_school'
-                  ? 'Compare verified CBSE, ICSE, IB and IGCSE residential schools across India by annual tuition and boarding fees, hostel life, sports infrastructure, faculty ratios, safety standards and admission timelines. Filter by state, city, gender type and fee budget to shortlist the right campus for your child.'
-                  : section === 'engineering'
-                    ? 'Compare verified B.Tech, B.E., M.Tech and Diploma engineering colleges across India by JEE Main and state CET cutoffs, annual tuition fees, highest and average placement packages, NBA/NAAC accreditations, laboratories and hostel facilities across top Indian cities.'
-                    : section === 'management'
-                      ? 'Compare verified MBA, PGDM and BBA business schools across India by CAT, XAT, CMAT and MAT cutoffs, complete fee structures, median placement packages, specializations in Finance, Marketing and Analytics, and alumni networks.'
-                      : 'Compare verified engineering, management and residential institutions across India by annual fee structure, accepted entrance exams, placement records, rankings, campus facilities and verified student reviews. Use filters below to narrow by state, city, ownership or budget.';
               const descText =
-                !city && !state && !course
-                  ? fallbackDesc
-                  : initialSeo?.seo_description || dynamicSeo.description || fallbackDesc;
+                !city && !state && !board && !course && !exam && initialSeo?.seo_description
+                  ? initialSeo.seo_description
+                  : computedDescription;
               const isLong = descText.length > 145;
               return (
                 <div className="max-w-2xl mx-auto">
@@ -547,9 +592,16 @@ export const ListingClient: React.FC<{
             city={city}
           />
 
-          {/* EXPLORE BY CITY IN INDIA / SELECTED STATE */}
+          {/* EXPLORE BY CITY IN INDIA / SELECTED STATE (AUTO-MOVING, GRADIENT CARDS, NO PERSISTENT SCROLLBAR) */}
           {facets.cities && facets.cities.length > 0 && (
-            <section aria-label="Explore by City" className="space-y-3 pt-1 pb-2">
+            <section
+              aria-label="Explore by City"
+              className="space-y-2.5 pt-0 pb-1"
+              onMouseEnter={() => setCityStripPaused(true)}
+              onMouseLeave={() => setCityStripPaused(false)}
+              onTouchStart={() => setCityStripPaused(true)}
+              onTouchEnd={() => setCityStripPaused(false)}
+            >
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8]">
@@ -563,37 +615,47 @@ export const ListingClient: React.FC<{
                   </h2>
                 </div>
                 <span className="text-xs font-medium text-[#4d6288]">
-                  Scroll horizontally to view all {facets.cities.length} cities
+                  {facets.cities.length} cities · auto-sliding
                 </span>
               </div>
-              <div className="flex items-stretch gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
-                {facets.cities.slice(0, 30).map((ct) => {
-                  const active = city === ct;
-                  return (
-                    <Link
-                      key={ct}
-                      href={buildParamHref('city', active ? '' : ct)}
-                      scroll={false}
-                      className={`min-w-[162px] shrink-0 rounded-2xl border p-4 transition no-underline shadow-xs hover:shadow-md ${
-                        active
-                          ? 'bg-[#eff6ff] border-[#1d4ed8] ring-2 ring-[#1d4ed8]/15'
-                          : 'bg-white border-[#bfdbfe] hover:border-[#1d4ed8]'
-                      }`}
-                    >
-                      <span
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${
-                          active ? 'bg-[#1d4ed8] text-white' : 'bg-[#eff6ff] text-[#1d4ed8]'
+              <div
+                ref={cityStripRef}
+                className="flex items-stretch gap-3 overflow-x-auto pb-1 scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {(() => {
+                  const orderedCities = city && facets.cities.includes(city)
+                    ? [city, ...facets.cities.filter((c) => c !== city)]
+                    : facets.cities;
+                  return orderedCities.slice(0, 36).map((ct) => {
+                    const active = city === ct;
+                    return (
+                      <Link
+                        key={ct}
+                        href={buildParamHref('city', active ? '' : ct)}
+                        scroll={false}
+                        className={`min-w-[168px] shrink-0 rounded-2xl border p-4 transition no-underline shadow-xs hover:shadow-md ${
+                          active
+                            ? 'bg-gradient-to-br from-[#0b1e4d] to-[#1d4ed8] border-[#0b1e4d] text-white'
+                            : 'bg-gradient-to-br from-white via-[#f4f8ff] to-[#e4efff] border-[#bfdbfe] hover:border-[#1d4ed8] text-[#0b1e4d]'
                         }`}
                       >
-                        <Building2 className="w-4 h-4" />
-                      </span>
-                      <div className="text-sm font-bold text-[#0b1e4d] truncate">{ct}</div>
-                      <div className="text-xs text-[#4d6288] mt-0.5 truncate">
-                        {state || (mode === 'boarding_school' ? 'Boarding Hub' : 'Education Hub')}
-                      </div>
-                    </Link>
-                  );
-                })}
+                        <span
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${
+                            active ? 'bg-white/20 text-white' : 'bg-white border border-[#bfdbfe] text-[#1d4ed8] shadow-xs'
+                          }`}
+                        >
+                          <Building2 className="w-4 h-4" />
+                        </span>
+                        <div className={`text-sm font-bold truncate ${active ? 'text-white' : 'text-[#0b1e4d]'}`}>
+                          {ct}
+                        </div>
+                        <div className={`text-xs mt-0.5 truncate ${active ? 'text-blue-100' : 'text-[#4d6288]'}`}>
+                          {state || (mode === 'boarding_school' ? 'Boarding Hub' : 'Education Hub')}
+                        </div>
+                      </Link>
+                    );
+                  });
+                })()}
               </div>
             </section>
           )}

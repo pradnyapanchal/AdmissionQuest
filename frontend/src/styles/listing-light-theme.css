@@ -214,12 +214,12 @@ body.aq-listing-light .aq-listing-root a.bg-gradient-to-r {
   color: #ffffff !important;
   border-color: #1d4ed8 !important;
 }
-/* Segmented pills, SEO tables & BelowListingSeoBlock on Light Theme (scoped to main, NEVER footer!) */
-body.aq-listing-light .aq-listing-root main .inline-flex.rounded-full {
+/* Segmented pills, SEO tables & BelowListingSeoBlock on Light Theme (scoped to div, NEVER buttons or footer!) */
+body.aq-listing-light .aq-listing-root main div.inline-flex.rounded-full {
   background: #e6eefc !important;
   border-color: rgba(37, 99, 235, 0.22) !important;
 }
-body.aq-listing-light .aq-listing-root main .inline-flex.rounded-full button:not(.bg-\[\#2563eb\]):not(.bg-\[\#3d7bff\]) {
+body.aq-listing-light .aq-listing-root main div.inline-flex.rounded-full button:not(.bg-\[\#2563eb\]):not(.bg-\[\#3d7bff\]) {
   color: #1d3f7a !important;
 }
 body.aq-listing-light footer#footer a.rounded-full {
