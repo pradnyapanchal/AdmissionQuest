@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { getLocationHref } from '@/lib/seo';
 
 interface SiteFooterProps {
   siteConfig?: {
@@ -126,22 +127,22 @@ const FOOTER_COLUMNS = [
       { label: 'Executive MBA', href: '/mba-colleges' },
       { label: 'Average CTC Insights', href: '/management-colleges' },
       { label: 'PGDM Programmes', href: '/pgdm-colleges' },
-      { label: 'Pune Management Hub', href: '/management-colleges-in-pune' },
-      { label: 'Mumbai Tier-1 B-Schools', href: '/management-colleges-in-mumbai' },
-      { label: 'Delhi NCR Institutions', href: '/management-colleges-in-delhi' },
+      { label: 'Pune Management Hub', href: '/management-college-in-pune' },
+      { label: 'Mumbai Tier-1 B-Schools', href: '/management-college-in-mumbai' },
+      { label: 'Delhi NCR Institutions', href: '/management-college-available-in-delhi-ncr' },
     ],
   },
   {
     title: 'State Portals',
     links: [
-      { label: 'Maharashtra (MHT-CET)', href: '/engineering-colleges-in-maharashtra' },
-      { label: 'Karnataka (KEA)', href: '/engineering-colleges-in-karnataka' },
-      { label: 'Delhi NCR (JAC)', href: '/engineering-colleges?state=Delhi' },
-      { label: 'Tamil Nadu (TNEA)', href: '/engineering-colleges-in-tamil-nadu' },
-      { label: 'Uttar Pradesh (UPTAC)', href: '/engineering-colleges-in-uttar-pradesh' },
-      { label: 'Telangana (TS-EAMCET)', href: '/engineering-colleges-in-telangana' },
-      { label: 'West Bengal (WBJEE)', href: '/engineering-colleges-in-west-bengal' },
-      { label: 'Uttarakhand (UTU)', href: '/engineering-colleges-in-uttarakhand' },
+      { label: 'Maharashtra (MHT-CET)', href: '/engineering-college-available-in-maharashtra' },
+      { label: 'Karnataka (KEA)', href: '/engineering-college-available-in-karnataka' },
+      { label: 'Delhi NCR (JAC)', href: '/engineering-college-available-in-delhi-ncr' },
+      { label: 'Tamil Nadu (TNEA)', href: '/engineering-college-available-in-tamil-nadu' },
+      { label: 'Uttar Pradesh (UPTAC)', href: '/engineering-college-available-in-uttar-pradesh' },
+      { label: 'Telangana (TS-EAMCET)', href: '/engineering-college-available-in-telangana' },
+      { label: 'West Bengal (WBJEE)', href: '/engineering-college-available-in-west-bengal' },
+      { label: 'Uttarakhand (UTU)', href: '/engineering-college-available-in-uttarakhand' },
     ],
   },
   {
@@ -271,7 +272,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
         })),
         ...topCities.slice(0, 6).map((city) => ({
           label: `Top Colleges in ${city}`,
-          href: `/colleges?city=${encodeURIComponent(city)}`,
+          href: getLocationHref({ mode: 'colleges', city }),
         })),
       ];
     }
@@ -279,11 +280,11 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
       return [
         ...topCities.map((city) => ({
           label: `MBA / Management Colleges in ${city}`,
-          href: `/management-colleges?city=${encodeURIComponent(city)}`,
+          href: getLocationHref({ mode: 'colleges', section: 'management', city }),
         })),
         ...topStates.map((st) => ({
           label: `Management Colleges in ${st}`,
-          href: `/management-colleges?state=${encodeURIComponent(st)}`,
+          href: getLocationHref({ mode: 'colleges', section: 'management', state: st }),
         })),
       ];
     }
@@ -291,22 +292,22 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
       return [
         ...topCities.map((city) => ({
           label: `Engineering / B.Tech Colleges in ${city}`,
-          href: `/engineering-colleges?city=${encodeURIComponent(city)}`,
+          href: getLocationHref({ mode: 'colleges', section: 'engineering', city }),
         })),
         ...topStates.map((st) => ({
           label: `Engineering Colleges in ${st}`,
-          href: `/engineering-colleges?state=${encodeURIComponent(st)}`,
+          href: getLocationHref({ mode: 'colleges', section: 'engineering', state: st }),
         })),
       ];
     }
     return [
       ...topCities.map((city) => ({
         label: `Boarding Schools in ${city}`,
-        href: `/boarding-schools?city=${encodeURIComponent(city)}`,
+        href: getLocationHref({ mode: 'boarding_school', city }),
       })),
       ...topStates.map((st) => ({
         label: `Boarding Schools in ${st}`,
-        href: `/boarding-schools?state=${encodeURIComponent(st)}`,
+        href: getLocationHref({ mode: 'boarding_school', state: st }),
       })),
     ];
   }, [searchTab, dbCities, dbStates, dbCourses]);
@@ -540,12 +541,11 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
 
           <ul className="mt-5 flex flex-wrap gap-2">
             {visibleCities.map((city) => {
-              const href =
-                cityTab === 'boarding_school'
-                  ? `/boarding-schools?city=${encodeURIComponent(city)}`
-                  : cityTab === 'engineering'
-                    ? `/engineering-colleges?city=${encodeURIComponent(city)}`
-                    : `/management-colleges?city=${encodeURIComponent(city)}`;
+              const href = getLocationHref({
+                mode: cityTab === 'boarding_school' ? 'boarding_school' : 'colleges',
+                section: cityTab === 'boarding_school' ? '' : cityTab,
+                city,
+              });
               return (
                 <li key={`${cityTab}-${city}`} className="inline-flex">
                   <Link

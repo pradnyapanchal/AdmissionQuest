@@ -191,8 +191,13 @@ export function findBundledLocationSEO({
         : section === 'engineering'
           ? 'engineering'
           : '';
-  const st = (state || '').trim().toLowerCase();
-  const ct = (city || '').trim().toLowerCase();
+  const normLoc = (s?: string) => {
+    const raw = (s || '').trim().toLowerCase().replace(/&/g, 'and').replace(/\s+/g, ' ');
+    if (raw === 'delhi') return 'delhi ncr';
+    return raw;
+  };
+  const st = normLoc(state);
+  const ct = normLoc(city);
   const typesToCheck = inst ? [inst] : ['engineering', 'management'];
 
   for (const t of typesToCheck) {
@@ -203,13 +208,53 @@ export function findBundledLocationSEO({
     if (ct) {
       const m = BUNDLED_BY_LOC.get(`${t}|city|${ct}`);
       if (m) return m;
+      if (ct === 'delhi ncr') {
+        const m2 = BUNDLED_BY_LOC.get(`${t}|city|new delhi`) || BUNDLED_BY_LOC.get(`${t}|city|delhi`);
+        if (m2) return m2;
+      }
     }
     if (st) {
       const m = BUNDLED_BY_LOC.get(`${t}|state|${st}`);
       if (m) return m;
+      if (st === 'delhi ncr') {
+        const m2 = BUNDLED_BY_LOC.get(`${t}|state|new delhi`);
+        if (m2) return m2;
+      }
     }
   }
   return null;
+}
+
+export function getLocationHref({
+  mode = 'colleges',
+  section = '',
+  state = '',
+  city = '',
+}: {
+  mode?: 'colleges' | 'boarding_school';
+  section?: string;
+  state?: string;
+  city?: string;
+}): string {
+  const match = findBundledLocationSEO({ mode, section, state, city });
+  if (match?.url_path) return `/${match.url_path}`;
+  const slug = toLocationSlug(city || state);
+  if (!slug) {
+    if (mode === 'boarding_school') return '/boarding-schools';
+    if (section === 'engineering') return '/engineering-colleges';
+    if (section === 'management') return '/management-colleges';
+    return '/colleges';
+  }
+  if (city) {
+    if (mode === 'boarding_school') return `/boarding-school-in-${slug}`;
+    if (section === 'management') return `/management-college-in-${slug}`;
+    if (section === 'engineering') return `/engineering-college-in-${slug}`;
+    return `/city/${slug}`;
+  }
+  if (mode === 'boarding_school') return `/boarding-school-available-in-${slug}`;
+  if (section === 'management') return `/management-college-available-in-${slug}`;
+  if (section === 'engineering') return `/engineering-college-available-in-${slug}`;
+  return `/engineering-college-available-in-${slug}`;
 }
 
 export async function fetchListingSEO(pageKey: string) {

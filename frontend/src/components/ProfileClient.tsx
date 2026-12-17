@@ -11,6 +11,7 @@ import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { ProfileReviewsSection } from './ProfileReviewsSection';
 import { PortalLoadingLogo } from './PortalLoadingLogo';
+import { getLocationHref } from '@/lib/seo';
 import '@/styles/profile-ribbon.css';
 
 type TabKey = string;
@@ -3126,12 +3127,12 @@ export const ProfileClient: React.FC<{
               All {kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges'} →
             </Link>
             {data.state && (
-              <Link href={`${backHref}?state=${encodeURIComponent(data.state)}`} className="px-3 py-1.5 rounded-full bg-white border border-slate-200 font-semibold text-[#0e2140] hover:border-[#1d4ed8] transition no-underline">
+              <Link href={getLocationHref({ mode: kind === 'boarding_school' ? 'boarding_school' : 'colleges', section: kind === 'boarding_school' ? '' : (data.sections?.[0] || 'engineering'), state: data.state })} className="px-3 py-1.5 rounded-full bg-white border border-slate-200 font-semibold text-[#0e2140] hover:border-[#1d4ed8] transition no-underline">
                 {kind === 'boarding_school' ? 'Schools' : 'Colleges'} in {data.state}
               </Link>
             )}
             {data.city && (
-              <Link href={`${backHref}?city=${encodeURIComponent(data.city)}`} className="px-3 py-1.5 rounded-full bg-white border border-slate-200 font-semibold text-[#0e2140] hover:border-[#1d4ed8] transition no-underline">
+              <Link href={getLocationHref({ mode: kind === 'boarding_school' ? 'boarding_school' : 'colleges', section: kind === 'boarding_school' ? '' : (data.sections?.[0] || 'engineering'), state: data.state || '', city: data.city })} className="px-3 py-1.5 rounded-full bg-white border border-slate-200 font-semibold text-[#0e2140] hover:border-[#1d4ed8] transition no-underline">
                 {kind === 'boarding_school' ? 'Schools' : 'Colleges'} in {data.city}
               </Link>
             )}

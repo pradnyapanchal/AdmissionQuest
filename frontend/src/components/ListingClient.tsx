@@ -12,7 +12,7 @@ import { FeaturedListingCarousel } from '@/components/FeaturedListingCarousel';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { BelowListingSeoBlock } from '@/components/BelowListingSeoBlock';
-import { findBundledLocationSEO, buildListingSEO } from '@/lib/seo';
+import { findBundledLocationSEO, buildListingSEO, getLocationHref } from '@/lib/seo';
 import { AQCategory, AQGuideSection, getAdmissionQuestGuideSections, getAdmissionQuestListingHeader } from '@/lib/admissionquestTemplates';
 import { DEFAULT_FEE_TIERS, fetchFeeTiers, type FeeTierOption } from '@/lib/feeTiers';
 import '@/styles/listing-light-theme.css';
@@ -433,7 +433,7 @@ export const ListingClient: React.FC<{
             href: state || city ? `/colleges${section ? `?section=${section}` : ''}` : undefined,
           },
         ]),
-    ...(state ? [{ label: state, href: city ? `${mode === 'boarding_school' ? '/boarding-schools' : '/colleges'}?state=${encodeURIComponent(state)}` : undefined }] : []),
+    ...(state ? [{ label: state, href: city ? getLocationHref({ mode, section, state }) : undefined }] : []),
     ...(city ? [{ label: city }] : []),
   ];
 

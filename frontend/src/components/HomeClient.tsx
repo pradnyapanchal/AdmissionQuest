@@ -7,7 +7,7 @@ import { api, CollegeItem, BoardingSchoolItem } from '../lib/api';
 import { TicketCard } from '../components/TicketCard';
 import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
-import { BUNDLED_CORE_SEO, findBundledLocationSEO } from '../lib/seo';
+import { BUNDLED_CORE_SEO, findBundledLocationSEO, getLocationHref } from '../lib/seo';
 import { NotificationBell } from '../components/NotificationBell';
 import { EntryPromoModal } from '../components/EntryPromoModal';
 import { ExactHeroBackdrop, MobileGalaxyOverlay } from './ExactHeroBackdrop';
@@ -1824,10 +1824,7 @@ export const HomeClient: React.FC<{
                         customCityImages[cName.toLowerCase()] ||
                         cityPhotos[cName.toLowerCase()] ||
                         fallbackPool[idx % fallbackPool.length];
-                      const seoCity = findBundledLocationSEO({ mode: 'colleges', city: cName });
-                      const cityHref = seoCity?.url_path
-                        ? `/${seoCity.url_path}`
-                        : `/colleges?city=${encodeURIComponent(c.city)}`;
+                      const cityHref = getLocationHref({ mode: 'colleges', city: cName });
                       return (
                         <Link
                           key={`${c.city}-${idx}`}
@@ -1876,10 +1873,7 @@ export const HomeClient: React.FC<{
                   <div className="aq-marquee-track-right">
                     {loopStates.map((s: any, idx: number) => {
                       const img = statePhotos[String(s.state || '').toLowerCase()] || fallbackStates[idx % fallbackStates.length];
-                      const seoState = findBundledLocationSEO({ mode: 'colleges', state: String(s.state || '') });
-                      const stateHref = seoState?.url_path
-                        ? `/${seoState.url_path}`
-                        : `/colleges?state=${encodeURIComponent(s.state)}`;
+                      const stateHref = getLocationHref({ mode: 'colleges', state: String(s.state || '') });
                       return (
                         <Link
                           key={`${s.state}-${idx}`}
