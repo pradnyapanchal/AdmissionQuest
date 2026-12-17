@@ -22,6 +22,8 @@ export function InstitutionRankerAdmin() {
   const [items, setItems] = useState<RankItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [savingId, setSavingId] = useState<number | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [rankDrafts, setRankDrafts] = useState<Record<number, string>>({});
   const [msg, setMsg] = useState('');
 
@@ -148,10 +150,121 @@ export function InstitutionRankerAdmin() {
 
       {msg && <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">{msg}</div>}
 
+      {(() => {
+        const displayed = items
+          .filter((it) => viewFilter === 'all' || Boolean(it.manual_rank || it.is_featured))
+          .sort((a, b) => (a.manual_rank || 99999) - (b.manual_rank || 99999));
+        const allSelected = displayed.length > 0 && displayed.every((it) => selectedIds.has(it.id));
+        const toggleAll = () => {
+          setSelectedIds((prev) => {
+            const next = new Set(prev);
+            if (allSelected) displayed.forEach((it) => next.delete(it.id));
+            else displayed.forEach((it) => next.add(it.id));
+            return next;
+          });
+        };
+        const runBulk = async (actionType: 'featured_on' | 'featured_off' | 'clear_all') => {
+          const ids = Array.from(selectedIds);
+          if (ids.length === 0) return;
+          setBulkBusy(true);
+          setMsg('');
+          try {
+            if (actionType === 'featured_on' || actionType === 'featured_off') {
+              await api.post('/display-counts/', {
+                action: 'bulk_toggle_featured',
+                is_featured: actionType === 'featured_on',
+                items: ids.map((id) => ({ kind, id })),
+              });
+              setItems((prev) =>
+                prev.map((x) => (selectedIds.has(x.id) ? { ...x, is_featured: actionType === 'featured_on' } : x))
+              );
+              setMsg(`${ids.length} institutions ${actionType === 'featured_on' ? 'marked Featured' : 'removed from Featured'}.`);
+            } else {
+              await Promise.all(
+                ids.map((id) => api.post('/set-rank/', { kind, id, manual_rank: null, is_featured: false }))
+              );
+              setItems((prev) =>
+                prev.map((x) => (selectedIds.has(x.id) ? { ...x, manual_rank: null, is_featured: false } : x))
+              );
+              setRankDrafts((prev) => {
+                const next = { ...prev };
+                ids.forEach((id) => {
+                  next[id] = '';
+                });
+                return next;
+              });
+              setMsg(`Removed rank & featured status from ${ids.length} institutions.`);
+            }
+            setSelectedIds(new Set());
+          } catch (e: any) {
+            setMsg(e?.response?.data?.error || 'Could not update selected institutions.');
+          } finally {
+            setBulkBusy(false);
+          }
+        };
+        return (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleAll}
+                  className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  {allSelected ? 'Deselect All' : `Select All (${displayed.length})`}
+                </button>
+                {selectedIds.size > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIds(new Set())}
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-500 cursor-pointer"
+                  >
+                    Clear ({selectedIds.size})
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold text-slate-600">{selectedIds.size} selected</span>
+                <button
+                  type="button"
+                  disabled={bulkBusy || selectedIds.size === 0}
+                  onClick={() => void runBulk('featured_on')}
+                  className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold cursor-pointer disabled:opacity-40"
+                >
+                  ★ Set Selected Featured
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkBusy || selectedIds.size === 0}
+                  onClick={() => void runBulk('featured_off')}
+                  className="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-40"
+                >
+                  ☆ Remove Featured
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkBusy || selectedIds.size === 0}
+                  onClick={() => void runBulk('clear_all')}
+                  className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-40"
+                >
+                  ✕ Remove Selected Ranks
+                </button>
+              </div>
+            </div>
+
       <div className="overflow-x-auto border border-slate-200 rounded-xl">
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
             <tr>
+              <th className="px-3 py-2.5 w-9">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={toggleAll}
+                  aria-label="Select all"
+                  className="rounded border-slate-300 cursor-pointer"
+                />
+              </th>
               <th className="px-4 py-2.5">Institution</th>
               <th className="px-4 py-2.5">Location</th>
               <th className="px-4 py-2.5">Rating</th>
@@ -163,18 +276,31 @@ export function InstitutionRankerAdmin() {
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={6}><PortalLoadingLogo inline light label="Loading institutions..." /></td>
+                <td colSpan={7}><PortalLoadingLogo inline light label="Loading institutions..." /></td>
               </tr>
-            ) : items.length === 0 ? (
+            ) : displayed.length === 0 ? (
               <tr>
-                <td colSpan={6} className="p-6 text-center text-slate-400">No matching institutions found.</td>
+                <td colSpan={7} className="p-6 text-center text-slate-400">No matching institutions found.</td>
               </tr>
             ) : (
-              items
-                .filter((it) => viewFilter === 'all' || Boolean(it.manual_rank || it.is_featured))
-                .sort((a, b) => (a.manual_rank || 99999) - (b.manual_rank || 99999))
-                .map((item) => (
-                <tr key={item.id} className="hover:bg-slate-50/70">
+              displayed.map((item) => (
+                <tr key={item.id} className={`hover:bg-slate-50/70 ${selectedIds.has(item.id) ? 'bg-amber-50/40' : ''}`}>
+                  <td className="px-3 py-2.5">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(item.id)}
+                      onChange={() =>
+                        setSelectedIds((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(item.id)) next.delete(item.id);
+                          else next.add(item.id);
+                          return next;
+                        })
+                      }
+                      aria-label={`Select ${item.name}`}
+                      className="rounded border-slate-300 cursor-pointer"
+                    />
+                  </td>
                   <td className="px-4 py-2.5 font-semibold text-slate-900">{item.name}</td>
                   <td className="px-4 py-2.5 text-slate-600">{[item.city, item.state].filter(Boolean).join(', ')}</td>
                   <td className="px-4 py-2.5 text-amber-600 font-semibold">
@@ -250,6 +376,9 @@ export function InstitutionRankerAdmin() {
           </tbody>
         </table>
       </div>
+          </>
+        );
+      })()}
     </div>
   );
 }

@@ -106,6 +106,8 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg, initialS
   const [saving, setSaving] = useState(false);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
@@ -267,6 +269,67 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg, initialS
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const visibleRows = showAllRows ? filtered : filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const toggleSelectKey = (key: string) => {
+    setSelectedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const allVisibleSelected =
+    visibleRows.length > 0 && visibleRows.every((r) => selectedKeys.has(`${r.kind}:${r.id}`));
+
+  const toggleSelectAllVisible = () => {
+    setSelectedKeys((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) {
+        visibleRows.forEach((r) => next.delete(`${r.kind}:${r.id}`));
+      } else {
+        visibleRows.forEach((r) => next.add(`${r.kind}:${r.id}`));
+      }
+      return next;
+    });
+  };
+
+  const selectAllFiltered = () => {
+    setSelectedKeys(new Set(filtered.map((r) => `${r.kind}:${r.id}`)));
+  };
+
+  const clearSelection = () => setSelectedKeys(new Set());
+
+  const bulkSetFeatured = async (nextState: boolean) => {
+    if (selectedKeys.size === 0) return;
+    setBulkBusy(true);
+    setMsg('');
+    setErr('');
+    try {
+      const items = Array.from(selectedKeys).map((k) => {
+        const [kind, idStr] = k.split(':');
+        return { kind, id: Number(idStr) };
+      });
+      await api.post('/display-counts/', {
+        action: 'bulk_toggle_featured',
+        is_featured: nextState,
+        items,
+      });
+      await load();
+      const note = `${items.length} institution${items.length === 1 ? '' : 's'} ${
+        nextState ? 'marked as Featured' : 'removed from Featured'
+      }.`;
+      setMsg(note);
+      setParentMsg?.(note);
+      emitSync('Bulk Featured Update', note);
+      setSelectedKeys(new Set());
+      await onRefresh?.();
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not update selected institutions.');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
 
   const filteredReviews = useMemo(() => {
     const q = reviewSearch.trim().toLowerCase();
@@ -801,6 +864,56 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg, initialS
               : 'Manual review display counts never alter, duplicate, or delete actual review records. Switching back to Dynamic automatically shows the latest genuine count.'}
           </div>
 
+          {/* Bulk Select All / Particular Actions Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleSelectAllVisible}
+                className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                {allVisibleSelected ? 'Deselect Page' : `Select Page (${visibleRows.length})`}
+              </button>
+              <button
+                type="button"
+                onClick={selectAllFiltered}
+                className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                Select All Filtered ({filtered.length})
+              </button>
+              {selectedKeys.size > 0 && (
+                <button
+                  type="button"
+                  onClick={clearSelection}
+                  className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                >
+                  Clear ({selectedKeys.size})
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold text-slate-600">
+                {selectedKeys.size} selected
+              </span>
+              <button
+                type="button"
+                disabled={bulkBusy || selectedKeys.size === 0}
+                onClick={() => void bulkSetFeatured(true)}
+                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold cursor-pointer disabled:opacity-40"
+              >
+                {bulkBusy ? 'Updating...' : '★ Set Selected Featured'}
+              </button>
+              <button
+                type="button"
+                disabled={bulkBusy || selectedKeys.size === 0}
+                onClick={() => void bulkSetFeatured(false)}
+                className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-40"
+              >
+                {bulkBusy ? 'Updating...' : '✕ Remove Selected Featured'}
+              </button>
+            </div>
+          </div>
+
           {loading ? (
             <div className="py-12 text-center text-xs text-slate-500">Loading entire database...</div>
           ) : (
@@ -808,6 +921,15 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg, initialS
               <table className="w-full text-xs">
                 <thead className="bg-slate-50 text-slate-600 text-left">
                   <tr>
+                    <th className="px-3 py-2.5 w-9">
+                      <input
+                        type="checkbox"
+                        checked={allVisibleSelected}
+                        onChange={toggleSelectAllVisible}
+                        aria-label="Select all visible institutions"
+                        className="rounded border-slate-300 cursor-pointer"
+                      />
+                    </th>
                     <th className="px-3 py-2.5">Institution</th>
                     <th className="px-3 py-2.5">Featured Status</th>
                     {section === 'counts' ? (
@@ -838,7 +960,16 @@ export function ViewsAndReviewsPanel({ onRefresh, setMsg: setParentMsg, initialS
                     const displayedReviews = rMode === 'manual' ? (ov.reviews_count !== '' ? Number(ov.reviews_count) : actualReviews) : actualReviews;
 
                     return (
-                      <tr key={key} className="hover:bg-slate-50/70 align-top">
+                      <tr key={key} className={`hover:bg-slate-50/70 align-top ${selectedKeys.has(key) ? 'bg-amber-50/40' : ''}`}>
+                        <td className="px-3 py-2.5">
+                          <input
+                            type="checkbox"
+                            checked={selectedKeys.has(key)}
+                            onChange={() => toggleSelectKey(key)}
+                            aria-label={`Select ${item.name}`}
+                            className="rounded border-slate-300 cursor-pointer mt-1"
+                          />
+                        </td>
                         <td className="px-3 py-2.5">
                           <div className="font-semibold text-slate-900">{item.name}</div>
                           <div className="text-[11px] text-slate-500">

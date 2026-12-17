@@ -417,6 +417,10 @@ export const SuperAdminDashboard: React.FC = () => {
 
   // Showcase (Featured, Top Ranked, Recommended)
   const [showcaseTarget, setShowcaseTarget] = useState<'featured' | 'rankings' | 'recommended'>('featured');
+  const [showcaseSelectedIds, setShowcaseSelectedIds] = useState<Set<number>>(new Set());
+  const [showcaseBulkAddIds, setShowcaseBulkAddIds] = useState<Set<number>>(new Set());
+  const [showcaseBulkSearch, setShowcaseBulkSearch] = useState('');
+  const [showcaseBulkBusy, setShowcaseBulkBusy] = useState(false);
   const [showcaseForm, setShowcaseForm] = useState({
     kind: 'college',
     institution_id: '',
@@ -1577,7 +1581,10 @@ export const SuperAdminDashboard: React.FC = () => {
                   <button
                     key={t}
                     type="button"
-                    onClick={() => setShowcaseTarget(t)}
+                    onClick={() => {
+                      setShowcaseTarget(t);
+                      setShowcaseSelectedIds(new Set());
+                    }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize ${
                       showcaseTarget === t ? 'bg-blue-600 text-white' : 'bg-white border border-slate-300 text-slate-500'
                     }`}
@@ -1589,7 +1596,7 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
 
             <form onSubmit={handleAddShowcase} className="grid grid-cols-1 md:grid-cols-6 gap-3">
-              <select value={showcaseForm.kind} onChange={(e) => setShowcaseForm({ ...showcaseForm, kind: e.target.value, institution_id: '' })} className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <select value={showcaseForm.kind} onChange={(e) => { setShowcaseForm({ ...showcaseForm, kind: e.target.value, institution_id: '' }); setShowcaseBulkAddIds(new Set()); }} className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
                 <option value="college">College</option>
                 <option value="boarding_school">Boarding School</option>
               </select>
@@ -1612,26 +1619,190 @@ export const SuperAdminDashboard: React.FC = () => {
               <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-[#0f1e3d] hover:bg-[#1a3366] text-white font-medium px-3.5 py-1.5 transition cursor-pointer shadow-2xs justify-center">+ Add to {showcaseTarget}</button>
             </form>
 
-            <div className="space-y-2">
-              {(showcaseTarget === 'featured' ? featured : showcaseTarget === 'rankings' ? rankings : recommended).map((item) => (
-                <div key={item.id} className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200 text-sm">
-                  <div>
-                    <strong>{item.college_data?.name || item.boarding_school_data?.name}</strong>{' '}
-                    <span className="text-xs text-blue-600">({item.section} · {item.rank_display || item.badge})</span>
+            {/* Bulk Multi-Select Add for Featured / Top Ranked / Recommended */}
+            {(() => {
+              const pool = (showcaseForm.kind === 'college' ? colleges : schools).filter((it) => {
+                const q = showcaseBulkSearch.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  (it.name || '').toLowerCase().includes(q) ||
+                  (it.city || '').toLowerCase().includes(q) ||
+                  (it.state || '').toLowerCase().includes(q)
+                );
+              });
+              const poolSlice = pool.slice(0, 100);
+              const allPoolSelected = poolSlice.length > 0 && poolSlice.every((it) => showcaseBulkAddIds.has(it.id));
+              const handleBulkAddShowcase = async () => {
+                if (showcaseBulkAddIds.size === 0) return;
+                setShowcaseBulkBusy(true);
+                try {
+                  const ids = Array.from(showcaseBulkAddIds);
+                  await Promise.all(
+                    ids.map((id, idx) => {
+                      const payload: Record<string, any> = {
+                        section: showcaseForm.section,
+                        order: idx,
+                        is_active: true,
+                        [showcaseForm.kind === 'college' ? 'college' : 'boarding_school']: id,
+                      };
+                      if (showcaseTarget === 'rankings') {
+                        payload.rank_display = showcaseForm.rank_display || `#${idx + 1}`;
+                        payload.metric_label = showcaseForm.metric_label;
+                        payload.metric_value = showcaseForm.metric_value;
+                      } else {
+                        payload.badge = showcaseForm.badge || (showcaseTarget === 'recommended' ? 'Recommended' : 'Featured');
+                      }
+                      return api.post(`/sections/${showcaseTarget}/`, payload);
+                    })
+                  );
+                  setMsg(`Added ${ids.length} institutions to ${showcaseTarget}!`);
+                  setShowcaseBulkAddIds(new Set());
+                  loadAll();
+                } catch {
+                  setMsg(`Failed to bulk-add to ${showcaseTarget}.`);
+                } finally {
+                  setShowcaseBulkBusy(false);
+                }
+              };
+              return (
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-slate-800">
+                      Bulk Select &amp; Add to {showcaseTarget === 'rankings' ? 'Top Ranked' : showcaseTarget}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        value={showcaseBulkSearch}
+                        onChange={(e) => setShowcaseBulkSearch(e.target.value)}
+                        placeholder="Filter institutions..."
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs w-48"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowcaseBulkAddIds((prev) => {
+                            const next = new Set(prev);
+                            if (allPoolSelected) poolSlice.forEach((it) => next.delete(it.id));
+                            else poolSlice.forEach((it) => next.add(it.id));
+                            return next;
+                          });
+                        }}
+                        className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 cursor-pointer"
+                      >
+                        {allPoolSelected ? 'Deselect All' : `Select All (${poolSlice.length})`}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={showcaseBulkBusy || showcaseBulkAddIds.size === 0}
+                        onClick={() => void handleBulkAddShowcase()}
+                        className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer disabled:opacity-40"
+                      >
+                        {showcaseBulkBusy ? 'Adding...' : `+ Add Selected (${showcaseBulkAddIds.size})`}
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await api.delete(`/sections/${showcaseTarget}/${item.id}/`);
-                      loadAll();
-                    }}
-                    className="text-xs text-red-600 hover:underline"
-                  >
-                    Remove
-                  </button>
+                  <div className="max-h-40 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 text-xs">
+                    {poolSlice.map((it) => (
+                      <label key={it.id} className="flex items-center gap-2 px-2 py-1 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-blue-50/40">
+                        <input
+                          type="checkbox"
+                          checked={showcaseBulkAddIds.has(it.id)}
+                          onChange={() =>
+                            setShowcaseBulkAddIds((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(it.id)) next.delete(it.id);
+                              else next.add(it.id);
+                              return next;
+                            })
+                          }
+                        />
+                        <span className="truncate font-medium text-slate-800">{it.name}</span>
+                        <span className="text-[10px] text-slate-400 shrink-0">{it.city}</span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
-              ))}
-            </div>
+              );
+            })()}
+
+            {(() => {
+              const activeList = showcaseTarget === 'featured' ? featured : showcaseTarget === 'rankings' ? rankings : recommended;
+              const allShowcaseSelected = activeList.length > 0 && activeList.every((it) => showcaseSelectedIds.has(it.id));
+              return (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowcaseSelectedIds((prev) => {
+                            const next = new Set(prev);
+                            if (allShowcaseSelected) activeList.forEach((it) => next.delete(it.id));
+                            else activeList.forEach((it) => next.add(it.id));
+                            return next;
+                          });
+                        }}
+                        className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 cursor-pointer"
+                      >
+                        {allShowcaseSelected ? 'Deselect All' : `Select All (${activeList.length})`}
+                      </button>
+                      <span className="text-[11px] font-semibold text-slate-600">{showcaseSelectedIds.size} selected</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={showcaseBulkBusy || showcaseSelectedIds.size === 0}
+                      onClick={async () => {
+                        setShowcaseBulkBusy(true);
+                        try {
+                          await Promise.all(
+                            Array.from(showcaseSelectedIds).map((id) => api.delete(`/sections/${showcaseTarget}/${id}/`))
+                          );
+                          setShowcaseSelectedIds(new Set());
+                          loadAll();
+                        } finally {
+                          setShowcaseBulkBusy(false);
+                        }
+                      }}
+                      className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-40"
+                    >
+                      ✕ Remove Selected ({showcaseSelectedIds.size})
+                    </button>
+                  </div>
+                  {activeList.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between bg-white p-3 rounded-xl border border-slate-200 text-sm">
+                      <div className="flex items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={showcaseSelectedIds.has(item.id)}
+                          onChange={() =>
+                            setShowcaseSelectedIds((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(item.id)) next.delete(item.id);
+                              else next.add(item.id);
+                              return next;
+                            })
+                          }
+                        />
+                        <div>
+                          <strong>{item.college_data?.name || item.boarding_school_data?.name}</strong>{' '}
+                          <span className="text-xs text-blue-600">({item.section} · {item.rank_display || item.badge})</span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await api.delete(`/sections/${showcaseTarget}/${item.id}/`);
+                          loadAll();
+                        }}
+                        className="text-xs text-red-600 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
         </div>
 
         <div className={tab === 'seo' ? 'space-y-8' : 'hidden'}>

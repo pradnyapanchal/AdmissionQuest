@@ -2270,6 +2270,112 @@ class DisplayCountsView(views.APIView):
             resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
             return resp
 
+        if action_name == 'bulk_toggle_featured':
+            featured = bool(request.data.get('is_featured'))
+            items_in = request.data.get('items') or []
+            col_ids = []
+            sch_ids = []
+            for entry in items_in:
+                if not isinstance(entry, dict):
+                    continue
+                ek = str(entry.get('kind') or 'college').strip()
+                try:
+                    eid = int(entry.get('id'))
+                except Exception:
+                    continue
+                if ek == 'boarding_school':
+                    sch_ids.append(eid)
+                else:
+                    col_ids.append(eid)
+
+            if not col_ids and not sch_ids:
+                return Response({'error': 'No valid items provided.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            if col_ids:
+                College.objects.filter(id__in=col_ids).update(is_featured=featured)
+                if featured:
+                    existing_c = set(
+                        FeaturedInstitution.objects.filter(college_id__in=col_ids).values_list('college_id', flat=True)
+                    )
+                    to_create_c = []
+                    for c_obj in College.objects.filter(id__in=col_ids).exclude(id__in=existing_c):
+                        sec_name = (c_obj.sections or ['engineering'])[0]
+                        if sec_name not in ('engineering', 'management', 'boarding_school'):
+                            sec_name = 'engineering'
+                        to_create_c.append(
+                            FeaturedInstitution(college=c_obj, section=sec_name, badge='Featured', is_active=True)
+                        )
+                    if to_create_c:
+                        FeaturedInstitution.objects.bulk_create(to_create_c, ignore_conflicts=True)
+                else:
+                    FeaturedInstitution.objects.filter(college_id__in=col_ids).delete()
+
+            if sch_ids:
+                BoardingSchool.objects.filter(id__in=sch_ids).update(is_featured=featured)
+                if featured:
+                    existing_s = set(
+                        FeaturedInstitution.objects.filter(boarding_school_id__in=sch_ids).values_list('boarding_school_id', flat=True)
+                    )
+                    to_create_s = [
+                        FeaturedInstitution(boarding_school_id=sid, section='boarding_school', badge='Featured', is_active=True)
+                        for sid in sch_ids
+                        if sid not in existing_s
+                    ]
+                    if to_create_s:
+                        FeaturedInstitution.objects.bulk_create(to_create_s, ignore_conflicts=True)
+                else:
+                    FeaturedInstitution.objects.filter(boarding_school_id__in=sch_ids).delete()
+
+            if not featured:
+                sec, _ = HomepageSection.objects.get_or_create(
+                    section_key='display_counts',
+                    defaults={'title': 'Display Counts', 'content': {}},
+                )
+                overrides = dict(sec.content) if isinstance(sec.content, dict) else {}
+                changed_ov = False
+                for cid in col_ids:
+                    ok_key = f'college:{cid}'
+                    if isinstance(overrides.get(ok_key), dict):
+                        ent = dict(overrides[ok_key])
+                        ent['views_mode'] = 'dynamic'
+                        ent['reviews_mode'] = 'dynamic'
+                        overrides[ok_key] = ent
+                        changed_ov = True
+                for sid in sch_ids:
+                    ok_key = f'boarding_school:{sid}'
+                    if isinstance(overrides.get(ok_key), dict):
+                        ent = dict(overrides[ok_key])
+                        ent['views_mode'] = 'dynamic'
+                        ent['reviews_mode'] = 'dynamic'
+                        overrides[ok_key] = ent
+                        changed_ov = True
+                if changed_ov:
+                    sec.content = overrides
+                    sec.save()
+
+            from .serializers import clear_aq_request_display_cache
+            cache.delete('aq_display_counts')
+            cache.delete('aq_featured_keys')
+            cache.delete('aq_homepage_aggregate')
+            clear_aq_request_display_cache()
+
+            total_updated = len(col_ids) + len(sch_ids)
+            record_change_and_notify(
+                request.user,
+                'featured_institution',
+                'bulk',
+                f'Bulk {"Featured" if featured else "Unfeatured"} {total_updated} institutions',
+                'update',
+                None,
+                {'count': total_updated, 'is_featured': featured},
+                notify_owners=False,
+                notify_admins=True,
+                admin_link='/super-admin?tab=featured-schools',
+            )
+            resp = Response({'ok': True, 'updated': total_updated, 'is_featured': featured})
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+            return resp
+
         kind = str(request.data.get('kind') or 'college').strip()
         inst_id = request.data.get('id')
         if not inst_id:
