@@ -5,9 +5,11 @@ import WebVitalsReporter from '@/components/WebVitalsReporter';
 import DynamicFavicon from '@/components/DynamicFavicon';
 
 export const metadata: Metadata = {
-  title: 'AdmissionQuest – Find the right school or college',
+  title: 'Find Top Boarding Schools & Colleges in India | AdmissionQuest.com',
   description:
-    'Compare verified fees, admission dates and rankings across management, engineering colleges and boarding schools in India.',
+    'Simplify your search with AdmissionQuest.com. Explore top boarding schools, engineering colleges, and management institutes in India. View fees, and academic details, and apply online with ease. Find the perfect educational institution today! Updated 15 September 2026',
+  keywords:
+    'AdmissionQuest.com, Admission Quest, boarding schools India, engineering colleges India, management colleges India, admissions India, online application India, best colleges India',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

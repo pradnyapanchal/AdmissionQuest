@@ -180,68 +180,29 @@ export const BelowListingSeoBlock: React.FC<{
           <p className="text-xs sm:text-sm leading-relaxed text-[#2c4466]">
             {seo?.intro_paragraph || seo?.seo_description || defaultCategoryIntro}
           </p>
-          {(seo?.seo_title || seo?.seo_description || seo?.focus_keyword || seo?.full_meta_keywords) && (
-            <div className="mt-3 rounded-xl bg-white/90 border border-[#bfdbfe] p-3.5 space-y-2.5 text-xs">
-              {seo?.seo_title && (
-                <div>
-                  <span className="font-bold text-[#0b1e4d]">SEO Title: </span>
-                  <span className="text-[#1e3a8a]">{seo.seo_title}</span>
-                </div>
-              )}
-              {seo?.seo_description && (
-                <div>
-                  <span className="font-bold text-[#0b1e4d]">SEO Description: </span>
-                  <span className="text-[#334e7b]">{seo.seo_description}</span>
-                </div>
-              )}
-              {seo?.canonical_url && (
-                <div>
-                  <span className="font-bold text-[#0b1e4d]">Canonical URL: </span>
-                  <span className="text-[#1d4ed8] break-all">{seo.canonical_url}</span>
-                </div>
-              )}
-              {(seo?.full_meta_keywords || seo?.focus_keyword) && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  <span className="font-bold text-[#0b1e4d] mr-1">Keywords:</span>
-                  {String(seo.full_meta_keywords || seo.focus_keyword)
-                    .split(',')
-                    .map((kw) => kw.trim())
-                    .filter(Boolean)
-                    .map((kw) => (
-                      <span
-                        key={kw}
-                        className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-semibold text-[#1d4ed8]"
-                      >
-                        {kw}
-                      </span>
-                    ))}
-                </div>
-              )}
-              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#e2ecfb]">
-                <span className="font-bold text-[#0b1e4d] mr-1">Affiliated Directories:</span>
-                {[
-                  { label: 'CBSE State', href: '/affiliated/cbse/state' },
-                  { label: 'CBSE City', href: '/affiliated/cbse/city' },
-                  { label: 'ICSE State', href: '/affiliated/icse/state' },
-                  { label: 'ICSE City', href: '/affiliated/icse/city' },
-                  { label: 'IB State', href: '/affiliated/ib/state' },
-                  { label: 'IB City', href: '/affiliated/ib/city' },
-                  { label: 'IGCSE State', href: '/affiliated/igcse/state' },
-                  { label: 'IGCSE City', href: '/affiliated/igcse/city' },
-                  { label: 'State Board (State)', href: '/affiliated/state-board/state' },
-                  { label: 'State Board (City)', href: '/affiliated/state-board/city' },
-                ].map((af) => (
-                  <Link
-                    key={af.href}
-                    href={af.href}
-                    className="px-2.5 py-0.5 rounded-full bg-white border border-[#cbd5e1] text-[11px] font-semibold text-[#0b1e4d] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition no-underline"
-                  >
-                    {af.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5 pt-2">
+            <span className="font-bold text-xs text-[#0b1e4d] mr-1">Affiliated Directories:</span>
+            {[
+              { label: 'CBSE State', href: '/affiliated/cbse/state' },
+              { label: 'CBSE City', href: '/affiliated/cbse/city' },
+              { label: 'ICSE State', href: '/affiliated/icse/state' },
+              { label: 'ICSE City', href: '/affiliated/icse/city' },
+              { label: 'IB State', href: '/affiliated/ib/state' },
+              { label: 'IB City', href: '/affiliated/ib/city' },
+              { label: 'IGCSE State', href: '/affiliated/igcse/state' },
+              { label: 'IGCSE City', href: '/affiliated/igcse/city' },
+              { label: 'State Board (State)', href: '/affiliated/state-board/state' },
+              { label: 'State Board (City)', href: '/affiliated/state-board/city' },
+            ].map((af) => (
+              <Link
+                key={af.href}
+                href={af.href}
+                className="px-2.5 py-0.5 rounded-full bg-white border border-[#cbd5e1] text-[11px] font-semibold text-[#0b1e4d] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition no-underline"
+              >
+                {af.label}
+              </Link>
+            ))}
+          </div>
         </div>
 
         {/* Key Highlights Summary Table */}

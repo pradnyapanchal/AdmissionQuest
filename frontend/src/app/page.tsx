@@ -8,9 +8,11 @@ export async function generateMetadata(): Promise<Metadata> {
     fetchInitialHomeData(),
   ]);
   const sc = hp?.homepage?.content?.site_config || {};
+  const isDefaultTitle = (t?: string) =>
+    !t || t.trim() === 'AdmissionQuest – Find the right school or college' || t.trim() === 'AdmissionQuest';
   const title =
-    seo?.seo_title ||
-    (sc.seo_title && sc.seo_title !== 'AdmissionQuest – Find the right school or college' ? sc.seo_title : '') ||
+    (!isDefaultTitle(seo?.seo_title) ? seo?.seo_title : '') ||
+    (!isDefaultTitle(sc.seo_title) ? sc.seo_title : '') ||
     BUNDLED_CORE_SEO.home.seo_title!;
   const description =
     seo?.seo_description ||
@@ -22,7 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title,
     description,
     keywords:
+      seo?.full_meta_keywords ||
       seo?.focus_keyword ||
+      BUNDLED_CORE_SEO.home.full_meta_keywords ||
       'AdmissionQuest.com, Admission Quest, boarding schools India, engineering colleges India, management colleges India, admissions India, online application India, best colleges India',
     robots: parseMetaRobots(seo?.meta_robots),
     alternates: {

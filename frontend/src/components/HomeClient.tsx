@@ -888,29 +888,6 @@ export const HomeClient: React.FC<{
                 <span>Search</span>
               </button>
             </form>
-            <div
-              className="aq-hero-seo-strip"
-              style={{
-                marginTop: '12px',
-                padding: '10px 14px',
-                borderRadius: '14px',
-                background: 'rgba(255, 255, 255, 0.92)',
-                border: '1px solid rgba(147, 197, 253, 0.7)',
-                boxShadow: '0 8px 20px -10px rgba(11, 30, 77, 0.28)',
-                fontSize: '12px',
-                lineHeight: 1.45,
-                color: '#0b1e4d',
-              }}
-            >
-              <div>
-                <strong style={{ color: '#1d4ed8' }}>SEO Title: </strong>
-                <span>{BUNDLED_CORE_SEO.home.seo_title}</span>
-              </div>
-              <div style={{ marginTop: '3px', color: '#334e7b' }}>
-                <strong style={{ color: '#0b1e4d' }}>SEO Description: </strong>
-                <span>{BUNDLED_CORE_SEO.home.seo_description}</span>
-              </div>
-            </div>
             {smartOpen && searchQ.trim().length > 0 && (
               <div
                 style={{
@@ -2879,65 +2856,6 @@ export const HomeClient: React.FC<{
                 </Link>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Homepage SEO Overview & Metadata */}
-      <section className="w-full px-4 sm:px-6 lg:px-10 py-6 bg-[#f8fbff] border-t border-[#dbe7f7]">
-        <div className="max-w-7xl mx-auto rounded-2xl bg-white border border-[#bfdbfe] p-4 sm:p-5 space-y-2 text-xs shadow-xs">
-          <div>
-            <span className="font-bold text-[#0b1e4d]">SEO Title: </span>
-            <span className="text-[#1e3a8a]">{BUNDLED_CORE_SEO.home.seo_title}</span>
-          </div>
-          <div>
-            <span className="font-bold text-[#0b1e4d]">SEO Description: </span>
-            <span className="text-[#334e7b]">{BUNDLED_CORE_SEO.home.seo_description}</span>
-          </div>
-          <div>
-            <span className="font-bold text-[#0b1e4d]">Canonical URL: </span>
-            <span className="text-[#1d4ed8]">{BUNDLED_CORE_SEO.home.canonical_url}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            <span className="font-bold text-[#0b1e4d] mr-1">Keywords:</span>
-            {String(BUNDLED_CORE_SEO.home.focus_keyword || '')
-              .split(',')
-              .map((kw) => kw.trim())
-              .filter(Boolean)
-              .map((kw) => (
-                <span
-                  key={kw}
-                  className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-semibold text-[#1d4ed8]"
-                >
-                  {kw}
-                </span>
-              ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#e2ecfb]">
-            <span className="font-bold text-[#0b1e4d] mr-1">Affiliated & Category Directories:</span>
-            {[
-              { label: 'Engineering Colleges', href: '/engineering-colleges' },
-              { label: 'Management Colleges', href: '/management-colleges' },
-              { label: 'Boarding Schools', href: '/boarding-schools' },
-              { label: 'CBSE State', href: '/affiliated/cbse/state' },
-              { label: 'CBSE City', href: '/affiliated/cbse/city' },
-              { label: 'ICSE State', href: '/affiliated/icse/state' },
-              { label: 'ICSE City', href: '/affiliated/icse/city' },
-              { label: 'IB State', href: '/affiliated/ib/state' },
-              { label: 'IB City', href: '/affiliated/ib/city' },
-              { label: 'IGCSE State', href: '/affiliated/igcse/state' },
-              { label: 'IGCSE City', href: '/affiliated/igcse/city' },
-              { label: 'State Board (State)', href: '/affiliated/state-board/state' },
-              { label: 'State Board (City)', href: '/affiliated/state-board/city' },
-            ].map((af) => (
-              <Link
-                key={af.href}
-                href={af.href}
-                className="px-2.5 py-0.5 rounded-full bg-white border border-[#cbd5e1] text-[11px] font-semibold text-[#0b1e4d] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition no-underline"
-              >
-                {af.label}
-              </Link>
-            ))}
           </div>
         </div>
       </section>

@@ -361,10 +361,23 @@ export const ListingClient: React.FC<{
   })();
 
   useEffect(() => {
-    if (typeof document !== 'undefined' && computedHeading) {
-      document.title = `${computedHeading} | AdmissionQuest`;
+    if (typeof document === 'undefined') return;
+    if (dynamicSeo.title) {
+      document.title = dynamicSeo.title;
     }
-  }, [computedHeading]);
+    const syncMeta = (name: string, val?: string) => {
+      if (!val) return;
+      let el = document.querySelector(`meta[name="${name}"]`) as HTMLMetaElement | null;
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute('name', name);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', val);
+    };
+    syncMeta('description', dynamicSeo.description);
+    syncMeta('keywords', activeSeoOverride?.full_meta_keywords || activeSeoOverride?.focus_keyword || `${computedHeading}, AdmissionQuest`);
+  }, [dynamicSeo.title, dynamicSeo.description, computedHeading, activeSeoOverride]);
 
   useEffect(() => {
     const el = cityStripRef.current;
@@ -519,16 +532,6 @@ export const ListingClient: React.FC<{
             })()}
             <div className="text-[11px] font-medium text-[#4d6288] tabular-nums">
               Showing {items.length} of {count.toLocaleString('en-IN')} · Page {page} of {totalPages}
-            </div>
-            <div className="max-w-3xl mx-auto rounded-xl bg-white/90 border border-[#bfdbfe] px-3.5 py-2 text-left text-[11px] sm:text-xs shadow-xs space-y-0.5">
-              <div>
-                <span className="font-bold text-[#0b1e4d]">SEO Title: </span>
-                <span className="text-[#1e3a8a]">{dynamicSeo.title}</span>
-              </div>
-              <div>
-                <span className="font-bold text-[#0b1e4d]">SEO Description: </span>
-                <span className="text-[#334e7b]">{dynamicSeo.description}</span>
-              </div>
             </div>
             <CategoryContactBar
               category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
