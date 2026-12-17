@@ -208,7 +208,9 @@ function resolveBuiltInListingSlug(slug: string) {
     return { page_key: clean, ...exactMap[clean] };
   }
 
-  const locMatch = clean.match(/^(engineering-colleges|management-colleges|boarding-schools)-in-(.+)$/);
+  const locMatch = clean.match(
+    /^(engineering-colleges?|management-colleges?|management-college-available|boarding-schools?)-in-(.+)$/,
+  );
   if (locMatch) {
     const [, prefix, rawLoc] = locMatch;
     const locName = rawLoc
@@ -217,9 +219,9 @@ function resolveBuiltInListingSlug(slug: string) {
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(' ');
     const institution_type =
-      prefix === 'boarding-schools'
+      prefix.startsWith('boarding-school')
         ? 'boarding_school'
-        : prefix === 'management-colleges'
+        : prefix.startsWith('management-college')
           ? 'management'
           : 'engineering';
     const label =
@@ -241,10 +243,10 @@ function resolveBuiltInListingSlug(slug: string) {
       institution_type,
       ...(isState ? { state: bundled?.state || locName } : { city: bundled?.city || locName, state: bundled?.state || '' }),
       h1: bundled?.h1 || `Best ${label} in ${locName}`,
-      seo_title: bundled?.seo_title || `Best ${label} in ${locName} 2026: Fees, Rankings & Admission`,
+      seo_title: bundled?.seo_title || `Best ${label} in ${locName} for 2027-28 Session | AdmissionQuest`,
       seo_description:
         bundled?.seo_description ||
-        `Compare verified ${label.toLowerCase()} in ${locName} by fees, entrance exams, placements and campus facilities.`,
+        `Find complete list of Best ${label} in ${locName}. Get detailed info on Admissions, Annual Fees, Address, Contact No., and Updates for 2027-28 Session.`,
     };
   }
   return null;
@@ -265,7 +267,7 @@ async function resolveCustomLandingPage(slug: string) {
   } catch {
     // Fallback to built-in clean URLs below
   }
-  return resolveBuiltInListingSlug(clean) || findBundledSEOBySlug(clean);
+  return findBundledSEOBySlug(clean) || resolveBuiltInListingSlug(clean);
 }
 
 export async function generateMetadata({
