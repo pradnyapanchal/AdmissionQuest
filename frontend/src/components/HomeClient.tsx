@@ -422,10 +422,12 @@ export const HomeClient: React.FC<{
     const sections = [
       'top',
       'paths',
+      'boards',
       'browse',
       'journey',
       'eligibility',
       'featured',
+      'recommended',
       'rankings',
       'packages',
       'places',
