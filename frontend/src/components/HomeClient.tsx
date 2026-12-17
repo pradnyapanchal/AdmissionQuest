@@ -7,7 +7,7 @@ import { api, CollegeItem, BoardingSchoolItem } from '../lib/api';
 import { TicketCard } from '../components/TicketCard';
 import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
-import { BUNDLED_CORE_SEO } from '../lib/seo';
+import { BUNDLED_CORE_SEO, findBundledLocationSEO } from '../lib/seo';
 import { NotificationBell } from '../components/NotificationBell';
 import { EntryPromoModal } from '../components/EntryPromoModal';
 import { ExactHeroBackdrop, MobileGalaxyOverlay } from './ExactHeroBackdrop';
@@ -1824,11 +1824,15 @@ export const HomeClient: React.FC<{
                         customCityImages[cName.toLowerCase()] ||
                         cityPhotos[cName.toLowerCase()] ||
                         fallbackPool[idx % fallbackPool.length];
+                      const seoCity = findBundledLocationSEO({ mode: 'colleges', city: cName });
+                      const cityHref = seoCity?.url_path
+                        ? `/${seoCity.url_path}`
+                        : `/colleges?city=${encodeURIComponent(c.city)}`;
                       return (
                         <Link
                           key={`${c.city}-${idx}`}
                           className="aq-city-card"
-                          href={`/colleges?city=${encodeURIComponent(c.city)}`}
+                          href={cityHref}
                         >
                           <img src={img} alt={`${c.city} colleges`} />
                           <div className="aq-city-meta">
@@ -1872,11 +1876,15 @@ export const HomeClient: React.FC<{
                   <div className="aq-marquee-track-right">
                     {loopStates.map((s: any, idx: number) => {
                       const img = statePhotos[String(s.state || '').toLowerCase()] || fallbackStates[idx % fallbackStates.length];
+                      const seoState = findBundledLocationSEO({ mode: 'colleges', state: String(s.state || '') });
+                      const stateHref = seoState?.url_path
+                        ? `/${seoState.url_path}`
+                        : `/colleges?state=${encodeURIComponent(s.state)}`;
                       return (
                         <Link
                           key={`${s.state}-${idx}`}
                           className="aq-city-card aq-state-photo-card"
-                          href={`/colleges?state=${encodeURIComponent(s.state)}`}
+                          href={stateHref}
                         >
                           <img src={img} alt={`${s.state} colleges`} />
                           <div className="aq-city-meta">
@@ -2863,6 +2871,10 @@ export const HomeClient: React.FC<{
             <span className="font-bold text-[#0b1e4d]">SEO Description: </span>
             <span className="text-[#334e7b]">{BUNDLED_CORE_SEO.home.seo_description}</span>
           </div>
+          <div>
+            <span className="font-bold text-[#0b1e4d]">Canonical URL: </span>
+            <span className="text-[#1d4ed8]">{BUNDLED_CORE_SEO.home.canonical_url}</span>
+          </div>
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
             <span className="font-bold text-[#0b1e4d] mr-1">Keywords:</span>
             {String(BUNDLED_CORE_SEO.home.focus_keyword || '')
@@ -2877,6 +2889,32 @@ export const HomeClient: React.FC<{
                   {kw}
                 </span>
               ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#e2ecfb]">
+            <span className="font-bold text-[#0b1e4d] mr-1">Affiliated & Category Directories:</span>
+            {[
+              { label: 'Engineering Colleges', href: '/engineering-colleges' },
+              { label: 'Management Colleges', href: '/management-colleges' },
+              { label: 'Boarding Schools', href: '/boarding-schools' },
+              { label: 'CBSE State', href: '/affiliated/cbse/state' },
+              { label: 'CBSE City', href: '/affiliated/cbse/city' },
+              { label: 'ICSE State', href: '/affiliated/icse/state' },
+              { label: 'ICSE City', href: '/affiliated/icse/city' },
+              { label: 'IB State', href: '/affiliated/ib/state' },
+              { label: 'IB City', href: '/affiliated/ib/city' },
+              { label: 'IGCSE State', href: '/affiliated/igcse/state' },
+              { label: 'IGCSE City', href: '/affiliated/igcse/city' },
+              { label: 'State Board (State)', href: '/affiliated/state-board/state' },
+              { label: 'State Board (City)', href: '/affiliated/state-board/city' },
+            ].map((af) => (
+              <Link
+                key={af.href}
+                href={af.href}
+                className="px-2.5 py-0.5 rounded-full bg-white border border-[#cbd5e1] text-[11px] font-semibold text-[#0b1e4d] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition no-underline"
+              >
+                {af.label}
+              </Link>
+            ))}
           </div>
         </div>
       </section>

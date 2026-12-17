@@ -12,6 +12,7 @@ import { FeaturedListingCarousel } from '@/components/FeaturedListingCarousel';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { BelowListingSeoBlock } from '@/components/BelowListingSeoBlock';
+import { findBundledLocationSEO } from '@/lib/seo';
 import { buildListingSEO } from '@/lib/seo';
 import { DEFAULT_FEE_TIERS, fetchFeeTiers, type FeeTierOption } from '@/lib/feeTiers';
 import '@/styles/listing-light-theme.css';
@@ -236,16 +237,35 @@ export const ListingClient: React.FC<{
       state: 'state-boarding-schools',
     };
 
-    if (targetState && prefix !== 'colleges') {
-      base = `/${prefix}-in-${toSlug(targetState)}`;
-      next.delete('state');
+    if (targetState && !targetCity) {
+      const seoMatch = findBundledLocationSEO({
+        mode: mode === 'boarding_school' ? 'boarding_school' : 'colleges',
+        section: targetSection,
+        state: targetState,
+      });
+      if (seoMatch?.url_path) {
+        base = `/${seoMatch.url_path}`;
+        next.delete('state');
+      } else if (prefix !== 'colleges') {
+        base = `/${prefix}-in-${toSlug(targetState)}`;
+        next.delete('state');
+      }
     } else if (!targetState && targetCity) {
-      if (prefix !== 'colleges') {
+      const seoMatch = findBundledLocationSEO({
+        mode: mode === 'boarding_school' ? 'boarding_school' : 'colleges',
+        section: targetSection,
+        city: targetCity,
+      });
+      if (seoMatch?.url_path) {
+        base = `/${seoMatch.url_path}`;
+        next.delete('city');
+      } else if (prefix !== 'colleges') {
         base = `/${prefix}-in-${toSlug(targetCity)}`;
+        next.delete('city');
       } else {
         base = `/city/${toSlug(targetCity)}`;
+        next.delete('city');
       }
-      next.delete('city');
     } else if (!targetState && !targetCity && mode === 'boarding_school' && targetBoard && boardSlugMap[targetBoard.toLowerCase()]) {
       base = `/${boardSlugMap[targetBoard.toLowerCase()]}`;
       next.delete('board');

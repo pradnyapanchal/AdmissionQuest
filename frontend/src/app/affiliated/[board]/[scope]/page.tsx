@@ -17,6 +17,7 @@ const BOARD_MAP: Record<string, string> = {
   icse: 'ICSE',
   igcse: 'IGCSE',
   state: 'State',
+  'state-board': 'State',
 };
 
 export async function generateMetadata({
@@ -30,12 +31,15 @@ export async function generateMetadata({
     return { title: 'Not Found | AdmissionQuest' };
   }
   const scopeTitle = scope === 'city' ? 'City Wise' : 'State Wise';
-  const title = `${scopeTitle} ${boardLabel} Boarding Schools in India | AdmissionQuest`;
-  const description = `Explore verified ${boardLabel} affiliated boarding schools in India by ${scope}. Compare annual fees, hostel facilities, and admission timelines on AdmissionQuest.`;
+  const title = `${scopeTitle} ${boardLabel} Boarding Schools in India | AdmissionQuest.com`;
+  const description = `Explore verified ${boardLabel} affiliated boarding schools in India by ${scope}. Compare annual fees, hostel facilities, and admission timelines on AdmissionQuest.com.`;
+  const keywords = `${boardLabel} boarding schools India, ${scopeTitle} ${boardLabel} boarding schools, affiliated boarding schools India, AdmissionQuest.com`;
   const canonical = `${SITE_URL}/affiliated/${board.toLowerCase()}/${scope}`;
   return {
     title,
     description,
+    keywords,
+    robots: { index: true, follow: true },
     alternates: { canonical },
     openGraph: { title, description, url: canonical, siteName: 'AdmissionQuest', type: 'website' },
   };
