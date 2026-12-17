@@ -27,7 +27,7 @@ export default function DynamicFavicon({ faviconUrl }: { faviconUrl?: string }) 
       applyFavicon(faviconUrl);
       return;
     }
-    api('/colleges/homepage/')
+    api('/sections/homepage/')
       .then((res) => {
         const sc = res.data?.site_config || res.data?.content?.course_images?._site_config || {};
         if (sc.favicon_url) applyFavicon(sc.favicon_url);
