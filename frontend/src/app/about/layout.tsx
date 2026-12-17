@@ -14,7 +14,6 @@ export const metadata: Metadata = {
     description:
       'Discover how AdmissionQuest.com simplifies your search for top boarding schools, engineering, and management colleges in India. Get expert guidance and apply today.',
     url: `${SITE_URL}/about`,
-    siteName: 'AdmissionQuest',
     type: 'website',
   },
 };

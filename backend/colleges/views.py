@@ -699,6 +699,122 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
 
+    @action(detail=False, methods=['get'], url_path='affiliated-summary', permission_classes=[AllowAny])
+    def affiliated_summary(self, request):
+        from collections import Counter, defaultdict
+        from django.utils.text import slugify
+
+        board_param = (request.query_params.get('board') or '').strip()
+        board_norm = board_param.lower().replace('-', ' ').strip()
+
+        rows = list(BoardingSchool.objects.values_list('state', 'city', 'boards'))
+        board_counts = Counter()
+        board_display = {}
+
+        def _clean(val):
+            return ' '.join(str(val or '').strip().split())
+
+        for _, _, arr in rows:
+            if not arr:
+                continue
+            seen_in_row = set()
+            for raw_b in arr:
+                b = _clean(raw_b)
+                if not b:
+                    continue
+                k = b.lower()
+                if k not in seen_in_row:
+                    seen_in_row.add(k)
+                    board_counts[k] += 1
+                    if k not in board_display:
+                        board_display[k] = b
+
+        boards_list = [
+            {
+                'name': board_display[k],
+                'slug': slugify(board_display[k]) or k.replace(' ', '-'),
+                'count': cnt,
+            }
+            for k, cnt in sorted(board_counts.items(), key=lambda x: (-x[1], board_display[x[0]]))
+        ]
+
+        def _matches_board(arr):
+            if not board_norm:
+                return True
+            if not arr:
+                return False
+            for raw_b in arr:
+                b = _clean(raw_b).lower()
+                if not b:
+                    continue
+                if b == board_norm:
+                    return True
+                if board_norm in ('state', 'state board') and 'state' in b:
+                    return True
+                if board_norm in ('ib', 'ib board') and (b == 'ib' or b == 'ib board'):
+                    return True
+            return False
+
+        state_counts = Counter()
+        state_display = {}
+        state_city_counts = defaultdict(Counter)
+        city_counts = Counter()
+        city_display = {}
+        city_state = {}
+        total_matching = 0
+
+        for raw_state, raw_city, arr in rows:
+            if not _matches_board(arr):
+                continue
+            total_matching += 1
+            st = _clean(raw_state)
+            ct = _clean(raw_city)
+            if st:
+                sk = st.lower()
+                state_counts[sk] += 1
+                if sk not in state_display or (st.istitle() and not state_display[sk].istitle()):
+                    state_display[sk] = st
+                if ct:
+                    state_city_counts[sk][ct] += 1
+            if ct:
+                ck = ct.lower()
+                city_counts[ck] += 1
+                if ck not in city_display or (ct.istitle() and not city_display[ck].istitle()):
+                    city_display[ck] = ct
+                if st and ck not in city_state:
+                    city_state[ck] = st
+
+        states_out = []
+        for sk, cnt in sorted(state_counts.items(), key=lambda x: (-x[1], state_display[x[0]])):
+            top_cities = [c for c, _ in state_city_counts[sk].most_common(3)]
+            s_name = state_display[sk]
+            states_out.append({
+                'name': s_name,
+                'slug': slugify(s_name),
+                'count': cnt,
+                'top_cities': top_cities,
+            })
+
+        cities_out = []
+        for ck, cnt in sorted(city_counts.items(), key=lambda x: (-x[1], city_display[x[0]])):
+            c_name = city_display[ck]
+            cities_out.append({
+                'name': c_name,
+                'state': city_state.get(ck, ''),
+                'slug': slugify(c_name),
+                'count': cnt,
+            })
+
+        resp = Response({
+            'board': board_param,
+            'total_schools': total_matching,
+            'boards': boards_list,
+            'states': states_out,
+            'cities': cities_out,
+        })
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
     @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny], authentication_classes=[])
     def record_view(self, request, *args, **kwargs):
         from .serializers import _apply_aq_display_counts, clear_aq_request_display_cache
