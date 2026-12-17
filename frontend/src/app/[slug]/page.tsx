@@ -5,6 +5,7 @@ import { ListingClient } from '@/components/ListingClient';
 import {
   buildListingJsonLd,
   fetchListingInitialData,
+  findBundledLocationSEO,
   findBundledSEOBySlug,
   parseMetaRobots,
   SITE_URL,
@@ -14,8 +15,18 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || 'https://admissionquest-backend.onrender.com/api'
+  process.env.NEXT_PUBLIC_API_URL || 'https://admissionquest-production.up.railway.app/api'
 ).replace(/\/+$/, '');
+
+const INDIAN_STATES_SLUGS = new Set([
+  'andhra-pradesh', 'arunachal-pradesh', 'assam', 'bihar', 'chhattisgarh', 'goa', 'gujarat',
+  'haryana', 'himachal-pradesh', 'jharkhand', 'karnataka', 'kerala', 'madhya-pradesh',
+  'maharashtra', 'manipur', 'meghalaya', 'mizoram', 'nagaland', 'odisha', 'punjab',
+  'rajasthan', 'sikkim', 'tamil-nadu', 'telangana', 'tripura', 'uttar-pradesh',
+  'uttarakhand', 'west-bengal', 'delhi', 'new-delhi', 'chandigarh', 'jammu-and-kashmir',
+  'ladakh', 'puducherry', 'andaman-and-nicobar-islands', 'dadra-and-nagar-haveli', 'daman-and-diu',
+  'lakshadweep',
+]);
 
 function resolveBuiltInListingSlug(slug: string) {
   const clean = decodeURIComponent(slug || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
@@ -197,10 +208,10 @@ function resolveBuiltInListingSlug(slug: string) {
     return { page_key: clean, ...exactMap[clean] };
   }
 
-  const stateMatch = clean.match(/^(engineering-colleges|management-colleges|boarding-schools)-in-(.+)$/);
-  if (stateMatch) {
-    const [, prefix, rawState] = stateMatch;
-    const stateName = rawState
+  const locMatch = clean.match(/^(engineering-colleges|management-colleges|boarding-schools)-in-(.+)$/);
+  if (locMatch) {
+    const [, prefix, rawLoc] = locMatch;
+    const locName = rawLoc
       .split('-')
       .filter(Boolean)
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
@@ -217,13 +228,23 @@ function resolveBuiltInListingSlug(slug: string) {
         : institution_type === 'management'
           ? 'Management Colleges'
           : 'Engineering Colleges';
+    const isState = INDIAN_STATES_SLUGS.has(rawLoc);
+    const bundled = findBundledLocationSEO({
+      mode: institution_type === 'boarding_school' ? 'boarding_school' : 'colleges',
+      section: institution_type === 'boarding_school' ? '' : institution_type,
+      state: isState ? locName : undefined,
+      city: isState ? undefined : locName,
+    });
     return {
-      page_key: clean,
+      ...(bundled || {}),
+      page_key: bundled?.page_key || clean,
       institution_type,
-      state: stateName,
-      h1: `Best ${label} in ${stateName}`,
-      seo_title: `Top ${label} in ${stateName} 2026: Fees, Rankings & Admission`,
-      seo_description: `Compare verified ${label.toLowerCase()} in ${stateName} by fees, entrance exams, placements and campus facilities.`,
+      ...(isState ? { state: bundled?.state || locName } : { city: bundled?.city || locName, state: bundled?.state || '' }),
+      h1: bundled?.h1 || `Best ${label} in ${locName}`,
+      seo_title: bundled?.seo_title || `Best ${label} in ${locName} 2026: Fees, Rankings & Admission`,
+      seo_description:
+        bundled?.seo_description ||
+        `Compare verified ${label.toLowerCase()} in ${locName} by fees, entrance exams, placements and campus facilities.`,
     };
   }
   return null;

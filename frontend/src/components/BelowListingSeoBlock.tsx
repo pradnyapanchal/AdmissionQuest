@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { findBundledLocationSEO, findBundledSEOBySlug } from '@/lib/seo';
 import { LandingSectionsRenderer } from './LandingSectionsRenderer';
 
 export const BelowListingSeoBlock: React.FC<{
@@ -41,6 +42,19 @@ export const BelowListingSeoBlock: React.FC<{
             ? 'engineering'
             : 'colleges';
 
+    const bundledFallback =
+      initialSeo ||
+      (landingSlug ? findBundledSEOBySlug(landingSlug) : null) ||
+      findBundledLocationSEO({
+        mode: pageKey === 'boarding_school' ? 'boarding_school' : 'colleges',
+        section: pageKey === 'boarding_school' || pageKey === 'colleges' ? '' : pageKey,
+        state,
+        city,
+      });
+    if (bundledFallback && !seo) {
+      setSeo(bundledFallback);
+    }
+
     api
       .get('/sections/seo-pages/resolve/', {
         params: {
@@ -54,10 +68,12 @@ export const BelowListingSeoBlock: React.FC<{
       .then((res) => {
         if (res.data?.page) {
           setSeo(res.data.page);
+        } else if (bundledFallback) {
+          setSeo(bundledFallback);
         }
       })
       .catch(() => {
-        if (initialSeo) setSeo(initialSeo);
+        if (bundledFallback) setSeo(bundledFallback);
       });
 
     api
