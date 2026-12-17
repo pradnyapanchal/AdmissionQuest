@@ -2473,7 +2473,7 @@ export const HomeClient: React.FC<{
               return allBlogs.slice(0, 3).map((b: any, i: number) => {
                 const blogImg = b.cover_image || b.image || b.image_url || (i % 2 === 0 ? '/images/eng-panel.jpg' : '/images/bs-panel.jpg');
                 const dateLabel = b.published_at || b.created_at
-                  ? new Date(b.published_at || b.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                  ? new Date(b.published_at || b.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
                   : b.category || 'Editorial';
                 return (
                   <Link key={b.id} className="aq-blog-pin-card rv" href={b.slug ? `/blogs/${b.slug}` : '/blogs'} style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>

@@ -1465,7 +1465,7 @@ export const ListingClient: React.FC<{
           const bottomGuide = getAdmissionQuestBottomGuide(bCat, bLoc, bPhone);
           if (!bottomGuide) return null;
           return (
-            <div className="max-w-7xl mx-auto mt-8 rounded-2xl bg-white border border-[#dbeafe] shadow-sm overflow-hidden">
+            <div className="w-full mt-8 rounded-2xl bg-white border border-[#dbeafe] shadow-sm overflow-hidden">
               <div className="px-4 sm:px-6 pt-5 pb-3 border-b border-[#eff6ff] flex flex-wrap items-center justify-between gap-2">
                 <h2
                   className="text-lg sm:text-xl font-extrabold text-[#0b2249] m-0"
