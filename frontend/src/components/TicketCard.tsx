@@ -194,21 +194,19 @@ export const TicketCard: React.FC<TicketCardProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '4px',
-                background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+                gap: '5px',
+                background: 'linear-gradient(135deg, #0b1e4d 0%, #1d4ed8 100%)',
                 color: '#ffffff',
-                borderColor: '#ea580c',
-                fontWeight: 800,
+                borderColor: '#1d4ed8',
+                fontWeight: 700,
               }}
             >
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
-              <span>
-                {(viewCount ?? 0) >= 1000 ? `${((viewCount ?? 0) / 1000).toFixed(1)}k` : (viewCount ?? 0)}{' '}
-                {(viewCount ?? 0) === 1 ? 'view' : 'views'}
-              </span>
+              {(viewCount ?? 0) >= 1000 ? `${((viewCount ?? 0) / 1000).toFixed(1)}k` : (viewCount ?? 0)}{' '}
+              {(viewCount ?? 0) === 1 ? 'view' : 'views'}
             </span>
           </div>
           {metaParts.length > 0 && (
