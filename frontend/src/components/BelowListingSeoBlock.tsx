@@ -34,6 +34,7 @@ export const BelowListingSeoBlock: React.FC<{
 }) => {
   const [seo, setSeo] = useState<any>(initialSeo);
   const [liveStats, setLiveStats] = useState<any>(null);
+  const [guideCfg, setGuideCfg] = useState<any>(null);
   const [tblQuery, setTblQuery] = useState('');
   const [tblState, setTblState] = useState('');
   const [tblSort, setTblSort] = useState<'rank' | 'rating' | 'name'>('rank');
@@ -94,6 +95,18 @@ export const BelowListingSeoBlock: React.FC<{
       });
 
     api
+      .get('/sections/listing-guide-config/', { params: { _t: Date.now() } })
+      .then((res) => {
+        if (res.data && typeof res.data === 'object') {
+          setGuideCfg(res.data);
+          if (typeof res.data.default_expanded === 'boolean') {
+            setSeoExpanded(res.data.default_expanded);
+          }
+        }
+      })
+      .catch(() => {});
+
+    api
       .get('/sections/listing-stats/', {
         params: {
           category: cat,
@@ -148,7 +161,56 @@ export const BelowListingSeoBlock: React.FC<{
 
   const defaultCategoryIntro = getAdmissionQuestGuideIntro(aqCategory, locLabel);
 
-  const guideSections: AQGuideSection[] = getAdmissionQuestGuideSections(aqCategory, locLabel);
+  const helplinePhone =
+    aqCategory === 'boarding'
+      ? '+91 98100 22001'
+      : aqCategory === 'engineering'
+        ? '+91 98100 22002'
+        : aqCategory === 'management'
+          ? '+91 98100 22003'
+          : '+91 98100 22000';
+
+  const replaceLoc = (s?: string) =>
+    String(s || '')
+      .replace(/\{location\}/gi, locLabel)
+      .replace(/\{place\}/gi, locLabel);
+
+  const customCatSections = guideCfg?.categories?.[aqCategory]?.sections;
+  const guideSections: AQGuideSection[] =
+    Array.isArray(customCatSections) && customCatSections.length > 0
+      ? customCatSections.map((cs: any) => ({
+          title: replaceLoc(cs.title),
+          intro: cs.intro ? replaceLoc(cs.intro) : undefined,
+          paragraphs: Array.isArray(cs.paragraphs) ? cs.paragraphs.map((p: string) => replaceLoc(p)).filter(Boolean) : undefined,
+          bullets: Array.isArray(cs.bullets)
+            ? cs.bullets.map((b: any) => ({
+                label: b.label ? replaceLoc(b.label) : undefined,
+                text: replaceLoc(b.text),
+              }))
+            : undefined,
+        }))
+      : getAdmissionQuestGuideSections(aqCategory, locLabel, helplinePhone);
+
+  const guideAlign =
+    guideCfg?.alignment === 'center'
+      ? 'text-center'
+      : guideCfg?.alignment === 'justify'
+        ? 'text-justify'
+        : 'text-left';
+  const guideSpace =
+    guideCfg?.spacing === 'compact'
+      ? 'space-y-3'
+      : guideCfg?.spacing === 'relaxed'
+        ? 'space-y-7'
+        : 'space-y-5';
+  const pointerStyle: 'disc' | 'arrow' | 'check' | 'number' | 'none' =
+    guideCfg?.pointer_style || 'disc';
+  const guideCardSurface =
+    guideCfg?.card_theme === 'white'
+      ? 'bg-white border-[#cbd5e1]'
+      : guideCfg?.card_theme === 'navy'
+        ? 'bg-gradient-to-br from-[#eef4ff] via-[#f8fbff] to-[#e6f0ff] border-[#93c5fd]'
+        : 'bg-white/95 border-[#bfdbfe]';
 
   const sections = [
     ...guideSections.map((g) => ({
@@ -349,55 +411,127 @@ export const BelowListingSeoBlock: React.FC<{
           );
         })()}
 
-        {/* Editorial Guide Sections (Collapsed to ~5 lines visually with Read more, full text stays in HTML for SEO) */}
-        <div className="space-y-2 border-t border-[#c2d6f0] pt-4">
-          <div className={`relative space-y-4 transition-all ${seoExpanded ? '' : 'max-h-[115px] overflow-hidden'}`}>
-            {sections.map((sec) => (
-              <div key={sec.title} className="space-y-1.5">
-                <h3 className="text-sm font-bold text-[#1d4ed8]">{sec.title}</h3>
-                {sec.intro && (
-                  <p className="text-xs leading-relaxed text-[#2c4466]">{sec.intro}</p>
-                )}
-                {sec.paragraphs?.map((p, idx) => (
-                  <p key={idx} className="text-xs leading-relaxed text-[#2c4466]">
-                    {p}
-                  </p>
-                ))}
-                {sec.bullets && sec.bullets.length > 0 && (
-                  <ul className="list-disc pl-5 space-y-1 text-xs leading-relaxed text-[#2c4466]">
-                    {sec.bullets.map((b, idx) => (
-                      <li key={idx}>
-                        {b.label ? (
-                          <>
-                            <strong className="text-[#0c1e3d]">{b.label}:</strong> {b.text}
-                          </>
-                        ) : (
-                          b.text
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {sec.body && (
-                  /<[a-z][\s\S]*>/i.test(sec.body) ? (
-                    <div className="text-xs leading-relaxed text-[#2c4466] prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sec.body }} />
-                  ) : (
-                    <p className="text-xs leading-relaxed text-[#2c4466] whitespace-pre-line">{sec.body}</p>
-                  )
-                )}
-              </div>
-            ))}
-            {!seoExpanded && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#f8fbff] to-transparent" />
-            )}
+        {/* Editorial Guide Card (ProEduServ-inspired Full-Width Card in AdmissionQuest Navy/Royal-Blue Theme, Super-Admin Controlled) */}
+        <div
+          id="aq-listing-guide"
+          className={`w-full rounded-2xl border shadow-[0_14px_38px_-16px_rgba(11,30,77,0.18)] overflow-hidden ${guideCardSurface}`}
+        >
+          {/* Card Top Header Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 px-5 sm:px-8 py-3.5 bg-gradient-to-r from-[#eff6ff] via-[#f8fbff] to-[#ecfeff] border-b border-[#dbeafe]">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#dbeafe]/80 border border-[#93c5fd] text-[11px] font-extrabold uppercase tracking-wider text-[#1d4ed8]">
+              {aqCategory === 'boarding'
+                ? 'BOARDING SCHOOLS GUIDE'
+                : aqCategory === 'engineering'
+                  ? 'ENGINEERING COLLEGES GUIDE'
+                  : aqCategory === 'management'
+                    ? 'MANAGEMENT COLLEGES GUIDE'
+                    : 'INSTITUTIONS GUIDE'}{' '}
+              • {locLabel.toUpperCase()}
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`tel:${helplinePhone.replace(/\s+/g, '')}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#0f2b66] to-[#1d4ed8] text-white text-xs font-bold shadow-xs hover:brightness-110 transition no-underline"
+              >
+                <span>📞 Helpline: {helplinePhone}</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setSeoExpanded((v) => !v)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#cbd5e1] text-xs font-bold text-[#0b2249] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition cursor-pointer"
+              >
+                {seoExpanded ? 'Show Less ⌃' : 'Read More ⌄'}
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setSeoExpanded((v) => !v)}
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#1d4ed8] hover:underline cursor-pointer"
-          >
-            {seoExpanded ? 'Read less ↑' : 'Read more ↓'}
-          </button>
+
+          {/* Card Body */}
+          <div className={`px-5 sm:px-8 py-6 ${guideAlign}`}>
+            <div className={`relative transition-all ${guideSpace} ${seoExpanded ? '' : 'max-h-[210px] overflow-hidden'}`}>
+              {sections.map((sec, sIdx) => (
+                <div key={`${sec.title}-${sIdx}`} className="space-y-2">
+                  {sIdx === 0 ? (
+                    <h2
+                      className="text-xl sm:text-2xl font-bold text-[#0b2249] m-0"
+                      style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+                    >
+                      {sec.title}
+                    </h2>
+                  ) : (
+                    <h3 className="text-base sm:text-[17px] font-bold text-[#1d4ed8] m-0">
+                      {sec.title}
+                    </h3>
+                  )}
+                  {sec.intro && (
+                    <p className="text-sm leading-relaxed text-[#2c4466] m-0">{sec.intro}</p>
+                  )}
+                  {sec.paragraphs?.map((p, idx) => (
+                    <p key={idx} className="text-sm leading-relaxed text-[#2c4466] m-0">
+                      {p}
+                    </p>
+                  ))}
+                  {sec.bullets && sec.bullets.length > 0 && (
+                    <ul
+                      className={`m-0 space-y-1.5 text-sm leading-relaxed text-[#2c4466] ${
+                        pointerStyle === 'disc'
+                          ? 'list-disc pl-5'
+                          : pointerStyle === 'number'
+                            ? 'list-decimal pl-5'
+                            : 'list-none pl-0'
+                      }`}
+                    >
+                      {sec.bullets.map((b, idx) => (
+                        <li key={idx} className={pointerStyle === 'arrow' || pointerStyle === 'check' ? 'flex items-start gap-2' : ''}>
+                          {pointerStyle === 'arrow' && (
+                            <span className="text-[#1d4ed8] font-bold shrink-0">→</span>
+                          )}
+                          {pointerStyle === 'check' && (
+                            <span className="text-[#0d9488] font-bold shrink-0">✓</span>
+                          )}
+                          <span>
+                            {b.label ? (
+                              <>
+                                <strong className="text-[#0c1e3d]">{b.label}:</strong> {b.text}
+                              </>
+                            ) : (
+                              b.text
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {sec.body && (
+                    /<[a-z][\s\S]*>/i.test(sec.body) ? (
+                      <div className="text-sm leading-relaxed text-[#2c4466] prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sec.body }} />
+                    ) : (
+                      <p className="text-sm leading-relaxed text-[#2c4466] whitespace-pre-line m-0">{sec.body}</p>
+                    )
+                  )}
+                </div>
+              ))}
+              {!seoExpanded && (
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent" />
+              )}
+            </div>
+          </div>
+
+          {/* Card Bottom Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-8 py-3 bg-[#f8fbff] border-t border-[#dbeafe] text-xs">
+            <button
+              type="button"
+              onClick={() => setSeoExpanded((v) => !v)}
+              className="inline-flex items-center gap-1 font-bold text-[#1d4ed8] hover:text-[#0b2249] transition cursor-pointer"
+            >
+              {seoExpanded ? 'Collapse Complete Guide ⌃' : 'Expand Complete Guide ⌄'}
+            </button>
+            <a
+              href={`tel:${helplinePhone.replace(/\s+/g, '')}`}
+              className="font-bold text-[#0b2249] hover:text-[#1d4ed8] no-underline"
+            >
+              📞 Admission Desk: {helplinePhone}
+            </a>
+          </div>
         </div>
 
         {/* FAQs */}

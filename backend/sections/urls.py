@@ -28,6 +28,7 @@ from .views import (
     LandingPageVersionViewSet,
     TopRankingListViewSet,
     RankingSystemConfigView,
+    ListingGuideConfigView,
     EditorialContentViewSet,
     WatermarkSettingsView,
     WatermarkBatchView,
@@ -78,6 +79,7 @@ router.register(r'editorial', EditorialContentViewSet, basename='editorial')
 urlpatterns = [
     path('homepage/', HomepageAggregateView.as_view(), name='sections_homepage'),
     path('ranking-system/', RankingSystemConfigView.as_view(), name='sections_ranking_system'),
+    path('listing-guide-config/', ListingGuideConfigView.as_view(), name='sections_listing_guide_config'),
     path('sitemap-urls/', SitemapURLsView.as_view(), name='sections_sitemap_urls'),
     path('resolve-redirect/', ResolveRedirectAPIView.as_view(), name='sections_resolve_redirect'),
     path('redirect-map/', RedirectMapAPIView.as_view(), name='sections_redirect_map'),

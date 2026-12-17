@@ -13,7 +13,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { BelowListingSeoBlock } from '@/components/BelowListingSeoBlock';
 import { findBundledLocationSEO, buildListingSEO } from '@/lib/seo';
-import { AQCategory, getAdmissionQuestGuideSections, getAdmissionQuestListingHeader } from '@/lib/admissionquestTemplates';
+import { AQCategory, getAdmissionQuestListingHeader } from '@/lib/admissionquestTemplates';
 import { DEFAULT_FEE_TIERS, fetchFeeTiers, type FeeTierOption } from '@/lib/feeTiers';
 import '@/styles/listing-light-theme.css';
 
@@ -483,8 +483,8 @@ export const ListingClient: React.FC<{
             </div>
           </div>
 
-          {/* CENTERED EDITORIAL LISTING HEADER WITH FULL-WIDTH PARAGRAPH-WISE GUIDE */}
-          <div className="aq-listing-hero-head text-center w-full pt-1 pb-2 space-y-2.5">
+          {/* CENTERED EDITORIAL LISTING HEADER WITH CURVED DECORATIVE ACCENT & SEO DESCRIPTION */}
+          <div className="aq-listing-hero-head text-center max-w-4xl mx-auto pt-1 pb-2 space-y-2">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/85 border border-[#2563eb]/20 shadow-sm text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8]">
               <span>{mode === 'boarding_school' ? 'Residential Schools Directory' : section ? `${section} Directory` : 'Verified Institutions Directory'}</span>
               <span className="text-[#93c5fd]">•</span>
@@ -507,68 +507,32 @@ export const ListingClient: React.FC<{
               </defs>
             </svg>
             {(() => {
-              const loc = city && state ? `${city}, ${state}` : city || state || 'India';
               const seoIntro = String(initialSeo?.intro_paragraph || '').trim();
               const descText =
                 !city && !state && !board && !course && !exam && seoIntro.length >= 180
                   ? seoIntro
                   : computedDescription;
-              const guideSections =
-                mode === 'boarding_school'
-                  ? getAdmissionQuestGuideSections('boarding', loc, '+91 98100 22001')
-                  : getAdmissionQuestGuideSections(aqCat, loc);
-              const showToggle = descText.length > 220 || guideSections.length > 0;
               return (
-                <div className="w-full rounded-2xl bg-white/85 backdrop-blur-sm border border-[#bfdbfe]/80 px-4 sm:px-7 py-4 text-left shadow-xs space-y-3">
-                  {!showFullDesc ? (
-                    <p className="text-sm sm:text-[15px] leading-relaxed text-[#1e3a5f] m-0 line-clamp-5">
-                      {descText}
-                    </p>
-                  ) : (
-                    <div className="space-y-4 text-sm sm:text-[15px] leading-relaxed text-[#1e3a5f]">
-                      <p className="m-0 font-medium text-[#0f2344]">{descText}</p>
-                      {guideSections.map((sec, idx) => (
-                        <div key={idx} className="space-y-2 pt-2 border-t border-[#dbe7f7]/80">
-                          <h2 className="text-base sm:text-lg font-extrabold text-[#0b2249] m-0">
-                            {sec.title}
-                          </h2>
-                          {sec.intro && <p className="m-0 text-[#2c4466]">{sec.intro}</p>}
-                          {sec.paragraphs?.map((p, pIdx) => (
-                            <p key={pIdx} className="m-0 text-[#2c4466]">
-                              {p}
-                            </p>
-                          ))}
-                          {sec.bullets && sec.bullets.length > 0 && (
-                            <ul className="list-disc pl-5 space-y-1.5 m-0 text-[#2c4466]">
-                              {sec.bullets.map((b, bIdx) => (
-                                <li key={bIdx}>
-                                  {b.label && <strong className="text-[#0b2249]">{b.label}: </strong>}
-                                  <span>{b.text}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    {showToggle && (
-                      <button
-                        type="button"
-                        onClick={() => setShowFullDesc((v) => !v)}
-                        className="text-xs sm:text-sm font-bold text-[#1d4ed8] hover:text-[#0b2249] underline underline-offset-2 transition cursor-pointer"
-                      >
-                        {showFullDesc ? 'Show less ▴' : 'Read more ▾'}
-                      </button>
-                    )}
-                    <div className="text-xs font-medium text-[#4d6288] tabular-nums ml-auto">
-                      Showing {items.length} of {count.toLocaleString('en-IN')} · Page {page} of {totalPages}
-                    </div>
-                  </div>
+                <div className="max-w-3xl mx-auto space-y-1.5">
+                  <p className="text-xs sm:text-sm leading-relaxed text-[#36507a] m-0 line-clamp-4">
+                    {descText}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const el = document.getElementById('aq-listing-guide');
+                      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className="text-xs font-bold text-[#1d4ed8] hover:text-[#0b2249] underline underline-offset-2 transition cursor-pointer"
+                  >
+                    Read Full Guide &amp; Admission Details ↓
+                  </button>
                 </div>
               );
             })()}
+            <div className="text-[11px] font-medium text-[#4d6288] tabular-nums">
+              Showing {items.length} of {count.toLocaleString('en-IN')} · Page {page} of {totalPages}
+            </div>
             <CategoryContactBar
               category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
               state={state}

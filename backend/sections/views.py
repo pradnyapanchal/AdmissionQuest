@@ -778,6 +778,52 @@ class RankingSystemConfigView(views.APIView):
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
 
+
+class ListingGuideConfigView(views.APIView):
+    """GET (public, no-store) / PUT|POST (Super Admin) Listing Guide layout, spacing, pointer, alignment & CRUD sections."""
+    permission_classes = [IsSuperAdminOrReadOnly]
+
+    def get(self, request):
+        sec = HomepageSection.objects.filter(section_key='listing_guide_config').first()
+        data = sec.content if sec and isinstance(sec.content, dict) else {}
+        resp = Response(data)
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
+    def put(self, request):
+        from accounts.change_history_views import record_change_and_notify
+        body = request.data if isinstance(request.data, dict) else {}
+        sec, _ = HomepageSection.objects.get_or_create(
+            section_key='listing_guide_config',
+            defaults={'title': 'Listing Guide Layout & Content Config', 'content': {}},
+        )
+        before = dict(sec.content) if isinstance(sec.content, dict) else {}
+        merged = dict(before)
+        for key in ('alignment', 'spacing', 'pointer_style', 'card_theme', 'default_expanded', 'categories'):
+            if key in body:
+                merged[key] = body[key]
+        sec.content = merged
+        sec.save()
+        cache.delete('aq_homepage_aggregate')
+        record_change_and_notify(
+            request.user,
+            'listing_guide_config',
+            'listing_guide_config',
+            'Listing Guide Layout, Alignment, Spacing & CRUD Sections Updated',
+            'update',
+            before,
+            merged,
+            notify_owners=False,
+            notify_admins=True,
+            admin_link='/super-admin?tab=seo',
+        )
+        resp = Response({**merged, 'saved': True})
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp
+
+    def post(self, request):
+        return self.put(request)
+
     def post(self, request):
         return self.put(request)
 
