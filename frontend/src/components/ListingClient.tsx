@@ -592,41 +592,53 @@ export const ListingClient: React.FC<{
             city={city}
           />
 
-          {/* EXPLORE BY CITY IN INDIA / SELECTED STATE (AUTO-MOVING, GRADIENT CARDS, NO PERSISTENT SCROLLBAR) */}
-          {facets.cities && facets.cities.length > 0 && (
-            <section
-              aria-label="Explore by City"
-              className="space-y-2.5 pt-0 pb-1"
-              onMouseEnter={() => setCityStripPaused(true)}
-              onMouseLeave={() => setCityStripPaused(false)}
-              onTouchStart={() => setCityStripPaused(true)}
-              onTouchEnd={() => setCityStripPaused(false)}
-            >
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8]">
-                    Campus Clusters
-                  </div>
-                  <h2
-                    className="text-xl sm:text-2xl font-bold text-[#0b1e4d] tracking-tight m-0"
-                    style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
-                  >
-                    Explore by City in {state || 'India'}
-                  </h2>
-                </div>
-                <span className="text-xs font-medium text-[#4d6288]">
-                  {facets.cities.length} cities · auto-sliding
-                </span>
-              </div>
+          {/* EXPLORE BY CITY IN INDIA / SELECTED FILTERS (AUTO-MOVING, GRADIENT CARDS, NO PERSISTENT SCROLLBAR) */}
+          {(() => {
+            const hasActiveFilter = Boolean(city || state || board || course || exam || ownership || budget || maxFee || search);
+            const itemCities = Array.from(
+              new Set(
+                items
+                  .map((it: any) => String(it.city || '').trim())
+                  .filter(Boolean)
+              )
+            );
+            const displayCities = city
+              ? [city]
+              : hasActiveFilter && itemCities.length > 0
+                ? itemCities
+                : facets.cities || [];
+            if (displayCities.length === 0) return null;
+            return (
               <div
-                ref={cityStripRef}
-                className="flex items-stretch gap-3 overflow-x-auto pb-1 scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                role="region"
+                aria-label="Explore by City"
+                className="space-y-2 py-0 my-0"
+                onMouseEnter={() => setCityStripPaused(true)}
+                onMouseLeave={() => setCityStripPaused(false)}
+                onTouchStart={() => setCityStripPaused(true)}
+                onTouchEnd={() => setCityStripPaused(false)}
               >
-                {(() => {
-                  const orderedCities = city && facets.cities.includes(city)
-                    ? [city, ...facets.cities.filter((c) => c !== city)]
-                    : facets.cities;
-                  return orderedCities.slice(0, 36).map((ct) => {
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8]">
+                      Campus Clusters
+                    </div>
+                    <h2
+                      className="text-xl sm:text-2xl font-bold text-[#0b1e4d] tracking-tight m-0"
+                      style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                    >
+                      Explore by City in {city || state || 'India'}
+                    </h2>
+                  </div>
+                  <span className="text-xs font-medium text-[#4d6288]">
+                    {displayCities.length} {displayCities.length === 1 ? 'city' : 'cities'}
+                  </span>
+                </div>
+                <div
+                  ref={cityStripRef}
+                  className="flex items-stretch gap-3 overflow-x-auto pb-1 scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {displayCities.slice(0, 36).map((ct) => {
                     const active = city === ct;
                     return (
                       <Link
@@ -654,11 +666,11 @@ export const ListingClient: React.FC<{
                         </div>
                       </Link>
                     );
-                  });
-                })()}
+                  })}
+                </div>
               </div>
-            </section>
-          )}
+            );
+          })()}
 
           {/* 12-COLUMN GRID: 3-COL LEFT RAIL + 9-COL FULL-WIDTH RESULTS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

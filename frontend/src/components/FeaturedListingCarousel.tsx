@@ -166,9 +166,10 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const step3 = viewportW < 640 ? 350 : viewportW < 1024 ? 495 : 595;
 
   return (
-    <section
+    <div
+      role="region"
       aria-label={titleText}
-      className="relative mb-2 px-0 py-1 bg-transparent"
+      className="relative mb-1 px-0 py-0 bg-transparent"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => {
@@ -350,6 +351,6 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           );
         })}
       </div>
-    </section>
+    </div>
   );
 };
