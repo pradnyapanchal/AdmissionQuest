@@ -49,8 +49,8 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const [items, setItems] = useState<FeaturedItem[]>([]);
   const [scopeLabel, setScopeLabel] = useState<string>('');
   const [loaded, setLoaded] = useState(false);
-  const [centerIdx, setCenterIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [floatPos, setFloatPos] = useState(0);
+  const floatPosRef = useRef(0);
   const [viewportW, setViewportW] = useState<number>(1280);
   const touchStartX = useRef<number | null>(null);
 
@@ -118,7 +118,8 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
       }
     }
 
-    setCenterIdx(0);
+    floatPosRef.current = 0;
+    setFloatPos(0);
     loadFeatured();
     return () => {
       active = false;
@@ -128,17 +129,29 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const total = items.length;
 
   useEffect(() => {
-    if (total < 2 || paused) return;
-    const id = window.setInterval(() => {
+    if (total < 2) return;
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.08, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
       if (!document.hidden) {
-        setCenterIdx((prev) => (prev - 1 + total) % total);
+        // Constant smooth left-to-right rotation (never stops)
+        floatPosRef.current -= dt * 0.42;
+        if (floatPosRef.current < -100000) floatPosRef.current += 100000;
+        setFloatPos(floatPosRef.current);
       }
-    }, 2200);
-    return () => window.clearInterval(id);
-  }, [total, paused]);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [total]);
 
   const visibleOffsets = useMemo(() => {
-    if (total >= 7) return [-3, -2, -1, 0, 1, 2, 3];
+    if (total >= 8) return [-3, -2, -1, 0, 1, 2, 3, 4];
+    if (total === 7) return [-3, -2, -1, 0, 1, 2, 3];
     if (total >= 5) return [-2, -1, 0, 1, 2];
     if (total === 4) return [-1, 0, 1, 2];
     if (total === 3) return [-1, 0, 1];
@@ -148,7 +161,9 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
   if (!loaded || total === 0) return null;
 
-  const activeIdx = ((centerIdx % total) + total) % total;
+  const baseIdx = Math.floor(floatPos);
+  const frac = floatPos - baseIdx;
+  const activeIdx = ((Math.round(floatPos) % total) + total) % total;
   const titleText =
     mode === 'boarding_school'
       ? 'Featured Boarding Schools'
@@ -170,20 +185,17 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
       role="region"
       aria-label={titleText}
       className="relative mb-1 px-0 py-0 bg-transparent"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0]?.clientX ?? null;
-        setPaused(true);
       }}
       onTouchEnd={(e) => {
         const startX = touchStartX.current;
         const endX = e.changedTouches[0]?.clientX ?? null;
         if (startX !== null && endX !== null && Math.abs(endX - startX) > 32) {
-          setCenterIdx((prev) => (endX < startX ? (prev + 1) % total : (prev - 1 + total) % total));
+          floatPosRef.current += endX < startX ? 1 : -1;
+          setFloatPos(floatPosRef.current);
         }
         touchStartX.current = null;
-        window.setTimeout(() => setPaused(false), 1400);
       }}
     >
       {/* Compact Header (No White Box) */}
@@ -204,7 +216,10 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setCenterIdx((prev) => (prev - 1 + total) % total)}
+              onClick={() => {
+                floatPosRef.current -= 1;
+                setFloatPos(floatPosRef.current);
+              }}
               aria-label="Previous featured institution"
               style={{ backgroundColor: '#ffffff', color: '#0b1e4d' }}
               className="w-7 h-7 rounded-full border border-[#93c5fd] hover:bg-[#1d4ed8] hover:text-white shadow-xs inline-flex items-center justify-center transition cursor-pointer"
@@ -216,7 +231,10 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
             </span>
             <button
               type="button"
-              onClick={() => setCenterIdx((prev) => (prev + 1) % total)}
+              onClick={() => {
+                floatPosRef.current += 1;
+                setFloatPos(floatPosRef.current);
+              }}
               aria-label="Next featured institution"
               style={{ backgroundColor: '#ffffff', color: '#0b1e4d' }}
               className="w-7 h-7 rounded-full border border-[#93c5fd] hover:bg-[#1d4ed8] hover:text-white shadow-xs inline-flex items-center justify-center transition cursor-pointer"
@@ -233,7 +251,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         style={{ height: stageH, perspective: '1500px' }}
       >
         {visibleOffsets.map((offset) => {
-          const idx = ((activeIdx + offset) % total + total) % total;
+          const idx = ((baseIdx + offset) % total + total) % total;
           const item = items[idx];
           const href = mode === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`;
           const img = item.cover_image || item.cover_image_url || '';
@@ -246,35 +264,33 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
             cleanSnippet(item.short_description || item.tagline || item.description) ||
             `Verified ${mode === 'boarding_school' ? 'residential campus' : 'institution'} in ${item.city || 'India'}.`;
 
-          const absOff = Math.abs(offset);
-          const dist = absOff === 3 ? step3 : absOff === 2 ? step2 : step1;
-          const tx = Math.sign(offset) * dist;
-          const scale = offset === 0 ? 1 : absOff === 1 ? 0.88 : absOff === 2 ? 0.78 : 0.68;
-          const rotY =
-            offset === 0
-              ? 0
-              : offset < 0
-                ? absOff === 1
-                  ? 8
-                  : absOff === 2
-                    ? 14
-                    : 20
-                : absOff === 1
-                  ? -8
-                  : absOff === 2
-                    ? -14
-                    : -20;
-          const zIdx = 16 - absOff * 4;
-          const opacity = offset === 0 ? 1 : absOff === 1 ? 0.96 : absOff === 2 ? 0.88 : 0.74;
+          const pos = total >= 8 ? offset - frac : offset;
+          const absPos = Math.abs(pos);
+          const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+          const interp = (s0: number, s1: number, s2: number, s3: number, s4: number) => {
+            if (absPos <= 1) return lerp(s0, s1, absPos);
+            if (absPos <= 2) return lerp(s1, s2, absPos - 1);
+            if (absPos <= 3) return lerp(s2, s3, absPos - 2);
+            return lerp(s3, s4, Math.min(1, absPos - 3));
+          };
+
+          const dist = interp(0, step1, step2, step3, step3 + 140);
+          const tx = (pos < 0 ? -1 : pos > 0 ? 1 : 0) * dist;
+          const scale = interp(1, 0.88, 0.78, 0.68, 0.58);
+          const rotY = (pos < 0 ? 1 : pos > 0 ? -1 : 0) * interp(0, 8, 14, 20, 24);
+          const zIdx = Math.round(40 - absPos * 8);
+          const opacity = interp(1, 0.96, 0.88, 0.74, 0);
+          const isCenter = absPos < 0.45;
 
           return (
             <Link
               key={`feat-item-${item.id}`}
               href={href}
               onClick={(e) => {
-                if (offset !== 0) {
+                if (!isCenter) {
                   e.preventDefault();
-                  setCenterIdx(idx);
+                  floatPosRef.current += pos;
+                  setFloatPos(floatPosRef.current);
                 }
               }}
               style={{
@@ -284,14 +300,13 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                 borderRadius: 20,
                 overflow: 'hidden',
                 background: '#ffffff',
-                border: offset === 0 ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                boxShadow:
-                  offset === 0
-                    ? '0 22px 44px -14px rgba(11, 30, 77, 0.38)'
-                    : '0 14px 28px -12px rgba(11, 30, 77, 0.22)',
-                transform: `translate3d(${tx}px, ${absOff * 4}px, 0) scale(${scale}) rotateY(${rotY}deg)`,
-                transition: 'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease',
+                border: isCenter ? '2px solid #2563eb' : '1px solid #cbd5e1',
+                boxShadow: isCenter
+                  ? '0 22px 44px -14px rgba(11, 30, 77, 0.38)'
+                  : '0 14px 28px -12px rgba(11, 30, 77, 0.22)',
+                transform: `translate3d(${tx}px, ${absPos * 4}px, 0) scale(${scale}) rotateY(${rotY}deg)`,
                 transformStyle: 'preserve-3d',
+                willChange: 'transform, opacity',
                 zIndex: zIdx,
                 opacity,
                 textDecoration: 'none',
@@ -340,8 +355,14 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                 <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
                   <span className="font-bold text-[#0d9488]">{fee || 'Verified'}</span>
                   <span className="inline-flex items-center gap-2 font-semibold">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#fff7ed] border border-[#fed7aa] text-[#c2410c] text-[10px] font-extrabold">
-                      <Eye className="w-3 h-3 text-[#f97316]" /> {viewsRaw} {viewsRaw === 1 ? 'view' : 'views'}
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold"
+                      style={{
+                        background: 'linear-gradient(135deg, #0b1e4d 0%, #1d4ed8 100%)',
+                        color: '#ffffff',
+                      }}
+                    >
+                      <Eye className="w-3 h-3" style={{ color: '#7dd3fc' }} /> {viewsRaw} {viewsRaw === 1 ? 'view' : 'views'}
                     </span>
                     <span className="text-[#1d4ed8] font-bold">View →</span>
                   </span>

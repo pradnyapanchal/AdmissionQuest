@@ -157,7 +157,7 @@ export function buildListingSEO({
   if (mode === 'boarding_school') {
     const loc = city && state ? `${city}, ${state}` : city || state || 'India';
     return {
-      title: `Top Boarding Schools in ${loc} 2026: Fees, Boards & Facilities`.slice(0, 68),
+      title: `Best Boarding Schools in ${loc} 2026: Fees, Boards & Facilities`.slice(0, 68),
       description: `Discover ${count > 0 ? count : 'verified'} boarding schools in ${loc}. Compare CBSE, ICSE, IB & IGCSE boards, annual fees, hostel facilities, and admissions.`.slice(
         0,
         160
@@ -167,7 +167,7 @@ export function buildListingSEO({
 
   if (degree && state) {
     return {
-      title: `Top ${degree} Colleges in ${state} 2026: Fees, Eligibility & Exams`.slice(0, 68),
+      title: `Best ${degree} Colleges in ${state} 2026: Fees, Eligibility & Exams`.slice(0, 68),
       description: `List of ${count > 0 ? count : ''} ${degree} colleges in ${state} with annual/total fees, accepted entrance exams, seat intake, cutoffs, and placement records.`.slice(
         0,
         160
@@ -177,7 +177,7 @@ export function buildListingSEO({
 
   if (city && state) {
     return {
-      title: `Top ${secLabel} Colleges in ${city}, ${state} 2026: Fees & Cutoffs`.slice(0, 68),
+      title: `Best ${secLabel} Colleges in ${city}, ${state} 2026: Fees & Cutoffs`.slice(0, 68),
       description: `Compare ${count > 0 ? count : ''} ${secLabel} colleges in ${city}. View B.Tech/MBA/PGDM fee structure, eligibility, highest & average packages, and rankings.`.slice(
         0,
         160
@@ -187,7 +187,7 @@ export function buildListingSEO({
 
   if (state) {
     return {
-      title: `Top ${secLabel} Colleges in ${state} 2026: Fees, Ranking & Admission`.slice(0, 68),
+      title: `Best ${secLabel} Colleges in ${state} 2026: Fees, Ranking & Admission`.slice(0, 68),
       description: `Find ${count > 0 ? count : ''} ${secLabel} colleges in ${state}. Check fees, JEE/CAT/state cutoffs, placements, scholarships, and campus facilities.`.slice(
         0,
         160
@@ -196,7 +196,7 @@ export function buildListingSEO({
   }
 
   return {
-    title: `Top ${secLabel} Colleges in India 2026: Fees, Cutoffs & Placements`.slice(0, 68),
+    title: `Best ${secLabel} Colleges in India 2026: Fees, Cutoffs & Placements`.slice(0, 68),
     description: `Explore ${countStr}+ verified ${secLabel} colleges in India. Compare courses, annual & total fees, entrance exams, cutoffs, and placement packages.`.slice(
       0,
       160

@@ -60,7 +60,7 @@ export const ListingClient: React.FC<{
   const [showAllStates, setShowAllStates] = useState(false);
   const [showAllCities, setShowAllCities] = useState(false);
   const cityStripRef = React.useRef<HTMLDivElement | null>(null);
-  const [cityStripPaused, setCityStripPaused] = useState(false);
+  const cityScrollPosRef = React.useRef<number>(0);
   const shortOpt = (s: string, max = 28) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
   const [facets, setFacets] = useState<{
     sections?: string[];
@@ -334,24 +334,24 @@ export const ListingClient: React.FC<{
     if (!course && !exam) {
       if (section === 'engineering') return 'Best Engineering Colleges in India';
       if (section === 'management') return 'Best Management & MBA Colleges in India';
-      return 'Explore Top Colleges & Institutes in India';
+      return 'Best Colleges & Institutes in India';
     }
-    return cleanBase || 'Explore Top Colleges & Boarding Schools';
+    return cleanBase || 'Best Colleges & Boarding Schools in India';
   })();
 
   const computedDescription = (() => {
     const loc = city && state ? `${city}, ${state}` : city || state || 'India';
     if (mode === 'boarding_school') {
       const boardLabel = board ? `${board} ` : 'CBSE, ICSE, IB and IGCSE ';
-      return `Compare verified ${boardLabel}residential and day-cum-boarding schools in ${loc} on AdmissionQuest. Review annual tuition and boarding fees, hostel facilities, sports infrastructure, student-teacher ratios, safety standards, and admission timelines to shortlist the best fit for your child.`;
+      return `Compare verified ${boardLabel}residential and day-cum-boarding schools in ${loc} on AdmissionQuest. Review annual tuition and boarding fee structures, hostel and pastoral care standards, sports infrastructure, student-teacher ratios, safety protocols, and admission timelines side by side—with zero paywalls or marketing spin—to shortlist the best residential school for your child.`;
     }
     if (section === 'engineering') {
-      return `Compare verified ${course ? `${course} ` : 'B.Tech, B.E. and M.Tech '}engineering colleges in ${loc} on AdmissionQuest. Explore JEE Main and state CET cutoffs, annual tuition fees, highest and average placement packages, NBA/NAAC accreditations, laboratories, and campus facilities.`;
+      return `Compare verified ${course ? `${course} ` : 'B.Tech, B.E., M.Tech and Polytechnic '}engineering colleges in ${loc} on AdmissionQuest. Explore JEE Main, GATE and state CET cutoffs, annual and total tuition fees, highest and average placement packages, NBA/NAAC accreditations, research laboratories, and campus facilities to evaluate real return on investment.`;
     }
     if (section === 'management') {
-      return `Compare verified ${course ? `${course} ` : 'MBA, PGDM and BBA '}management colleges in ${loc} on AdmissionQuest. Review CAT, XAT, CMAT and MAT cutoffs, complete fee structures, median placement packages, specializations in Finance, Marketing and Analytics, and alumni networks.`;
+      return `Compare verified ${course ? `${course} ` : 'MBA, PGDM and BBA '}management colleges in ${loc} on AdmissionQuest. Review CAT, XAT, CMAT and MAT cutoffs, complete fee structures, median and highest placement packages, specializations in Finance, Marketing, HR and Business Analytics, faculty depth, and industry exposure across India.`;
     }
-    return `Compare verified engineering, management and residential institutions in ${loc} on AdmissionQuest. Filter by annual fee structure, accepted entrance exams, placement records, rankings, campus facilities and student reviews without paywalls or pressure.`;
+    return `Compare verified engineering, management and residential institutions in ${loc} on AdmissionQuest. Filter colleges and universities by annual fee structure, accepted entrance exams (JEE Main, CAT, XAT, CMAT, GATE), ownership (Government & Private), NAAC/NBA accreditation, placement packages, campus facilities, and verified student reviews—helping families make confident, data-backed admission decisions.`;
   })();
 
   useEffect(() => {
@@ -362,17 +362,29 @@ export const ListingClient: React.FC<{
 
   useEffect(() => {
     const el = cityStripRef.current;
-    if (!el || cityStripPaused) return;
-    const id = window.setInterval(() => {
-      if (document.hidden) return;
-      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) {
-        el.scrollTo({ left: 0, behavior: 'smooth' });
-      } else {
-        el.scrollBy({ left: 190, behavior: 'smooth' });
+    if (!el) return;
+    cityScrollPosRef.current = el.scrollLeft;
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.08, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+      if (!document.hidden && el.scrollWidth > el.clientWidth + 4) {
+        // Constant smooth continuous marquee (never stops)
+        cityScrollPosRef.current += dt * 42;
+        const half = el.scrollWidth / 2;
+        if (half > 0 && cityScrollPosRef.current >= half) {
+          cityScrollPosRef.current -= half;
+        }
+        el.scrollLeft = cityScrollPosRef.current;
       }
-    }, 2600);
-    return () => window.clearInterval(id);
-  }, [cityStripPaused, facets.cities, state]);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [facets.cities, state, city]);
 
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
@@ -476,9 +488,10 @@ export const ListingClient: React.FC<{
               </defs>
             </svg>
             {(() => {
+              const seoIntro = String(initialSeo?.intro_paragraph || '').trim();
               const descText =
-                !city && !state && !board && !course && !exam && (initialSeo?.intro_paragraph || initialSeo?.seo_description)
-                  ? (initialSeo.intro_paragraph || initialSeo.seo_description)
+                !city && !state && !board && !course && !exam && seoIntro.length >= 180
+                  ? seoIntro
                   : computedDescription;
               const showToggle = descText.length > 260;
               return (
@@ -689,10 +702,6 @@ export const ListingClient: React.FC<{
                 role="region"
                 aria-label="Explore by City"
                 className="space-y-2 py-0 my-0"
-                onMouseEnter={() => setCityStripPaused(true)}
-                onMouseLeave={() => setCityStripPaused(false)}
-                onTouchStart={() => setCityStripPaused(true)}
-                onTouchEnd={() => setCityStripPaused(false)}
               >
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
@@ -712,13 +721,16 @@ export const ListingClient: React.FC<{
                 </div>
                 <div
                   ref={cityStripRef}
-                  className="flex items-stretch gap-3 overflow-x-auto pb-1 scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                  className="flex items-stretch gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                 >
-                  {displayCities.slice(0, 36).map((ct) => {
+                  {(displayCities.length >= 4
+                    ? [...displayCities.slice(0, 36), ...displayCities.slice(0, 36)]
+                    : displayCities.slice(0, 36)
+                  ).map((ct, idx) => {
                     const active = city === ct;
                     return (
                       <Link
-                        key={ct}
+                        key={`${ct}-${idx}`}
                         href={buildParamHref('city', active ? '' : ct)}
                         scroll={false}
                         className={`min-w-[168px] shrink-0 rounded-2xl border p-4 transition no-underline shadow-xs hover:shadow-md ${
