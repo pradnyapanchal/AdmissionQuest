@@ -62,6 +62,7 @@ export const ListingClient: React.FC<{
   const [showAllCities, setShowAllCities] = useState(false);
   const cityStripRef = React.useRef<HTMLDivElement | null>(null);
   const cityScrollPosRef = React.useRef<number>(0);
+  const cityHoveredRef = React.useRef(false);
   const shortOpt = (s: string, max = 28) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
   const [facets, setFacets] = useState<{
     sections?: string[];
@@ -401,8 +402,8 @@ export const ListingClient: React.FC<{
     const tick = (now: number) => {
       const dt = Math.min(0.08, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
-      if (!document.hidden && el.scrollWidth > el.clientWidth + 4) {
-        // Constant smooth continuous marquee (never stops)
+      if (!document.hidden && !cityHoveredRef.current && el.scrollWidth > el.clientWidth + 4) {
+        // Constant smooth continuous marquee, pauses on hover
         cityScrollPosRef.current += dt * 42;
         const half = el.scrollWidth / 2;
         if (half > 0 && cityScrollPosRef.current >= half) {
@@ -891,6 +892,12 @@ export const ListingClient: React.FC<{
                 </div>
                 <div
                   ref={cityStripRef}
+                  onMouseEnter={() => {
+                    cityHoveredRef.current = true;
+                  }}
+                  onMouseLeave={() => {
+                    cityHoveredRef.current = false;
+                  }}
                   className="flex items-stretch gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                 >
                   {(displayCities.length >= 4

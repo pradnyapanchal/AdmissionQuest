@@ -51,6 +51,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const [loaded, setLoaded] = useState(false);
   const [floatPos, setFloatPos] = useState(0);
   const floatPosRef = useRef(0);
+  const hoveredRef = useRef(false);
   const [viewportW, setViewportW] = useState<number>(1280);
   const touchStartX = useRef<number | null>(null);
 
@@ -136,8 +137,8 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
     const tick = (now: number) => {
       const dt = Math.min(0.08, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
-      if (!document.hidden) {
-        // Constant smooth left-to-right rotation (never stops)
+      if (!document.hidden && !hoveredRef.current) {
+        // Constant smooth left-to-right rotation, pauses on hover
         floatPosRef.current -= dt * 0.42;
         if (floatPosRef.current < -100000) floatPosRef.current += 100000;
         setFloatPos(floatPosRef.current);
@@ -247,6 +248,12 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
       {/* Larger 3D Sliding Stage with Clear Campus Photos + Crisp Details */}
       <div
+        onMouseEnter={() => {
+          hoveredRef.current = true;
+        }}
+        onMouseLeave={() => {
+          hoveredRef.current = false;
+        }}
         className="relative flex items-center justify-center w-full overflow-hidden"
         style={{ height: stageH, perspective: '1500px' }}
       >
