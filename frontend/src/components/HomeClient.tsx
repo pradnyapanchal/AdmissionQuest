@@ -7,6 +7,7 @@ import { api, CollegeItem, BoardingSchoolItem } from '../lib/api';
 import { TicketCard } from '../components/TicketCard';
 import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
+import { BUNDLED_CORE_SEO } from '../lib/seo';
 import { NotificationBell } from '../components/NotificationBell';
 import { EntryPromoModal } from '../components/EntryPromoModal';
 import { ExactHeroBackdrop, MobileGalaxyOverlay } from './ExactHeroBackdrop';
@@ -2859,6 +2860,35 @@ export const HomeClient: React.FC<{
                 </Link>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Homepage SEO Overview & Metadata */}
+      <section className="w-full px-4 sm:px-6 lg:px-10 py-6 bg-[#f8fbff] border-t border-[#dbe7f7]">
+        <div className="max-w-7xl mx-auto rounded-2xl bg-white border border-[#bfdbfe] p-4 sm:p-5 space-y-2 text-xs shadow-xs">
+          <div>
+            <span className="font-bold text-[#0b1e4d]">SEO Title: </span>
+            <span className="text-[#1e3a8a]">{BUNDLED_CORE_SEO.home.seo_title}</span>
+          </div>
+          <div>
+            <span className="font-bold text-[#0b1e4d]">SEO Description: </span>
+            <span className="text-[#334e7b]">{BUNDLED_CORE_SEO.home.seo_description}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            <span className="font-bold text-[#0b1e4d] mr-1">Keywords:</span>
+            {String(BUNDLED_CORE_SEO.home.focus_keyword || '')
+              .split(',')
+              .map((kw) => kw.trim())
+              .filter(Boolean)
+              .map((kw) => (
+                <span
+                  key={kw}
+                  className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-semibold text-[#1d4ed8]"
+                >
+                  {kw}
+                </span>
+              ))}
           </div>
         </div>
       </section>

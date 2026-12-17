@@ -77,6 +77,96 @@ for (const entry of bundledSeoPages as BundledSeoEntry[]) {
   }
 }
 
+export const BUNDLED_CORE_SEO: Record<string, BundledSeoEntry> = {
+  home: {
+    page_key: 'home',
+    url_path: '',
+    h1: 'Find the Right Boarding School & College in India',
+    seo_title: 'Find Top Boarding Schools & Colleges in India | AdmissionQuest.com',
+    seo_description:
+      'Simplify your search with AdmissionQuest.com. Explore top boarding schools, engineering colleges, and management institutes in India. View fees, and academics, and apply online today.',
+    focus_keyword:
+      'AdmissionQuest.com, Admission Quest, boarding schools India, engineering colleges India, management colleges India, admissions India, online application India, best colleges India',
+    canonical_url: 'https://www.admissionquest.com/',
+    meta_robots: 'index, follow',
+  },
+  engineering: {
+    page_key: 'engineering',
+    url_path: 'colleges?section=engineering',
+    h1: 'Best Engineering Colleges in India',
+    seo_title: 'Build Your Engineering Dreams: AdmissionQuest.com',
+    seo_description:
+      "Ready to build the future? AdmissionQuest.com connects you with India's best engineering colleges, top entrance exams, verified fees, placements, and admission details.",
+    focus_keyword:
+      'engineering colleges India, engineering entrance exams, best engineering colleges, B.Tech admissions India, JEE Main colleges, AdmissionQuest.com',
+    canonical_url: 'https://www.admissionquest.com/colleges?section=engineering',
+    meta_robots: 'index, follow',
+  },
+  management: {
+    page_key: 'management',
+    url_path: 'colleges?section=management',
+    h1: 'Best Management & MBA Colleges in India',
+    seo_title: 'Chart Your Management Course: AdmissionQuest.com',
+    seo_description:
+      "Stop overthinking your MBA. AdmissionQuest.com connects you with India's best management colleges, MBA/PGDM programs, fees, placements, and CAT/MAT/XAT cutoffs.",
+    focus_keyword:
+      'management colleges India, MBA programs India, PGDM colleges India, business administration India, CAT colleges, AdmissionQuest.com',
+    canonical_url: 'https://www.admissionquest.com/colleges?section=management',
+    meta_robots: 'index, follow',
+  },
+  boarding_school: {
+    page_key: 'boarding_school',
+    url_path: 'boarding-schools',
+    h1: 'Best Boarding Schools in India',
+    seo_title: 'Boarding School Matchmaking That Actually Feels Right | AdmissionQuest.com',
+    seo_description:
+      'Choosing a boarding school is a big decision. AdmissionQuest.com helps parents compare CBSE, ICSE, IB & IGCSE residential schools in India with verified fees, hostel life, and admissions.',
+    focus_keyword:
+      'AdmissionQuest.com boarding schools, boarding schools in India, CBSE boarding schools, ICSE boarding schools, IB boarding schools, residential schools India',
+    canonical_url: 'https://www.admissionquest.com/boarding-schools',
+    meta_robots: 'index, follow',
+  },
+  colleges: {
+    page_key: 'colleges',
+    url_path: 'colleges',
+    h1: 'Explore Best Colleges & Institutes in India',
+    seo_title: 'Top Engineering & Management Colleges in India | AdmissionQuest.com',
+    seo_description:
+      'Browse and filter verified engineering colleges, MBA/PGDM institutes, and residential boarding schools across India by state, city, fees, and entrance exams.',
+    focus_keyword:
+      'colleges in India, engineering colleges, management colleges, MBA colleges, B.Tech colleges, AdmissionQuest.com',
+    canonical_url: 'https://www.admissionquest.com/colleges',
+    meta_robots: 'index, follow',
+  },
+  about: {
+    page_key: 'about',
+    url_path: 'about',
+    h1: 'About AdmissionQuest.com',
+    seo_title: 'About AdmissionQuest.com | Your Trusted Partner for School and College Admissions',
+    seo_description:
+      'Discover how AdmissionQuest.com simplifies your search for top boarding schools, engineering, and management colleges in India. Get expert guidance and apply today.',
+    focus_keyword:
+      'AdmissionQuest.com, Admission Quest, educational admissions India, boarding schools India, engineering colleges India, management institutes India, student guidance India',
+    canonical_url: 'https://www.admissionquest.com/about',
+    meta_robots: 'index, follow',
+  },
+};
+
+export function sanitizeSeoRecord<T extends Record<string, any> | null | undefined>(rec: T): T {
+  if (!rec || typeof rec !== 'object') return rec;
+  const loc = String(rec.city || rec.state || '').trim() || 'India';
+  const copy: Record<string, any> = { ...rec };
+  for (const k of ['seo_title', 'seo_description', 'focus_keyword', 'full_meta_keywords', 'intro_paragraph']) {
+    if (typeof copy[k] === 'string' && copy[k].includes('name_of_state')) {
+      copy[k] = copy[k].replace(/name_of_state/g, loc);
+    }
+  }
+  if (typeof copy.h1 === 'string' && copy.h1.trim().toLowerCase().includes('thank you')) {
+    copy.h1 = '';
+  }
+  return copy as T;
+}
+
 export function findBundledSEOBySlug(slug: string): BundledSeoEntry | null {
   const clean = decodeURIComponent(slug || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
   return clean ? BUNDLED_BY_SLUG.get(clean) || null : null;
@@ -130,12 +220,12 @@ export async function fetchListingSEO(pageKey: string) {
     if (res.ok) {
       const data = await res.json();
       const list = data?.results || data;
-      if (Array.isArray(list) && list.length > 0) return list[0];
+      if (Array.isArray(list) && list.length > 0) return sanitizeSeoRecord(list[0]);
     }
   } catch {
     // Fall back to bundled 867 SEO dataset
   }
-  return findBundledSEOBySlug(pageKey);
+  return findBundledSEOBySlug(pageKey) || BUNDLED_CORE_SEO[pageKey] || null;
 }
 
 function toLocationSlug(val?: string): string {

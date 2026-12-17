@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { HomeClient } from '@/components/HomeClient';
-import { buildHreflang, fetchListingSEO, parseMetaRobots, SITE_URL } from '@/lib/seo';
+import { buildHreflang, BUNDLED_CORE_SEO, fetchListingSEO, parseMetaRobots, SITE_URL } from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
   const [seo, hp] = await Promise.all([
@@ -8,11 +8,14 @@ export async function generateMetadata(): Promise<Metadata> {
     fetchInitialHomeData(),
   ]);
   const sc = hp?.homepage?.content?.site_config || {};
-  const title = sc.seo_title || seo?.seo_title || 'Find Top Boarding Schools & Colleges in India | AdmissionQuest.com';
+  const title =
+    seo?.seo_title ||
+    (sc.seo_title && sc.seo_title !== 'AdmissionQuest – Find the right school or college' ? sc.seo_title : '') ||
+    BUNDLED_CORE_SEO.home.seo_title!;
   const description =
-    sc.seo_description ||
     seo?.seo_description ||
-    'Simplify your search with AdmissionQuest.com. Explore top boarding schools, engineering colleges, and management institutes in India. View fees, and academics, and apply online today.';
+    sc.seo_description ||
+    BUNDLED_CORE_SEO.home.seo_description!;
   const canonical = seo?.canonical_url || `${SITE_URL}/`;
 
   return {

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
-import { findBundledLocationSEO, findBundledSEOBySlug } from '@/lib/seo';
+import { BUNDLED_CORE_SEO, findBundledLocationSEO, findBundledSEOBySlug, sanitizeSeoRecord } from '@/lib/seo';
 import { LandingSectionsRenderer } from './LandingSectionsRenderer';
 
 export const BelowListingSeoBlock: React.FC<{
@@ -42,16 +42,19 @@ export const BelowListingSeoBlock: React.FC<{
             ? 'engineering'
             : 'colleges';
 
-    const bundledFallback =
+    const bundledFallback = sanitizeSeoRecord(
       initialSeo ||
-      (landingSlug ? findBundledSEOBySlug(landingSlug) : null) ||
-      findBundledLocationSEO({
-        mode: pageKey === 'boarding_school' ? 'boarding_school' : 'colleges',
-        section: pageKey === 'boarding_school' || pageKey === 'colleges' ? '' : pageKey,
-        state,
-        city,
-      });
-    if (bundledFallback && !seo) {
+        (landingSlug ? findBundledSEOBySlug(landingSlug) : null) ||
+        findBundledLocationSEO({
+          mode: pageKey === 'boarding_school' ? 'boarding_school' : 'colleges',
+          section: pageKey === 'boarding_school' || pageKey === 'colleges' ? '' : pageKey,
+          state,
+          city,
+        }) ||
+        BUNDLED_CORE_SEO[pageKey] ||
+        null
+    );
+    if (bundledFallback) {
       setSeo(bundledFallback);
     }
 
@@ -67,7 +70,14 @@ export const BelowListingSeoBlock: React.FC<{
       })
       .then((res) => {
         if (res.data?.page) {
-          setSeo(res.data.page);
+          const clean = sanitizeSeoRecord(res.data.page);
+          setSeo({
+            ...(bundledFallback || {}),
+            ...clean,
+            seo_title: clean.seo_title || bundledFallback?.seo_title,
+            seo_description: clean.seo_description || bundledFallback?.seo_description,
+            focus_keyword: clean.focus_keyword || bundledFallback?.focus_keyword,
+          });
         } else if (bundledFallback) {
           setSeo(bundledFallback);
         }
