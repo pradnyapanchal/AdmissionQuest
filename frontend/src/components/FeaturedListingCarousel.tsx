@@ -131,13 +131,14 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
     if (total < 2 || paused) return;
     const id = window.setInterval(() => {
       if (!document.hidden) {
-        setCenterIdx((prev) => (prev + 1) % total);
+        setCenterIdx((prev) => (prev - 1 + total) % total);
       }
-    }, 2400);
+    }, 2200);
     return () => window.clearInterval(id);
   }, [total, paused]);
 
   const visibleOffsets = useMemo(() => {
+    if (total >= 7) return [-3, -2, -1, 0, 1, 2, 3];
     if (total >= 5) return [-2, -1, 0, 1, 2];
     if (total === 4) return [-1, 0, 1, 2];
     if (total === 3) return [-1, 0, 1];
@@ -157,11 +158,12 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           ? 'Featured Management Campuses'
           : 'Featured Campuses';
 
-  const cardW = viewportW < 640 ? 228 : viewportW < 1024 ? 264 : 296;
-  const cardH = viewportW < 640 ? 280 : viewportW < 1024 ? 308 : 334;
-  const stageH = viewportW < 640 ? 296 : viewportW < 1024 ? 324 : 352;
-  const step1 = viewportW < 640 ? 148 : viewportW < 1024 ? 215 : 262;
-  const step2 = viewportW < 640 ? 195 : viewportW < 1024 ? 385 : 492;
+  const cardW = viewportW < 640 ? 220 : viewportW < 1024 ? 248 : 272;
+  const cardH = viewportW < 640 ? 276 : viewportW < 1024 ? 300 : 322;
+  const stageH = viewportW < 640 ? 294 : viewportW < 1024 ? 318 : 340;
+  const step1 = viewportW < 640 ? 142 : viewportW < 1024 ? 198 : 232;
+  const step2 = viewportW < 640 ? 255 : viewportW < 1024 ? 360 : 428;
+  const step3 = viewportW < 640 ? 350 : viewportW < 1024 ? 495 : 595;
 
   return (
     <section
@@ -187,7 +189,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
       <div className="relative z-10 flex flex-wrap items-center justify-center gap-3 max-w-6xl mx-auto px-2 mb-2">
         <span
           className="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.12em] shadow-xs"
-          style={{ backgroundColor: '#1d4ed8', color: '#ffffff' }}
+          style={{ background: '#0b1e4d', color: '#ffffff' }}
         >
           Spotlight {scopeLabel ? `· ${scopeLabel}` : ''}
         </span>
@@ -244,15 +246,29 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
             `Verified ${mode === 'boarding_school' ? 'residential campus' : 'institution'} in ${item.city || 'India'}.`;
 
           const absOff = Math.abs(offset);
-          const tx = offset * (absOff === 2 ? step2 : step1);
-          const scale = offset === 0 ? 1 : absOff === 1 ? 0.88 : 0.76;
-          const rotY = offset === 0 ? 0 : offset < 0 ? (absOff === 1 ? 10 : 18) : absOff === 1 ? -10 : -18;
-          const zIdx = 12 - absOff * 4;
-          const opacity = offset === 0 ? 1 : absOff === 1 ? 0.96 : 0.84;
+          const dist = absOff === 3 ? step3 : absOff === 2 ? step2 : step1;
+          const tx = Math.sign(offset) * dist;
+          const scale = offset === 0 ? 1 : absOff === 1 ? 0.88 : absOff === 2 ? 0.78 : 0.68;
+          const rotY =
+            offset === 0
+              ? 0
+              : offset < 0
+                ? absOff === 1
+                  ? 8
+                  : absOff === 2
+                    ? 14
+                    : 20
+                : absOff === 1
+                  ? -8
+                  : absOff === 2
+                    ? -14
+                    : -20;
+          const zIdx = 16 - absOff * 4;
+          const opacity = offset === 0 ? 1 : absOff === 1 ? 0.96 : absOff === 2 ? 0.88 : 0.74;
 
           return (
             <Link
-              key={`feat-3d-${offset}-${item.id}`}
+              key={`feat-item-${item.id}`}
               href={href}
               onClick={(e) => {
                 if (offset !== 0) {
@@ -273,7 +289,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                     ? '0 22px 44px -14px rgba(11, 30, 77, 0.38)'
                     : '0 14px 28px -12px rgba(11, 30, 77, 0.22)',
                 transform: `translate3d(${tx}px, ${absOff * 4}px, 0) scale(${scale}) rotateY(${rotY}deg)`,
-                transition: 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease',
+                transition: 'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease',
                 transformStyle: 'preserve-3d',
                 zIndex: zIdx,
                 opacity,
