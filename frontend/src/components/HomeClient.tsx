@@ -1510,9 +1510,15 @@ export const HomeClient: React.FC<{
                       </div>
                       <Link
                         className="feat-glass-cta"
-                        href={featTab === 'boarding_school' ? '/boarding-schools' : featTab === 'management' ? '/management-colleges' : '/engineering-colleges'}
+                        href={
+                          featTab === 'boarding_school'
+                            ? '/boarding-schools?featured=true'
+                            : featTab === 'management'
+                              ? '/management-colleges?featured=true'
+                              : '/engineering-colleges?featured=true'
+                        }
                       >
-                        <span>Explore Campuses</span>
+                        <span>{featTab === 'boarding_school' ? 'View Featured Schools' : 'View Featured Colleges'}</span>
                         <i aria-hidden="true">→</i>
                       </Link>
                     </div>

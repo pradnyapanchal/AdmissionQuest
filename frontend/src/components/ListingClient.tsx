@@ -120,6 +120,8 @@ export const ListingClient: React.FC<{
   const grades = searchParams.get('grades') || '';
   const maxFee = searchParams.get('max_fee') || '';
   const budget = searchParams.get('budget') || '';
+  const featured = searchParams.get('featured') || searchParams.get('is_featured') || '';
+  const isFeaturedOnly = featured === 'true' || featured === '1';
   const ordering = searchParams.get('ordering') || '';
   const page = Number(searchParams.get('page') || 1);
   const totalPages = Math.max(1, Math.ceil(count / 20));
@@ -136,10 +138,11 @@ export const ListingClient: React.FC<{
   }, [mode, section, state]);
 
   useEffect(() => {
-    if (initialMountRef.current) {
+    if (initialMountRef.current && !isFeaturedOnly) {
       initialMountRef.current = false;
       return;
     }
+    initialMountRef.current = false;
     setLoading(true);
     setError('');
     const endpoint = mode === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
@@ -159,6 +162,7 @@ export const ListingClient: React.FC<{
     if (grades) params.set('grades', grades);
     if (maxFee) params.set('max_fee', maxFee);
     if (budget) params.set('budget', budget);
+    if (isFeaturedOnly) params.set('is_featured', 'true');
     if (ordering) params.set('ordering', ordering);
     params.set('page', String(page));
 
@@ -188,6 +192,7 @@ export const ListingClient: React.FC<{
     grades,
     maxFee,
     budget,
+    isFeaturedOnly,
     ordering,
     page,
   ]);
@@ -334,6 +339,7 @@ export const ListingClient: React.FC<{
     ['grades', grades],
     ['max_fee', maxFee ? `Up to ₹${Math.round(Number(maxFee) / 100000)}L/yr` : ''],
     ['budget', budget],
+    ['featured', isFeaturedOnly ? 'Featured Only' : ''],
   ].filter(([, v]) => Boolean(v)) as [string, string][];
 
   const seoMatchesCurrentLocation =
@@ -990,6 +996,24 @@ export const ListingClient: React.FC<{
                   placeholder="Search state or city..."
                   className="w-full rounded-xl bg-[#f8fbff] border border-[#cbd5e1] pl-9 pr-3 py-2 text-xs sm:text-sm text-[#0b1e4d] placeholder-slate-400 outline-none focus:border-[#1d4ed8]"
                 />
+              </div>
+
+              {/* Featured Only Filter Toggle */}
+              <div className="border-b border-slate-200 pb-4">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                  Spotlight
+                </div>
+                <label className="flex items-center gap-2.5 text-sm cursor-pointer px-2.5 py-2 rounded-xl border border-[#bfdbfe] bg-[#f8fbff] hover:bg-[#eff6ff] transition">
+                  <input
+                    type="checkbox"
+                    checked={isFeaturedOnly}
+                    onChange={() => updateParam('featured', isFeaturedOnly ? '' : 'true')}
+                    className="accent-[#1d4ed8] w-4 h-4 cursor-pointer"
+                  />
+                  <span className="font-bold text-[#0b1e4d] text-xs sm:text-sm">
+                    {mode === 'boarding_school' ? 'Featured Schools Only' : 'Featured Colleges Only'}
+                  </span>
+                </label>
               </div>
 
               {/* STATES RADIO LIST FROM DB */}
