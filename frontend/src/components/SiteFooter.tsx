@@ -34,45 +34,140 @@ const ThinArrow: React.FC<{ className?: string }> = ({ className = 'h-3.5 w-3.5'
   </svg>
 );
 
+const DIRECTORY_ACCORDIONS = [
+  {
+    id: 'mgmt',
+    title: 'Management Colleges (MBA / PGDM)',
+    sub: 'Explore top B-Schools by city, state, UG/PG programs',
+    links: [
+      { label: 'All Management Colleges', href: '/management-colleges' },
+      { label: 'MBA Programmes', href: '/management-colleges?course=MBA' },
+      { label: 'PGDM Institutes', href: '/management-colleges?course=PGDM' },
+      { label: 'BBA Colleges', href: '/management-colleges?course=BBA' },
+      { label: 'Management in Maharashtra', href: '/management-colleges-in-maharashtra' },
+      { label: 'Management in Karnataka', href: '/management-colleges-in-karnataka' },
+    ],
+  },
+  {
+    id: 'eng',
+    title: 'Engineering Colleges (B.Tech / M.Tech)',
+    sub: 'Browse IITs, NITs, and autonomous tech institutes',
+    links: [
+      { label: 'All Engineering Colleges', href: '/engineering-colleges' },
+      { label: 'B.Tech Colleges', href: '/btech-colleges' },
+      { label: 'M.Tech Programmes', href: '/engineering-colleges?course=M.Tech' },
+      { label: 'Engineering in Maharashtra', href: '/engineering-colleges-in-maharashtra' },
+      { label: 'Engineering in Karnataka', href: '/engineering-colleges-in-karnataka' },
+      { label: 'Engineering in Tamil Nadu', href: '/engineering-colleges-in-tamil-nadu' },
+    ],
+  },
+  {
+    id: 'bs',
+    title: 'Boarding Schools In India',
+    sub: 'Residential CBSE, ICSE, IB & Cambridge campuses',
+    links: [
+      { label: 'All Boarding Schools', href: '/boarding-schools' },
+      { label: 'CBSE Boarding Schools', href: '/boarding-schools?board=CBSE' },
+      { label: 'ICSE Boarding Schools', href: '/boarding-schools?board=ICSE' },
+      { label: 'IB Boarding Schools', href: '/boarding-schools?board=IB' },
+      { label: 'IGCSE Boarding Schools', href: '/boarding-schools?board=IGCSE' },
+      { label: 'Boarding in Uttarakhand', href: '/boarding-schools-in-uttarakhand' },
+    ],
+  },
+  {
+    id: 'exams',
+    title: 'Entrance Exams Directory',
+    sub: 'CAT, JEE Main, MHT-CET, AISSEE, RIMC & cutoff guides',
+    links: [
+      { label: 'Admissions & Exams Overview', href: '/admissions' },
+      { label: 'JEE Main Accepting Colleges', href: '/engineering-colleges?exam=JEE%20Main' },
+      { label: 'CAT Accepting Colleges', href: '/management-colleges?exam=CAT' },
+      { label: 'MHT-CET Accepting Colleges', href: '/engineering-colleges?exam=MHT-CET' },
+      { label: 'Compare Institutions', href: '/compare' },
+      { label: 'Free Counselling', href: '/counselling' },
+    ],
+  },
+] as const;
+
 const FOOTER_COLUMNS = [
   {
-    title: 'Explore Categories',
+    title: 'Explore Boarding Schools By',
     links: [
-      { label: 'Engineering Colleges', href: '/engineering-colleges' },
-      { label: 'Management Colleges', href: '/management-colleges' },
-      { label: 'Boarding Schools', href: '/boarding-schools' },
-      { label: 'Top Ranked Lists', href: '/top-schools' },
-      { label: 'Compare Institutions', href: '/compare' },
+      { label: 'State Wise CBSE Boarding Schools', href: '/boarding-schools?board=CBSE' },
+      { label: 'City Wise CBSE Boarding Schools', href: '/boarding-schools?board=CBSE' },
+      { label: 'State Wise IB Boarding Schools', href: '/boarding-schools?board=IB' },
+      { label: 'City Wise IB Boarding Schools', href: '/boarding-schools?board=IB' },
+      { label: 'State Wise ICSE Boarding Schools', href: '/boarding-schools?board=ICSE' },
+      { label: 'City Wise ICSE Boarding Schools', href: '/boarding-schools?board=ICSE' },
+      { label: 'State Wise IGCSE Boarding Schools', href: '/boarding-schools?board=IGCSE' },
+      { label: 'City Wise IGCSE Boarding Schools', href: '/boarding-schools?board=IGCSE' },
+      { label: 'State Wise State Board Schools', href: '/boarding-schools?board=State' },
+      { label: 'City Wise State Board Schools', href: '/boarding-schools?board=State' },
     ],
   },
   {
-    title: 'Admissions Guide',
+    title: 'Boarding Schools',
     links: [
-      { label: 'Admissions Overview', href: '/admissions' },
-      { label: 'Entrance Exams', href: '/#exams' },
-      { label: 'Scholarships', href: '/#scholarships' },
+      { label: 'All Boarding Schools', href: '/boarding-schools' },
+      { label: 'Dehradun Schools', href: '/boarding-schools?city=Dehradun' },
+      { label: 'Mussoorie Boarding', href: '/boarding-schools?city=Mussoorie' },
+      { label: 'Ooty & Nilgiris', href: '/boarding-schools?city=Ooty' },
+      { label: 'Panchgani Academies', href: '/boarding-schools?city=Panchgani' },
+      { label: 'Shimla & Kasauli', href: '/boarding-schools?city=Shimla' },
+      { label: 'Bangalore Residential', href: '/boarding-schools?city=Bangalore' },
+      { label: 'Nainital Heritage', href: '/boarding-schools?city=Nainital' },
+    ],
+  },
+  {
+    title: 'Management MBA',
+    links: [
+      { label: 'Top 50 B-Schools', href: '/management-colleges' },
+      { label: 'NIRF Ranked Institutes', href: '/top-schools' },
+      { label: 'Executive MBA', href: '/management-colleges?course=MBA' },
+      { label: 'Average CTC Insights', href: '/management-colleges' },
+      { label: 'PGDM Programmes', href: '/management-colleges?course=PGDM' },
+      { label: 'Pune Management Hub', href: '/management-colleges?city=Pune' },
+      { label: 'Mumbai Tier-1 B-Schools', href: '/management-colleges?city=Mumbai' },
+      { label: 'Delhi NCR Institutions', href: '/management-colleges?city=Delhi' },
+    ],
+  },
+  {
+    title: 'State Portals',
+    links: [
+      { label: 'Maharashtra (MHT-CET)', href: '/engineering-colleges-in-maharashtra' },
+      { label: 'Karnataka (KEA)', href: '/engineering-colleges-in-karnataka' },
+      { label: 'Delhi NCR (JAC)', href: '/engineering-colleges?state=Delhi' },
+      { label: 'Tamil Nadu (TNEA)', href: '/engineering-colleges-in-tamil-nadu' },
+      { label: 'Uttar Pradesh (UPTAC)', href: '/engineering-colleges-in-uttar-pradesh' },
+      { label: 'Telangana (TS-EAMCET)', href: '/engineering-colleges-in-telangana' },
+      { label: 'West Bengal (WBJEE)', href: '/engineering-colleges-in-west-bengal' },
+      { label: 'Uttarakhand (UTU)', href: '/engineering-colleges-in-uttarakhand' },
+    ],
+  },
+  {
+    title: 'Student Tools',
+    links: [
+      { label: 'Cutoff Predictor 2026', href: '/admissions' },
+      { label: 'Fee & ROI Comparison', href: '/compare' },
+      { label: 'Hostel Quality Directory', href: '/boarding-schools' },
+      { label: 'Scholarship Finder', href: '/admissions' },
+      { label: 'Syllabus & Exam Guides', href: '/guides' },
+      { label: 'Multi-College Comparison', href: '/compare' },
+      { label: 'Parent Admission Handbook', href: '/blogs' },
       { label: 'Free Counselling', href: '/counselling' },
-      { label: 'Enquire Now', href: '/enquire' },
     ],
   },
   {
-    title: 'Resources & About',
+    title: 'Company & Ethics',
     links: [
-      { label: 'Blogs & Articles', href: '/blogs' },
-      { label: 'Parent & Student Guides', href: '/guides' },
-      { label: 'Videos & Webinars', href: '/videos' },
-      { label: 'FAQs', href: '/faq' },
       { label: 'About AdmissionQuest', href: '/about' },
-    ],
-  },
-  {
-    title: 'Portals & Partners',
-    links: [
-      { label: 'Student / Parent Login', href: '/login' },
-      { label: 'Create Student Account', href: '/register' },
-      { label: 'Institution Owner Login', href: '/owner/login' },
-      { label: 'Register Institution', href: '/institution/register' },
-      { label: 'List Your School', href: '/list-your-school' },
+      { label: 'Careers & Mentors', href: '/careers' },
+      { label: 'Press & Media Coverage', href: '/news' },
+      { label: 'List Your Institute', href: '/institution/register' },
+      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Terms of Service', href: '/terms' },
+      { label: 'Student Grievance Cell', href: '/faq' },
+      { label: 'Editorial Board Connect', href: '/counselling' },
     ],
   },
 ] as const;
@@ -122,6 +217,7 @@ const DEFAULT_COURSES = [
 ];
 
 export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popularCourses }) => {
+  const [openDirId, setOpenDirId] = useState<string | null>(null);
   const [cityTab, setCityTab] = useState<CityTabKey>('management');
   const [citiesExpanded, setCitiesExpanded] = useState(false);
   const [searchTab, setSearchTab] = useState<SearchTabKey>('courses');
@@ -233,8 +329,49 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
       className="bg-gradient-to-b from-[#0a1d52] to-[#051238] text-white pt-14 pb-8 px-4 md:px-8 border-t border-white/10"
     >
       <div className="max-w-[1360px] mx-auto">
-        {/* Top Main Grid: Brand + Contact (Left) & 4 Navigation Columns (Right) — Gurukul Gateway Structure */}
-        <div className="grid gap-10 lg:grid-cols-[minmax(280px,360px)_1fr] xl:gap-14">
+        {/* Top 4 Expandable Directory Accordions (AdmissionQuest Theme) */}
+        <div className="mb-10 space-y-2.5">
+          {DIRECTORY_ACCORDIONS.map((acc) => {
+            const isOpen = openDirId === acc.id;
+            return (
+              <div
+                key={acc.id}
+                className="rounded-2xl border border-white/15 bg-white/[0.04] hover:border-[#60a5fa]/45 transition overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenDirId((prev) => (prev === acc.id ? null : acc.id))}
+                  aria-expanded={isOpen}
+                  className="w-full flex items-center justify-between gap-4 px-5 py-3.5 text-left cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm sm:text-[15px] font-bold text-white">{acc.title}</div>
+                    <div className="text-xs text-white/70 truncate">{acc.sub}</div>
+                  </div>
+                  <span className="text-white/80 text-sm font-bold shrink-0">
+                    {isOpen ? '▴' : '▾'}
+                  </span>
+                </button>
+                {isOpen && (
+                  <div className="px-5 pb-4 pt-1 border-t border-white/10 flex flex-wrap gap-2">
+                    {acc.links.map((lk) => (
+                      <Link
+                        key={lk.label}
+                        href={lk.href}
+                        className="px-3 py-1.5 rounded-full border border-white/20 bg-white/5 hover:bg-[#2563eb] hover:border-[#2563eb] text-xs font-semibold text-white/90 hover:text-white transition no-underline"
+                      >
+                        {lk.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Main Grid: Brand + Contact Card (Left) & 6 Navigation Columns (Right) */}
+        <div className="grid gap-10 lg:grid-cols-[minmax(250px,300px)_1fr] xl:gap-12">
           <div className="lg:border-r lg:border-white/10 lg:pr-10 flex flex-col items-center sm:items-start text-center sm:text-left">
             <Link href="/" className="inline-flex items-center gap-3 group">
               <img
@@ -325,22 +462,19 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
             )}
           </div>
 
-          <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-x-5 gap-y-8 sm:gap-x-8 lg:grid-cols-4 lg:pl-2">
+          <nav aria-label="Footer navigation" className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-x-5 gap-y-8 lg:pl-2">
             {FOOTER_COLUMNS.map((col) => (
               <div key={col.title} className="min-w-0">
-                <h3 className="text-[0.95rem] font-bold tracking-tight text-white">{col.title}</h3>
-                <span className="mt-2.5 block h-[3px] w-[34px] rounded-full bg-[#3b82f6]" />
-                <ul className="mt-4 space-y-2.5">
+                <h3 className="text-[0.8rem] font-bold uppercase tracking-wider text-[#93c5fd]">{col.title}</h3>
+                <span className="mt-2 block h-[2.5px] w-[28px] rounded-full bg-[#f97316]" />
+                <ul className="mt-3.5 space-y-2">
                   {col.links.map((l) => (
                     <li key={l.label}>
                       <Link
                         href={l.href}
-                        className="group flex w-fit max-w-full items-center gap-2 text-[0.8rem] leading-snug text-white/85 transition hover:text-[#7dd3fc]"
+                        className="group flex w-fit max-w-full items-center gap-1.5 text-[0.76rem] leading-snug text-white/85 transition hover:text-[#7dd3fc] no-underline"
                       >
-                        <span className="truncate">{l.label}</span>
-                        <span className="shrink-0 text-white/50 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[#7dd3fc]">
-                          <ThinArrow className="h-3 w-3" />
-                        </span>
+                        <span>{l.label}</span>
                       </Link>
                     </li>
                   ))}
