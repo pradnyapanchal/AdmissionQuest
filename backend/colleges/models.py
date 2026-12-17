@@ -980,6 +980,19 @@ class PaymentGatewayConfig(models.Model):
     key_secret = models.CharField(max_length=255, blank=True, default='')
     webhook_secret = models.CharField(max_length=255, blank=True, default='')
     upi_id = models.CharField(max_length=120, blank=True, default='')
+    BENEFICIARY_CHOICES = [
+        ('platform', 'AdmissionQuest Platform'),
+        ('institution', 'Institution / School Account'),
+        ('split', 'Platform + Institution Split'),
+    ]
+    beneficiary_type = models.CharField(max_length=24, choices=BENEFICIARY_CHOICES, default='platform')
+    beneficiary_name = models.CharField(max_length=160, blank=True, default='')
+    bank_name = models.CharField(max_length=120, blank=True, default='')
+    account_number = models.CharField(max_length=64, blank=True, default='')
+    ifsc_code = models.CharField(max_length=24, blank=True, default='')
+    gstin = models.CharField(max_length=24, blank=True, default='')
+    settlement_cycle = models.CharField(max_length=32, blank=True, default='T+2')
+    supported_methods = models.JSONField(default=list, blank=True)
     validation_status = models.CharField(max_length=32, default='unverified')
     last_error = models.TextField(blank=True, default='')
     last_validated_at = models.DateTimeField(null=True, blank=True)

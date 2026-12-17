@@ -11,6 +11,8 @@ from .models import PaymentGatewayConfig
 
 def validate_gateway_payload(gateway: str, key_id: str, key_secret: str, upi_id: str, is_sandbox: bool):
     gw = (gateway or '').lower().strip()
+    if gw == 'upi_manual':
+        gw = 'upi'
     if gw == 'razorpay':
         if not key_id or not key_secret:
             return False, 'Razorpay requires both Key ID and Key Secret.'
@@ -37,6 +39,7 @@ def validate_gateway_payload(gateway: str, key_id: str, key_secret: str, upi_id:
 class PaymentGatewaySerializer(serializers.ModelSerializer):
     owner_name = serializers.SerializerMethodField()
     key_secret_masked = serializers.SerializerMethodField()
+    account_number_masked = serializers.SerializerMethodField()
     provider = serializers.CharField(source='gateway', read_only=True)
 
     class Meta:
@@ -44,10 +47,18 @@ class PaymentGatewaySerializer(serializers.ModelSerializer):
         fields = [
             'id', 'owner', 'owner_name', 'gateway', 'provider', 'display_name',
             'is_active', 'is_sandbox', 'key_id', 'key_secret', 'key_secret_masked',
-            'webhook_secret', 'upi_id', 'validation_status', 'last_error',
+            'webhook_secret', 'upi_id',
+            'beneficiary_type', 'beneficiary_name', 'bank_name',
+            'account_number', 'account_number_masked', 'ifsc_code', 'gstin',
+            'settlement_cycle', 'supported_methods',
+            'validation_status', 'last_error',
             'last_validated_at', 'created_at', 'updated_at',
         ]
-        extra_kwargs = {'key_secret': {'write_only': True}, 'webhook_secret': {'write_only': True}}
+        extra_kwargs = {
+            'key_secret': {'write_only': True},
+            'webhook_secret': {'write_only': True},
+            'account_number': {'write_only': True},
+        }
 
     def get_owner_name(self, obj):
         return obj.owner.organization_name if obj.owner else 'Platform Default'
@@ -56,6 +67,11 @@ class PaymentGatewaySerializer(serializers.ModelSerializer):
         if not obj.key_secret:
             return ''
         return ('*' * max(4, len(obj.key_secret) - 4)) + obj.key_secret[-4:]
+
+    def get_account_number_masked(self, obj):
+        if not obj.account_number:
+            return ''
+        return ('*' * max(4, len(obj.account_number) - 4)) + obj.account_number[-4:]
 
 
 class PaymentGatewayViewSet(viewsets.ModelViewSet):
@@ -75,6 +91,8 @@ class PaymentGatewayViewSet(viewsets.ModelViewSet):
         d = request.data.copy()
         if not d.get('gateway') and d.get('provider'):
             d['gateway'] = d['provider']
+        if str(d.get('gateway', '')).lower().strip() == 'upi_manual':
+            d['gateway'] = 'upi'
         u = request.user
         if not (u.is_superuser or u.is_staff):
             owner = getattr(u, 'owner_account', None)
@@ -157,3 +175,13 @@ class PaymentGatewayViewSet(viewsets.ModelViewSet):
         if not ok:
             return Response({'valid': False, 'error': err_msg}, status=status.HTTP_400_BAD_REQUEST)
         return Response({'valid': True, 'validation_status': 'valid', 'last_validated_at': obj.last_validated_at})
+
+    @action(detail=False, methods=['get'], url_path='active-routing')
+    def active_routing(self, request):
+        platform_gw = PaymentGatewayConfig.objects.filter(owner__isnull=True, is_active=True).first()
+        owner = getattr(request.user, 'owner_account', None)
+        owner_gw = PaymentGatewayConfig.objects.filter(owner=owner, is_active=True).first() if owner else None
+        return Response({
+            'platform_gateway': self.get_serializer(platform_gw).data if platform_gw else None,
+            'owner_gateway': self.get_serializer(owner_gw).data if owner_gw else None,
+        })
