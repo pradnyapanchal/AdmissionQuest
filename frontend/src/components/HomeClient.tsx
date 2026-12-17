@@ -1984,19 +1984,25 @@ export const HomeClient: React.FC<{
           </div>
           <div className="w" style={{ marginTop: '24px' }}>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {((homepage?.exams && homepage.exams.length > 0)
-                ? homepage.exams
-                : [
-                    { id: 'ex-jee', title: 'JEE Main', stream: 'Engineering', description: 'National-level engineering entrance exam for B.Tech / B.E. admissions across NITs, IIITs and private universities.', footer_note: 'Explore JEE Main Colleges' },
-                    { id: 'ex-gate', title: 'GATE', stream: 'Engineering', description: 'Postgraduate engineering & technology entrance exam for M.Tech and doctoral admissions across India.', footer_note: 'Explore GATE Colleges' },
-                    { id: 'ex-mhtcet', title: 'MHT-CET', stream: 'Engineering', description: 'Maharashtra State Common Entrance Test for B.E. / B.Tech and allied engineering programmes.', footer_note: 'Explore MHT-CET Colleges' },
-                    { id: 'ex-cat', title: 'CAT', stream: 'Management', description: 'Common Admission Test accepted by IIMs and leading MBA/PGDM business schools across India.', footer_note: 'Explore CAT Colleges' },
-                    { id: 'ex-cmat', title: 'CMAT', stream: 'Management', description: 'National-level AICTE-approved management entrance exam for MBA and PGDM programmes.', footer_note: 'Explore CMAT Colleges' },
-                    { id: 'ex-xat', title: 'XAT', stream: 'Management', description: 'Xavier Aptitude Test accepted by XLRI and top management institutes across India.', footer_note: 'Explore XAT Colleges' },
-                    { id: 'ex-mat', title: 'MAT', stream: 'Management', description: 'Management Aptitude Test conducted across multiple sessions for MBA and PGDM admissions.', footer_note: 'Explore MAT Colleges' },
-                    { id: 'ex-all', title: 'All Upcoming Exams', stream: 'Directory', description: 'Browse every entrance exam, upcoming schedule, and accepting engineering & management college from our database.', footer_note: 'Open Exams Directory', is_highlight: true },
-                  ]
-              ).map((ex: any) => {
+              {(() => {
+                const rawExams = (homepage?.exams && homepage.exams.length > 0)
+                  ? homepage.exams
+                  : [
+                      { id: 'ex-jee', title: 'JEE Main', stream: 'Engineering', description: 'National-level engineering entrance exam for B.Tech / B.E. admissions across NITs, IIITs and private universities.', footer_note: 'Explore JEE Main Colleges' },
+                      { id: 'ex-cat', title: 'CAT', stream: 'Management', description: 'Common Admission Test accepted by IIMs and leading MBA/PGDM business schools across India.', footer_note: 'Explore CAT Colleges' },
+                      { id: 'ex-mhtcet', title: 'MHT-CET', stream: 'Engineering', description: 'Maharashtra State Common Entrance Test for B.E. / B.Tech and allied engineering programmes.', footer_note: 'Explore MHT-CET Colleges' },
+                    ];
+                const primaryThree = rawExams.filter((item: any) => !item.is_highlight).slice(0, 3);
+                const moreCard = {
+                  id: 'ex-more',
+                  title: 'More Entrance Exams',
+                  stream: 'All Streams',
+                  description: 'Explore GATE, CMAT, XAT, MAT, SNAP & more entrance exams — view schedules and filtered college listings.',
+                  footer_note: 'View All Exams & Filtered Colleges',
+                  is_highlight: true,
+                };
+                return [...primaryThree, moreCard];
+              })().map((ex: any) => {
                 const streamLower = String(ex.stream || '').toLowerCase();
                 const tLower = String(ex.title || '').toLowerCase();
                 const examPathMap: Record<string, string> = {
