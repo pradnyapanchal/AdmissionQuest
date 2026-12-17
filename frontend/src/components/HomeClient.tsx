@@ -2490,6 +2490,138 @@ export const HomeClient: React.FC<{
         </div>
       </section>
 
+      {/* EDITORIAL ABOUT & TRUST SECTION AFTER FAQS (ADMISSIONQUEST.COM) */}
+      <section
+        aria-label="About AdmissionQuest.com"
+        className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-t border-[#dbeafe]"
+        style={{ background: 'linear-gradient(180deg, #f8fbff 0%, #ffffff 55%, #f1f6ff 100%)' }}
+      >
+        <div className="max-w-7xl mx-auto space-y-8">
+          {/* Top Editorial Card */}
+          <div className="rounded-3xl bg-white border border-[#bfdbfe] shadow-[0_14px_34px_-18px_rgba(11,30,77,0.16)] p-6 sm:p-10 space-y-4">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8]">
+              AdmissionQuest.com
+            </span>
+            <h2
+              className="text-2xl sm:text-3xl lg:text-[2.15rem] font-bold text-[#0b1e4d] leading-tight m-0"
+              style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+            >
+              Stop Guessing. Start Applying with AdmissionQuest.com.
+            </h2>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-1 text-[15px] sm:text-base leading-relaxed text-[#334e7b]">
+              <p className="m-0">
+                Here&apos;s the thing: finding your fit in the Indian education system is like navigating an unlabeled map in the dark. You&apos;ve got the ambition, but the overwhelming volume of choices just leaves you feeling stuck at the starting line. This is where most parents get stuck — looping through endless tabs and outdated brochures. <strong className="text-[#0b1e4d]">AdmissionQuest.com</strong> changes that narrative by putting every detail you actually need in one sharp, easy-to-navigate space.
+              </p>
+              <p className="m-0">
+                We don&apos;t just list names; we bridge the gap between your ambition and the campus gates. Whether you&apos;re hunting for a prestigious boarding school or a high-ranking engineering hub, <strong className="text-[#0b1e4d]">Admission Quest</strong> streamlines the entire hunt. You get the facts, the fees, and the &ldquo;vibe&rdquo; of an institution without the typical headache.
+              </p>
+            </div>
+          </div>
+
+          {/* Bottom 2-Column Trust & Navigation Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div className="lg:col-span-7 rounded-3xl bg-white border border-[#bfdbfe] shadow-sm p-6 sm:p-8 space-y-5">
+              <div>
+                <h3
+                  className="text-xl sm:text-2xl font-bold text-[#0b1e4d] m-0"
+                  style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                >
+                  Why Families Trust Admission Quest
+                </h3>
+                <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-[#334e7b] m-0">
+                  The confusing part is often the lack of transparency in the admission world. You&apos;ll find plenty of ads, but very few honest breakdowns. <strong className="text-[#0b1e4d]">AdmissionQuest.com</strong> prioritizes clarity over clutter. We&apos;ve built a platform that respects your time and your goals.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {[
+                  {
+                    num: '01',
+                    title: 'Verified Databases',
+                    body: 'Explore an elite selection of boarding schools and management institutes curated by Admission Quest experts.',
+                  },
+                  {
+                    num: '02',
+                    title: 'Total Fee Transparency',
+                    body: 'Stop wondering about hidden costs. AdmissionQuest.com provides clear fee structures so you can plan your finances with confidence.',
+                  },
+                  {
+                    num: '03',
+                    title: 'Direct Online Applications',
+                    body: 'Skip the physical queues. Use Admission Quest to submit your applications directly to your top-tier choices.',
+                  },
+                  {
+                    num: '04',
+                    title: 'Real-Time Updates',
+                    body: 'Deadlines shift and policies change. AdmissionQuest.com keeps you ahead of the curve with the latest academic news.',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.num}
+                    className="rounded-2xl bg-[#f8fbff] border border-[#dbeafe] p-4 space-y-1.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#0b1e4d] text-white text-[11px] font-bold">
+                        {item.num}
+                      </span>
+                      <h4 className="text-sm font-bold text-[#0b1e4d] m-0">{item.title}</h4>
+                    </div>
+                    <p className="text-xs sm:text-[13px] leading-relaxed text-[#475569] m-0">
+                      {item.body}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div
+              className="lg:col-span-5 rounded-3xl border border-[#1e3a8a]/30 p-6 sm:p-8 text-white flex flex-col justify-between gap-6 shadow-md"
+              style={{ background: 'linear-gradient(145deg, #0b1e4d 0%, #16337a 60%, #1e40af 100%)' }}
+            >
+              <div className="space-y-3">
+                <span className="inline-block px-3 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold uppercase tracking-[0.12em] text-[#cfe1ff]">
+                  Smart Shortlisting
+                </span>
+                <h3
+                  className="text-xl sm:text-2xl font-bold text-white m-0"
+                  style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                >
+                  Navigate Your Future with AdmissionQuest.com
+                </h3>
+                <p className="text-sm sm:text-[15px] leading-relaxed text-[#dbeafe] m-0">
+                  Here&apos;s the thing: a great education shouldn&apos;t be a lucky break. It should be a calculated choice. <strong className="text-white">Admission Quest</strong> empowers you to compare institutions side-by-side. You can filter by location, academic rigor, or campus facilities in seconds.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                <Link
+                  href="/boarding-schools"
+                  className="px-4 py-2.5 rounded-xl bg-white text-[#0b1e4d] text-xs font-bold hover:bg-[#eff6ff] transition no-underline"
+                >
+                  Boarding Schools →
+                </Link>
+                <Link
+                  href="/engineering-colleges"
+                  className="px-4 py-2.5 rounded-xl bg-white/15 border border-white/30 text-white text-xs font-bold hover:bg-white/25 transition no-underline"
+                >
+                  Engineering →
+                </Link>
+                <Link
+                  href="/management-colleges"
+                  className="px-4 py-2.5 rounded-xl bg-white/15 border border-white/30 text-white text-xs font-bold hover:bg-white/25 transition no-underline"
+                >
+                  Management →
+                </Link>
+                <Link
+                  href="/compare"
+                  className="px-4 py-2.5 rounded-xl bg-[#f97316] text-white text-xs font-bold hover:brightness-110 transition no-underline"
+                >
+                  Compare Side-by-Side
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <SiteFooter
         siteConfig={siteConfig}
         places={homepage?.places}
