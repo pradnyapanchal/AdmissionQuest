@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { ImageUploadField } from '../ImageUploadField';
 import {
   Send,
   Clock,
@@ -422,12 +423,11 @@ export const EmailBroadcastAdmin: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Optional Banner Image URL</label>
-                <input
+                <ImageUploadField
+                  label="Optional Banner Image (Upload or URL)"
                   value={bannerUrl}
-                  onChange={(e) => setBannerUrl(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
-                  placeholder="https://..."
+                  onChange={setBannerUrl}
+                  placeholder="https://... or upload JPG/PNG"
                 />
               </div>
               <div>

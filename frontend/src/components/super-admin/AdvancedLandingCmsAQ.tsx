@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { RichTextEditor } from '../RichTextEditor';
+import { ImageUploadField } from '../ImageUploadField';
 import {
   LandingSectionsRenderer,
   type AQCustomFaqItem,
@@ -836,8 +837,12 @@ export function AdvancedLandingCmsAQ() {
                   <input type="text" value={workingSeo.canonicalUrl} onChange={(e) => setWorkingSeo((s) => ({ ...s, canonicalUrl: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2" />
                 </div>
                 <div>
-                  <label className="font-bold">OG Image URL</label>
-                  <input type="text" value={workingSeo.ogImage} onChange={(e) => setWorkingSeo((s) => ({ ...s, ogImage: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2" />
+                  <ImageUploadField
+                    label="OG Image (Upload or URL)"
+                    value={workingSeo.ogImage}
+                    onChange={(val) => setWorkingSeo((s) => ({ ...s, ogImage: val }))}
+                    placeholder="https://... or upload OG image"
+                  />
                 </div>
                 <div>
                   <label className="font-bold">OG Title</label>
