@@ -58,6 +58,7 @@ export function getAdmissionQuestGuideIntro(category: AQCategory, loc: string): 
 export function getAdmissionQuestGuideSections(
   category: AQCategory,
   loc: string,
+  contactPhone: string = '+91 98100 22001',
 ): AQGuideSection[] {
   const place = loc.trim() || 'India';
 
@@ -154,26 +155,15 @@ export function getAdmissionQuestGuideSections(
         ],
       },
       {
-        title: `Best Time to Visit & Rankings of Best Boarding Schools in ${place} (2027-28)`,
-        bullets: [
-          {
-            label: `Academic Year Start Dates & Open Houses`,
-            text: `The best time to visit boarding schools in ${place} is before the academic year starts (late March to early April) or during open house events (November to January), with summer break (May to June) as a campus-tour alternative.`,
-          },
-          {
-            label: `Rankings, Student-Teacher Ratio & Alumni Success`,
-            text: `Best boarding schools in ${place} are evaluated on national/international exam performance, favorable student-teacher ratios, alumni achievements, and parent/student feedback.`,
-          },
-          {
-            label: `Making an Informed Choice for Best Boarding Schools in ${place}`,
-            text: `Compare schools in ${place} across location accessibility, campus facilities, transparent fee structure, and curriculum options (CBSE, ICSE, IB, IGCSE).`,
-          },
+        title: `Making an Informed Choice for Best Boarding Schools in ${place}`,
+        paragraphs: [
+          `With this detailed guide, you can now compare and contrast various boarding schools in ${place}, considering all crucial aspects such as infrastructure, fees, rankings, and admissions criteria.`,
         ],
       },
       {
         title: `AdmissionQuest.com: Your Partner to ${place} Boarding School Admissions`,
         paragraphs: [
-          `AdmissionQuest.com offers expert assistance in navigating the boarding school admission process in ${place}. For more information or to get started with the ${place}'s Best Boarding Schools admissions process for 2027-28, contact us at 8828912891.`,
+          `AdmissionQuest.com offers expert assistance in navigating the boarding school admission process in ${place}. For more information or to get started with the ${place}'s Best Boarding Schools admissions process, contact us at ${contactPhone}.`,
         ],
       },
     ];
