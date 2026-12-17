@@ -85,6 +85,16 @@ export const HomeClient: React.FC<{
   const [leadForm, setLeadForm] = useState({ name: '', phone: '', email: '', stream_interest: 'Management Colleges' });
   const [leadStatus, setLeadStatus] = useState('');
   const [ddOpen, setDdOpen] = useState<string | null>(null);
+  const [boardingBoards, setBoardingBoards] = useState<{ name: string; slug: string; count: number }[]>([
+    { name: 'CBSE', slug: 'cbse', count: 0 },
+    { name: 'ICSE', slug: 'icse', count: 0 },
+    { name: 'CISCE', slug: 'cisce', count: 0 },
+    { name: 'IB', slug: 'ib', count: 0 },
+    { name: 'IGCSE', slug: 'igcse', count: 0 },
+    { name: 'Cambridge', slug: 'cambridge', count: 0 },
+    { name: 'ISC', slug: 'isc', count: 0 },
+    { name: 'State Board', slug: 'state-board', count: 0 },
+  ]);
 
   useEffect(() => {
     const refreshLive = () => {
@@ -92,12 +102,15 @@ export const HomeClient: React.FC<{
         api.get(`/sections/homepage/?_t=${Date.now()}`).catch(() => ({ data: null })),
         api.get('/colleges/?page_size=24').catch(() => ({ data: { results: [] } })),
         api.get('/boarding-schools/?page_size=12').catch(() => ({ data: { results: [] } })),
-      ]).then(([hpRes, colRes, bsRes]) => {
+        api.get('/boarding-schools/affiliated-summary/').catch(() => ({ data: null })),
+      ]).then(([hpRes, colRes, bsRes, brdRes]) => {
         if (hpRes.data) setHomepage(hpRes.data);
         const colList = colRes.data?.results || colRes.data || [];
         const bsList = bsRes.data?.results || bsRes.data || [];
+        const apiBoards = brdRes.data?.boards;
         if (Array.isArray(colList) && colList.length > 0) setColleges(colList);
         if (Array.isArray(bsList) && bsList.length > 0) setSchools(bsList);
+        if (Array.isArray(apiBoards) && apiBoards.length > 0) setBoardingBoards(apiBoards);
       });
     };
     refreshLive();
@@ -753,6 +766,7 @@ export const HomeClient: React.FC<{
           {[
             ['top', 'Home'],
             ['paths', 'Choose a path'],
+            ['boards', 'Boarding Boards'],
             ['journey', 'Journey'],
             ['eligibility', 'Find your path'],
             ['featured', 'Featured'],
@@ -1194,6 +1208,80 @@ export const HomeClient: React.FC<{
           </div>
         </div>
       </article>
+
+      <section id="boards" className="py-14 bg-gradient-to-b from-[#f4f8ff] via-white to-[#eef5ff] border-y border-[#dbeafe]">
+        <div className="w mb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span className="inline-block px-3 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8] mb-2">
+              Boarding School Boards
+            </span>
+            <h2
+              className="text-2xl sm:text-3xl font-extrabold text-[#0b1e4d] m-0"
+              style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+            >
+              Explore Boarding Schools by Affiliation Board
+            </h2>
+            <p className="text-sm text-[#475569] mt-1.5 mb-0">
+              Select any curriculum board to explore State Wise &amp; City Wise verified residential schools across India.
+            </p>
+          </div>
+          <Link
+            href="/affiliated/cbse/state"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0b1e4d] hover:bg-[#1d4ed8] text-white text-xs font-bold transition no-underline shrink-0 self-start sm:self-end"
+          >
+            View All Boards &rarr;
+          </Link>
+        </div>
+
+        <div className="aq-marquee" id="hx-boards">
+          <div className="aq-marquee-track-left">
+            {(() => {
+              const base = boardingBoards.length > 0 ? boardingBoards : [];
+              const loopBoards = base.length > 0 && base.length < 6 ? [...base, ...base, ...base] : [...base, ...base];
+              return loopBoards.map((b, idx) => (
+                <div
+                  key={`${b.slug}-${idx}`}
+                  className="shrink-0 w-[260px] sm:w-[285px] rounded-2xl bg-gradient-to-br from-white via-[#f8fbff] to-[#ebf3ff] border border-[#bfdbfe] hover:border-[#1d4ed8] p-5 shadow-sm hover:shadow-xl hover:shadow-[#1d4ed8]/10 transition-all duration-300 flex flex-col justify-between gap-4"
+                >
+                  <Link href={`/affiliated/${b.slug}/state`} className="no-underline group block">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[10px] font-bold uppercase tracking-wider text-[#1d4ed8]">
+                        Affiliated Board
+                      </span>
+                      <span className="text-xs font-extrabold text-[#1d4ed8]">
+                        {b.count > 0 ? `${b.count} Schools` : 'Explore'}
+                      </span>
+                    </div>
+                    <h3
+                      className="text-xl font-extrabold text-[#0b1e4d] group-hover:text-[#1d4ed8] transition-colors mt-3 mb-1"
+                      style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                    >
+                      {b.name} Boarding Schools
+                    </h3>
+                    <p className="text-xs text-[#4d6288] m-0">
+                      State-wise &amp; city-wise {b.name} residential campuses
+                    </p>
+                  </Link>
+                  <div className="flex items-center gap-2 pt-2 border-t border-[#dbeafe]">
+                    <Link
+                      href={`/affiliated/${b.slug}/state`}
+                      className="flex-1 text-center px-3 py-1.5 rounded-lg bg-[#0b1e4d] hover:bg-[#1d4ed8] text-white text-[11px] font-bold transition no-underline"
+                    >
+                      State Wise &rarr;
+                    </Link>
+                    <Link
+                      href={`/affiliated/${b.slug}/city`}
+                      className="flex-1 text-center px-3 py-1.5 rounded-lg bg-white hover:bg-[#eff6ff] text-[#0b1e4d] border border-[#bfdbfe] text-[11px] font-bold transition no-underline"
+                    >
+                      City Wise &rarr;
+                    </Link>
+                  </div>
+                </div>
+              ));
+            })()}
+          </div>
+        </div>
+      </section>
 
       <section id="journey" className="pin alt" data-pin>
         <div className="stick">

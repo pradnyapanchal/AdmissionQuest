@@ -842,43 +842,6 @@ export const ListingClient: React.FC<{
                 </button>
               </div>
             )}
-            {mode === 'boarding_school' && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200">
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="font-extrabold text-[#0b1e4d] mr-1">Board Directory:</span>
-                  {(facets.boards && facets.boards.length > 0
-                    ? facets.boards
-                    : ['CBSE', 'ICSE', 'CISCE', 'IB', 'IGCSE', 'State Board']
-                  ).slice(0, 7).map((bName) => {
-                    const bSlug = bName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-                    return (
-                      <Link
-                        key={bName}
-                        href={`/affiliated/${bSlug}/state`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eff6ff] hover:bg-[#1d4ed8] border border-[#bfdbfe] hover:border-[#1d4ed8] text-[11px] font-bold text-[#0b1e4d] hover:text-white transition no-underline"
-                      >
-                        <span>{bName}</span>
-                        <span className="opacity-70">→</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] font-bold">
-                  <Link
-                    href={`/affiliated/${(board || 'cbse').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}/state`}
-                    className="px-2.5 py-1 rounded-full bg-[#0b1e4d] text-white hover:bg-[#1d4ed8] transition no-underline"
-                  >
-                    State Wise
-                  </Link>
-                  <Link
-                    href={`/affiliated/${(board || 'cbse').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}/city`}
-                    className="px-2.5 py-1 rounded-full bg-[#eff6ff] text-[#0b1e4d] border border-[#bfdbfe] hover:border-[#1d4ed8] transition no-underline"
-                  >
-                    City Wise
-                  </Link>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* FEATURED INSTITUTIONS / BOARDING SCHOOLS SHOWCASE CAROUSEL */}
