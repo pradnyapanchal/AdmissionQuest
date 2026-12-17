@@ -1922,48 +1922,23 @@ export const HomeClient: React.FC<{
             </div>
           </div>
           <div className="w" style={{ marginTop: '24px' }}>
-            <div className="aq-blog-pin-grid">
-              {(homepage?.exams?.length
-                ? homepage.exams
-                : [
-                    {
-                      id: 1,
-                      stream: 'Engineering',
-                      title: 'JEE Main',
-                      description: 'A national-level exam used for admission to B.E./B.Tech programmes at NITs, IIITs and several other institutions.',
-                      footer_note: 'Confirm on the official exam site',
-                      is_highlight: false,
-                    },
-                    {
-                      id: 2,
-                      stream: 'Engineering',
-                      title: 'State CETs',
-                      description: 'Exams such as MHT-CET and KCET are used for engineering admissions within their respective states.',
-                      footer_note: 'Eligibility varies by state',
-                      is_highlight: false,
-                    },
-                    {
-                      id: 3,
-                      stream: 'Management',
-                      title: 'CAT',
-                      description: 'Conducted by the IIMs and accepted by many other business schools for MBA and PGDM admission.',
-                      footer_note: 'Postgraduate programmes',
-                      is_highlight: false,
-                    },
-                    {
-                      id: 4,
-                      stream: 'Management',
-                      title: 'CMAT · XAT · MAT',
-                      description: 'Management entrance exams accepted by a wide range of institutes, often alongside group discussion and interview rounds.',
-                      footer_note: "Check each college's accepted exams",
-                      is_highlight: false,
-                    },
-                  ]
-              ).map((ex: any, i: number) => {
-                const examImg = i % 2 === 0 ? '/images/eng-panel.jpg' : '/images/bs-panel.jpg';
-                const examHref = ex.is_highlight ? '/counselling' : `/colleges?exam=${encodeURIComponent(ex.title || '')}`;
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {(homepage?.exams || []).map((ex: any) => {
+                const streamLower = String(ex.stream || '').toLowerCase();
+                const examHref = ex.is_highlight
+                  ? '/counselling'
+                  : streamLower.includes('manage') || streamLower.includes('mba')
+                    ? `/management-colleges?exam=${encodeURIComponent(ex.title || '')}`
+                    : streamLower.includes('eng')
+                      ? `/engineering-colleges?exam=${encodeURIComponent(ex.title || '')}`
+                      : `/colleges?exam=${encodeURIComponent(ex.title || '')}`;
                 return (
-                  <Link key={ex.id} href={examHref} className="aq-blog-pin-card rv">
+                  <Link
+                    key={ex.id}
+                    href={examHref}
+                    className="aq-blog-pin-card rv flex flex-col justify-between !p-6 !pt-8 min-h-[240px]"
+                    style={{ gridTemplateColumns: '1fr', display: 'flex' }}
+                  >
                     <svg className="aq-blog-paperclip" viewBox="0 0 48 38" fill="none" aria-hidden="true">
                       <path d="M18 14 C18 6, 30 6, 30 14" stroke="#1e3a8a" strokeWidth="2.2" strokeLinecap="round" />
                       <path d="M14 14 C14 2, 34 2, 34 14" stroke="#3b82f6" strokeWidth="2.2" strokeLinecap="round" />
@@ -1971,21 +1946,19 @@ export const HomeClient: React.FC<{
                       <path d="M12 28 L8 35 H40 L36 28 Z" fill="#173a96" />
                       <line x1="14" y1="18" x2="34" y2="18" stroke="#bfdbfe" strokeWidth="1.4" strokeLinecap="round" />
                     </svg>
-                    <svg className="aq-blog-corner-bloom" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                      <path d="M24 6C28 14 34 20 42 24C34 28 28 34 24 42C20 34 14 28 6 24C14 20 20 14 24 6Z" fill="#60a5fa" />
-                      <circle cx="24" cy="24" r="4" fill="#1d4ed8" />
-                    </svg>
-                    <div className="aq-blog-pin-img-wrap">
-                      <img src={examImg} alt={ex.title} loading="lazy" />
-                    </div>
-                    <div className="aq-blog-pin-body">
-                      <span className="aq-blog-pin-meta">{ex.stream || 'Entrance Exam'}</span>
-                      <h4>{ex.title}</h4>
-                      <p>{ex.description}</p>
-                      <span className="aq-blog-pin-btn">
-                        {ex.footer_note || 'Explore exam'} <i>→</i>
+                    <div className="space-y-2.5">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/85 border border-[#93c5fd] text-[10px] font-bold uppercase tracking-wider text-[#1d4ed8]">
+                        {ex.stream || 'Entrance Exam'}
                       </span>
+                      <h4 className="text-lg font-bold text-[#0b1e4d] leading-snug m-0">{ex.title}</h4>
+                      <p className="text-xs sm:text-[13px] leading-relaxed text-[#334e7b] m-0">
+                        {ex.description}
+                      </p>
                     </div>
+                    <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#1d4ed8]">
+                      <span>{ex.footer_note || `Explore ${ex.title} colleges`}</span>
+                      <span>→</span>
+                    </span>
                   </Link>
                 );
               })}
