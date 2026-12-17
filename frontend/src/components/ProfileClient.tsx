@@ -1331,12 +1331,10 @@ export const ProfileClient: React.FC<{
                     <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0b1e4d] m-0">
                       About {data.popular_name || data.name}{data.city ? `, ${data.city}` : ''}{data.state ? `, ${data.state}` : ''}
                     </h2>
-                    <p className="text-slate-700 text-[15px] sm:text-base leading-relaxed whitespace-pre-line">
-                      {showFullAbout || data.description.length <= 190
-                        ? data.description
-                        : `${data.description.slice(0, 190).trim()}…`}
+                    <p className={`text-slate-700 text-[15px] sm:text-base leading-relaxed whitespace-pre-line ${!showFullAbout ? 'line-clamp-5' : ''}`}>
+                      {data.description}
                     </p>
-                    {data.description.length > 190 && (
+                    {data.description.length > 260 && (
                       <button
                         type="button"
                         onClick={() => setShowFullAbout((v) => !v)}
@@ -1356,12 +1354,10 @@ export const ProfileClient: React.FC<{
                     <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0b1e4d] m-0">
                       Campus &amp; Environment
                     </h2>
-                    <p className="text-slate-700 text-[15px] sm:text-base leading-relaxed whitespace-pre-line">
-                      {showFullCampusDesc || data.campus_description.length <= 190
-                        ? data.campus_description
-                        : `${data.campus_description.slice(0, 190).trim()}…`}
+                    <p className={`text-slate-700 text-[15px] sm:text-base leading-relaxed whitespace-pre-line ${!showFullCampusDesc ? 'line-clamp-5' : ''}`}>
+                      {data.campus_description}
                     </p>
-                    {data.campus_description.length > 190 && (
+                    {data.campus_description.length > 260 && (
                       <button
                         type="button"
                         onClick={() => setShowFullCampusDesc((v) => !v)}

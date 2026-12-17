@@ -9,12 +9,18 @@ export const BelowListingSeoBlock: React.FC<{
   pageKey: string;
   state?: string;
   city?: string;
+  course?: string;
+  board?: string;
+  exam?: string;
   landingSlug?: string;
   initialSeo?: any;
 }> = ({
   pageKey,
   state = '',
   city = '',
+  course = '',
+  board = '',
+  exam = '',
   landingSlug = '',
   initialSeo = null,
 }) => {
@@ -69,14 +75,14 @@ export const BelowListingSeoBlock: React.FC<{
 
   const baseName =
     pageKey === 'boarding_school'
-      ? 'Boarding Schools'
+      ? `${board ? `${board} ` : ''}Boarding Schools`
       : pageKey === 'management'
-        ? 'Management & MBA Colleges'
+        ? `${course ? `${course} ` : ''}Management & MBA Colleges`
         : pageKey === 'engineering'
-          ? 'Engineering Colleges'
-          : 'Colleges & Universities';
+          ? `${course ? `${course} ` : ''}Engineering Colleges`
+          : `${course ? `${course} ` : ''}Colleges & Universities`;
   const locLabel = [city, state].filter(Boolean).join(', ') || 'India';
-  const catTitle = `${baseName} in ${locLabel}`;
+  const catTitle = `${baseName}${exam ? ` Accepting ${exam}` : ''} in ${locLabel}`;
 
   const totalCount = liveStats?.total ?? seo?.institution_count ?? 0;
   const top10: any[] = liveStats?.top_10 || [];
@@ -98,12 +104,25 @@ export const BelowListingSeoBlock: React.FC<{
     );
   }
 
+  const defaultCategoryIntro =
+    pageKey === 'boarding_school'
+      ? `Explore ${totalCount.toLocaleString('en-IN')} verified ${catTitle.toLowerCase()} with complete annual tuition and boarding fee structures, academic curriculum details (${board || 'CBSE, ICSE, IB & IGCSE'}), hostel and pastoral care standards, sports infrastructure, and admission timelines.`
+      : pageKey === 'management'
+        ? `Explore ${totalCount.toLocaleString('en-IN')} verified ${catTitle.toLowerCase()} with complete MBA, PGDM and BBA fee breakdowns, CAT/XAT/CMAT/MAT cutoffs, specialization options (Finance, Marketing, HR, Business Analytics), placement reports, and verified alumni & student reviews.`
+        : pageKey === 'engineering'
+          ? `Explore ${totalCount.toLocaleString('en-IN')} verified ${catTitle.toLowerCase()} with complete B.Tech, B.E. and M.Tech fee structures, JEE Main and state CET cutoffs, branch-wise seat intake, NBA/NAAC accreditations, laboratory facilities, and highest/average placement packages.`
+          : `Explore ${totalCount.toLocaleString('en-IN')} verified ${catTitle.toLowerCase()} with complete fee breakdowns, accepted entrance exams, cutoffs, placement packages, and verified student reviews.`;
+
   const sections = [
     {
-      title: `Why ${catTitle} Are Popular`,
+      title: `Why ${catTitle} Stand Out`,
       body:
         seo?.why_popular_text ||
-        `Students and parents across India trust ${catTitle} for structured academic pathways, industry-aligned curricula, experienced faculty, campus placements, and verified accreditation standards.`,
+        (pageKey === 'boarding_school'
+          ? `Families choose ${catTitle} for structured residential discipline, balanced academics and co-curricular development, supervised hostel life, sports and leadership programs, and transparent annual fee disclosures.`
+          : pageKey === 'management'
+            ? `Aspiring managers and entrepreneurs evaluate ${catTitle} for ROI-driven curriculum design, corporate mentorship, case-based learning, industry exposure, and verified recruiter participation across Finance, Consulting, Marketing, and Operations.`
+            : `Students and parents across India trust ${catTitle} for structured academic pathways, industry-aligned curricula, experienced faculty, campus placements, and verified accreditation standards.`),
     },
     {
       title: 'Admission Process & Eligibility',
@@ -156,8 +175,7 @@ export const BelowListingSeoBlock: React.FC<{
             {seo?.h1 || `${catTitle} — Complete Guide, Fees & Rankings`}
           </h2>
           <p className="text-xs sm:text-sm leading-relaxed text-[#2c4466]">
-            {seo?.intro_paragraph ||
-              `Explore ${totalCount.toLocaleString('en-IN')} verified ${catTitle.toLowerCase()} with complete fee breakdowns, accepted entrance exams, cutoffs, placement packages, and verified student reviews.`}
+            {seo?.intro_paragraph || defaultCategoryIntro}
           </p>
         </div>
 
@@ -305,9 +323,9 @@ export const BelowListingSeoBlock: React.FC<{
           );
         })()}
 
-        {/* Editorial Guide Sections (Collapsed visually with Read more, full text stays in HTML for SEO) */}
+        {/* Editorial Guide Sections (Collapsed to ~5 lines visually with Read more, full text stays in HTML for SEO) */}
         <div className="space-y-2 border-t border-[#c2d6f0] pt-4">
-          <div className={`relative space-y-4 transition-all ${seoExpanded ? '' : 'max-h-48 overflow-hidden'}`}>
+          <div className={`relative space-y-4 transition-all ${seoExpanded ? '' : 'max-h-[115px] overflow-hidden'}`}>
             {sections.map((sec) => (
               <div key={sec.title} className="space-y-1.5">
                 <h3 className="text-sm font-bold text-[#1d4ed8]">{sec.title}</h3>

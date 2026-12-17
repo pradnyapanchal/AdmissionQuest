@@ -466,24 +466,24 @@ export const ListingClient: React.FC<{
             </svg>
             {(() => {
               const descText =
-                !city && !state && !board && !course && !exam && initialSeo?.seo_description
-                  ? initialSeo.seo_description
+                !city && !state && !board && !course && !exam && (initialSeo?.intro_paragraph || initialSeo?.seo_description)
+                  ? (initialSeo.intro_paragraph || initialSeo.seo_description)
                   : computedDescription;
-              const isLong = descText.length > 145;
+              const showToggle = descText.length > 260;
               return (
-                <div className="max-w-2xl mx-auto">
-                  <p className="text-xs sm:text-sm leading-relaxed text-[#36507a]">
-                    {showFullDesc || !isLong ? descText : `${descText.slice(0, 145).trim()}…`}
-                    {isLong && (
-                      <button
-                        type="button"
-                        onClick={() => setShowFullDesc((v) => !v)}
-                        className="ml-1.5 text-xs font-bold text-[#1d4ed8] hover:text-[#0b2249] underline underline-offset-2 transition cursor-pointer"
-                      >
-                        {showFullDesc ? 'Show less ▴' : 'Read more ▾'}
-                      </button>
-                    )}
+                <div className="max-w-3xl mx-auto">
+                  <p className={`text-xs sm:text-sm leading-relaxed text-[#36507a] m-0 ${!showFullDesc ? 'line-clamp-5' : ''}`}>
+                    {descText}
                   </p>
+                  {showToggle && (
+                    <button
+                      type="button"
+                      onClick={() => setShowFullDesc((v) => !v)}
+                      className="mt-1.5 text-xs font-bold text-[#1d4ed8] hover:text-[#0b2249] underline underline-offset-2 transition cursor-pointer"
+                    >
+                      {showFullDesc ? 'Show less ▴' : 'Read more ▾'}
+                    </button>
+                  )}
                 </div>
               );
             })()}
@@ -1276,6 +1276,9 @@ export const ListingClient: React.FC<{
         pageKey={mode === 'boarding_school' ? 'boarding_school' : (section || 'colleges')}
         state={state}
         city={city}
+        course={course}
+        board={board}
+        exam={exam}
         landingSlug={landingSlug}
         initialSeo={initialSeo}
       />
