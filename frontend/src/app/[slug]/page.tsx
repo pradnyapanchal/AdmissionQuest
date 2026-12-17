@@ -154,11 +154,26 @@ export default async function DynamicLandingPage({
         ? 'engineering'
         : '';
 
-  const initialData = await fetchListingInitialData(mode, {
+  let resolvedState = page.state || '';
+  let resolvedCity = page.city || '';
+  let initialData = await fetchListingInitialData(mode, {
     section: defaultSection || undefined,
-    state: page.state || undefined,
-    city: page.city || undefined,
+    state: resolvedState || undefined,
+    city: resolvedCity || undefined,
   });
+
+  // If clean -in-<location> URL matched 0 results as a state, treat <location> as a city
+  if (resolvedState && !resolvedCity && initialData.count === 0) {
+    const cityAttempt = await fetchListingInitialData(mode, {
+      section: defaultSection || undefined,
+      city: resolvedState,
+    });
+    if (cityAttempt.count > 0) {
+      resolvedCity = resolvedState;
+      resolvedState = '';
+      initialData = cityAttempt;
+    }
+  }
   const canonicalUrl = page.canonical_url || `${SITE_URL}/${encodeURIComponent(slug)}`;
   const jsonLd = buildListingJsonLd({
     mode,
@@ -183,8 +198,8 @@ export default async function DynamicLandingPage({
           initialSeo={page}
           landingSlug={slug}
           defaultSection={defaultSection}
-          defaultState={page.state || ''}
-          defaultCity={page.city || ''}
+          defaultState={resolvedState}
+          defaultCity={resolvedCity}
           initialItems={initialData.items}
           initialCount={initialData.count}
           initialFacets={initialData.facets}

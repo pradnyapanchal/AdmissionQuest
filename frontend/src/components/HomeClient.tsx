@@ -572,8 +572,9 @@ export const HomeClient: React.FC<{
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    const q = searchQ.trim();
     if (searchSec === 'boarding_school') {
-      router.push(`/boarding-schools?search=${encodeURIComponent(searchQ)}`);
+      router.push(q ? `/boarding-schools?search=${encodeURIComponent(q)}` : '/boarding-schools');
     } else {
       const base =
         searchSec === 'engineering'
@@ -581,7 +582,11 @@ export const HomeClient: React.FC<{
           : searchSec === 'management'
             ? '/management-colleges'
             : `/colleges?section=${searchSec}`;
-      router.push(`${base}${base.includes('?') ? '&' : '?'}search=${encodeURIComponent(searchQ)}`);
+      if (!q) {
+        router.push(base);
+      } else {
+        router.push(`${base}${base.includes('?') ? '&' : '?'}search=${encodeURIComponent(q)}`);
+      }
     }
   };
 

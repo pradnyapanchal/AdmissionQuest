@@ -171,27 +171,49 @@ export const ListingClient: React.FC<{
     page,
   ]);
 
+  const toSlug = (val: string) =>
+    val
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
   const buildParamHref = (key: string, val: string) => {
     const next = new URLSearchParams(searchParams.toString());
     if (val) next.set(key, val);
     else next.delete(key);
     if (key !== 'page') next.delete('page');
     if (next.get('page') === '1') next.delete('page');
+    if (!next.get('search')) next.delete('search');
 
-    let base = mode === 'boarding_school' ? '/boarding-schools' : '/colleges';
-    if (mode !== 'boarding_school') {
-      const targetSection = key === 'section' ? val : section;
-      if (targetSection === 'engineering') {
-        base = '/engineering-colleges';
-        next.delete('section');
-      } else if (targetSection === 'management') {
-        base = '/management-colleges';
-        next.delete('section');
+    const targetSection = mode === 'boarding_school' ? '' : key === 'section' ? val : section;
+    const targetState = key === 'state' ? val : key === 'section' ? '' : state;
+    const targetCity = key === 'city' ? val : key === 'state' || key === 'section' ? '' : city;
+
+    const prefix =
+      mode === 'boarding_school'
+        ? 'boarding-schools'
+        : targetSection === 'engineering'
+          ? 'engineering-colleges'
+          : targetSection === 'management'
+            ? 'management-colleges'
+            : 'colleges';
+
+    next.delete('section');
+    let base = `/${prefix}`;
+
+    if (targetState && prefix !== 'colleges') {
+      base = `/${prefix}-in-${toSlug(targetState)}`;
+      next.delete('state');
+    } else if (!targetState && targetCity) {
+      if (prefix !== 'colleges') {
+        base = `/${prefix}-in-${toSlug(targetCity)}`;
       } else {
-        base = '/colleges';
-        next.delete('section');
+        base = `/city/${toSlug(targetCity)}`;
       }
+      next.delete('city');
     }
+
     const qs = next.toString();
     return qs ? `${base}?${qs}` : base;
   };
@@ -748,18 +770,25 @@ export const ListingClient: React.FC<{
                             type="button"
                             onClick={() => {
                               const next = new URLSearchParams(searchParams.toString());
-                              if (!checked) next.set('state', st);
-                              else next.delete('state');
+                              next.delete('state');
                               next.delete('city');
                               next.delete('page');
-                              const base =
+                              next.delete('section');
+                              if (!next.get('search')) next.delete('search');
+                              const prefix =
                                 mode === 'boarding_school'
-                                  ? '/boarding-schools'
+                                  ? 'boarding-schools'
                                   : section === 'engineering'
-                                    ? '/engineering-colleges'
+                                    ? 'engineering-colleges'
                                     : section === 'management'
-                                      ? '/management-colleges'
-                                      : '/colleges';
+                                      ? 'management-colleges'
+                                      : 'colleges';
+                              let base = `/${prefix}`;
+                              if (!checked && prefix !== 'colleges') {
+                                base = `/${prefix}-in-${toSlug(st)}`;
+                              } else if (!checked) {
+                                next.set('state', st);
+                              }
                               const qs = next.toString();
                               router.push(qs ? `${base}?${qs}` : base, { scroll: false });
                             }}
