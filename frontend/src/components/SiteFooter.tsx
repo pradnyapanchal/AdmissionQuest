@@ -38,8 +38,8 @@ const FOOTER_COLUMNS = [
   {
     title: 'Explore Categories',
     links: [
-      { label: 'Engineering Colleges', href: '/colleges?section=engineering' },
-      { label: 'Management Colleges', href: '/colleges?section=management' },
+      { label: 'Engineering Colleges', href: '/engineering-colleges' },
+      { label: 'Management Colleges', href: '/management-colleges' },
       { label: 'Boarding Schools', href: '/boarding-schools' },
       { label: 'Top Ranked Lists', href: '/top-schools' },
       { label: 'Compare Institutions', href: '/compare' },
@@ -183,11 +183,11 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
       return [
         ...topCities.map((city) => ({
           label: `MBA / Management Colleges in ${city}`,
-          href: `/colleges?section=management&city=${encodeURIComponent(city)}`,
+          href: `/management-colleges?city=${encodeURIComponent(city)}`,
         })),
         ...topStates.map((st) => ({
           label: `Management Colleges in ${st}`,
-          href: `/colleges?section=management&state=${encodeURIComponent(st)}`,
+          href: `/management-colleges?state=${encodeURIComponent(st)}`,
         })),
       ];
     }
@@ -195,11 +195,11 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
       return [
         ...topCities.map((city) => ({
           label: `Engineering / B.Tech Colleges in ${city}`,
-          href: `/colleges?section=engineering&city=${encodeURIComponent(city)}`,
+          href: `/engineering-colleges?city=${encodeURIComponent(city)}`,
         })),
         ...topStates.map((st) => ({
           label: `Engineering Colleges in ${st}`,
-          href: `/colleges?section=engineering&state=${encodeURIComponent(st)}`,
+          href: `/engineering-colleges?state=${encodeURIComponent(st)}`,
         })),
       ];
     }
@@ -409,7 +409,9 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
               const href =
                 cityTab === 'boarding_school'
                   ? `/boarding-schools?city=${encodeURIComponent(city)}`
-                  : `/colleges?section=${cityTab}&city=${encodeURIComponent(city)}`;
+                  : cityTab === 'engineering'
+                    ? `/engineering-colleges?city=${encodeURIComponent(city)}`
+                    : `/management-colleges?city=${encodeURIComponent(city)}`;
               return (
                 <li key={`${cityTab}-${city}`} className="inline-flex">
                   <Link

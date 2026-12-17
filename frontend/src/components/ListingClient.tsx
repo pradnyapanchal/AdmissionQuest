@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { Building2, SlidersHorizontal } from 'lucide-react';
 import CategoryContactBar from '@/components/CategoryContactBar';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -173,8 +173,23 @@ export const ListingClient: React.FC<{
     const next = new URLSearchParams(searchParams.toString());
     if (val) next.set(key, val);
     else next.delete(key);
-    if (key !== 'page') next.set('page', '1');
-    const base = mode === 'boarding_school' ? '/boarding-schools' : '/colleges';
+    if (key !== 'page') next.delete('page');
+    if (next.get('page') === '1') next.delete('page');
+
+    let base = mode === 'boarding_school' ? '/boarding-schools' : '/colleges';
+    if (mode !== 'boarding_school') {
+      const targetSection = key === 'section' ? val : section;
+      if (targetSection === 'engineering') {
+        base = '/engineering-colleges';
+        next.delete('section');
+      } else if (targetSection === 'management') {
+        base = '/management-colleges';
+        next.delete('section');
+      } else {
+        base = '/colleges';
+        next.delete('section');
+      }
+    }
     const qs = next.toString();
     return qs ? `${base}?${qs}` : base;
   };
@@ -184,8 +199,15 @@ export const ListingClient: React.FC<{
   };
 
   const clearAllFilters = () => {
-    const base = mode === 'boarding_school' ? '/boarding-schools' : '/colleges';
-    router.push(section && mode !== 'boarding_school' ? `${base}?section=${section}` : base, { scroll: false });
+    const base =
+      mode === 'boarding_school'
+        ? '/boarding-schools'
+        : section === 'engineering'
+          ? '/engineering-colleges'
+          : section === 'management'
+            ? '/management-colleges'
+            : '/colleges';
+    router.push(base, { scroll: false });
   };
 
   const activeFilters: [string, string][] = [
@@ -525,6 +547,57 @@ export const ListingClient: React.FC<{
             city={city}
           />
 
+          {/* EXPLORE BY CITY IN INDIA / SELECTED STATE */}
+          {facets.cities && facets.cities.length > 0 && (
+            <section aria-label="Explore by City" className="space-y-3 pt-1 pb-2">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8]">
+                    Campus Clusters
+                  </div>
+                  <h2
+                    className="text-xl sm:text-2xl font-bold text-[#0b1e4d] tracking-tight m-0"
+                    style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                  >
+                    Explore by City in {state || 'India'}
+                  </h2>
+                </div>
+                <span className="text-xs font-medium text-[#4d6288]">
+                  Scroll horizontally to view all {facets.cities.length} cities
+                </span>
+              </div>
+              <div className="flex items-stretch gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
+                {facets.cities.slice(0, 30).map((ct) => {
+                  const active = city === ct;
+                  return (
+                    <Link
+                      key={ct}
+                      href={buildParamHref('city', active ? '' : ct)}
+                      scroll={false}
+                      className={`min-w-[162px] shrink-0 rounded-2xl border p-4 transition no-underline shadow-xs hover:shadow-md ${
+                        active
+                          ? 'bg-[#eff6ff] border-[#1d4ed8] ring-2 ring-[#1d4ed8]/15'
+                          : 'bg-white border-[#bfdbfe] hover:border-[#1d4ed8]'
+                      }`}
+                    >
+                      <span
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${
+                          active ? 'bg-[#1d4ed8] text-white' : 'bg-[#eff6ff] text-[#1d4ed8]'
+                        }`}
+                      >
+                        <Building2 className="w-4 h-4" />
+                      </span>
+                      <div className="text-sm font-bold text-[#0b1e4d] truncate">{ct}</div>
+                      <div className="text-xs text-[#4d6288] mt-0.5 truncate">
+                        {state || (mode === 'boarding_school' ? 'Boarding Hub' : 'Education Hub')}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* 12-COLUMN GRID: 3-COL LEFT RAIL + 9-COL FULL-WIDTH RESULTS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* MOBILE BOTTOM DRAWER BACKDROP */}
@@ -604,8 +677,17 @@ export const ListingClient: React.FC<{
                               if (!checked) next.set('state', st);
                               else next.delete('state');
                               next.delete('city');
-                              next.set('page', '1');
-                              router.push(`${mode === 'boarding_school' ? '/boarding-schools' : '/colleges'}?${next.toString()}`, { scroll: false });
+                              next.delete('page');
+                              const base =
+                                mode === 'boarding_school'
+                                  ? '/boarding-schools'
+                                  : section === 'engineering'
+                                    ? '/engineering-colleges'
+                                    : section === 'management'
+                                      ? '/management-colleges'
+                                      : '/colleges';
+                              const qs = next.toString();
+                              router.push(qs ? `${base}?${qs}` : base, { scroll: false });
                             }}
                             className="w-full flex items-center gap-2.5 py-1 text-left text-sm text-[#1e293b] hover:text-[#1d4ed8] transition cursor-pointer"
                           >

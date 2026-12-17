@@ -40,14 +40,14 @@ const ELIGIBILITY_RESULTS: Record<string, { badge: string; title: string; desc: 
     title: 'B.Tech, B.E. & BBA Programmes',
     desc: 'Filter engineering and management colleges by JEE Main, state CETs, branches, fees and placement records.',
     pills: ['B.Tech / B.E.', 'BBA', 'JEE Main', 'State CET'],
-    to: '/colleges?section=engineering',
+    to: '/engineering-colleges',
   },
   grad: {
     badge: 'Postgraduate Management',
     title: 'MBA & PGDM B-Schools',
     desc: 'Compare CAT, XAT, CMAT and MAT accepting institutes by median package, ROI, accreditation and city.',
     pills: ['MBA', 'PGDM', 'CAT / XAT', 'Executive'],
-    to: '/colleges?section=management',
+    to: '/management-colleges',
   },
   bs: {
     badge: 'Residential Schools',
@@ -575,7 +575,13 @@ export const HomeClient: React.FC<{
     if (searchSec === 'boarding_school') {
       router.push(`/boarding-schools?search=${encodeURIComponent(searchQ)}`);
     } else {
-      router.push(`/colleges?section=${searchSec}&search=${encodeURIComponent(searchQ)}`);
+      const base =
+        searchSec === 'engineering'
+          ? '/engineering-colleges'
+          : searchSec === 'management'
+            ? '/management-colleges'
+            : `/colleges?section=${searchSec}`;
+      router.push(`${base}${base.includes('?') ? '&' : '?'}search=${encodeURIComponent(searchQ)}`);
     }
   };
 
@@ -988,7 +994,7 @@ export const HomeClient: React.FC<{
               ))}
             </ul>
             <div className="pn-a">
-              <Link className="btn" href="/colleges?section=management">
+              <Link className="btn" href="/management-colleges">
                 Browse management <i>→</i>
               </Link>
               <small>
@@ -999,7 +1005,7 @@ export const HomeClient: React.FC<{
               {['MBA', 'PGDM', 'BBA'].map((deg) => (
                 <Link
                   key={deg}
-                  href={`/colleges?section=management&course=${encodeURIComponent(deg)}`}
+                  href={`/management-colleges?course=${encodeURIComponent(deg)}`}
                   className="px-3 py-1 rounded-full text-xs font-semibold border border-[#1d4ed8]/25 bg-white/80 text-[#0e2140] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
                 >
                   {deg} Colleges →
@@ -1063,7 +1069,7 @@ export const HomeClient: React.FC<{
               ))}
             </ul>
             <div className="pn-a">
-              <Link className="btn" href="/colleges?section=engineering">
+              <Link className="btn" href="/engineering-colleges">
                 Browse engineering <i>→</i>
               </Link>
               <small>
@@ -1074,7 +1080,7 @@ export const HomeClient: React.FC<{
               {['B.Tech', 'B.E.', 'M.Tech', 'Diploma'].map((deg) => (
                 <Link
                   key={deg}
-                  href={`/colleges?section=engineering&course=${encodeURIComponent(deg)}`}
+                  href={`/engineering-colleges?course=${encodeURIComponent(deg)}`}
                   className="px-3 py-1 rounded-full text-xs font-semibold border border-[#1d4ed8]/25 bg-white/80 text-[#0e2140] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
                 >
                   {deg} Colleges →
@@ -1257,7 +1263,7 @@ export const HomeClient: React.FC<{
                 desc: 'Filter B.Tech, B.E. and BBA colleges by JEE Main, CET cutoffs, branches and fees.',
                 cta: 'Explore UG Colleges',
                 img: '/images/eng-panel.jpg',
-                to: '/colleges?section=engineering',
+                to: '/engineering-colleges',
               },
               {
                 id: 'grad',
@@ -1267,7 +1273,7 @@ export const HomeClient: React.FC<{
                 desc: 'Compare CAT, XAT, CMAT and MAT business schools by ROI, packages and cities.',
                 cta: 'Explore B-Schools',
                 img: '/cities/mumbai.jpg',
-                to: '/colleges?section=management',
+                to: '/management-colleges',
               },
               {
                 id: 'bs',
