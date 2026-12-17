@@ -233,35 +233,40 @@ export function getAdmissionQuestGuideSections(
       {
         title: `The Management Colleges in ${place}: Charting Your Child's Future with Confidence for 2027-28 Session`,
         paragraphs: [
-          `Look beyond glossy brochures and rankings while choosing Management Colleges in ${place} for Session 2027-28. Focus on the three pillars of a future-proof MBA offered by the right MBA/PGDM Colleges in ${place}: a curriculum that practices what it preaches, high-impact internships, and essential global exposure.`,
+          `Let’s be honest. You see glossy brochures, you hear the jargon and you end up asking yourself: Will this Management Colleges in ${place} or reputed MBA/PGDM Colleges in ${place} truly prepare my child for the real, messy, global business world?`,
+          `We have been on this journey with hundreds of students and families, and we can tell you the secret is to look beyond the rankings while choosing Management Colleges in ${place} for Session 2027-28. We need to focus on what we call the three pillars of a future-proof MBA offered by the right MBA/PGDM Colleges in ${place}: a curriculum that practices what it preaches, high-impact internships and essential global exposure.`,
+          `Let’s walk through this together, calmly and clearly, the way we do when parents sit across our desk, worried but hopeful.`,
         ],
       },
       {
         title: `Pillar 1: Designing a Career-Ready Curriculum at Management Colleges in ${place} for 2027-28`,
         paragraphs: [
-          `The business world is dynamic and demands people who can execute, not just memorize. The structure of the curriculum in Management Colleges in ${place} and leading MBA/PGDM Colleges in ${place} is your first and most important lever when choosing among Management Colleges in ${place} for the 2027-28 Session.`,
+          `The world your child will enter is not the world we graduated into. It’s dynamic, it’s constantly pivoting and it demands people who can do, not just memorize. This is why the structure of the curriculum in Management Colleges in ${place} and leading MBA/PGDM Colleges in ${place} is your first and perhaps most important, lever when choosing among Management Colleges in ${place} for 2027-28 Session.`,
         ],
       },
       {
         title: `Pillar 2: High-Impact Internships as the Bridge to a Career in Management Colleges in ${place}`,
         paragraphs: [
-          `An internship is more than just a line on a resume; it is the meeting point where classroom theory taught in Management Colleges in ${place} and MBA/PGDM Colleges in ${place} meets real-world business execution. Strong Management Colleges in ${place} prioritize structured summer internships and corporate mentorship.`,
+          `An internship is more than just a line on a resume; it is the ultimate meeting point where classroom theory taught in Management Colleges in ${place} and MBA/PGDM Colleges in ${place} clashes with the “messy reality” of a business. It’s the bridge from student to professional that strong Management Colleges in ${place} prioritize.`,
         ],
       },
       {
         title: `Pillar 3: Unlocking Global Exposure in Management Colleges in ${place} for 2027-28 Session`,
         paragraphs: [
-          `Even if a graduate plans to work in ${place}, teams, customers, and supply chains span continents. Leading Management Colleges in ${place} and reputed MBA/PGDM Colleges in ${place} integrate global case studies, cross-cultural teamwork, and international industry exposure.`,
+          `The most subtle, yet most transformative, element in a modern MBA offered by Management Colleges in ${place} and reputed MBA/PGDM Colleges in ${place} is global exposure. Even if your child plans to work right here in ${place}, their team, their customers and their supply chain will inevitably span multiple continents. The business world has dissolved borders, and an education from Management Colleges in ${place} that is solely focused on the local context will have an invisible ceiling.`,
         ],
       },
       {
         title: `Management Colleges in ${place}: How AdmissionQuest.com Simplifies the Journey for 2027-28 Session`,
-        intro: `At AdmissionQuest.com, we match students with the right environment among Management Colleges in ${place} and trusted MBA/PGDM Colleges in ${place} by:`,
+        intro: `At AdmissionQuest.com, we don’t believe in pushing colleges. We believe in matching students with the right environment while choosing among Management Colleges in ${place} and trusted MBA/PGDM Colleges in ${place}. We help students and families by:`,
         bullets: [
           { text: `Shortlisting suitable Management Colleges in ${place} and reputed MBA/PGDM Colleges in ${place}` },
-          { text: `Explaining admission processes, CAT/XAT/CMAT/MAT cutoffs, and GD-PI rounds in simple language` },
+          { text: `Explaining admission processes for Management Colleges in ${place} in simple language` },
           { text: `Guiding through applications, counseling, and seat confirmation for MBA/PGDM Colleges in ${place}` },
-          { text: `Offering transparent, ethical support—call 8828992899 for management admission help` },
+          { text: `Offering transparent, ethical support while navigating Management Colleges in ${place}, no false promises — contact our Management Admissions Helpline at ${contactPhone}` },
+        ],
+        paragraphs: [
+          `Parents often tell us the biggest relief is having someone explain Management Colleges in ${place} patiently, without jargon. Reach out to AdmissionQuest.com at ${contactPhone} for personalized guidance.`,
         ],
       },
     ];
@@ -327,7 +332,7 @@ export function getAdmissionQuestFaqs(
       },
       {
         question: `3. Does AdmissionQuest offer free counselling for Management admissions in ${place}?`,
-        answer: `Yes! Call 8828992899 or click Get Free Counselling to shortlist MBA/PGDM Colleges in ${place} tailored to your score, budget, and career goals.`,
+        answer: `Yes! Call +91 98100 22003 or click Get Free Counselling to shortlist MBA/PGDM Colleges in ${place} tailored to your score, budget, and career goals.`,
       },
     ];
   }
