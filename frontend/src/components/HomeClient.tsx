@@ -1481,12 +1481,14 @@ export const HomeClient: React.FC<{
                               pointerEvents: isVisible ? 'auto' : 'none',
                             }}
                           >
-                            <div className="aq-artfy-card-img">
-                              {imgUrl ? (
+                            <div className="w-full h-full flex flex-col bg-white rounded-[inherit] overflow-hidden">
+                              {/* Top Unobstructed Campus Photo */}
+                              <div className="relative w-full h-[54%] bg-[#dbeafe] overflow-hidden shrink-0">
                                 <img
-                                  src={imgUrl}
+                                  src={imgUrl || (isBs ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg')}
                                   alt={`${name} campus`}
                                   loading="lazy"
+                                  className="w-full h-full object-cover block"
                                   onError={(e) => {
                                     const img = e.currentTarget;
                                     if (img.dataset.fallbackApplied) return;
@@ -1494,65 +1496,54 @@ export const HomeClient: React.FC<{
                                     img.src = isBs ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg';
                                   }}
                                 />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center text-white/85 text-xs font-semibold px-4 text-center">
-                                  {name}
-                                </div>
-                              )}
-                              <div
-                                style={{
-                                  position: 'absolute',
-                                  inset: 0,
-                                  background: offset === 0
-                                    ? 'linear-gradient(180deg, rgba(10,24,56,0.06) 28%, rgba(10,24,56,0.72) 62%, rgba(8,20,48,0.95) 100%)'
-                                    : 'linear-gradient(180deg, rgba(10,24,56,0.04) 48%, rgba(8,20,48,0.88) 100%)',
-                                  pointerEvents: 'none',
-                                }}
-                              />
-                              {offset === 0 && (
-                                <span
-                                  style={{
-                                    position: 'absolute',
-                                    top: 16,
-                                    left: '50%',
-                                    transform: 'translateX(-50%)',
-                                    padding: '5px 14px',
-                                    borderRadius: 999,
-                                    fontSize: 11,
-                                    fontWeight: 600,
-                                    background: 'rgba(255,255,255,0.2)',
-                                    backdropFilter: 'blur(10px)',
-                                    border: '1px solid rgba(255,255,255,0.35)',
-                                    color: '#ffffff',
-                                    whiteSpace: 'nowrap',
-                                  }}
-                                >
-                                  {entry.badge || 'Featured'} · Explore
-                                </span>
-                              )}
+                                {offset === 0 && (
+                                  <span
+                                    style={{
+                                      position: 'absolute',
+                                      top: 12,
+                                      left: 12,
+                                      padding: '4px 12px',
+                                      borderRadius: 999,
+                                      fontSize: 11,
+                                      fontWeight: 700,
+                                      background: 'rgba(11,30,77,0.85)',
+                                      color: '#ffffff',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {entry.badge || 'Featured'} · Explore
+                                  </span>
+                                )}
+                              </div>
 
+                              {/* Bottom Crisp White Details Area */}
                               {offset === 0 ? (
-                                <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-                                  <div className="flex items-baseline justify-between gap-2">
-                                    <h3 className="text-lg sm:text-xl font-bold leading-snug line-clamp-1 m-0" style={{ color: '#ffffff' }}>
-                                      {name}
-                                    </h3>
-                                    <span className="text-xs font-semibold text-white/80 shrink-0 tabular-nums">
-                                      {idx + 1} / {total}
-                                    </span>
+                                <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between bg-white">
+                                  <div>
+                                    <div className="flex items-baseline justify-between gap-2">
+                                      <h3 className="text-base sm:text-lg font-bold leading-snug line-clamp-1 m-0" style={{ color: '#0b1e4d' }}>
+                                        {name}
+                                      </h3>
+                                      <span className="text-xs font-bold shrink-0 tabular-nums" style={{ color: '#1d4ed8' }}>
+                                        {idx + 1} / {total}
+                                      </span>
+                                    </div>
+                                    <p className="mt-1.5 text-xs leading-relaxed line-clamp-3 m-0" style={{ color: '#334e7b' }}>
+                                      {desc}
+                                    </p>
                                   </div>
-                                  <p className="mt-1.5 text-xs leading-relaxed text-white/85 line-clamp-3">
-                                    {desc}
-                                  </p>
-                                  <div className="mt-2.5 pt-2 border-t border-white/15 flex items-center justify-between gap-2 text-[11px] text-white/90 font-medium">
-                                    <span className="truncate">{cityState || 'India'}</span>
-                                    {feeStr && <span className="font-bold text-[#93c5fd] shrink-0">{feeStr}</span>}
+                                  <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs font-semibold">
+                                    <span className="truncate" style={{ color: '#1d4ed8' }}>{cityState || 'India'}</span>
+                                    {feeStr && <span className="font-bold shrink-0" style={{ color: '#0d9488' }}>{feeStr}</span>}
                                   </div>
                                 </div>
                               ) : (
-                                <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-                                  <div className="text-sm font-bold leading-snug line-clamp-1">{name}</div>
-                                  <div className="text-[11px] text-white/75 truncate mt-0.5">{cityState || 'India'}</div>
+                                <div className="flex-1 p-3.5 flex flex-col justify-between bg-white">
+                                  <div className="text-sm font-bold leading-snug line-clamp-2" style={{ color: '#0b1e4d' }}>{name}</div>
+                                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                                    <span className="truncate" style={{ color: '#1d4ed8' }}>{cityState || 'India'}</span>
+                                    {feeStr && <span className="font-bold shrink-0" style={{ color: '#0d9488' }}>{feeStr}</span>}
+                                  </div>
                                 </div>
                               )}
                             </div>
