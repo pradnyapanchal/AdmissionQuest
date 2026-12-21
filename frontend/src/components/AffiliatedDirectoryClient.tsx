@@ -50,6 +50,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
   }, [items, query]);
 
   const scopeTitle = scope === 'state' ? 'State Wise' : 'City Wise';
+  const displaySerif = "'Playfair Display', 'Fraunces', 'Source Serif 4', Georgia, serif";
 
   return (
     <div
@@ -99,49 +100,47 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
         <SiteHeader />
 
         <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-8 pb-16">
-          {/* Top Header Row */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
-            <div className="space-y-1.5 max-w-2xl">
-              <nav className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#4d6288]">
-                <Link href="/" className="hover:text-[#1d4ed8] transition no-underline text-[#4d6288]">
-                  Home
-                </Link>
-                <span>/</span>
-                <Link href="/boarding-schools" className="hover:text-[#1d4ed8] transition no-underline text-[#4d6288]">
-                  Boarding Schools
-                </Link>
-                <span>/</span>
-                <span className="text-[#1d4ed8] font-semibold">
-                  {scopeTitle} {boardLabel} Boarding Schools
-                </span>
-              </nav>
-
-              <div className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#1d4ed8] pt-1">
-                BOARDING SCHOOLS GEOGRAPHY &bull; {boardLabel.toUpperCase()}
-              </div>
-
-              <h1
-                className="text-3xl sm:text-[42px] font-bold tracking-tight text-[#0b1e4d] leading-[1.12]"
-                style={{
-                  margin: 0,
-                  maxWidth: 'none',
-                  fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif",
-                }}
-              >
+          {/* Centered Header Block */}
+          <div className="flex flex-col items-center text-center space-y-2.5 max-w-3xl mx-auto mb-6">
+            <nav className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-[#4d6288]">
+              <Link href="/" className="hover:text-[#1d4ed8] transition no-underline text-[#4d6288]">
+                Home
+              </Link>
+              <span>/</span>
+              <Link href="/boarding-schools" className="hover:text-[#1d4ed8] transition no-underline text-[#4d6288]">
+                Boarding Schools
+              </Link>
+              <span>/</span>
+              <span className="text-[#1d4ed8] font-semibold">
                 {scopeTitle} {boardLabel} Boarding Schools
-              </h1>
+              </span>
+            </nav>
 
-              <p className="text-sm text-[#475569] m-0 leading-relaxed pt-0.5">
-                Explore verified {boardLabel} affiliated residential and day-cum-boarding schools across India{' '}
-                {scope === 'state' ? 'by state' : 'by city'}.
-              </p>
+            <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1d4ed8]">
+              BOARDING SCHOOLS GEOGRAPHY &bull; {boardLabel.toUpperCase()}
             </div>
 
-            {/* Standalone State Wise / City Wise Pill Buttons */}
-            <div className="flex items-center gap-2 self-start md:self-end shrink-0">
+            <h1
+              className="text-3xl sm:text-4xl lg:text-[44px] font-semibold tracking-tight text-[#0b1e4d] leading-[1.12]"
+              style={{
+                margin: 0,
+                maxWidth: 'none',
+                fontFamily: displaySerif,
+              }}
+            >
+              {scopeTitle} {boardLabel} Boarding Schools
+            </h1>
+
+            <p className="text-sm text-[#475569] m-0 leading-relaxed max-w-2xl">
+              Explore verified {boardLabel} affiliated residential and day-cum-boarding schools across India{' '}
+              {scope === 'state' ? 'by state' : 'by city'}.
+            </p>
+
+            {/* Centered State Wise / City Wise Toggle */}
+            <div className="flex items-center justify-center gap-2 pt-1">
               <Link
                 href={`/affiliated/${boardSlug}/state`}
-                className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all no-underline ${
+                className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all no-underline ${
                   scope === 'state'
                     ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-sm'
                     : 'bg-white/90 border-[#bfdbfe] text-[#0b1e4d] hover:border-[#1d4ed8]'
@@ -151,7 +150,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
               </Link>
               <Link
                 href={`/affiliated/${boardSlug}/city`}
-                className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all no-underline ${
+                className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all no-underline ${
                   scope === 'city'
                     ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-sm'
                     : 'bg-white/90 border-[#bfdbfe] text-[#0b1e4d] hover:border-[#1d4ed8]'
@@ -162,16 +161,20 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Board Filter Pills + Search Input */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-7">
-            <div className="flex flex-wrap items-center gap-2">
+          {/* Single-Line Scrollable Board Navigation + Centered Search */}
+          <div className="w-full flex flex-col lg:flex-row lg:items-center justify-center gap-3 mb-8">
+            <div
+              className="flex items-center gap-2 overflow-x-auto whitespace-nowrap py-1 px-1 max-w-full lg:max-w-[calc(100%-280px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              role="tablist"
+              aria-label="Affiliated Boards"
+            >
               {boards.map((b) => {
                 const active = b.slug === boardSlug;
                 return (
                   <Link
                     key={b.slug}
                     href={`/affiliated/${b.slug}/${scope}`}
-                    className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 no-underline ${
+                    className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 no-underline ${
                       active
                         ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-sm'
                         : 'bg-white/90 border-[#bfdbfe] text-[#0b1e4d] hover:border-[#1d4ed8] hover:bg-[#eff6ff]'
@@ -183,21 +186,21 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
               })}
             </div>
 
-            <div className="relative w-full lg:w-64 shrink-0">
+            <div className="relative w-full sm:w-72 lg:w-64 mx-auto lg:mx-0 shrink-0">
               <Search className="w-4 h-4 text-[#4d6288] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`Search ${scope} or hub...`}
-                className="w-full rounded-xl bg-white/95 border border-[#bfdbfe] pl-10 pr-4 py-2 text-xs font-medium text-[#0b1e4d] placeholder-[#94a3b8] outline-none focus:border-[#1d4ed8] shadow-xs transition"
+                className="w-full rounded-full bg-white/95 border border-[#bfdbfe] pl-10 pr-4 py-2 text-xs font-medium text-[#0b1e4d] placeholder-[#94a3b8] outline-none focus:border-[#1d4ed8] shadow-xs transition"
               />
             </div>
           </div>
 
-          {/* 4-Column State / City Cards Grid */}
+          {/* Compact Cards in 3-2 Staggered Centered Arrangement (Full Width & Responsive) */}
           {filtered.length === 0 ? (
-            <div className="rounded-2xl bg-white/95 border border-[#bfdbfe] p-12 text-center space-y-3 shadow-xs">
+            <div className="max-w-xl mx-auto rounded-2xl bg-white/95 border border-[#bfdbfe] p-10 text-center space-y-3 shadow-xs">
               <p className="text-sm font-bold text-[#0b1e4d] m-0">
                 No {scope}s match {query ? `“${query}”` : 'your selection'} for {boardLabel} boarding schools.
               </p>
@@ -212,9 +215,8 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
               </div>
             </div>
           ) : (
-            <div className="w-full space-y-6">
+            <div className="w-full space-y-5">
               {(() => {
-                // Group items into alternating rows of 3 and 2 on desktop (matching reference 3-2 staggered arrangement)
                 const rows: AffiliatedItem[][] = [];
                 let cursor = 0;
                 let takeThree = true;
@@ -235,7 +237,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                 return rows.map((rowItems, rowIdx) => (
                   <div
                     key={`row-${rowIdx}`}
-                    className="w-full flex flex-wrap justify-center gap-4 sm:gap-6"
+                    className="w-full flex flex-wrap justify-center gap-4 sm:gap-5"
                   >
                     {rowItems.map((item) => {
                       const idx = globalIdx++;
@@ -256,60 +258,60 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                         <Link
                           key={`${item.slug}-${item.name}`}
                           href={targetHref}
-                          className="group relative block w-full sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] p-2 rounded-[28px] border border-[#0b1e4d]/20 bg-white/40 transition-all duration-300 no-underline hover:-translate-y-0.5"
-                          style={{ boxShadow: `0 16px 34px -16px ${acc.soft}` }}
+                          className="group relative block w-full sm:w-[270px] lg:w-[295px] p-1.5 rounded-[24px] border border-[#0b1e4d]/20 bg-white/40 transition-all duration-300 no-underline hover:-translate-y-0.5"
+                          style={{ boxShadow: `0 14px 30px -14px ${acc.soft}` }}
                         >
                           {acc.topArc ? (
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute -top-[2px] -left-[2px] w-16 h-16 rounded-tl-[28px] border-t-[4px] border-l-[4px] transition-all duration-300 group-hover:w-20 group-hover:h-20"
+                              className="pointer-events-none absolute -top-[2px] -left-[2px] w-14 h-14 rounded-tl-[24px] border-t-[4px] border-l-[4px] transition-all duration-300 group-hover:w-16 group-hover:h-16"
                               style={{ borderColor: acc.border }}
                             />
                           ) : (
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute -bottom-[2px] -left-[2px] w-16 h-16 rounded-bl-[28px] border-b-[4px] border-l-[4px] transition-all duration-300 group-hover:w-20 group-hover:h-20"
+                              className="pointer-events-none absolute -bottom-[2px] -left-[2px] w-14 h-14 rounded-bl-[24px] border-b-[4px] border-l-[4px] transition-all duration-300 group-hover:w-16 group-hover:h-16"
                               style={{ borderColor: acc.border }}
                             />
                           )}
                           {acc.topArc ? (
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute -bottom-[2px] -right-[2px] w-14 h-14 rounded-br-[28px] border-b-[4px] border-r-[4px] opacity-75 transition-all duration-300 group-hover:w-16 group-hover:h-16"
+                              className="pointer-events-none absolute -bottom-[2px] -right-[2px] w-12 h-12 rounded-br-[24px] border-b-[4px] border-r-[4px] opacity-75 transition-all duration-300 group-hover:w-14 group-hover:h-14"
                               style={{ borderColor: acc.border }}
                             />
                           ) : (
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute -top-[2px] -right-[2px] w-14 h-14 rounded-tr-[28px] border-t-[4px] border-r-[4px] opacity-75 transition-all duration-300 group-hover:w-16 group-hover:h-16"
+                              className="pointer-events-none absolute -top-[2px] -right-[2px] w-12 h-12 rounded-tr-[24px] border-t-[4px] border-r-[4px] opacity-75 transition-all duration-300 group-hover:w-14 group-hover:h-14"
                               style={{ borderColor: acc.border }}
                             />
                           )}
 
-                          <div className="relative z-10 min-h-[154px] rounded-[20px] bg-white border border-[#e2e8f0] p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-xs">
-                            <div className="flex items-start justify-between gap-2.5">
+                          <div className="relative z-10 min-h-[128px] rounded-[18px] bg-white border border-[#e2e8f0] p-4 flex flex-col justify-between gap-3.5 shadow-xs">
+                            <div className="flex items-start justify-between gap-2">
                               <h2
-                                className="text-[18px] sm:text-[19px] font-bold text-[#0b1e4d] group-hover:text-[#1d4ed8] transition-colors m-0 leading-snug"
-                                style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                                className="text-[17px] font-semibold text-[#0b1e4d] group-hover:text-[#1d4ed8] transition-colors m-0 leading-snug"
+                                style={{ fontFamily: displaySerif }}
                               >
                                 {item.name}
                               </h2>
                               <span
-                                className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 group-hover:text-white"
+                                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 group-hover:text-white"
                                 style={{ backgroundColor: acc.pillBg, color: acc.pillText }}
                               >
-                                <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
                               </span>
                             </div>
 
-                            <div className="space-y-1.5">
+                            <div className="space-y-1">
                               <span
-                                className="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold"
+                                className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold"
                                 style={{ backgroundColor: acc.pillBg, color: acc.pillText }}
                               >
                                 {item.count > 0 ? `${item.count} ${boardLabel} Schools` : `${boardLabel} Boarding`}
                               </span>
-                              <p className="text-xs font-medium text-[#4d6288] m-0 truncate" title={subtitle}>
+                              <p className="text-[11px] font-medium text-[#4d6288] m-0 truncate" title={subtitle}>
                                 {subtitle}
                               </p>
                             </div>
