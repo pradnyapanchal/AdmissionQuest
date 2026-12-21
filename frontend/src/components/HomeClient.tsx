@@ -1583,8 +1583,12 @@ export const HomeClient: React.FC<{
                         const isVisible = absOff <= 2;
                         const bs = entry.boarding_school_detail || entry.boarding_school_data;
                         const col = entry.college_detail || entry.college_data;
-                        const obj = bs || col || entry;
                         const isBs = Boolean(bs || entry.kind === 'boarding_school' || entry.section === 'boarding_school');
+                        const baseObj = bs || col || entry;
+                        const matchedFull = isBs
+                          ? schools.find((s: any) => s.id === baseObj?.id || s.slug === baseObj?.slug)
+                          : colleges.find((c: any) => c.id === baseObj?.id || c.slug === baseObj?.slug);
+                        const obj = matchedFull ? { ...baseObj, ...matchedFull } : baseObj;
                         const name = obj?.name || 'Featured Campus';
                         const cityState = [obj?.city, obj?.state].filter(Boolean).join(', ');
                         const imgUrl = obj?.cover_image || obj?.cover_image_url || '';
@@ -1593,10 +1597,12 @@ export const HomeClient: React.FC<{
                           : col
                             ? `/college/${col.slug}`
                             : entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`);
-                        const feeVal = bs?.annual_fee_min_inr || col?.min_fee_inr || entry.annual_fee_inr;
+                        const feeVal = bs?.annual_fee_min_inr || col?.min_fee_inr || obj?.min_fee_inr || obj?.annual_fee_min_inr || entry.annual_fee_inr;
                         const feeStr = feeVal ? `₹${(Number(feeVal) / 100000).toFixed(1)}L/yr` : '';
-                        const ratingVal = Number(obj?.rating ?? entry?.rating ?? 0);
+                        const ratingVal = Number(obj?.rating ?? obj?.avg_rating ?? entry?.rating ?? 0);
                         const ratingStr = ratingVal > 0 ? ratingVal.toFixed(1) : '';
+                        const highPkg = obj?.highest_package_lpa || obj?.highest_package;
+                        const avgPkg = obj?.average_package_lpa || obj?.average_package;
                         const rawDesc = String(obj?.short_description || obj?.tagline || obj?.description || '')
                           .replace(/<[^>]+>/g, ' ')
                           .replace(/\s+/g, ' ')
@@ -1663,6 +1669,26 @@ export const HomeClient: React.FC<{
                                 >
                                   {entry.badge || 'Featured'} · Explore
                                 </span>
+                                {ratingStr && (
+                                  <span
+                                    style={{
+                                      position: 'absolute',
+                                      top: 12,
+                                      right: 12,
+                                      padding: '4px 10px',
+                                      borderRadius: 999,
+                                      fontSize: 11,
+                                      fontWeight: 800,
+                                      background: 'rgba(254, 249, 195, 0.96)',
+                                      color: '#854d0e',
+                                      border: '1px solid #facc15',
+                                      boxShadow: '0 4px 12px rgba(0,0,0,0.18)',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    ★ {ratingStr}
+                                  </span>
+                                )}
                               </div>
 
                               {/* Bottom Crisp White Details Area (shown on all cards) */}
@@ -1674,8 +1700,8 @@ export const HomeClient: React.FC<{
                                     </h3>
                                     {ratingStr && (
                                       <span
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0"
-                                        style={{ background: '#fef9c3', color: '#854d0e', border: '1px solid #fde047' }}
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0"
+                                        style={{ background: '#fef9c3', color: '#854d0e', border: '1px solid #facc15' }}
                                       >
                                         ★ {ratingStr}
                                       </span>
@@ -1685,13 +1711,13 @@ export const HomeClient: React.FC<{
                                     <span className="px-2 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8]">
                                       {isBs ? (obj?.boards?.[0] || 'Boarding') : (obj?.top_courses?.[0] || obj?.sections?.[0] || 'Campus')}
                                     </span>
-                                    {obj?.highest_package ? (
+                                    {highPkg ? (
                                       <span className="px-2 py-0.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[#047857]">
-                                        Highest: {String(obj.highest_package).includes('LPA') || String(obj.highest_package).includes('₹') ? obj.highest_package : `₹${obj.highest_package} LPA`}
+                                        Highest: {String(highPkg).includes('LPA') || String(highPkg).includes('₹') ? highPkg : `₹${highPkg} LPA`}
                                       </span>
-                                    ) : obj?.average_package ? (
+                                    ) : avgPkg ? (
                                       <span className="px-2 py-0.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[#047857]">
-                                        Avg: {String(obj.average_package).includes('LPA') || String(obj.average_package).includes('₹') ? obj.average_package : `₹${obj.average_package} LPA`}
+                                        Avg: {String(avgPkg).includes('LPA') || String(avgPkg).includes('₹') ? avgPkg : `₹${avgPkg} LPA`}
                                       </span>
                                     ) : obj?.established_year ? (
                                       <span className="px-2 py-0.5 rounded-full bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e]">
