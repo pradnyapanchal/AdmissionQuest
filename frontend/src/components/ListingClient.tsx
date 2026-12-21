@@ -1497,11 +1497,13 @@ export const ListingClient: React.FC<{
                   : 'all';
           const bLoc = city || state || 'India';
           const bPhone =
-            bCat === 'boarding'
+            guideCfg?.categories?.[bCat]?.contact_phone ||
+            guideCfg?.contact_phone ||
+            (bCat === 'boarding'
               ? '+91 98100 22001'
               : bCat === 'management'
                 ? '+91 98100 22003'
-                : '+91 98100 22002';
+                : '+91 98100 22002');
           const bottomGuide = getAdmissionQuestBottomGuide(bCat, bLoc, bPhone);
           if (!bottomGuide) return null;
           return (

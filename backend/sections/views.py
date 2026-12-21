@@ -799,7 +799,20 @@ class ListingGuideConfigView(views.APIView):
         )
         before = dict(sec.content) if isinstance(sec.content, dict) else {}
         merged = dict(before)
-        for key in ('alignment', 'spacing', 'pointer_style', 'card_theme', 'default_expanded', 'categories'):
+        for key in (
+            'alignment',
+            'spacing',
+            'pointer_style',
+            'card_theme',
+            'default_expanded',
+            'faq_mode',
+            'shared_faqs',
+            'contact_phone',
+            'key_highlights_title',
+            'top_institutions_title',
+            'faq_section_title',
+            'categories',
+        ):
             if key in body:
                 merged[key] = body[key]
         sec.content = merged
@@ -820,9 +833,6 @@ class ListingGuideConfigView(views.APIView):
         resp = Response({**merged, 'saved': True})
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
-
-    def post(self, request):
-        return self.put(request)
 
     def post(self, request):
         return self.put(request)

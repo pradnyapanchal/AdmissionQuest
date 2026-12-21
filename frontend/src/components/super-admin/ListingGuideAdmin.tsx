@@ -4,9 +4,27 @@ import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import {
   AQCategory,
+  AQFaqItem,
   AQGuideSection,
+  getAdmissionQuestFaqs,
   getAdmissionQuestGuideSections,
 } from '@/lib/admissionquestTemplates';
+
+interface HighlightItem {
+  label: string;
+  value: string;
+}
+
+interface CategoryGuideConfig {
+  sections: AQGuideSection[];
+  faqs?: AQFaqItem[];
+  key_highlights?: HighlightItem[];
+  key_highlights_title?: string;
+  top_institutions_title?: string;
+  top_limit?: number;
+  faq_section_title?: string;
+  contact_phone?: string;
+}
 
 interface GuideConfigState {
   alignment: 'left' | 'center' | 'justify';
@@ -14,7 +32,10 @@ interface GuideConfigState {
   pointer_style: 'disc' | 'arrow' | 'check' | 'number' | 'none';
   card_theme: 'ice' | 'white' | 'navy';
   default_expanded: boolean;
-  categories: Record<AQCategory, { sections: AQGuideSection[] }>;
+  faq_mode: 'per_category' | 'shared';
+  shared_faqs: AQFaqItem[];
+  contact_phone: string;
+  categories: Record<AQCategory, CategoryGuideConfig>;
 }
 
 const DEFAULT_CFG: GuideConfigState = {
@@ -23,11 +44,14 @@ const DEFAULT_CFG: GuideConfigState = {
   pointer_style: 'disc',
   card_theme: 'ice',
   default_expanded: false,
+  faq_mode: 'per_category',
+  shared_faqs: [],
+  contact_phone: '',
   categories: {
-    boarding: { sections: [] },
-    engineering: { sections: [] },
-    management: { sections: [] },
-    all: { sections: [] },
+    boarding: { sections: [], faqs: [], key_highlights: [] },
+    engineering: { sections: [], faqs: [], key_highlights: [] },
+    management: { sections: [], faqs: [], key_highlights: [] },
+    all: { sections: [], faqs: [], key_highlights: [] },
   },
 };
 
@@ -49,11 +73,14 @@ export const ListingGuideAdmin: React.FC = () => {
           pointer_style: d.pointer_style || 'disc',
           card_theme: d.card_theme || 'ice',
           default_expanded: Boolean(d.default_expanded),
+          faq_mode: d.faq_mode === 'shared' ? 'shared' : 'per_category',
+          shared_faqs: Array.isArray(d.shared_faqs) ? d.shared_faqs : [],
+          contact_phone: d.contact_phone || '',
           categories: {
-            boarding: { sections: d.categories?.boarding?.sections || [] },
-            engineering: { sections: d.categories?.engineering?.sections || [] },
-            management: { sections: d.categories?.management?.sections || [] },
-            all: { sections: d.categories?.all?.sections || [] },
+            boarding: { ...(d.categories?.boarding || {}), sections: d.categories?.boarding?.sections || [] },
+            engineering: { ...(d.categories?.engineering || {}), sections: d.categories?.engineering?.sections || [] },
+            management: { ...(d.categories?.management || {}), sections: d.categories?.management?.sections || [] },
+            all: { ...(d.categories?.all || {}), sections: d.categories?.all?.sections || [] },
           },
         });
       })
@@ -61,16 +88,46 @@ export const ListingGuideAdmin: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  const sections: AQGuideSection[] = cfg.categories[cat]?.sections || [];
+  const activeCatCfg: CategoryGuideConfig = cfg.categories[cat] || { sections: [] };
+  const sections: AQGuideSection[] = activeCatCfg.sections || [];
+  const catFaqs: AQFaqItem[] = activeCatCfg.faqs || [];
+  const catHighlights: HighlightItem[] = activeCatCfg.key_highlights || [];
 
-  const setCatSections = (next: AQGuideSection[]) => {
+  const updateCatCfg = (patch: Partial<CategoryGuideConfig>) => {
     setCfg((prev) => ({
       ...prev,
       categories: {
         ...prev.categories,
-        [cat]: { sections: next },
+        [cat]: {
+          ...prev.categories[cat],
+          ...patch,
+        },
       },
     }));
+  };
+
+  const setCatSections = (next: AQGuideSection[]) => {
+    updateCatCfg({ sections: next });
+  };
+
+  const loadDefaultFaqs = () => {
+    const def = getAdmissionQuestFaqs(cat, '{location}', 0, activeCatCfg.contact_phone || cfg.contact_phone || undefined);
+    if (cfg.faq_mode === 'shared') {
+      setCfg((prev) => ({ ...prev, shared_faqs: def }));
+      setMsg('Loaded default FAQs into Shared FAQ Set (applies to all listing pages). Click Save Guide Settings to publish.');
+    } else {
+      updateCatCfg({ faqs: def });
+      setMsg(`Loaded default ${cat} FAQs with {location} variable. Click Save Guide Settings to publish.`);
+    }
+  };
+
+  const activeFaqList: AQFaqItem[] = cfg.faq_mode === 'shared' ? cfg.shared_faqs : catFaqs;
+  const setActiveFaqList = (next: AQFaqItem[]) => {
+    if (cfg.faq_mode === 'shared') {
+      setCfg((prev) => ({ ...prev, shared_faqs: next }));
+    } else {
+      updateCatCfg({ faqs: next });
+    }
   };
 
   const loadDefaultTemplate = () => {
@@ -404,6 +461,252 @@ export const ListingGuideAdmin: React.FC = () => {
           ))}
         </div>
       )}
+
+      {/* Dynamic Variables + Headings, Key Highlights & Helpline Override */}
+      <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 space-y-4 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="font-bold text-slate-900 text-sm">
+              Dynamic Headings, Key Highlights &amp; Top Institutions ({cat.toUpperCase()})
+            </h4>
+            <p className="text-[11px] text-slate-600">
+              Variables supported:{' '}
+              {['{location}', '{city}', '{state}', '{count}', '{ownership}', '{phone}'].map((v) => (
+                <code key={v} className="mx-0.5 px-1.5 py-0.5 rounded bg-white border border-blue-200 text-blue-800 font-semibold">
+                  {v}
+                </code>
+              ))}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <label className="space-y-1">
+            <span className="font-bold text-slate-700 block">Key Highlights Heading</span>
+            <input
+              value={activeCatCfg.key_highlights_title || ''}
+              onChange={(e) => updateCatCfg({ key_highlights_title: e.target.value })}
+              placeholder={`e.g. Top {location} Highlights`}
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="font-bold text-slate-700 block">Top Filtered Institutions Heading</span>
+            <input
+              value={activeCatCfg.top_institutions_title || ''}
+              onChange={(e) => updateCatCfg({ top_institutions_title: e.target.value })}
+              placeholder={`e.g. Top 10 Institutions in {location}`}
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="font-bold text-slate-700 block">Top Institutions Count</span>
+            <select
+              value={activeCatCfg.top_limit || 10}
+              onChange={(e) => updateCatCfg({ top_limit: Number(e.target.value) })}
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold"
+            >
+              <option value={5}>Top 5</option>
+              <option value={10}>Top 10</option>
+              <option value={15}>Top 15</option>
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="font-bold text-slate-700 block">FAQ Section Heading</span>
+            <input
+              value={activeCatCfg.faq_section_title || ''}
+              onChange={(e) => updateCatCfg({ faq_section_title: e.target.value })}
+              placeholder={`e.g. {location} Admissions FAQs`}
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="font-bold text-slate-700 block">Category Helpline Contact</span>
+            <input
+              value={activeCatCfg.contact_phone || ''}
+              onChange={(e) => updateCatCfg({ contact_phone: e.target.value })}
+              placeholder="+91 98100 22001"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="font-bold text-slate-700 block">Global Fallback Helpline</span>
+            <input
+              value={cfg.contact_phone || ''}
+              onChange={(e) => setCfg((prev) => ({ ...prev, contact_phone: e.target.value }))}
+              placeholder="+91 98100 22000"
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white"
+            />
+          </label>
+        </div>
+
+        {/* Custom Key Highlights Rows */}
+        <div className="space-y-2 pt-2 border-t border-blue-200">
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-slate-800">Custom Key Highlights Cards ({catHighlights.length})</span>
+            <button
+              type="button"
+              onClick={() =>
+                updateCatCfg({
+                  key_highlights: [
+                    ...catHighlights,
+                    { label: 'Verified Campuses in {location}', value: '{count}+ institutions with transparent fees' },
+                  ],
+                })
+              }
+              className="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold cursor-pointer"
+            >
+              + Add Highlight Card
+            </button>
+          </div>
+          {catHighlights.length === 0 ? (
+            <p className="text-[11px] text-slate-500 m-0">
+              Using automatic live highlights (Total Institutions, Ownership Breakdown, Admission Process). Add custom cards to override or customize.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {catHighlights.map((hl, hIdx) => (
+                <div key={hIdx} className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <input
+                    value={hl.label}
+                    onChange={(e) => {
+                      const next = [...catHighlights];
+                      next[hIdx] = { ...next[hIdx], label: e.target.value };
+                      updateCatCfg({ key_highlights: next });
+                    }}
+                    placeholder="Highlight Label (e.g. Average Annual Fee)"
+                    className="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold"
+                  />
+                  <input
+                    value={hl.value}
+                    onChange={(e) => {
+                      const next = [...catHighlights];
+                      next[hIdx] = { ...next[hIdx], value: e.target.value };
+                      updateCatCfg({ key_highlights: next });
+                    }}
+                    placeholder="Highlight Value (supports {location}, {count}, {ownership}, {phone})"
+                    className="sm:col-span-7 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => updateCatCfg({ key_highlights: catHighlights.filter((_, i) => i !== hIdx) })}
+                    className="sm:col-span-1 px-2 py-1.5 rounded border border-rose-200 text-rose-600 bg-white cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Shared vs Per-Category FAQs Studio */}
+      <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-4 space-y-4 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 className="font-bold text-slate-900 text-sm">
+              Listing &amp; Category FAQs Manager ({cfg.faq_mode === 'shared' ? 'Shared Across All Pages' : `${cat.toUpperCase()} Category`})
+            </h4>
+            <p className="text-[11px] text-slate-600">
+              Choose whether one FAQ set applies to ALL listing/category pages or each category (Boarding, Engineering, Management, All) has its own FAQs.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={loadDefaultFaqs}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700 cursor-pointer"
+            >
+              Load Default FAQs
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setActiveFaqList([
+                  ...activeFaqList,
+                  {
+                    question: `What are the top institutions in {location}?`,
+                    answer: `Explore {count}+ verified institutions in {location} on AdmissionQuest. Call {phone} for free guidance.`,
+                  },
+                ])
+              }
+              className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold cursor-pointer"
+            >
+              + Add FAQ
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setCfg((prev) => ({ ...prev, faq_mode: 'per_category' }))}
+            className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer border ${
+              cfg.faq_mode === 'per_category'
+                ? 'bg-slate-900 text-white border-slate-900'
+                : 'bg-white text-slate-700 border-slate-200'
+            }`}
+          >
+            Different FAQs per Category
+          </button>
+          <button
+            type="button"
+            onClick={() => setCfg((prev) => ({ ...prev, faq_mode: 'shared' }))}
+            className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer border ${
+              cfg.faq_mode === 'shared'
+                ? 'bg-slate-900 text-white border-slate-900'
+                : 'bg-white text-slate-700 border-slate-200'
+            }`}
+          >
+            Use One Shared FAQ Set for ALL Listing &amp; Category Pages
+          </button>
+        </div>
+
+        {activeFaqList.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-4 text-center text-slate-500">
+            No custom FAQs saved yet for this mode (currently using built-in 6-FAQ AEO template). Click <strong>Load Default FAQs</strong> or <strong>+ Add FAQ</strong>.
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {activeFaqList.map((fq, fIdx) => (
+              <div key={fIdx} className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-700">FAQ #{fIdx + 1}</span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveFaqList(activeFaqList.filter((_, i) => i !== fIdx))}
+                    className="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 font-semibold cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
+                <input
+                  value={fq.question}
+                  onChange={(e) => {
+                    const next = [...activeFaqList];
+                    next[fIdx] = { ...next[fIdx], question: e.target.value };
+                    setActiveFaqList(next);
+                  }}
+                  placeholder="Question (supports {location}, {count}, {phone})"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-semibold text-slate-900"
+                />
+                <textarea
+                  value={fq.answer}
+                  onChange={(e) => {
+                    const next = [...activeFaqList];
+                    next[fIdx] = { ...next[fIdx], answer: e.target.value };
+                    setActiveFaqList(next);
+                  }}
+                  rows={2}
+                  placeholder="Answer (supports {location}, {count}, {phone})"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700"
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

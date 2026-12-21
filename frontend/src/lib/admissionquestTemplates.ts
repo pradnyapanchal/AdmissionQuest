@@ -306,37 +306,73 @@ export function getAdmissionQuestFaqs(
   category: AQCategory,
   loc: string,
   totalCount: number,
+  contactPhone?: string,
 ): AQFaqItem[] {
   const place = loc.trim() || 'India';
+  const countText = totalCount > 0 ? `${totalCount.toLocaleString('en-IN')}+` : 'verified';
+  const phone =
+    contactPhone ||
+    (category === 'boarding'
+      ? '+91 98100 22001'
+      : category === 'engineering'
+        ? '+91 98100 22002'
+        : category === 'management'
+          ? '+91 98100 22003'
+          : '+91 98100 22000');
+
   if (category === 'boarding') {
     return [
       {
-        question: `1. Why choose a boarding school in ${place} for my child?`,
-        answer: `Boarding schools in ${place} offer academic excellence with a rigorous curriculum, personal development through extracurricular activities and mentorship, character building (independence, responsibility, resilience), cultural diversity, and a safe 24/7 supervised environment.`,
+        question: `1. Why choose a boarding school in ${place} for the 2027-28 session?`,
+        answer: `Boarding schools in ${place} offer academic excellence with a structured daily routine, 24/7 supervised residential care, sports & co-curricular facilities, peer diversity, and holistic character building.`,
       },
       {
-        question: `2. What factors to consider when choosing a ${place} Boarding School?`,
-        answer: `Key factors include academic reputation and board curriculum (CBSE, ICSE, IB, IGCSE), extracurricular & sports activities, qualified faculty, campus facilities (libraries, computer/science labs, hostels), and location suitability in ${place}.`,
+        question: `2. What are the average annual fees for boarding schools in ${place}?`,
+        answer: `Annual boarding fees in ${place} typically range from ₹1,80,000–₹2,20,000 for standard residential schools, ₹2,40,000–₹3,50,000 for mid-range campuses, and ₹4,00,000–₹6,00,000+ for premium international boarding schools.`,
       },
       {
-        question: `3. What are the average annual fees for boarding schools in ${place}?`,
-        answer: `Basic boarding schools in ${place} range from ₹1,80,000 to ₹2,20,000/year, mid-range schools from ₹2,40,000 to ₹3,50,000/year, and high-end residential schools from ₹4,00,000 to ₹6,00,000+ per year.`,
+        question: `3. Which education boards are available in ${place} boarding schools?`,
+        answer: `Verified boarding schools in ${place} offer CBSE, ICSE/CISCE, IB (International Baccalaureate), Cambridge/IGCSE, NIOS, and State Board curricula across boys, girls, and co-ed campuses.`,
+      },
+      {
+        question: `4. When do boarding school admissions and entrance tests happen in ${place}?`,
+        answer: `Most boarding schools in ${place} open applications between October and January, conduct entrance assessments and student-parent interviews from December to March, and begin classes in late March or April.`,
+      },
+      {
+        question: `5. What safety, hostel, and medical facilities should parents verify in ${place}?`,
+        answer: `Parents should check 24/7 warden supervision, CCTV coverage, on-campus infirmary/medical tie-ups, nutritious dining, student-teacher ratio, and emergency response protocols before finalizing a campus in ${place}.`,
+      },
+      {
+        question: `6. How can AdmissionQuest help shortlist and apply to ${place} boarding schools?`,
+        answer: `AdmissionQuest lists ${countText} boarding schools in ${place} with verified fees, board details, and reviews. Call our boarding admissions helpline at ${phone} or request free counselling for personalized shortlisting.`,
       },
     ];
   }
   if (category === 'engineering') {
     return [
       {
-        question: `1. How do I shortlist the best Engineering Colleges in ${place} for 2027-28?`,
-        answer: `Compare Engineering Colleges in ${place} on active laboratory infrastructure, faculty mentorship, digital library access, hostel & Wi-Fi reliability, undergraduate research/projects, NAAC/NBA accreditation, and verified placement outcomes.`,
+        question: `1. How do I choose the best Engineering College in ${place} for 2027-28?`,
+        answer: `Compare Engineering Colleges in ${place} on NAAC/NBA/AICTE approvals, hands-on laboratory equipment, industry-experienced faculty, student-faculty ratio, hostel & Wi-Fi reliability, undergraduate research, and verified placement records.`,
       },
       {
         question: `2. Which entrance exams are accepted by B.Tech Colleges in ${place}?`,
-        answer: `Most Engineering Colleges in ${place} accept JEE Main, state-level CET exams, or institute-specific engineering entrance tests alongside 10+2 PCM eligibility.`,
+        answer: `Most B.Tech and Engineering Colleges in ${place} accept JEE Main, state-level CET scores, or university-specific engineering entrance tests alongside 10+2 Physics, Chemistry, and Mathematics eligibility.`,
       },
       {
-        question: `3. How can AdmissionQuest help with Engineering admissions in ${place}?`,
-        answer: `AdmissionQuest lists ${totalCount.toLocaleString('en-IN')}+ verified institutions with transparent fees and cutoffs, and offers free one-on-one counselling at +91 98100 22002.`,
+        question: `3. What is the typical B.Tech fee structure in ${place} Engineering Colleges?`,
+        answer: `Annual tuition and campus fees in ${place} Engineering Colleges vary by government vs. private ownership, typically ranging from ₹80,000–₹1,60,000/year in aided/state colleges to ₹1,80,000–₹4,50,000/year in private institutions.`,
+      },
+      {
+        question: `4. Do Engineering Colleges in ${place} provide campus hostels, medical care, and placements?`,
+        answer: `Leading Engineering Colleges in ${place} provide separate boys and girls hostels, high-speed campus Wi-Fi, on-campus medical rooms with hospital tie-ups, and dedicated Training & Placement cells.`,
+      },
+      {
+        question: `5. Why do undergraduate research and sponsored projects matter in ${place} B.Tech colleges?`,
+        answer: `Colleges in ${place} with active funded projects, modern labs, and conference opportunities help students build real prototypes and industry-ready portfolios before graduation.`,
+      },
+      {
+        question: `6. How can AdmissionQuest help with Engineering admissions in ${place}?`,
+        answer: `AdmissionQuest lists ${countText} verified institutions in ${place} with transparent fees, cutoffs, and exam details. Call ${phone} or click Get Free Counselling for personalized B.Tech shortlisting.`,
       },
     ];
   }
@@ -344,26 +380,42 @@ export function getAdmissionQuestFaqs(
     return [
       {
         question: `1. What should I look for when choosing Management Colleges in ${place} for 2027-28?`,
-        answer: `Evaluate MBA/PGDM Colleges in ${place} across three core pillars: a career-ready curriculum, high-impact summer internships with corporate mentorship, and global business exposure.`,
+        answer: `Evaluate MBA and PGDM Colleges in ${place} on three core pillars: an industry-updated curriculum, high-impact summer internships, and global exposure through international modules or case studies.`,
       },
       {
         question: `2. Which entrance exams are accepted by MBA/PGDM Colleges in ${place}?`,
-        answer: `Management Colleges in ${place} commonly accept CAT, XAT, CMAT, MAT, GMAT, and state MBA CET scores followed by GD/PI rounds.`,
+        answer: `Management Colleges in ${place} commonly accept CAT, XAT, CMAT, MAT, NMAT, SNAP, GMAT, and state MBA CET scores followed by Group Discussion (GD) and Personal Interview (PI) rounds.`,
       },
       {
-        question: `3. Does AdmissionQuest offer free counselling for Management admissions in ${place}?`,
-        answer: `Yes! Call +91 98100 22003 or click Get Free Counselling to shortlist MBA/PGDM Colleges in ${place} tailored to your score, budget, and career goals.`,
+        question: `3. What is the difference between MBA and PGDM colleges in ${place}?`,
+        answer: `MBA degrees in ${place} are offered by universities and affiliated colleges, while PGDM diplomas are offered by AICTE-approved autonomous institutes that often update syllabi faster to match corporate trends.`,
+      },
+      {
+        question: `4. How can parents and students verify placement and ROI claims in ${place}?`,
+        answer: `Ask for audited placement reports, median vs. highest salary packages, active corporate MOUs, alumni networks, and detailed specialization syllabi at Management Colleges in ${place}.`,
+      },
+      {
+        question: `5. What specializations and soft-skills training are offered in ${place} MBA colleges?`,
+        answer: `Top Management Colleges in ${place} offer Finance, Marketing, HR, Business Analytics, Operations, and International Business alongside communication labs, live projects, and corporate conclaves.`,
+      },
+      {
+        question: `6. Does AdmissionQuest offer free counselling for Management admissions in ${place}?`,
+        answer: `Yes! Call ${phone} or click Get Free Counselling to compare ${countText} MBA/PGDM Colleges in ${place} tailored to your entrance score, budget, and career goals.`,
       },
     ];
   }
   return [
     {
-      question: `How many verified institutions in ${place} are listed on AdmissionQuest?`,
-      answer: `There are ${totalCount.toLocaleString('en-IN')} verified institutions in ${place} listed with transparent fee structures, courses, and admission timelines.`,
+      question: `1. How many verified institutions in ${place} are listed on AdmissionQuest?`,
+      answer: `There are ${countText} verified institutions in ${place} listed with transparent annual fee structures, courses, board/exam details, and admission timelines.`,
     },
     {
-      question: `Does AdmissionQuest offer free counselling for admissions?`,
-      answer: `Yes! Click Get Free Counselling on any listing or profile page to connect with our admissions team at zero cost.`,
+      question: `2. Can I compare fees, hostels, and placements across ${place} campuses?`,
+      answer: `Yes! Use AdmissionQuest's Compare tool and location filters to evaluate fees, accreditation, campus facilities, and verified student reviews side by side.`,
+    },
+    {
+      question: `3. Does AdmissionQuest offer free counselling for admissions in ${place}?`,
+      answer: `Yes! Call ${phone} or click Get Free Counselling on any listing or profile page to connect with our admissions team at zero cost.`,
     },
   ];
 }
