@@ -807,6 +807,8 @@ class ListingGuideConfigView(views.APIView):
             'default_expanded',
             'faq_mode',
             'shared_faqs',
+            'global_shared_faqs',
+            'include_shared_faqs',
             'contact_phone',
             'key_highlights_title',
             'top_institutions_title',

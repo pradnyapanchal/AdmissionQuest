@@ -302,6 +302,30 @@ export function getAdmissionQuestGuideSections(
   ];
 }
 
+export function getSharedUniversalFaqs(
+  loc: string,
+  totalCount: number,
+  contactPhone?: string,
+): AQFaqItem[] {
+  const place = loc.trim() || 'India';
+  const countText = totalCount > 0 ? `${totalCount.toLocaleString('en-IN')}+` : 'verified';
+  const phone = contactPhone || '+91 98100 22001';
+  return [
+    {
+      question: `How does AdmissionQuest verify fees, ratings, and campus details in ${place}?`,
+      answer: `Every institution among the ${countText} listed campuses in ${place} is audited against official prospectuses, regulatory approvals, hostel disclosures, and verified parent/student reviews before publishing.`,
+    },
+    {
+      question: `Is AdmissionQuest admissions counselling free for students and parents?`,
+      answer: `Yes. AdmissionQuest provides 100% free, neutral 1-on-1 counselling to help families shortlist institutions in ${place}, understand fee structures, and track admission deadlines. Call ${phone} anytime.`,
+    },
+    {
+      question: `Can I compare multiple institutions in ${place} side by side on AdmissionQuest?`,
+      answer: `Yes. Use the Compare tool on any listing or institution profile to compare annual fees, board or entrance exam eligibility, hostel facilities, and placement or academic outcomes side by side.`,
+    },
+  ];
+}
+
 export function getAdmissionQuestFaqs(
   category: AQCategory,
   loc: string,
@@ -322,101 +346,81 @@ export function getAdmissionQuestFaqs(
 
   if (category === 'boarding') {
     return [
-      {
-        question: `1. Why choose a boarding school in ${place} for the 2027-28 session?`,
-        answer: `Boarding schools in ${place} offer academic excellence with a structured daily routine, 24/7 supervised residential care, sports & co-curricular facilities, peer diversity, and holistic character building.`,
-      },
-      {
-        question: `2. What are the average annual fees for boarding schools in ${place}?`,
-        answer: `Annual boarding fees in ${place} typically range from ₹1,80,000–₹2,20,000 for standard residential schools, ₹2,40,000–₹3,50,000 for mid-range campuses, and ₹4,00,000–₹6,00,000+ for premium international boarding schools.`,
-      },
-      {
-        question: `3. Which education boards are available in ${place} boarding schools?`,
-        answer: `Verified boarding schools in ${place} offer CBSE, ICSE/CISCE, IB (International Baccalaureate), Cambridge/IGCSE, NIOS, and State Board curricula across boys, girls, and co-ed campuses.`,
-      },
-      {
-        question: `4. When do boarding school admissions and entrance tests happen in ${place}?`,
-        answer: `Most boarding schools in ${place} open applications between October and January, conduct entrance assessments and student-parent interviews from December to March, and begin classes in late March or April.`,
-      },
-      {
-        question: `5. What safety, hostel, and medical facilities should parents verify in ${place}?`,
-        answer: `Parents should check 24/7 warden supervision, CCTV coverage, on-campus infirmary/medical tie-ups, nutritious dining, student-teacher ratio, and emergency response protocols before finalizing a campus in ${place}.`,
-      },
-      {
-        question: `6. How can AdmissionQuest help shortlist and apply to ${place} boarding schools?`,
-        answer: `AdmissionQuest lists ${countText} boarding schools in ${place} with verified fees, board details, and reviews. Call our boarding admissions helpline at ${phone} or request free counselling for personalized shortlisting.`,
-      },
+      { question: `1. Why choose a boarding school in ${place} for the 2027-28 session?`, answer: `Boarding schools in ${place} combine structured academics, 24/7 pastoral care, sports & co-curricular depth, and independent life skills in a safe residential campus.` },
+      { question: `2. What are the average annual fees for boarding schools in ${place}?`, answer: `Basic boarding schools in ${place} range from ₹1,80,000–₹2,20,000/yr, mid-range campuses ₹2,40,000–₹3,50,000/yr, and premium international schools ₹4,00,000–₹6,00,000+ per year.` },
+      { question: `3. Which education boards are available in ${place} boarding schools?`, answer: `Boarding schools in ${place} offer CBSE, ICSE/CISCE, IB (International Baccalaureate), Cambridge/IGCSE, NIOS, and State Board curricula.` },
+      { question: `4. When do boarding school admissions open in ${place} for 2027-28?`, answer: `Most ${place} boarding schools open registrations between October and January, hold assessments from December to February, and conduct interviews through March.` },
+      { question: `5. What is the typical age and grade entry criteria in ${place}?`, answer: `Residential admission in ${place} typically starts from Class 3–5 onward (with Day-cum-Boarding from Nursery), subject to grade-wise age norms and previous report cards.` },
+      { question: `6. Are there separate boys, girls, and co-ed boarding schools in ${place}?`, answer: `Yes, ${place} offers dedicated boys-only, girls-only, and co-educational residential schools with separate supervised dormitories.` },
+      { question: `7. What hostel and dining facilities do ${place} boarding schools provide?`, answer: `Campuses provide age-grouped dormitories, 24/7 housemasters/wardens, nutritious vegetarian/non-vegetarian meals, laundry, and quiet evening study hours.` },
+      { question: `8. How is student safety and medical care managed on campus in ${place}?`, answer: `Leading boarding schools in ${place} maintain CCTV-monitored entry, trained wardens, on-campus infirmaries with nursing staff, and tie-ups with nearby hospitals.` },
+      { question: `9. Do ${place} boarding schools require entrance tests and interviews?`, answer: `Most residential schools in ${place} conduct written proficiency assessments in English, Mathematics, and General Awareness followed by a student-parent interaction.` },
+      { question: `10. What sports and extracurricular programs are offered in ${place}?`, answer: `Students get access to swimming, athletics, cricket, football, basketball, music, dramatics, robotics, and NCC/scouting clubs.` },
+      { question: `11. What is the average student-teacher ratio in ${place} boarding schools?`, answer: `Reputed boarding schools in ${place} maintain compact ratios between 1:10 and 1:18 so each student receives personal academic and pastoral mentorship.` },
+      { question: `12. Are Day-cum-Boarding and Weekly Boarding options available in ${place}?`, answer: `Yes, many ${place} schools offer Full Boarding, Weekly Boarding (weekends at home), and Day-cum-Boarding schedules.` },
+      { question: `13. What documents are required for boarding school admission in ${place}?`, answer: `Parents typically submit birth certificate, last 2 years' academic transcripts, Transfer Certificate (TC), Aadhaar/passport copy, and medical fitness form.` },
+      { question: `14. Do boarding schools in ${place} offer scholarships or fee concessions?`, answer: `Several ${place} boarding schools offer merit, sports, sibling, and defence-personnel fee concessions upon request during admission.` },
+      { question: `15. When is the best time to visit boarding school campuses in ${place}?`, answer: `November to March (during term time or open-house days) is ideal to observe classrooms, dorms, and faculty interaction firsthand.` },
+      { question: `16. How can AdmissionQuest help shortlist and apply to ${place} boarding schools?`, answer: `AdmissionQuest lists ${countText} boarding schools in ${place} with verified fees and boards. Call ${phone} for free personalized shortlisting.` },
     ];
   }
   if (category === 'engineering') {
     return [
-      {
-        question: `1. How do I choose the best Engineering College in ${place} for 2027-28?`,
-        answer: `Compare Engineering Colleges in ${place} on NAAC/NBA/AICTE approvals, hands-on laboratory equipment, industry-experienced faculty, student-faculty ratio, hostel & Wi-Fi reliability, undergraduate research, and verified placement records.`,
-      },
-      {
-        question: `2. Which entrance exams are accepted by B.Tech Colleges in ${place}?`,
-        answer: `Most B.Tech and Engineering Colleges in ${place} accept JEE Main, state-level CET scores, or university-specific engineering entrance tests alongside 10+2 Physics, Chemistry, and Mathematics eligibility.`,
-      },
-      {
-        question: `3. What is the typical B.Tech fee structure in ${place} Engineering Colleges?`,
-        answer: `Annual tuition and campus fees in ${place} Engineering Colleges vary by government vs. private ownership, typically ranging from ₹80,000–₹1,60,000/year in aided/state colleges to ₹1,80,000–₹4,50,000/year in private institutions.`,
-      },
-      {
-        question: `4. Do Engineering Colleges in ${place} provide campus hostels, medical care, and placements?`,
-        answer: `Leading Engineering Colleges in ${place} provide separate boys and girls hostels, high-speed campus Wi-Fi, on-campus medical rooms with hospital tie-ups, and dedicated Training & Placement cells.`,
-      },
-      {
-        question: `5. Why do undergraduate research and sponsored projects matter in ${place} B.Tech colleges?`,
-        answer: `Colleges in ${place} with active funded projects, modern labs, and conference opportunities help students build real prototypes and industry-ready portfolios before graduation.`,
-      },
-      {
-        question: `6. How can AdmissionQuest help with Engineering admissions in ${place}?`,
-        answer: `AdmissionQuest lists ${countText} verified institutions in ${place} with transparent fees, cutoffs, and exam details. Call ${phone} or click Get Free Counselling for personalized B.Tech shortlisting.`,
-      },
+      { question: `1. How do I choose the best Engineering College in ${place} for 2027-28?`, answer: `Evaluate Engineering Colleges in ${place} on AICTE/NAAC/NBA approvals, hands-on laboratories, industry-experienced faculty, hostel & Wi-Fi quality, research culture, and verified placement records.` },
+      { question: `2. Which entrance exams are accepted by B.Tech Colleges in ${place}?`, answer: `Engineering Colleges in ${place} accept JEE Main, state CET exams, and university-level B.Tech entrance tests alongside 10+2 PCM eligibility.` },
+      { question: `3. What is the typical B.Tech fee structure in ${place} Engineering Colleges?`, answer: `Annual fees in ${place} range from ₹60,000–₹1,50,000/yr in government/aided colleges to ₹1,80,000–₹4,50,000/yr in private B.Tech universities.` },
+      { question: `4. Which B.Tech specializations are most popular in ${place}?`, answer: `Computer Science (CSE), AI & Data Science, Electronics & Communication (ECE), Mechanical, Civil, and Electrical Engineering are widely offered in ${place}.` },
+      { question: `5. What should parents check inside engineering laboratories in ${place}?`, answer: `Look for regularly used equipment, faculty lab mentorship, and student prototypes displayed openly rather than locked showcase rooms.` },
+      { question: `6. How important is the student-faculty ratio in ${place} B.Tech colleges?`, answer: `A healthy student-faculty ratio ensures professors know students by name, hold open-door doubt-clearing hours, and guide final-year projects.` },
+      { question: `7. Do Engineering Colleges in ${place} involve undergraduates in research?`, answer: `Top B.Tech Colleges in ${place} encourage undergrads to join funded projects, workshops, and conference publications early in their degree.` },
+      { question: `8. How are hostel, food, Wi-Fi, and campus transport in ${place} colleges?`, answer: `Well-managed Engineering Colleges in ${place} offer reliable hostel Wi-Fi, hygienic mess dining, supervised hostels, and scheduled city transport.` },
+      { question: `9. What health and emergency safety measures should parents verify in ${place}?`, answer: `Verify on-campus medical rooms, nursing staff, nearby hospital tie-ups, ambulance access, and 24/7 campus security.` },
+      { question: `10. Are lateral entry (diploma to B.Tech) admissions available in ${place}?`, answer: `Yes, most AICTE-approved Engineering Colleges in ${place} admit 3-year engineering diploma holders directly into the 2nd year.` },
+      { question: `11. What placement support do ${place} Engineering Colleges offer?`, answer: `Dedicated Training & Placement cells conduct coding bootcamps, aptitude prep, internships, and on-campus drives with IT & core recruiters.` },
+      { question: `12. How do M.Tech / postgraduate engineering admissions work in ${place}?`, answer: `M.Tech admissions in ${place} primarily consider valid GATE scores or university postgraduate entrance tests.` },
+      { question: `13. Are merit and government scholarships available in ${place} B.Tech colleges?`, answer: `Yes, students can avail central/state post-matric scholarships, AICTE Pragati/Saksham schemes, and institutional merit waivers.` },
+      { question: `14. What is the difference between autonomous and affiliated B.Tech colleges in ${place}?`, answer: `Autonomous colleges in ${place} update syllabi faster for emerging tech, while affiliated colleges follow the state technical university curriculum.` },
+      { question: `15. How can parents spot genuine campus culture during a visit in ${place}?`, answer: `Observe natural student-faculty greetings, project notice boards, and speak directly with hostel residents about daily life.` },
+      { question: `16. How can AdmissionQuest help with Engineering admissions in ${place}?`, answer: `AdmissionQuest lists ${countText} verified institutions in ${place} with transparent fees and cutoffs. Call ${phone} for free 1-on-1 B.Tech counselling.` },
     ];
   }
   if (category === 'management') {
     return [
-      {
-        question: `1. What should I look for when choosing Management Colleges in ${place} for 2027-28?`,
-        answer: `Evaluate MBA and PGDM Colleges in ${place} on three core pillars: an industry-updated curriculum, high-impact summer internships, and global exposure through international modules or case studies.`,
-      },
-      {
-        question: `2. Which entrance exams are accepted by MBA/PGDM Colleges in ${place}?`,
-        answer: `Management Colleges in ${place} commonly accept CAT, XAT, CMAT, MAT, NMAT, SNAP, GMAT, and state MBA CET scores followed by Group Discussion (GD) and Personal Interview (PI) rounds.`,
-      },
-      {
-        question: `3. What is the difference between MBA and PGDM colleges in ${place}?`,
-        answer: `MBA degrees in ${place} are offered by universities and affiliated colleges, while PGDM diplomas are offered by AICTE-approved autonomous institutes that often update syllabi faster to match corporate trends.`,
-      },
-      {
-        question: `4. How can parents and students verify placement and ROI claims in ${place}?`,
-        answer: `Ask for audited placement reports, median vs. highest salary packages, active corporate MOUs, alumni networks, and detailed specialization syllabi at Management Colleges in ${place}.`,
-      },
-      {
-        question: `5. What specializations and soft-skills training are offered in ${place} MBA colleges?`,
-        answer: `Top Management Colleges in ${place} offer Finance, Marketing, HR, Business Analytics, Operations, and International Business alongside communication labs, live projects, and corporate conclaves.`,
-      },
-      {
-        question: `6. Does AdmissionQuest offer free counselling for Management admissions in ${place}?`,
-        answer: `Yes! Call ${phone} or click Get Free Counselling to compare ${countText} MBA/PGDM Colleges in ${place} tailored to your entrance score, budget, and career goals.`,
-      },
+      { question: `1. What should I look for when choosing Management Colleges in ${place} for 2027-28?`, answer: `Evaluate MBA/PGDM Colleges in ${place} across three core pillars: a career-ready curriculum, high-impact summer internships, and global business exposure.` },
+      { question: `2. Which entrance exams are accepted by MBA/PGDM Colleges in ${place}?`, answer: `Management Colleges in ${place} accept CAT, XAT, CMAT, MAT, NMAT, SNAP, GMAT, and state MBA CET scores followed by GD/PI rounds.` },
+      { question: `3. What is the difference between MBA and PGDM colleges in ${place}?`, answer: `MBA degrees are awarded by universities, whereas PGDM diplomas are offered by AICTE-approved autonomous institutes with agile, industry-updated syllabi.` },
+      { question: `4. What are the average fees for MBA/PGDM Colleges in ${place}?`, answer: `Fees in ${place} range from ₹1,50,000–₹4,00,000 total in university departments to ₹6,00,000–₹18,00,000+ in autonomous PGDM B-Schools.` },
+      { question: `5. How do summer internships bridge classroom theory and corporate careers in ${place}?`, answer: `Mandatory 8–12 week internships let students solve live business problems and frequently convert into Pre-Placement Offers (PPOs).` },
+      { question: `6. Why does global exposure matter in ${place} Management Colleges?`, answer: `International study tours, semester exchange tie-ups, visiting global faculty, and cross-cultural case studies prepare graduates for borderless teams.` },
+      { question: `7. How can parents verify placement and ROI claims of ${place} B-Schools?`, answer: `Request audited placement reports, median vs. highest CTC, detailed syllabi, alumni contacts, and active industry MOUs.` },
+      { question: `8. Which MBA specializations are in highest demand in ${place}?`, answer: `Finance, Marketing, Business Analytics, Human Resources, Operations/Supply Chain, and International Business lead enrollments.` },
+      { question: `9. How do ${place} MBA colleges develop soft skills and leadership?`, answer: `Top colleges run communication workshops, negotiation labs, corporate conclaves, and live industry consulting projects.` },
+      { question: `10. Are BBA / integrated management programs also available in ${place}?`, answer: `Yes, several Management Colleges in ${place} offer 3-year BBA/BMS and 5-year Integrated BBA+MBA programs after Class 12.` },
+      { question: `11. Is work experience mandatory for MBA/PGDM admission in ${place}?`, answer: `No, fresh graduates are eligible for most MBA/PGDM programs in ${place}, though relevant work experience can add weight during GD/PI.` },
+      { question: `12. What is the typical MBA/PGDM admission timeline in ${place}?`, answer: `Entrance exams run Nov–Jan, GD/PI shortlists happen Feb–Apr, final offers release Apr–May, and batches begin Jun–Jul.` },
+      { question: `13. Do Management Colleges in ${place} provide campus hostels and placements?`, answer: `Most residential B-Schools in ${place} offer single/twin hostels, library databases (Bloomberg/Harvard cases), and dedicated placement cells.` },
+      { question: `14. Are education loans and scholarships available for ${place} B-Schools?`, answer: `Yes, merit scholarships, GMAT/CAT percentile waivers, and bank education loans are widely supported.` },
+      { question: `15. Can students study abroad for a semester from ${place} MBA colleges?`, answer: `Many autonomous B-Schools in ${place} offer 1–2 week international immersions or 3–6 month credit-transferring semester exchanges.` },
+      { question: `16. Does AdmissionQuest offer free counselling for Management admissions in ${place}?`, answer: `Yes! Call ${phone} or click Get Free Counselling to compare ${countText} MBA/PGDM Colleges in ${place} tailored to your score and budget.` },
     ];
   }
   return [
-    {
-      question: `1. How many verified institutions in ${place} are listed on AdmissionQuest?`,
-      answer: `There are ${countText} verified institutions in ${place} listed with transparent annual fee structures, courses, board/exam details, and admission timelines.`,
-    },
-    {
-      question: `2. Can I compare fees, hostels, and placements across ${place} campuses?`,
-      answer: `Yes! Use AdmissionQuest's Compare tool and location filters to evaluate fees, accreditation, campus facilities, and verified student reviews side by side.`,
-    },
-    {
-      question: `3. Does AdmissionQuest offer free counselling for admissions in ${place}?`,
-      answer: `Yes! Call ${phone} or click Get Free Counselling on any listing or profile page to connect with our admissions team at zero cost.`,
-    },
+    { question: `1. How many verified institutions in ${place} are listed on AdmissionQuest?`, answer: `There are ${countText} verified institutions in ${place} listed with transparent annual fees, courses, and admission timelines.` },
+    { question: `2. Which institution categories can I explore in ${place}?`, answer: `You can filter Boarding Schools, Engineering (B.Tech/M.Tech) Colleges, and Management (MBA/PGDM/BBA) Institutes in ${place}.` },
+    { question: `3. Are annual tuition and hostel fees shown clearly for ${place} campuses?`, answer: `Yes, every verified profile breaks down tuition, residential hostel, mess, and one-time admission charges.` },
+    { question: `4. Which school boards are covered in ${place}?`, answer: `CBSE, ICSE/CISCE, IB, Cambridge/IGCSE, NIOS, and State Board residential schools are all indexed.` },
+    { question: `5. Which entrance exams can I filter colleges by in ${place}?`, answer: `Filter by JEE Main, GATE, CAT, XAT, CMAT, MAT, NMAT, SNAP, and state-level CET exams.` },
+    { question: `6. Can I shortlist and save institutions in ${place}?`, answer: `Yes, click the heart icon on any card to save campuses to your AdmissionQuest shortlist.` },
+    { question: `7. How do I compare multiple campuses in ${place}?`, answer: `Use the Compare page to evaluate fees, packages, ratings, boards, and facilities side by side.` },
+    { question: `8. Are student and parent reviews verified on AdmissionQuest?`, answer: `Yes, reviews are moderated and paired with campus ratings before appearing on profiles.` },
+    { question: `9. How do I book a campus visit or request a callback in ${place}?`, answer: `Click Enquire on any institution card or profile to connect directly with the admissions desk.` },
+    { question: `10. Are scholarships and fee waivers listed for ${place} institutions?`, answer: `Yes, merit, sports, and need-based scholarships are highlighted on eligible profiles and our Scholarships hub.` },
+    { question: `11. Does AdmissionQuest accept paid ranking placements?`, answer: `No. Rankings and comparisons are strictly merit- and data-driven with zero paid rank manipulation.` },
+    { question: `12. Can institutions claim and update their own profiles in ${place}?`, answer: `Yes, school and college administrators can claim ownership via official email verification.` },
+    { question: `13. How often are fee and admission dates updated for ${place}?`, answer: `Profiles and listing guides are synced live with our database for the 2027-28 academic session.` },
+    { question: `14. Is my contact information kept private when I enquire?`, answer: `Yes, AdmissionQuest follows a strict zero-spam policy and never sells student details to brokers.` },
+    { question: `15. Where can I read city-wise or board-wise guides for ${place}?`, answer: `Visit our Affiliated Board Directories, Blogs, and Admissions Guide pages for detailed breakdowns.` },
+    { question: `16. How do I contact AdmissionQuest for free guidance in ${place}?`, answer: `Call ${phone} or click Get Free Counselling anywhere on the site for zero-cost expert guidance.` },
   ];
 }
 

@@ -8,6 +8,7 @@ import {
   AQGuideSection,
   getAdmissionQuestFaqs,
   getAdmissionQuestGuideSections,
+  getSharedUniversalFaqs,
 } from '@/lib/admissionquestTemplates';
 
 interface HighlightItem {
@@ -34,6 +35,8 @@ interface GuideConfigState {
   default_expanded: boolean;
   faq_mode: 'per_category' | 'shared';
   shared_faqs: AQFaqItem[];
+  global_shared_faqs: AQFaqItem[];
+  include_shared_faqs: boolean;
   contact_phone: string;
   categories: Record<AQCategory, CategoryGuideConfig>;
 }
@@ -46,6 +49,8 @@ const DEFAULT_CFG: GuideConfigState = {
   default_expanded: false,
   faq_mode: 'per_category',
   shared_faqs: [],
+  global_shared_faqs: [],
+  include_shared_faqs: true,
   contact_phone: '',
   categories: {
     boarding: { sections: [], faqs: [], key_highlights: [] },
@@ -61,6 +66,17 @@ export const ListingGuideAdmin: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
+  const [historyRows, setHistoryRows] = useState<any[]>([]);
+
+  const loadHistory = () => {
+    api
+      .get('/auth/change-history/', { params: { entity_type: 'listing_guide_config', _t: Date.now() } })
+      .then((res) => {
+        const rows = Array.isArray(res.data?.items) ? res.data.items : Array.isArray(res.data) ? res.data : [];
+        setHistoryRows(rows.slice(0, 15));
+      })
+      .catch(() => {});
+  };
 
   useEffect(() => {
     api
@@ -75,6 +91,8 @@ export const ListingGuideAdmin: React.FC = () => {
           default_expanded: Boolean(d.default_expanded),
           faq_mode: d.faq_mode === 'shared' ? 'shared' : 'per_category',
           shared_faqs: Array.isArray(d.shared_faqs) ? d.shared_faqs : [],
+          global_shared_faqs: Array.isArray(d.global_shared_faqs) ? d.global_shared_faqs : [],
+          include_shared_faqs: d.include_shared_faqs !== false,
           contact_phone: d.contact_phone || '',
           categories: {
             boarding: { ...(d.categories?.boarding || {}), sections: d.categories?.boarding?.sections || [] },
@@ -86,6 +104,7 @@ export const ListingGuideAdmin: React.FC = () => {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
+    loadHistory();
   }, []);
 
   const activeCatCfg: CategoryGuideConfig = cfg.categories[cat] || { sections: [] };
@@ -170,7 +189,8 @@ export const ListingGuideAdmin: React.FC = () => {
     setMsg('');
     try {
       await api.put('/sections/listing-guide-config/', cfg);
-      setMsg('Saved Listing Guide alignment, spacing, pointer style, and CRUD sections!');
+      setMsg('Saved Listing Guide, Key Highlights, 16+ Category FAQs & 3 Shared Universal FAQs!');
+      loadHistory();
     } catch {
       setMsg('Failed to save Listing Guide settings.');
     } finally {
@@ -665,7 +685,7 @@ export const ListingGuideAdmin: React.FC = () => {
 
         {activeFaqList.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-4 text-center text-slate-500">
-            No custom FAQs saved yet for this mode (currently using built-in 6-FAQ AEO template). Click <strong>Load Default FAQs</strong> or <strong>+ Add FAQ</strong>.
+            No custom FAQs saved yet for this mode (currently using built-in 16-FAQ AEO template). Click <strong>Load Default FAQs</strong> or <strong>+ Add FAQ</strong>.
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -702,6 +722,157 @@ export const ListingGuideAdmin: React.FC = () => {
                   placeholder="Answer (supports {location}, {count}, {phone})"
                   className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700"
                 />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 3 Single Shared FAQs Across ALL Listing Pages */}
+      <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="font-bold text-slate-900 text-sm">
+              3 Shared Single FAQs (Applied Across ALL Listing Pages)
+            </h4>
+            <p className="text-[11px] text-slate-600">
+              These shared FAQs appear on every Boarding, Engineering, Management &amp; All listing page alongside the 16+ category FAQs.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer mr-2">
+              <input
+                type="checkbox"
+                checked={cfg.include_shared_faqs}
+                onChange={(e) => setCfg((prev) => ({ ...prev, include_shared_faqs: e.target.checked }))}
+              />
+              <span>Show on ALL Listing Pages</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                setCfg((prev) => ({
+                  ...prev,
+                  global_shared_faqs: getSharedUniversalFaqs('{location}', 0, prev.contact_phone || undefined),
+                }));
+                setMsg('Loaded 3 Shared Universal FAQs. Click Save Guide Settings to publish across all listing pages.');
+              }}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-700 cursor-pointer"
+            >
+              Load Default 3 Shared FAQs
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setCfg((prev) => ({
+                  ...prev,
+                  global_shared_faqs: [
+                    ...prev.global_shared_faqs,
+                    { question: 'Shared Question for {location}', answer: 'Shared Answer for {location}. Call {phone}.' },
+                  ],
+                }))
+              }
+              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+            >
+              + Add Shared FAQ
+            </button>
+          </div>
+        </div>
+
+        {cfg.global_shared_faqs.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-3 text-center text-slate-500">
+            Using the built-in 3 Shared Universal FAQs across all listing pages. Click <strong>Load Default 3 Shared FAQs</strong> to customize them.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {cfg.global_shared_faqs.map((sf, sIdx) => (
+              <div key={sIdx} className="rounded-xl border border-indigo-200 bg-white p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-indigo-800">Shared FAQ #{sIdx + 1}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCfg((prev) => ({
+                        ...prev,
+                        global_shared_faqs: prev.global_shared_faqs.filter((_, i) => i !== sIdx),
+                      }))
+                    }
+                    className="px-2 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 font-semibold cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
+                <input
+                  value={sf.question}
+                  onChange={(e) => {
+                    const next = [...cfg.global_shared_faqs];
+                    next[sIdx] = { ...next[sIdx], question: e.target.value };
+                    setCfg((prev) => ({ ...prev, global_shared_faqs: next }));
+                  }}
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-semibold text-slate-900"
+                />
+                <textarea
+                  value={sf.answer}
+                  onChange={(e) => {
+                    const next = [...cfg.global_shared_faqs];
+                    next[sIdx] = { ...next[sIdx], answer: e.target.value };
+                    setCfg((prev) => ({ ...prev, global_shared_faqs: next }));
+                  }}
+                  rows={2}
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700"
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Super Admin Change History for FAQs & Listing Guide */}
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5 text-xs">
+        <div className="flex items-center justify-between">
+          <h4 className="font-bold text-slate-900 text-sm">FAQ &amp; Listing Guide Change History</h4>
+          <button
+            type="button"
+            onClick={loadHistory}
+            className="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 font-semibold cursor-pointer"
+          >
+            Refresh History
+          </button>
+        </div>
+        {historyRows.length === 0 ? (
+          <p className="text-slate-500 m-0">No saved revisions logged yet. Every Save creates an auditable snapshot here.</p>
+        ) : (
+          <div className="divide-y divide-slate-200 bg-white rounded-xl border border-slate-200">
+            {historyRows.map((h) => (
+              <div key={h.id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-bold text-slate-800">{h.entity_label || 'Listing Guide & FAQs Update'}</span>
+                  <span className="text-slate-500 ml-2">
+                    by {h.actor_email || 'Super Admin'} · {h.created_at ? new Date(h.created_at).toLocaleString() : ''}
+                  </span>
+                </div>
+                {h.reverted ? (
+                  <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Reverted</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await api.post(`/auth/change-history/${h.id}/revert/`);
+                        setMsg('Reverted Listing Guide & FAQs to selected snapshot!');
+                        const res = await api.get('/sections/listing-guide-config/');
+                        const d = res.data || {};
+                        setCfg((prev) => ({ ...prev, ...d }));
+                        loadHistory();
+                      } catch {
+                        setMsg('Could not revert this snapshot.');
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded bg-slate-900 text-white font-semibold cursor-pointer hover:bg-blue-700"
+                  >
+                    Revert
+                  </button>
+                )}
               </div>
             ))}
           </div>

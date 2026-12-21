@@ -10,6 +10,7 @@ import {
   getAdmissionQuestFaqs,
   getAdmissionQuestGuideIntro,
   getAdmissionQuestGuideSections,
+  getSharedUniversalFaqs,
 } from '@/lib/admissionquestTemplates';
 import { LandingSectionsRenderer } from './LandingSectionsRenderer';
 
@@ -234,7 +235,7 @@ export const BelowListingSeoBlock: React.FC<{
     ...(seo?.bottom_text ? [{ title: 'Key Takeaways', body: seo.bottom_text, intro: undefined, paragraphs: undefined, bullets: undefined }] : []),
   ];
 
-  const rawFaqs =
+  const rawCategoryFaqs =
     guideCfg?.faq_mode === 'shared' && Array.isArray(guideCfg?.shared_faqs) && guideCfg.shared_faqs.length > 0
       ? guideCfg.shared_faqs
       : Array.isArray(activeCatCfg?.faqs) && activeCatCfg.faqs.length > 0
@@ -245,7 +246,14 @@ export const BelowListingSeoBlock: React.FC<{
             ? seo.custom_faqs
             : getAdmissionQuestFaqs(aqCategory, locLabel, totalCount, helplinePhone);
 
-  const faqs = rawFaqs.map((f: any) => ({
+  const includeShared = guideCfg?.include_shared_faqs !== false;
+  const rawSharedFaqs = includeShared
+    ? Array.isArray(guideCfg?.global_shared_faqs) && guideCfg.global_shared_faqs.length > 0
+      ? guideCfg.global_shared_faqs
+      : getSharedUniversalFaqs(locLabel, totalCount, helplinePhone)
+    : [];
+
+  const faqs = [...rawCategoryFaqs, ...rawSharedFaqs].map((f: any) => ({
     question: replaceLoc(f.question),
     answer: replaceLoc(f.answer),
   }));
