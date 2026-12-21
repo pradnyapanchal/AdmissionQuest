@@ -327,6 +327,9 @@ export default async function DynamicLandingPage({
     section: defaultSection || undefined,
     state: resolvedState || undefined,
     city: resolvedCity || undefined,
+    board: page.board || undefined,
+    course: page.course || undefined,
+    exam: page.exam || undefined,
   });
 
   // If clean -in-<location> URL matched 0 results as a state, treat <location> as a city
@@ -334,6 +337,9 @@ export default async function DynamicLandingPage({
     const cityAttempt = await fetchListingInitialData(mode, {
       section: defaultSection || undefined,
       city: resolvedState,
+      board: page.board || undefined,
+      course: page.course || undefined,
+      exam: page.exam || undefined,
     });
     if (cityAttempt.count > 0) {
       resolvedCity = resolvedState;

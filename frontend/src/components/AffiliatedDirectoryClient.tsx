@@ -212,8 +212,8 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {filtered.map((item) => {
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {filtered.map((item, idx) => {
                 const targetHref = item.slug
                   ? scope === 'state'
                     ? `/boarding-school-available-in-${item.slug}`
@@ -226,34 +226,77 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                       : 'Multiple Boarding Hubs'
                     : item.state || 'India';
 
+                const accents = [
+                  { border: '#1d4ed8', soft: 'rgba(29,78,216,0.16)', pillBg: '#eff6ff', pillText: '#1d4ed8', topArc: false },
+                  { border: '#0d9488', soft: 'rgba(13,148,136,0.16)', pillBg: '#f0fdfa', pillText: '#0f766e', topArc: true },
+                  { border: '#2563eb', soft: 'rgba(37,99,235,0.16)', pillBg: '#eff6ff', pillText: '#1e40af', topArc: true },
+                  { border: '#0284c7', soft: 'rgba(2,132,199,0.16)', pillBg: '#f0f9ff', pillText: '#0369a1', topArc: false },
+                ];
+                const acc = accents[idx % accents.length];
+
                 return (
                   <Link
                     key={`${item.slug}-${item.name}`}
                     href={targetHref}
-                    className="group relative overflow-hidden min-h-[156px] rounded-2xl bg-white/95 backdrop-blur-xs border border-[#dbeafe] hover:border-[#1d4ed8] p-6 flex flex-col justify-between gap-6 shadow-xs hover:shadow-lg hover:shadow-[#1d4ed8]/10 transition-all duration-300 no-underline"
+                    className="group relative block p-2 rounded-[28px] border border-[#0b1e4d]/20 bg-white/40 transition-all duration-300 no-underline hover:-translate-y-0.5"
+                    style={{ boxShadow: `0 16px 34px -16px ${acc.soft}` }}
                   >
-                    {/* Subtle corner animated circle accent inside card */}
-                    <span className="pointer-events-none absolute -right-6 -bottom-6 w-20 h-20 rounded-full bg-[#eff6ff] group-hover:scale-150 transition-transform duration-500" />
+                    {/* Bold Curved Corner-Wrap Accent Arc (Infographic Style in AdmissionQuest Palette) */}
+                    {acc.topArc ? (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-[2px] -left-[2px] w-16 h-16 rounded-tl-[28px] border-t-[4px] border-l-[4px] transition-all duration-300 group-hover:w-20 group-hover:h-20"
+                        style={{ borderColor: acc.border }}
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -bottom-[2px] -left-[2px] w-16 h-16 rounded-bl-[28px] border-b-[4px] border-l-[4px] transition-all duration-300 group-hover:w-20 group-hover:h-20"
+                        style={{ borderColor: acc.border }}
+                      />
+                    )}
+                    {acc.topArc ? (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -bottom-[2px] -right-[2px] w-14 h-14 rounded-br-[28px] border-b-[4px] border-r-[4px] opacity-75 transition-all duration-300 group-hover:w-16 group-hover:h-16"
+                        style={{ borderColor: acc.border }}
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-[2px] -right-[2px] w-14 h-14 rounded-tr-[28px] border-t-[4px] border-r-[4px] opacity-75 transition-all duration-300 group-hover:w-16 group-hover:h-16"
+                        style={{ borderColor: acc.border }}
+                      />
+                    )}
 
-                    <div className="relative z-10 flex items-start justify-between gap-3">
-                      <h2
-                        className="text-[18px] font-bold text-[#0b1e4d] group-hover:text-[#1d4ed8] transition-colors m-0 leading-snug"
-                        style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
-                      >
-                        {item.name}
-                      </h2>
-                      <span className="w-8 h-8 rounded-full bg-[#eff6ff] group-hover:bg-[#1d4ed8] text-[#1d4ed8] group-hover:text-white flex items-center justify-center shrink-0 transition-all duration-300">
-                        <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
+                    {/* Inner Rounded White Card */}
+                    <div className="relative z-10 min-h-[146px] rounded-[20px] bg-white border border-[#e2e8f0] p-5 flex flex-col justify-between gap-5 shadow-xs">
+                      <div className="flex items-start justify-between gap-2.5">
+                        <h2
+                          className="text-[17px] font-bold text-[#0b1e4d] group-hover:text-[#1d4ed8] transition-colors m-0 leading-snug"
+                          style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                        >
+                          {item.name}
+                        </h2>
+                        <span
+                          className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 group-hover:text-white"
+                          style={{ backgroundColor: acc.pillBg, color: acc.pillText }}
+                        >
+                          <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                        </span>
+                      </div>
 
-                    <div className="relative z-10 space-y-2">
-                      <span className="inline-block px-3 py-1 rounded-md bg-[#eff6ff] border border-[#dbeafe] text-[11px] font-bold text-[#1d4ed8]">
-                        {item.count > 0 ? `${item.count} ${boardLabel} Schools` : `${boardLabel} Boarding`}
-                      </span>
-                      <p className="text-xs font-medium text-[#4d6288] m-0 truncate" title={subtitle}>
-                        {subtitle}
-                      </p>
+                      <div className="space-y-1.5">
+                        <span
+                          className="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold"
+                          style={{ backgroundColor: acc.pillBg, color: acc.pillText }}
+                        >
+                          {item.count > 0 ? `${item.count} ${boardLabel} Schools` : `${boardLabel} Boarding`}
+                        </span>
+                        <p className="text-xs font-medium text-[#4d6288] m-0 truncate" title={subtitle}>
+                          {subtitle}
+                        </p>
+                      </div>
                     </div>
                   </Link>
                 );

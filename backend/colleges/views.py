@@ -248,7 +248,9 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
             for raw in vals:
                 if not raw or not str(raw).strip():
                     continue
-                cleaned = ' '.join(str(raw).strip().split())
+                cleaned = ' '.join(str(raw).split('|')[0].strip().split())
+                if not cleaned:
+                    continue
                 k = cleaned.lower()
                 if k not in seen or (cleaned.istitle() and not seen[k].istitle()):
                     seen[k] = cleaned.title() if cleaned.isupper() or cleaned.islower() else cleaned
@@ -668,7 +670,9 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             for raw in vals:
                 if not raw or not str(raw).strip():
                     continue
-                cleaned = ' '.join(str(raw).strip().split())
+                cleaned = ' '.join(str(raw).split('|')[0].strip().split())
+                if not cleaned:
+                    continue
                 k = cleaned.lower()
                 if k not in seen or (cleaned.istitle() and not seen[k].istitle()):
                     seen[k] = cleaned.title() if cleaned.isupper() or cleaned.islower() else cleaned
@@ -684,7 +688,11 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         boards_set = set()
         for arr in qs.values_list('boards', flat=True):
             if arr:
-                boards_set.update(str(x).strip() for x in arr if str(x).strip())
+                boards_set.update(
+                    str(x).strip()
+                    for x in arr
+                    if str(x).strip() and str(x).strip().lower() != 'boarding'
+                )
 
         payload = {
             'states': states,
@@ -712,7 +720,7 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         board_display = {}
 
         def _clean(val):
-            return ' '.join(str(val or '').strip().split())
+            return ' '.join(str(val or '').split('|')[0].strip().split())
 
         for _, _, arr in rows:
             if not arr:
@@ -720,7 +728,7 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             seen_in_row = set()
             for raw_b in arr:
                 b = _clean(raw_b)
-                if not b:
+                if not b or b.lower() == 'boarding':
                     continue
                 k = b.lower()
                 if k not in seen_in_row:
