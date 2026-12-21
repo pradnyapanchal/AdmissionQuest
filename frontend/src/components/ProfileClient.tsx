@@ -988,8 +988,9 @@ export const ProfileClient: React.FC<{
           </span>
         </div>
 
-        {/* Left Info Column */}
-        <div className="relative z-20 w-full lg:w-[46%] flex flex-col gap-5" ref={infoRef}>
+        <div className="relative z-20 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7 lg:gap-10">
+          {/* Info Column (2nd on mobile, 1st on desktop) */}
+          <div className="order-2 lg:order-1 w-full lg:w-[50%] flex flex-col gap-5" ref={infoRef}>
           {/* Overlapping Logo + Campus Mini-Photo / Icon Stack */}
           <div className="relative w-fit">
             <div className="w-[76px] h-[76px] rounded-[18px] bg-white p-1.5 flex items-center justify-center shadow-[0_8px_20px_rgba(10,53,120,.15)] overflow-hidden">
@@ -1133,77 +1134,66 @@ export const ProfileClient: React.FC<{
           </div>
         </div>
 
-        {/* Right Campus Photo + Exact 3D Wave Cutout Overlay */}
-        <div className="relative w-full h-[260px] mt-6 rounded-2xl overflow-hidden lg:mt-0 lg:rounded-none lg:h-auto lg:absolute lg:inset-y-0 lg:right-0 lg:w-[52%]">
-          <div className="absolute inset-y-0 left-0 lg:left-[8%] right-0 bg-[#DCEEFB] overflow-hidden">
-            {coverImg ? (
-              <img
-                src={coverImg}
-                alt={`${data.name}, ${data.city || 'India'} campus`}
-                loading="eager"
-                fetchPriority="high"
-                className="w-full h-full object-cover block"
-                onError={(e) => {
-                  const imgEl = e.currentTarget;
-                  const tried = Number(imgEl.dataset.fallbackIdx || '0');
-                  const nextUrl = dbPhotoCandidates[tried + 1];
-                  if (nextUrl) {
-                    imgEl.dataset.fallbackIdx = String(tried + 1);
-                    imgEl.src = nextUrl;
-                  }
+          {/* Cover Image with Arched-Top Rectangular Cutout (1st on mobile, right on desktop) */}
+          <div className="order-1 lg:order-2 relative w-full lg:w-[46%] flex justify-center lg:justify-end">
+            <div className="relative w-full max-w-[520px] h-[250px] sm:h-[320px] lg:h-[400px] rounded-t-[160px] sm:rounded-t-[220px] rounded-b-2xl overflow-hidden bg-[#DCEEFB] border-[3px] border-white/85 shadow-[0_20px_48px_rgba(8,33,79,0.22)]">
+              {coverImg ? (
+                <img
+                  src={coverImg}
+                  alt={`${data.name}, ${data.city || 'India'} campus`}
+                  loading="eager"
+                  fetchPriority="high"
+                  className="w-full h-full object-cover block"
+                  onError={(e) => {
+                    const imgEl = e.currentTarget;
+                    const tried = Number(imgEl.dataset.fallbackIdx || '0');
+                    const nextUrl = dbPhotoCandidates[tried + 1];
+                    if (nextUrl) {
+                      imgEl.dataset.fallbackIdx = String(tried + 1);
+                      imgEl.src = nextUrl;
+                    }
+                  }}
+                />
+              ) : (
+                <svg className="w-full h-full block" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <rect width="1000" height="310" fill="#dbeafe" />
+                  <rect y="300" width="1000" height="120" fill="#86efac" />
+                  <rect x="275" y="138" width="450" height="172" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
+                  <rect x="275" y="126" width="450" height="14" fill="#1d4ed8" />
+                  <polygon points="410,126 500,66 590,126" fill="#173a96" />
+                  <rect x="462" y="178" width="76" height="132" rx="4" fill="#1e3a8a" />
+                </svg>
+              )}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(11,30,77,0.04) 45%, rgba(8,33,79,0.42) 100%)',
                 }}
               />
-            ) : (
-              <svg className="w-full h-full block" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                <rect width="1000" height="310" fill="#dbeafe" />
-                <rect y="300" width="1000" height="120" fill="#86efac" />
-                <rect x="275" y="138" width="450" height="172" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
-                <rect x="275" y="126" width="450" height="14" fill="#1d4ed8" />
-                <polygon points="410,126 500,66 590,126" fill="#173a96" />
-                <rect x="462" y="178" width="76" height="132" rx="4" fill="#1e3a8a" />
-              </svg>
-            )}
-            {/* Smooth Soft-Blue & Deep-Navy Gradient Overlay over Campus Photo */}
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  'linear-gradient(90deg, rgba(134,172,216,0.42) 0%, rgba(11,30,77,0.12) 45%, rgba(11,30,77,0.48) 100%), linear-gradient(180deg, rgba(11,30,77,0.08) 40%, rgba(8,33,79,0.52) 100%)',
-              }}
-            />
+              {data.images?.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => selectTab('campus')}
+                  className="absolute bottom-4 right-4 z-20 inline-flex items-center gap-2 pl-2 pr-3.5 py-1.5 rounded-full bg-[#0b1e4d]/85 backdrop-blur-md border border-white/25 text-white text-xs font-bold shadow-lg hover:bg-[#1d4ed8] transition cursor-pointer"
+                >
+                  <span className="flex -space-x-2" aria-hidden="true">
+                    {data.images.slice(0, 3).map((img: any, idx: number) => (
+                      <img
+                        key={img.id || idx}
+                        src={img.image || img.url}
+                        alt=""
+                        className="w-6 h-6 rounded-full object-cover border-2 border-white shadow-xs"
+                      />
+                    ))}
+                  </span>
+                  <Images className="w-4 h-4 text-[#7dd3fc] shrink-0" />
+                  <span>{data.images.length}</span>
+                </button>
+              )}
+            </div>
           </div>
-          {/* Exact 3D Wave Cutout PNG between Left Panel & Campus Photo */}
-          <img
-            src="/images/profile-wave-cutout.png"
-            alt=""
-            aria-hidden="true"
-            className="hidden lg:block absolute top-0 left-0 h-full w-[38%] object-cover pointer-events-none select-none"
-            style={{
-              WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 24%)',
-              maskImage: 'linear-gradient(90deg, transparent, #000 24%)',
-            }}
-          />
-          {data.images?.length > 1 && (
-            <button
-              type="button"
-              onClick={() => selectTab('campus')}
-              className="absolute bottom-5 right-6 z-20 inline-flex items-center gap-2 pl-2 pr-3.5 py-1.5 rounded-full bg-[#0b1e4d]/80 backdrop-blur-md border border-white/25 text-white text-xs font-bold shadow-lg hover:bg-[#1d4ed8] transition cursor-pointer"
-            >
-              <span className="flex -space-x-2" aria-hidden="true">
-                {data.images.slice(0, 3).map((img: any, idx: number) => (
-                  <img
-                    key={img.id || idx}
-                    src={img.image || img.url}
-                    alt=""
-                    className="w-6 h-6 rounded-full object-cover border-2 border-white shadow-xs"
-                  />
-                ))}
-              </span>
-              <Images className="w-4 h-4 text-[#7dd3fc] shrink-0" />
-              <span>{data.images.length}</span>
-            </button>
-          )}
         </div>
       </section>
 
