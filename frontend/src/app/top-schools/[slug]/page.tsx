@@ -131,13 +131,13 @@ export default function TopListDetailPage() {
               city={list.city || ''}
             />
 
-            {/* Full-Width 2-to-3 Column Ranked Institutions Grid (No Sidebar, No White Sort Bar) */}
+            {/* Full-Width 2-Column Ranked Institutions Grid */}
             {rankedInstitutions.length === 0 ? (
               <div className="bg-white border border-[#bfdbfe] rounded-2xl p-10 text-center text-sm text-[#4d6288] shadow-sm">
                 No ranked institutions published in this list yet.
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {rankedInstitutions.map((inst, idx) => {
                   const accents = [
                     { border: '#1d4ed8', soft: 'rgba(29,78,216,0.14)', topArc: false },
@@ -191,9 +191,9 @@ export default function TopListDetailPage() {
                           feeText={inst.fee_display || undefined}
                           imageUrl={inst.cover_image || inst.cover_image_url}
                           chips={[inst.type_label, inst.boards].filter(Boolean)}
+                          shortDescription={inst.short_description || inst.description}
                           isFeatured={Boolean(inst.featured)}
                           isVerified={Boolean(inst.is_verified)}
-                          compact={true}
                         />
                       </div>
                     </div>
