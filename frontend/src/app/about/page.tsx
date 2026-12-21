@@ -120,7 +120,7 @@ export default function AboutPage() {
       {/* Unified Shared AdmissionQuest Navigation Header */}
       <SiteHeader />
 
-      <main className="flex-1">
+      <main className="flex-1 min-h-[68vh]">
         {/* Compact Light Ice-Blue Split Hero + Live Database Cards */}
         <header className="relative overflow-hidden border-b border-[#bfdbfe] bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] py-6 sm:py-8">
           <div className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-[#3b82f6]/10 blur-3xl" />

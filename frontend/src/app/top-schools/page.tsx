@@ -99,7 +99,7 @@ export default function TopSchoolsPage() {
       </header>
 
       {/* Band 2 & 3: Curated Rankings Grid + Methodology Banner */}
-      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 md:px-12 lg:px-16 mt-5 sm:mt-6 pb-16">
+      <main className="flex-1 min-h-[68vh] w-full max-w-[1440px] mx-auto px-4 sm:px-8 md:px-12 lg:px-16 mt-5 sm:mt-6 pb-16">
         <FeaturedListingCarousel mode="boarding_school" />
 
         {/* Section Header Row */}

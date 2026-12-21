@@ -38,6 +38,12 @@ export function PublicPageShell({
       .replace(/-/g, '_');
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && !window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [pathname]);
+
+  useEffect(() => {
     if (!resolvedKey) return;
     api
       .get('/sections/seo-pages/', { params: { page_key: resolvedKey, _t: Date.now() } })
@@ -61,64 +67,41 @@ export function PublicPageShell({
     >
       <SiteHeader hideStudentAuth={hideStudentAuth} />
 
-      <header className="relative overflow-hidden bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] border-b border-[#bfdbfe] text-[#0b1e4d] py-4 sm:py-5">
+      <header className="relative overflow-hidden bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] border-b border-[#bfdbfe] text-[#0b1e4d] py-5 sm:py-6">
         <div className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-[#3b82f6]/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-0 h-72 w-72 rounded-full bg-[#0d9488]/10 blur-3xl" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div className="max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2 mb-1.5">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#bfdbfe] bg-white px-3 py-1 text-xs font-bold text-[#0b1e4d] hover:border-[#1d4ed8] transition cursor-pointer shadow-2xs"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </button>
-              {badge && (
-                <span className="inline-block px-3 py-1 rounded-full bg-white border border-[#bfdbfe] text-[#1d4ed8] text-xs font-extrabold uppercase tracking-wider shadow-2xs">
-                  {badge}
-                </span>
-              )}
-            </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+          <div className="flex flex-wrap items-center gap-2.5 mb-2.5">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#bfdbfe] bg-white px-3.5 py-1.5 text-xs font-bold text-[#0b1e4d] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition cursor-pointer shadow-xs"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Back
+            </button>
+            {badge && (
+              <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8] text-[11px] font-extrabold uppercase tracking-[0.12em] shadow-2xs">
+                {badge}
+              </span>
+            )}
+          </div>
+          <div className="border-l-4 border-[#1d4ed8] pl-4">
             <h1
-              className="text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-tight text-[#0b1e4d] leading-tight m-0"
+              className="text-2xl sm:text-3xl lg:text-[38px] font-bold tracking-tight text-[#0b1e4d] leading-tight m-0"
               style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
             >
               {cmsTitle || title}
             </h1>
             {(cmsSubtitle || subtitle) && (
-              <p className="mt-1.5 text-[#334e7b] text-sm sm:text-base leading-relaxed mb-0">
+              <p className="mt-1.5 text-[#334e7b] max-w-3xl text-sm sm:text-[16px] leading-relaxed mb-0">
                 {cmsSubtitle || subtitle}
               </p>
             )}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {[
-              { label: 'Boarding Schools', href: '/boarding-schools' },
-              { label: 'Colleges', href: '/colleges' },
-              { label: 'Top Schools', href: '/top-schools' },
-              { label: 'Compare', href: '/compare' },
-              { label: 'Admissions', href: '/admissions' },
-              { label: 'Blogs', href: '/blogs' },
-            ].map((q) => (
-              <Link
-                key={q.href}
-                href={q.href}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition no-underline ${
-                  pathname === q.href
-                    ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-xs'
-                    : 'bg-white border-[#bfdbfe] text-[#0b1e4d] hover:border-[#1d4ed8]'
-                }`}
-              >
-                {q.label}
-              </Link>
-            ))}
-          </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6">
+      <main className="flex-1 min-h-[68vh] max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
         {children}
       </main>
 
