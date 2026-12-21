@@ -81,8 +81,8 @@ export const ListingClient: React.FC<{
   const [guideCfg, setGuideCfg] = useState<any>(null);
   useEffect(() => {
     document.body.classList.add('aq-listing-light');
-    if (typeof window !== 'undefined' && !window.location.hash) {
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'auto';
     }
     return () => {
       document.body.classList.remove('aq-listing-light');

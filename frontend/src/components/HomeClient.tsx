@@ -63,7 +63,8 @@ export const HomeClient: React.FC<{
   initialHomepage?: any;
   initialColleges?: CollegeItem[];
   initialSchools?: BoardingSchoolItem[];
-}> = ({ initialHomepage = null, initialColleges = [], initialSchools = [] }) => {
+  initialBoards?: { name: string; slug: string; count: number }[];
+}> = ({ initialHomepage = null, initialColleges = [], initialSchools = [], initialBoards = [] }) => {
   const router = useRouter();
   const [homepage, setHomepage] = useState<any>(initialHomepage);
   const [colleges, setColleges] = useState<CollegeItem[]>(initialColleges);
@@ -85,37 +86,47 @@ export const HomeClient: React.FC<{
   const [leadForm, setLeadForm] = useState({ name: '', phone: '', email: '', stream_interest: 'Management Colleges' });
   const [leadStatus, setLeadStatus] = useState('');
   const [ddOpen, setDdOpen] = useState<string | null>(null);
-  const [boardingBoards, setBoardingBoards] = useState<{ name: string; slug: string; count: number }[]>([
-    { name: 'CBSE', slug: 'cbse', count: 0 },
-    { name: 'ICSE', slug: 'icse', count: 0 },
-    { name: 'CISCE', slug: 'cisce', count: 0 },
-    { name: 'IB', slug: 'ib', count: 0 },
-    { name: 'IGCSE', slug: 'igcse', count: 0 },
-    { name: 'Cambridge', slug: 'cambridge', count: 0 },
-    { name: 'ISC', slug: 'isc', count: 0 },
-    { name: 'State Board', slug: 'state-board', count: 0 },
-  ]);
+  const [boardingBoards, setBoardingBoards] = useState<{ name: string; slug: string; count: number }[]>(
+    initialBoards.length > 0
+      ? initialBoards
+      : [
+          { name: 'CBSE', slug: 'cbse', count: 0 },
+          { name: 'ICSE', slug: 'icse', count: 0 },
+          { name: 'CISCE', slug: 'cisce', count: 0 },
+          { name: 'IB', slug: 'ib', count: 0 },
+          { name: 'IGCSE', slug: 'igcse', count: 0 },
+          { name: 'Cambridge', slug: 'cambridge', count: 0 },
+          { name: 'ISC', slug: 'isc', count: 0 },
+          { name: 'State Board', slug: 'state-board', count: 0 },
+        ]
+  );
 
   useEffect(() => {
-    const refreshLive = () => {
-      Promise.all([
-        api.get(`/sections/homepage/?_t=${Date.now()}`).catch(() => ({ data: null })),
-        api.get('/colleges/?page_size=24').catch(() => ({ data: { results: [] } })),
-        api.get('/boarding-schools/?page_size=12').catch(() => ({ data: { results: [] } })),
-        api.get('/boarding-schools/affiliated-summary/').catch(() => ({ data: null })),
-      ]).then(([hpRes, colRes, bsRes, brdRes]) => {
-        if (hpRes.data) setHomepage(hpRes.data);
-        const colList = colRes.data?.results || colRes.data || [];
-        const bsList = bsRes.data?.results || bsRes.data || [];
-        const apiBoards = brdRes.data?.boards;
-        if (Array.isArray(colList) && colList.length > 0) setColleges(colList);
-        if (Array.isArray(bsList) && bsList.length > 0) setSchools(bsList);
-        if (Array.isArray(apiBoards) && apiBoards.length > 0) setBoardingBoards(apiBoards);
-      });
-    };
-    refreshLive();
-    window.addEventListener('focus', refreshLive);
-    return () => window.removeEventListener('focus', refreshLive);
+    // Only fetch on client if SSR data was unavailable
+    if (initialHomepage && initialColleges.length > 0 && initialSchools.length > 0) {
+      if (initialBoards.length === 0) {
+        api.get('/boarding-schools/affiliated-summary/').then((res) => {
+          if (Array.isArray(res.data?.boards) && res.data.boards.length > 0) {
+            setBoardingBoards(res.data.boards);
+          }
+        }).catch(() => {});
+      }
+      return;
+    }
+    Promise.all([
+      initialHomepage ? Promise.resolve({ data: null }) : api.get('/sections/homepage/').catch(() => ({ data: null })),
+      initialColleges.length > 0 ? Promise.resolve({ data: null }) : api.get('/colleges/?page_size=24').catch(() => ({ data: { results: [] } })),
+      initialSchools.length > 0 ? Promise.resolve({ data: null }) : api.get('/boarding-schools/?page_size=12').catch(() => ({ data: { results: [] } })),
+      initialBoards.length > 0 ? Promise.resolve({ data: null }) : api.get('/boarding-schools/affiliated-summary/').catch(() => ({ data: null })),
+    ]).then(([hpRes, colRes, bsRes, brdRes]) => {
+      if (hpRes.data) setHomepage(hpRes.data);
+      const colList = colRes.data?.results || colRes.data || [];
+      const bsList = bsRes.data?.results || bsRes.data || [];
+      const apiBoards = brdRes.data?.boards;
+      if (Array.isArray(colList) && colList.length > 0) setColleges(colList);
+      if (Array.isArray(bsList) && bsList.length > 0) setSchools(bsList);
+      if (Array.isArray(apiBoards) && apiBoards.length > 0) setBoardingBoards(apiBoards);
+    });
   }, []);
 
   useEffect(() => {
@@ -150,11 +161,8 @@ export const HomeClient: React.FC<{
 
   useIsoLayoutEffect(() => {
     document.body.classList.add('aq-home-light');
-    if (typeof window !== 'undefined' && !window.location.hash) {
-      if ('scrollRestoration' in window.history) {
-        window.history.scrollRestoration = 'manual';
-      }
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'auto';
     }
     return () => {
       document.body.classList.remove('aq-home-light');

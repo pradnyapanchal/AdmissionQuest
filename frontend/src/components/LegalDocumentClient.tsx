@@ -19,18 +19,27 @@ export function LegalDocumentClient({
   defaultTitle,
   subtitle,
   defaultClauses,
+  initialTitle,
+  initialSub,
+  initialClauses,
 }: {
   slug: 'legal-privacy' | 'legal-terms' | 'legal-refund';
   defaultTitle: string;
   subtitle: string;
   defaultClauses: Clause[];
+  initialTitle?: string;
+  initialSub?: string;
+  initialClauses?: Clause[];
 }) {
   const router = useRouter();
-  const [title, setTitle] = useState(defaultTitle);
-  const [sub, setSub] = useState(subtitle);
-  const [clauses, setClauses] = useState<Clause[]>(defaultClauses);
+  const [title, setTitle] = useState(initialTitle || defaultTitle);
+  const [sub, setSub] = useState(initialSub || subtitle);
+  const [clauses, setClauses] = useState<Clause[]>(
+    Array.isArray(initialClauses) && initialClauses.length > 0 ? initialClauses : defaultClauses
+  );
 
   useEffect(() => {
+    if (initialTitle || (Array.isArray(initialClauses) && initialClauses.length > 0)) return;
     fetch(`${API_BASE}/sections/editorial/?kind=legal&_t=${Date.now()}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((raw) => {

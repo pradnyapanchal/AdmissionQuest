@@ -55,21 +55,24 @@ async function fetchInitialHomeData() {
     process.env.NEXT_PUBLIC_API_ORIGIN ||
     (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8000');
   try {
-    const [hpRes, colRes, bsRes] = await Promise.allSettled([
+    const [hpRes, colRes, bsRes, brdRes] = await Promise.allSettled([
       fetch(`${origin}/api/sections/homepage/`, { cache: 'no-store' }),
       fetch(`${origin}/api/colleges/?page_size=24`, { cache: 'no-store' }),
       fetch(`${origin}/api/boarding-schools/?page_size=12`, { cache: 'no-store' }),
+      fetch(`${origin}/api/boarding-schools/affiliated-summary/`, { cache: 'no-store' }),
     ]);
     const homepage = hpRes.status === 'fulfilled' && hpRes.value.ok ? await hpRes.value.json() : null;
     const colJson = colRes.status === 'fulfilled' && colRes.value.ok ? await colRes.value.json() : null;
     const bsJson = bsRes.status === 'fulfilled' && bsRes.value.ok ? await bsRes.value.json() : null;
+    const brdJson = brdRes.status === 'fulfilled' && brdRes.value.ok ? await brdRes.value.json() : null;
     return {
       homepage,
       colleges: colJson?.results || (Array.isArray(colJson) ? colJson : []),
       schools: bsJson?.results || (Array.isArray(bsJson) ? bsJson : []),
+      boards: Array.isArray(brdJson?.boards) ? brdJson.boards : [],
     };
   } catch {
-    return { homepage: null, colleges: [], schools: [] };
+    return { homepage: null, colleges: [], schools: [], boards: [] };
   }
 }
 
@@ -102,6 +105,7 @@ export default async function Page() {
         initialHomepage={initial.homepage}
         initialColleges={initial.colleges}
         initialSchools={initial.schools}
+        initialBoards={initial.boards}
       />
     </>
   );

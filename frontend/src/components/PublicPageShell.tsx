@@ -39,8 +39,8 @@ export function PublicPageShell({
       .replace(/-/g, '_');
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && !window.location.hash) {
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'auto';
     }
   }, [pathname]);
 
