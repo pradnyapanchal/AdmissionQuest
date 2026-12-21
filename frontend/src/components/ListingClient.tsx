@@ -1518,10 +1518,10 @@ export const ListingClient: React.FC<{
                 </span>
               </div>
               <div className="px-4 sm:px-6 py-5">
-                <div className="space-y-5 text-[15px] leading-relaxed text-[#334155]">
+                <div className="space-y-5 text-[16px] leading-relaxed text-[#334155]">
                   {bottomGuide.sections.map((sec, idx) => (
                     <div key={idx} className="space-y-2.5">
-                      <h3 className="text-[16.5px] font-bold text-[#0b2249] m-0">{sec.title}</h3>
+                      <h3 className="text-[18px] font-bold text-[#0b2249] m-0">{sec.title}</h3>
                       {sec.paragraphs?.map((p, pi) => (
                         <p key={pi} className="m-0">
                           {p}
