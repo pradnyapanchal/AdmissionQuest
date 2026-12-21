@@ -102,22 +102,50 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
         <main className="w-full px-2.5 sm:px-4 lg:px-6 pt-5 pb-12">
           {/* Centered Header Block */}
           <div className="flex flex-col items-center text-center space-y-2 max-w-3xl mx-auto mb-5">
-            <nav className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-[#4d6288]">
-              <Link href="/" className="hover:text-[#1d4ed8] transition no-underline text-[#4d6288]">
-                Home
-              </Link>
-              <span>/</span>
-              <Link href="/boarding-schools" className="hover:text-[#1d4ed8] transition no-underline text-[#4d6288]">
-                Boarding Schools
-              </Link>
-              <span>/</span>
-              <span className="text-[#1d4ed8] font-semibold">
-                {scopeTitle} {boardLabel} Boarding Schools
-              </span>
-            </nav>
+            {/* Top Bar: Left Corner Breadcrumb + Geography Tag, Right Corner State Wise / City Wise */}
+            <div className="w-full flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 pb-1">
+              <div className="flex flex-col items-start text-left gap-1">
+                <nav className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#4d6288]">
+                  <Link href="/" className="hover:text-[#1d4ed8] transition no-underline text-[#4d6288]">
+                    Home
+                  </Link>
+                  <span>/</span>
+                  <Link href="/boarding-schools" className="hover:text-[#1d4ed8] transition no-underline text-[#4d6288]">
+                    Boarding Schools
+                  </Link>
+                  <span>/</span>
+                  <span className="text-[#1d4ed8] font-semibold">
+                    {scopeTitle} {boardLabel} Boarding Schools
+                  </span>
+                </nav>
 
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1d4ed8]">
-              BOARDING SCHOOLS GEOGRAPHY &bull; {boardLabel.toUpperCase()}
+                <div className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#1d4ed8]">
+                  BOARDING SCHOOLS GEOGRAPHY &bull; {boardLabel.toUpperCase()}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                <Link
+                  href={`/affiliated/${boardSlug}/state`}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all no-underline ${
+                    scope === 'state'
+                      ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-sm'
+                      : 'bg-white/90 border-[#bfdbfe] text-[#0b1e4d] hover:border-[#1d4ed8]'
+                  }`}
+                >
+                  State Wise
+                </Link>
+                <Link
+                  href={`/affiliated/${boardSlug}/city`}
+                  className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all no-underline ${
+                    scope === 'city'
+                      ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-sm'
+                      : 'bg-white/90 border-[#bfdbfe] text-[#0b1e4d] hover:border-[#1d4ed8]'
+                  }`}
+                >
+                  City Wise
+                </Link>
+              </div>
             </div>
 
             <h1
@@ -135,30 +163,6 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
               Explore verified {boardLabel} affiliated residential and day-cum-boarding schools across India{' '}
               {scope === 'state' ? 'by state' : 'by city'}.
             </p>
-
-            {/* Centered State Wise / City Wise Toggle */}
-            <div className="flex items-center justify-center gap-2 pt-1">
-              <Link
-                href={`/affiliated/${boardSlug}/state`}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all no-underline ${
-                  scope === 'state'
-                    ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-sm'
-                    : 'bg-white/90 border-[#bfdbfe] text-[#0b1e4d] hover:border-[#1d4ed8]'
-                }`}
-              >
-                State Wise
-              </Link>
-              <Link
-                href={`/affiliated/${boardSlug}/city`}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all no-underline ${
-                  scope === 'city'
-                    ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-sm'
-                    : 'bg-white/90 border-[#bfdbfe] text-[#0b1e4d] hover:border-[#1d4ed8]'
-                }`}
-              >
-                City Wise
-              </Link>
-            </div>
           </div>
 
           {/* Single-Line Scrollable Board Navigation + Centered Search */}
