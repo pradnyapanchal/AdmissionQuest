@@ -99,9 +99,9 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
       <div className="relative z-10">
         <SiteHeader />
 
-        <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 sm:pt-8 pb-16">
+        <main className="w-full px-2.5 sm:px-4 lg:px-6 pt-5 pb-12">
           {/* Centered Header Block */}
-          <div className="flex flex-col items-center text-center space-y-2.5 max-w-3xl mx-auto mb-6">
+          <div className="flex flex-col items-center text-center space-y-2 max-w-3xl mx-auto mb-5">
             <nav className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-[#4d6288]">
               <Link href="/" className="hover:text-[#1d4ed8] transition no-underline text-[#4d6288]">
                 Home
@@ -121,7 +121,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
             </div>
 
             <h1
-              className="text-3xl sm:text-4xl lg:text-[44px] font-semibold tracking-tight text-[#0b1e4d] leading-[1.12]"
+              className="text-2xl sm:text-3xl lg:text-[40px] font-semibold tracking-tight text-[#0b1e4d] leading-[1.12]"
               style={{
                 margin: 0,
                 maxWidth: 'none',
@@ -162,7 +162,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
           </div>
 
           {/* Single-Line Scrollable Board Navigation + Centered Search */}
-          <div className="w-full flex flex-col lg:flex-row lg:items-center justify-center gap-3 mb-8">
+          <div className="w-full flex flex-col lg:flex-row lg:items-center justify-center gap-2.5 mb-5">
             <div
               className="flex items-center gap-2 overflow-x-auto whitespace-nowrap py-1 px-1 max-w-full lg:max-w-[calc(100%-280px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               role="tablist"
@@ -215,7 +215,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
               </div>
             </div>
           ) : (
-            <div className="w-full space-y-5">
+            <div className="w-full space-y-3 sm:space-y-4">
               {(() => {
                 const rows: AffiliatedItem[][] = [];
                 let cursor = 0;
@@ -237,7 +237,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                 return rows.map((rowItems, rowIdx) => (
                   <div
                     key={`row-${rowIdx}`}
-                    className="w-full flex flex-wrap justify-center gap-4 sm:gap-5"
+                    className="w-full flex flex-wrap justify-center gap-3 sm:gap-4"
                   >
                     {rowItems.map((item) => {
                       const idx = globalIdx++;
@@ -253,65 +253,68 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                             : 'Multiple Boarding Hubs'
                           : item.state || 'India';
                       const acc = accents[idx % accents.length];
+                      const isTwoRow = rowItems.length === 2;
 
                       return (
                         <Link
                           key={`${item.slug}-${item.name}`}
                           href={targetHref}
-                          className="group relative block w-full sm:w-[270px] lg:w-[295px] p-1.5 rounded-[24px] border border-[#0b1e4d]/20 bg-white/40 transition-all duration-300 no-underline hover:-translate-y-0.5"
-                          style={{ boxShadow: `0 14px 30px -14px ${acc.soft}` }}
+                          className={`group relative block w-full sm:w-[calc(50%-8px)] ${
+                            isTwoRow ? 'lg:w-[calc(38%-10px)]' : 'lg:w-[calc(33.333%-11px)]'
+                          } p-1 rounded-[20px] border border-[#0b1e4d]/20 bg-white/40 transition-all duration-300 no-underline hover:-translate-y-0.5`}
+                          style={{ boxShadow: `0 10px 24px -14px ${acc.soft}` }}
                         >
                           {acc.topArc ? (
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute -top-[2px] -left-[2px] w-14 h-14 rounded-tl-[24px] border-t-[4px] border-l-[4px] transition-all duration-300 group-hover:w-16 group-hover:h-16"
+                              className="pointer-events-none absolute -top-[2px] -left-[2px] w-11 h-11 rounded-tl-[20px] border-t-[3.5px] border-l-[3.5px] transition-all duration-300 group-hover:w-14 group-hover:h-14"
                               style={{ borderColor: acc.border }}
                             />
                           ) : (
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute -bottom-[2px] -left-[2px] w-14 h-14 rounded-bl-[24px] border-b-[4px] border-l-[4px] transition-all duration-300 group-hover:w-16 group-hover:h-16"
+                              className="pointer-events-none absolute -bottom-[2px] -left-[2px] w-11 h-11 rounded-bl-[20px] border-b-[3.5px] border-l-[3.5px] transition-all duration-300 group-hover:w-14 group-hover:h-14"
                               style={{ borderColor: acc.border }}
                             />
                           )}
                           {acc.topArc ? (
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute -bottom-[2px] -right-[2px] w-12 h-12 rounded-br-[24px] border-b-[4px] border-r-[4px] opacity-75 transition-all duration-300 group-hover:w-14 group-hover:h-14"
+                              className="pointer-events-none absolute -bottom-[2px] -right-[2px] w-10 h-10 rounded-br-[20px] border-b-[3.5px] border-r-[3.5px] opacity-75 transition-all duration-300 group-hover:w-12 group-hover:h-12"
                               style={{ borderColor: acc.border }}
                             />
                           ) : (
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute -top-[2px] -right-[2px] w-12 h-12 rounded-tr-[24px] border-t-[4px] border-r-[4px] opacity-75 transition-all duration-300 group-hover:w-14 group-hover:h-14"
+                              className="pointer-events-none absolute -top-[2px] -right-[2px] w-10 h-10 rounded-tr-[20px] border-t-[3.5px] border-r-[3.5px] opacity-75 transition-all duration-300 group-hover:w-12 group-hover:h-12"
                               style={{ borderColor: acc.border }}
                             />
                           )}
 
-                          <div className="relative z-10 min-h-[128px] rounded-[18px] bg-white border border-[#e2e8f0] p-4 flex flex-col justify-between gap-3.5 shadow-xs">
-                            <div className="flex items-start justify-between gap-2">
+                          <div className="relative z-10 rounded-[16px] bg-white border border-[#e2e8f0] px-3.5 py-3 flex flex-col justify-between gap-2 shadow-xs">
+                            <div className="flex items-center justify-between gap-2">
                               <h2
-                                className="text-[17px] font-semibold text-[#0b1e4d] group-hover:text-[#1d4ed8] transition-colors m-0 leading-snug"
+                                className="text-[16px] sm:text-[17px] font-semibold text-[#0b1e4d] group-hover:text-[#1d4ed8] transition-colors m-0 leading-snug truncate"
                                 style={{ fontFamily: displaySerif }}
                               >
                                 {item.name}
                               </h2>
                               <span
-                                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 group-hover:text-white"
+                                className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 group-hover:text-white"
                                 style={{ backgroundColor: acc.pillBg, color: acc.pillText }}
                               >
                                 <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
                               </span>
                             </div>
 
-                            <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
                               <span
                                 className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold"
                                 style={{ backgroundColor: acc.pillBg, color: acc.pillText }}
                               >
                                 {item.count > 0 ? `${item.count} ${boardLabel} Schools` : `${boardLabel} Boarding`}
                               </span>
-                              <p className="text-[11px] font-medium text-[#4d6288] m-0 truncate" title={subtitle}>
+                              <p className="text-[11px] font-medium text-[#4d6288] m-0 truncate max-w-[60%]" title={subtitle}>
                                 {subtitle}
                               </p>
                             </div>
