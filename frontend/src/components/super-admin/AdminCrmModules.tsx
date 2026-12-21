@@ -2984,12 +2984,34 @@ const DEFAULT_ABOUT_CONFIG = {
   pillar_4_desc: 'Institutions claim and verify ownership via official email OTP and Super Admin review.',
 };
 
+const DEFAULT_ADMISSIONS_ADMIN_CFG = {
+  process_badge: 'Step-by-Step Admissions Process',
+  process_heading: 'From Shortlisting to Confirmed Admission',
+  docs_title: 'Required Document Checklist',
+  docs_items: [
+    'Marksheets (Class 10, Class 12 / Graduation / Previous 2 Years Report Cards)',
+    'Entrance Exam Scorecards (JEE, GATE, CAT, XAT, CMAT, MAT)',
+    'Transfer Certificate (TC), Migration & Character Certificate',
+    'Identity Proof (Aadhaar / Passport) & Passport-size Photographs',
+  ],
+  scholarships_title: 'Scholarships & Fee Waivers',
+  scholarships_items: [
+    'Merit-Cum-Means Scholarships for top entrance rankers & board toppers',
+    'Partner Institution Tuition Waivers & Early-Bird Fee Concessions',
+    'Sports, Cultural & Defence Personnel Quota Scholarships',
+    'Education Loan & Zero-Cost EMI Guidance via Partner Banks',
+  ],
+};
+
 export const EditorialPagesCrudAdmin: React.FC = () => {
   const [rows, setRows] = useState<any[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [aboutCfgId, setAboutCfgId] = useState<number | null>(null);
   const [aboutCfg, setAboutCfg] = useState(DEFAULT_ABOUT_CONFIG);
   const [aboutMsg, setAboutMsg] = useState('');
+  const [admCfgId, setAdmCfgId] = useState<number | null>(null);
+  const [admCfg, setAdmCfg] = useState(DEFAULT_ADMISSIONS_ADMIN_CFG);
+  const [admMsg, setAdmMsg] = useState('');
   const [form, setForm] = useState({
     kind: 'guide',
     title: '',
@@ -3006,13 +3028,21 @@ export const EditorialPagesCrudAdmin: React.FC = () => {
     try {
       const res = await api.get('/sections/editorial-content/');
       const list = Array.isArray(res.data) ? res.data : res.data?.results || [];
-      setRows(list.filter((x: any) => x.slug !== 'about-us-page-config'));
+      setRows(list.filter((x: any) => x.slug !== 'about-us-page-config' && x.slug !== 'admissions-guide-page-config'));
       const cfgRow = list.find((x: any) => x.slug === 'about-us-page-config');
       if (cfgRow) {
         setAboutCfgId(cfgRow.id);
         try {
           const parsed = JSON.parse(cfgRow.body || '{}');
           setAboutCfg({ ...DEFAULT_ABOUT_CONFIG, ...parsed });
+        } catch {}
+      }
+      const admRow = list.find((x: any) => x.slug === 'admissions-guide-page-config');
+      if (admRow) {
+        setAdmCfgId(admRow.id);
+        try {
+          const parsed = JSON.parse(admRow.body || '{}');
+          setAdmCfg({ ...DEFAULT_ADMISSIONS_ADMIN_CFG, ...parsed });
         } catch {}
       }
     } catch {}
@@ -3040,6 +3070,26 @@ export const EditorialPagesCrudAdmin: React.FC = () => {
       setAboutCfgId(res.data?.id || null);
     }
     setAboutMsg('About Us page updated live on /about!');
+  };
+
+  const handleSaveAdmissionsPage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdmMsg('');
+    const payload = {
+      kind: 'guide',
+      title: 'Admissions Guide Page Configuration',
+      slug: 'admissions-guide-page-config',
+      summary: admCfg.process_heading,
+      body: JSON.stringify(admCfg),
+      is_published: true,
+    };
+    if (admCfgId) {
+      await api.patch(`/sections/editorial-content/${admCfgId}/`, payload);
+    } else {
+      const res = await api.post('/sections/editorial-content/', payload);
+      setAdmCfgId(res.data?.id || null);
+    }
+    setAdmMsg('Admissions Guide cards updated live on /admissions!');
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -3149,6 +3199,52 @@ export const EditorialPagesCrudAdmin: React.FC = () => {
               Cancel
             </button>
           )}
+        </div>
+      </form>
+
+      {/* Live Admissions Guide Page Manipulator */}
+      <form onSubmit={handleSaveAdmissionsPage} className="bg-white border border-blue-200 rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h3 className="text-sm font-bold text-[#0f1e3d]">Admissions Guide Page Editor (/admissions)</h3>
+            <p className="text-[11px] text-slate-500">Edit Process, Document Checklist &amp; Scholarships cards live.</p>
+          </div>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
+            Save Admissions Guide
+          </button>
+        </div>
+        {admMsg && <div className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 font-semibold">{admMsg}</div>}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Process Heading</label>
+            <input value={admCfg.process_heading} onChange={(e) => setAdmCfg({ ...admCfg, process_heading: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Process Badge</label>
+            <input value={admCfg.process_badge} onChange={(e) => setAdmCfg({ ...admCfg, process_badge: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5" />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Document Checklist Title</label>
+            <input value={admCfg.docs_title} onChange={(e) => setAdmCfg({ ...admCfg, docs_title: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5 mb-2" />
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Checklist Items (one per line)</label>
+            <textarea
+              rows={4}
+              value={admCfg.docs_items.join('\n')}
+              onChange={(e) => setAdmCfg({ ...admCfg, docs_items: e.target.value.split('\n').filter(Boolean) })}
+              className="w-full border border-slate-300 rounded-lg px-3 py-1.5"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Scholarships Card Title</label>
+            <input value={admCfg.scholarships_title} onChange={(e) => setAdmCfg({ ...admCfg, scholarships_title: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-1.5 mb-2" />
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Scholarship Items (one per line)</label>
+            <textarea
+              rows={4}
+              value={admCfg.scholarships_items.join('\n')}
+              onChange={(e) => setAdmCfg({ ...admCfg, scholarships_items: e.target.value.split('\n').filter(Boolean) })}
+              className="w-full border border-slate-300 rounded-lg px-3 py-1.5"
+            />
+          </div>
         </div>
       </form>
 
