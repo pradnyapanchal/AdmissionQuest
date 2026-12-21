@@ -1561,19 +1561,66 @@ class WatermarkBatchView(views.APIView):
                 samples.append({
                     'id': img.id,
                     'institution': img.college.name,
-                    'url': img.url,
+                    'url': img.image.url if img.image else img.url,
                     'kind': img.kind,
                 })
             return Response({'samples': samples})
 
+        from pathlib import Path
+        from django.conf import settings
+        from colleges.models import BoardingSchool, BoardingSchoolImage
+        from colleges.image_utils import apply_watermark, open_sharp_image, originals_path_for, save_sharp_webp
+
         obj, _ = WatermarkSettings.objects.get_or_create(id=1)
-        affected_colleges = College.objects.count() if target_mode == 'all' else min(limit, College.objects.count())
-        affected_photos = CollegeImage.objects.count()
+        media_root = Path(settings.MEDIA_ROOT)
+        rel_targets = []
+
+        for c in College.objects.exclude(cover_image='').exclude(cover_image__isnull=True).only('cover_image'):
+            rel_targets.append(str(c.cover_image))
+        for b in BoardingSchool.objects.exclude(cover_image='').exclude(cover_image__isnull=True).only('cover_image'):
+            rel_targets.append(str(b.cover_image))
+        for ci in CollegeImage.objects.exclude(image='').exclude(image__isnull=True).exclude(kind='logo').only('image'):
+            rel_targets.append(str(ci.image))
+        for bi in BoardingSchoolImage.objects.exclude(image='').exclude(image__isnull=True).exclude(kind='logo').only('image'):
+            rel_targets.append(str(bi.image))
+
+        if target_mode != 'all':
+            rel_targets = rel_targets[:limit]
+
+        processed = 0
+        for rel_path in rel_targets:
+            live_file = media_root / rel_path
+            orig_file = originals_path_for(rel_path)
+            if not live_file.exists() and not orig_file.exists():
+                continue
+            try:
+                if not orig_file.exists() and live_file.exists():
+                    im_orig = open_sharp_image(live_file, max_width=1600)
+                    save_sharp_webp(im_orig, orig_file, quality=85)
+                src = orig_file if orig_file.exists() else live_file
+                im = open_sharp_image(src, max_width=1600)
+                if action_name in ('rollback', 'remove'):
+                    save_sharp_webp(im, live_file, quality=85)
+                else:
+                    stamped = apply_watermark(
+                        im,
+                        text=obj.text or 'ADMISSIONQUEST',
+                        style=obj.style or 'diagonal',
+                        color=obj.color or '#ffffff',
+                        opacity=int(obj.opacity if obj.opacity is not None else 60),
+                        size_pct=int(obj.size if obj.size is not None else 70),
+                    ) if obj.enabled else im
+                    save_sharp_webp(stamped, live_file, quality=85)
+                processed += 1
+            except Exception:
+                continue
+
+        affected_colleges = College.objects.count() + BoardingSchool.objects.count()
         summary = {
             'action': action_name,
             'target': target_mode,
             'affected_institutions': affected_colleges,
-            'affected_photos': affected_photos,
+            'affected_photos': processed,
             'settings': {
                 'text': obj.text,
                 'style': obj.style,
