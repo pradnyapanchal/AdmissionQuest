@@ -1,0 +1,34 @@
+# AdmissionQuest.com
+
+> India's verified education discovery and admissions guidance platform for Boarding Schools, Engineering (B.Tech / M.Tech) Colleges, and Management (MBA / PGDM / BBA) Institutes for the 2027-28 academic session.
+
+## Key Directories
+- [Home](https://www.admissionquest.com/)
+- [All Boarding Schools](https://www.admissionquest.com/boarding-schools)
+- [All Engineering & Management Colleges](https://www.admissionquest.com/colleges)
+- [Top Boarding Schools](https://www.admissionquest.com/top-schools)
+- [Compare Institutions](https://www.admissionquest.com/compare)
+- [Admissions Guide](https://www.admissionquest.com/admissions)
+- [Blogs & Education News](https://www.admissionquest.com/blogs)
+- [About AdmissionQuest](https://www.admissionquest.com/about)
+- [Frequently Asked Questions](https://www.admissionquest.com/faq)
+
+## Affiliated Boarding School Boards (State & City Directories)
+- [CBSE Boarding Schools by State](https://www.admissionquest.com/affiliated/cbse/state)
+- [ICSE Boarding Schools by State](https://www.admissionquest.com/affiliated/icse/state)
+- [CISCE Boarding Schools by State](https://www.admissionquest.com/affiliated/cisce/state)
+- [IB Boarding Schools by State](https://www.admissionquest.com/affiliated/ib/state)
+- [Cambridge / IGCSE Boarding Schools by State](https://www.admissionquest.com/affiliated/cambridge/state)
+- [State Board Boarding Schools by State](https://www.admissionquest.com/affiliated/state_board/state)
+
+## What AdmissionQuest Provides
+- Verified annual fee structures, scholarship details, hostel & campus infrastructure, and safety facilities.
+- Accepted entrance exams (JEE Main, GATE, CAT, XAT, MAT, CMAT, SNAP, NMAT) and board affiliations (CBSE, ICSE, CISCE, IB, Cambridge/IGCSE, NIOS, State Board).
+- City-wise and state-wise SEO/AEO institution listings (`/boarding-school-in-<city>`, `/engineering-college-in-<city>`, `/management-college-in-<city>`).
+- Direct admissions counseling and callback support for parents and students across India.
+
+## Contact
+- Website: https://www.admissionquest.com
+- Boarding School Helpline: +91 98100 22001
+- Engineering Admissions Helpline: +91 98100 22002
+- Management Admissions Helpline: +91 98100 22003

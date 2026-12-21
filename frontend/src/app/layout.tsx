@@ -10,6 +10,10 @@ export const metadata: Metadata = {
     'Simplify your search with AdmissionQuest.com. Explore top boarding schools, engineering colleges, and management institutes in India. View fees, and academic details, and apply online with ease. Find the perfect educational institution today! Updated 15 September 2026',
   keywords:
     'AdmissionQuest.com, Admission Quest, boarding schools India, engineering colleges India, management colleges India, admissions India, online application India, best colleges India',
+  robots:
+    process.env.NEXT_PUBLIC_SITE_URL?.includes('191.215.52.117') || process.env.NEXT_PUBLIC_STAGING === 'true'
+      ? { index: false, follow: false }
+      : { index: true, follow: true },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

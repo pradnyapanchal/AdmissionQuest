@@ -1240,12 +1240,15 @@ export const HomeClient: React.FC<{
             {(() => {
               const base = boardingBoards.length > 0 ? boardingBoards : [];
               const loopBoards = base.length > 0 && base.length < 6 ? [...base, ...base, ...base] : [...base, ...base];
-              return loopBoards.map((b, idx) => (
+              return loopBoards.map((b, idx) => {
+                const isClone = idx >= base.length;
+                return (
                 <div
                   key={`${b.slug}-${idx}`}
+                  aria-hidden={isClone || undefined}
                   className="shrink-0 w-[260px] sm:w-[285px] rounded-2xl bg-gradient-to-br from-white via-[#f8fbff] to-[#ebf3ff] border border-[#bfdbfe] hover:border-[#1d4ed8] p-5 shadow-sm hover:shadow-xl hover:shadow-[#1d4ed8]/10 transition-all duration-300 flex flex-col justify-between gap-4"
                 >
-                  <Link href={`/affiliated/${b.slug}/state`} className="no-underline group block">
+                  <Link href={`/affiliated/${b.slug}/state`} tabIndex={isClone ? -1 : undefined} className="no-underline group block">
                     <div className="flex items-start justify-between gap-2">
                       <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[10px] font-bold uppercase tracking-wider text-[#1d4ed8]">
                         Affiliated Board
@@ -1267,19 +1270,22 @@ export const HomeClient: React.FC<{
                   <div className="flex items-center gap-2 pt-2 border-t border-[#dbeafe]">
                     <Link
                       href={`/affiliated/${b.slug}/state`}
+                      tabIndex={isClone ? -1 : undefined}
                       className="flex-1 text-center px-3 py-1.5 rounded-lg bg-[#0b1e4d] hover:bg-[#1d4ed8] text-white text-[11px] font-bold transition no-underline"
                     >
                       State Wise &rarr;
                     </Link>
                     <Link
                       href={`/affiliated/${b.slug}/city`}
+                      tabIndex={isClone ? -1 : undefined}
                       className="flex-1 text-center px-3 py-1.5 rounded-lg bg-white hover:bg-[#eff6ff] text-[#0b1e4d] border border-[#bfdbfe] text-[11px] font-bold transition no-underline"
                     >
                       City Wise &rarr;
                     </Link>
                   </div>
                 </div>
-              ));
+                );
+              });
             })()}
           </div>
         </div>
@@ -1914,6 +1920,7 @@ export const HomeClient: React.FC<{
                 <div className="aq-marquee" id="hx-city">
                   <div className="aq-marquee-track-left">
                     {loopCities.map((c: any, idx: number) => {
+                      const isClone = idx >= cities.length;
                       const cName = String(c.city || '');
                       const img =
                         customCityImages[cName] ||
@@ -1924,6 +1931,8 @@ export const HomeClient: React.FC<{
                       return (
                         <Link
                           key={`${c.city}-${idx}`}
+                          aria-hidden={isClone || undefined}
+                          tabIndex={isClone ? -1 : undefined}
                           className="aq-city-card"
                           href={cityHref}
                         >
@@ -1968,11 +1977,14 @@ export const HomeClient: React.FC<{
                 <div className="aq-marquee" id="hx-state">
                   <div className="aq-marquee-track-right">
                     {loopStates.map((s: any, idx: number) => {
+                      const isClone = idx >= statesList.length;
                       const img = statePhotos[String(s.state || '').toLowerCase()] || fallbackStates[idx % fallbackStates.length];
                       const stateHref = getLocationHref({ mode: 'colleges', state: String(s.state || '') });
                       return (
                         <Link
                           key={`${s.state}-${idx}`}
+                          aria-hidden={isClone || undefined}
+                          tabIndex={isClone ? -1 : undefined}
                           className="aq-city-card aq-state-photo-card"
                           href={stateHref}
                         >
@@ -2020,6 +2032,7 @@ export const HomeClient: React.FC<{
             <div className="aq-marquee" id="hx-courses">
               <div className="aq-marquee-track-right">
                 {[...(homepage.popular_courses as any[]), ...(homepage.popular_courses as any[])].map((c: any, idx: number) => {
+                  const isClone = idx >= (homepage.popular_courses as any[]).length;
                   const deg = String(c.degree || '');
                   const upper = deg.toUpperCase();
                   const isPG = upper.includes('MBA') || upper.includes('PGDM') || upper.includes('M.TECH') || upper.includes('M.E') || upper.includes('M.ENG') || upper.includes('PG');
@@ -2030,6 +2043,8 @@ export const HomeClient: React.FC<{
                   return (
                     <Link
                       key={`${c.degree}-${idx}`}
+                      aria-hidden={isClone || undefined}
+                      tabIndex={isClone ? -1 : undefined}
                       className="aq-course-fold-card aq-course-fold-marquee-card"
                       href={`/colleges?course=${encodeURIComponent(c.degree)}`}
                     >
