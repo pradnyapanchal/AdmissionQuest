@@ -9,6 +9,8 @@ export interface SiteHeaderProps {
   brandLogoUrl?: string;
   brandName?: string;
   brandNameColor?: string;
+  headerBg?: string;
+  headerText?: string;
   hideStudentAuth?: boolean;
 }
 
@@ -30,6 +32,8 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
   brandLogoUrl = '/logo.png',
   brandName = 'AdmissionQuest',
   brandNameColor,
+  headerBg,
+  headerText,
   hideStudentAuth = false,
 }) => {
   const pathname = usePathname() || '/';
@@ -45,7 +49,8 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
       id="nv"
       className="nv aq-shared-nv sticky top-0 z-50 w-full flex items-center justify-between gap-2 sm:gap-4 px-2.5 sm:px-5 lg:px-8 h-[58px] sm:h-[64px] text-white"
       style={{
-        background: 'linear-gradient(90deg, #0b1e4d 0%, #132d6e 52%, #0e245c 100%)',
+        background: headerBg || 'linear-gradient(90deg, #0b1e4d 0%, #132d6e 52%, #0e245c 100%)',
+        color: headerText || '#ffffff',
         borderBottom: '1px solid rgba(147, 197, 253, 0.22)',
         boxShadow: '0 8px 26px -14px rgba(5, 16, 48, 0.65)',
       }}

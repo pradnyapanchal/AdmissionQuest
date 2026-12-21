@@ -198,6 +198,10 @@ export const ListingGuideAdmin: React.FC = () => {
     }
   };
 
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewRoute, setPreviewRoute] = useState('/boarding-school-in-dehradun');
+  const [previewRefresh, setPreviewRefresh] = useState(0);
+
   if (loading) {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-500">
@@ -218,15 +222,82 @@ export const ListingGuideAdmin: React.FC = () => {
             <code className="px-1 py-0.5 rounded bg-slate-100">{'{location}'}</code> to auto-insert the active State or City.
           </p>
         </div>
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => void save()}
-          className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-        >
-          {saving ? 'Saving...' : 'Save Guide Settings'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setPreviewRefresh((n) => n + 1);
+              setPreviewOpen(true);
+            }}
+            className="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold cursor-pointer"
+          >
+            Live Preview Listing Page
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void save()}
+            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            {saving ? 'Saving...' : 'Save Guide Settings'}
+          </button>
+        </div>
       </div>
+
+      {previewOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-6xl h-[85vh] flex flex-col overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-900 text-white">
+              <div className="flex items-center gap-2 text-xs font-bold">
+                <span>Live Listing Page Preview</span>
+                <select
+                  value={previewRoute}
+                  onChange={(e) => {
+                    setPreviewRoute(e.target.value);
+                    setPreviewRefresh((n) => n + 1);
+                  }}
+                  className="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white"
+                >
+                  <option value="/boarding-school-in-dehradun">Boarding: Dehradun (/boarding-school-in-dehradun)</option>
+                  <option value="/engineering-college-in-pune">Engineering: Pune (/engineering-college-in-pune)</option>
+                  <option value="/management-college-in-mumbai">Management: Mumbai (/management-college-in-mumbai)</option>
+                  <option value="/boarding-schools">All Boarding Schools (/boarding-schools)</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPreviewRefresh((n) => n + 1)}
+                  className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold cursor-pointer"
+                >
+                  Refresh
+                </button>
+                <a
+                  href={previewRoute}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white no-underline"
+                >
+                  Open Tab ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(false)}
+                  className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-semibold cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+            <iframe
+              key={`${previewRoute}-${previewRefresh}`}
+              src={previewRoute}
+              title="Listing Page Live Preview"
+              className="w-full flex-1 border-0 bg-white"
+            />
+          </div>
+        </div>
+      )}
 
       {msg && <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">{msg}</div>}
 

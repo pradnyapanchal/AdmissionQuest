@@ -326,6 +326,9 @@ export const SuperAdminDashboard: React.FC = () => {
   const [lastCreatedLink, setLastCreatedLink] = useState<string>('');
   const [editTab, setEditTab] = useState<'basic' | 'packages' | 'seo' | 'warnings'>('basic');
   const [cmsSection, setCmsSection] = useState<'brand' | 'theme' | 'order' | 'headings' | 'social' | 'hero' | 'sections'>('brand');
+  const [cmsPreviewOpen, setCmsPreviewOpen] = useState(false);
+  const [cmsPreviewRoute, setCmsPreviewRoute] = useState('/');
+  const [cmsPreviewRefresh, setCmsPreviewRefresh] = useState(0);
 
   useEffect(() => {
     try {
@@ -1992,6 +1995,16 @@ export const SuperAdminDashboard: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => {
+                    setCmsPreviewRefresh((n) => n + 1);
+                    setCmsPreviewOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-3 py-2 text-xs transition cursor-pointer"
+                >
+                  Live Preview Site
+                </button>
+                <button
+                  type="button"
                   onClick={handleResetCmsDefaults}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold px-3 py-2 text-xs transition cursor-pointer"
                 >
@@ -2002,6 +2015,61 @@ export const SuperAdminDashboard: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {cmsPreviewOpen && (
+              <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-6xl h-[85vh] flex flex-col overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-900 text-white">
+                    <div className="flex items-center gap-2 text-xs font-bold">
+                      <span>Live Site Preview (Save settings first to see saved DB changes)</span>
+                      <select
+                        value={cmsPreviewRoute}
+                        onChange={(e) => {
+                          setCmsPreviewRoute(e.target.value);
+                          setCmsPreviewRefresh((n) => n + 1);
+                        }}
+                        className="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white"
+                      >
+                        <option value="/">Homepage (/)</option>
+                        <option value="/boarding-schools">Boarding Schools (/boarding-schools)</option>
+                        <option value="/engineering-colleges">Engineering Colleges (/engineering-colleges)</option>
+                        <option value="/management-colleges">Management Colleges (/management-colleges)</option>
+                      </select>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setCmsPreviewRefresh((n) => n + 1)}
+                        className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold cursor-pointer"
+                      >
+                        Refresh
+                      </button>
+                      <a
+                        href={cmsPreviewRoute}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white no-underline"
+                      >
+                        Open Tab ↗
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setCmsPreviewOpen(false)}
+                        className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-semibold cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                  <iframe
+                    key={`${cmsPreviewRoute}-${cmsPreviewRefresh}`}
+                    src={cmsPreviewRoute}
+                    title="Site Live Preview"
+                    className="w-full flex-1 border-0 bg-white"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-nowrap overflow-x-auto gap-1.5 bg-slate-100 p-1.5 rounded-xl">
               {[
@@ -2192,6 +2260,18 @@ export const SuperAdminDashboard: React.FC = () => {
                 <div className="md:col-span-2">
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer Brand Description</label>
                   <textarea rows={2} value={cms.site_config?.footer_desc || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_desc: e.target.value } })} placeholder="Short paragraph shown in the website footer" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer Popular Cities Subtitle</label>
+                  <input value={cms.site_config?.footer_cities_sub || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_cities_sub: e.target.value } })} placeholder="Explore verified MBA, PGDM & BBA colleges across top Indian education hubs." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer Popular Searches Heading</label>
+                  <input value={cms.site_config?.footer_searches_heading || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_searches_heading: e.target.value } })} placeholder="Popular AdmissionQuest searches" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer Popular Searches Subtitle</label>
+                  <input value={cms.site_config?.footer_searches_sub || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), footer_searches_sub: e.target.value } })} placeholder="Quick links to verified colleges, courses, and residential boarding schools from our database." className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                 </div>
               </div>
             </div>

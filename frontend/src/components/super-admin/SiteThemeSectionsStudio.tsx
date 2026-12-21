@@ -205,15 +205,31 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
   }
 
   if (mode === 'headings') {
+    const updateSiteKey = (key: string, val: any) => {
+      setCms({
+        ...cms,
+        site_config: {
+          ...siteConfig,
+          [key]: val,
+        },
+      });
+    };
+    const ed = siteConfig.editorial || {};
+    const updateEditorial = (patch: Record<string, any>) => {
+      updateSiteKey('editorial', { ...ed, ...patch });
+    };
+    const eligCards = siteConfig.eligibility_cards || {};
+    const eligResults = siteConfig.eligibility_results || {};
+
     return (
-      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
+      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
               All Section Headings, Eyebrows &amp; Subtitles
             </h3>
             <p className="text-[11px] text-slate-500">
-              Customize the eyebrow, heading, and subtitle for every homepage section, then click &ldquo;Save All Homepage Settings&rdquo;.
+              Customize every homepage section heading, stage card, stat label, CTA button, and editorial story, then click &ldquo;Save All Homepage Settings&rdquo;.
             </p>
           </div>
           <button
@@ -232,6 +248,7 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
             Reset All Headings
           </button>
         </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {AQ_SECTION_META.map((meta) => {
             const h = sectionHeadings[meta.id] || {};
@@ -289,6 +306,193 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
               </div>
             );
           })}
+        </div>
+
+        {/* Stat Labels & CTA Buttons */}
+        <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3">
+          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+            Live Database Stat Labels &amp; Action Button Texts
+          </h4>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
+            {[
+              ['stat_label_listed', 'Stat 1 Label (Listed)'],
+              ['stat_label_cities', 'Stat 2 Label (Cities)'],
+              ['stat_label_states', 'Stat 3 Label (States)'],
+              ['stat_label_engineering', 'Stat 4 Label (Engineering)'],
+              ['stat_label_management', 'Stat 5 Label (Management)'],
+              ['stat_label_boarding', 'Stat 6 Label (Boarding Schools)'],
+              ['floating_cta_label', 'Floating CTA (Desktop)'],
+              ['floating_cta_short_label', 'Floating CTA (Mobile)'],
+              ['counselling_cta_label', 'Counselling Submit Button'],
+              ['courses_cta_label', 'Courses CTA Button'],
+              ['about_cta_label', 'About CTA Button'],
+              ['eligibility_cta_label', 'Eligibility CTA Button'],
+            ].map(([k, lbl]) => (
+              <div key={k}>
+                <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">{lbl}</label>
+                <input
+                  value={siteConfig[k] || ''}
+                  onChange={(e) => updateSiteKey(k, e.target.value)}
+                  placeholder="Default"
+                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Eligibility / Where Are You Starting From */}
+        <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3">
+          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+            Academic Stage Section (&ldquo;Where are you starting from?&rdquo;)
+          </h4>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <input
+              value={siteConfig.eligibility_eyebrow || ''}
+              onChange={(e) => updateSiteKey('eligibility_eyebrow', e.target.value)}
+              placeholder="Eyebrow (Find your path)"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <input
+              value={siteConfig.eligibility_heading || ''}
+              onChange={(e) => updateSiteKey('eligibility_heading', e.target.value)}
+              placeholder="Heading (Where are you starting from?)"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <input
+              value={siteConfig.eligibility_desc || ''}
+              onChange={(e) => updateSiteKey('eligibility_desc', e.target.value)}
+              placeholder="Subtitle (Choose your current academic stage...)"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {[
+              { id: '10', label: 'Stage 1: Class 10 & Foundation', defResBadge: 'Foundation & Boarding', defResTitle: 'Senior Secondary & Boarding Schools' },
+              { id: '12', label: 'Stage 2: Class 12 & Diploma', defResBadge: 'Undergraduate Admissions', defResTitle: 'B.Tech, B.E. & BBA Programmes' },
+              { id: 'grad', label: 'Stage 3: MBA & PGDM', defResBadge: 'Postgraduate Management', defResTitle: 'MBA & PGDM B-Schools' },
+              { id: 'bs', label: 'Stage 4: Boarding Schools', defResBadge: 'Residential Schools', defResTitle: 'All-India Boarding Campuses' },
+            ].map((st) => {
+              const card = eligCards[st.id] || {};
+              const res = eligResults[st.id] || {};
+              return (
+                <div key={st.id} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                  <div className="text-[11px] font-bold text-slate-800">{st.label}</div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      value={card.badge || ''}
+                      onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, badge: e.target.value } })}
+                      placeholder="Card Pill Badge"
+                      className="border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
+                    />
+                    <input
+                      value={card.title || ''}
+                      onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, title: e.target.value } })}
+                      placeholder="Card Title"
+                      className="border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
+                    />
+                  </div>
+                  <input
+                    value={card.desc || ''}
+                    onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, desc: e.target.value } })}
+                    placeholder="Card Description"
+                    className="w-full border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
+                  />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      value={res.badge || ''}
+                      onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, badge: e.target.value } })}
+                      placeholder={`Result Badge (${st.defResBadge})`}
+                      className="border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
+                    />
+                    <input
+                      value={res.title || ''}
+                      onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, title: e.target.value } })}
+                      placeholder={`Result Title (${st.defResTitle})`}
+                      className="border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
+                    />
+                  </div>
+                  <input
+                    value={res.desc || ''}
+                    onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, desc: e.target.value } })}
+                    placeholder="Result Summary Description"
+                    className="w-full border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Homepage Editorial Story */}
+        <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3">
+          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+            Homepage Editorial Story (&ldquo;Welcome to AdmissionQuest.com — Where Education Choices Get Clear&rdquo;)
+          </h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <input
+              value={ed.badge || ''}
+              onChange={(e) => updateEditorial({ badge: e.target.value })}
+              placeholder="Badge (AdmissionQuest.com)"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <input
+              value={ed.welcome_heading || ''}
+              onChange={(e) => updateEditorial({ welcome_heading: e.target.value })}
+              placeholder="Welcome Heading"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <textarea
+              rows={2}
+              value={ed.welcome_p1 || ''}
+              onChange={(e) => updateEditorial({ welcome_p1: e.target.value })}
+              placeholder="Welcome Paragraph 1"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <textarea
+              rows={2}
+              value={ed.welcome_p2 || ''}
+              onChange={(e) => updateEditorial({ welcome_p2: e.target.value })}
+              placeholder="Welcome Paragraph 2"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <input
+              value={ed.trust_heading || ''}
+              onChange={(e) => updateEditorial({ trust_heading: e.target.value })}
+              placeholder="Trust Heading (Why Parents and Students Trust AdmissionQuest)"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <input
+              value={ed.trust_sub || ''}
+              onChange={(e) => updateEditorial({ trust_sub: e.target.value })}
+              placeholder="Trust Subtitle"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <input
+              value={ed.how_heading || ''}
+              onChange={(e) => updateEditorial({ how_heading: e.target.value })}
+              placeholder="How It Works Heading"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <input
+              value={ed.gain_heading || ''}
+              onChange={(e) => updateEditorial({ gain_heading: e.target.value })}
+              placeholder="What You Gain Heading"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <input
+              value={ed.closing_heading || ''}
+              onChange={(e) => updateEditorial({ closing_heading: e.target.value })}
+              placeholder="Closing Heading (Education Decisions Should Feel Empowering)"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <input
+              value={ed.closing_p1 || ''}
+              onChange={(e) => updateEditorial({ closing_p1: e.target.value })}
+              placeholder="Closing Paragraph"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+          </div>
         </div>
       </div>
     );

@@ -5,7 +5,13 @@ import { X, Sparkles, CheckCircle2, PhoneCall, UserPlus, Send } from 'lucide-rea
 import { api, setAuthSession } from '@/lib/api';
 import { ImageCaptchaField } from './ImageCaptchaField';
 
-export function EntryPromoModal() {
+export function EntryPromoModal({
+  floatingCtaLabel = 'Free Counselling & Register',
+  floatingCtaShortLabel = 'Free Counselling',
+}: {
+  floatingCtaLabel?: string;
+  floatingCtaShortLabel?: string;
+} = {}) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'counselling' | 'register'>('counselling');
 
@@ -137,8 +143,8 @@ export function EntryPromoModal() {
           className="aq-floating-cta fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40 inline-flex items-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full bg-gradient-to-r from-[#0B1C3D] to-[#2563EB] text-white text-[11px] sm:text-xs font-bold shadow-xl transform-gpu will-change-transform transition-transform duration-150 ease-out hover:scale-105 active:scale-95 cursor-pointer"
         >
           <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-cyan-300 shrink-0" />
-          <span className="sm:hidden">Free Counselling</span>
-          <span className="hidden sm:inline">Free Counselling &amp; Register</span>
+          <span className="sm:hidden">{floatingCtaShortLabel || 'Free Counselling'}</span>
+          <span className="hidden sm:inline">{floatingCtaLabel || 'Free Counselling & Register'}</span>
         </button>
       )}
 

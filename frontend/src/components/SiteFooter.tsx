@@ -21,6 +21,13 @@ interface SiteFooterProps {
     office_address_1?: string;
     office_address_2?: string;
     office_address_icon_url?: string;
+    footer_cities_sub?: string;
+    footer_searches_heading?: string;
+    footer_searches_sub?: string;
+    theme?: {
+      footerBg?: string;
+      footerText?: string;
+    };
   };
   places?: {
     cities?: Array<{ city: string; state?: string; total?: number }>;
@@ -328,6 +335,10 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
     <footer
       id="footer"
       className="bg-gradient-to-b from-[#0a1d52] to-[#051238] text-white pt-14 pb-8 px-4 md:px-8 border-t border-white/10"
+      style={{
+        background: siteConfig?.theme?.footerBg && siteConfig.theme.footerBg !== '#081734' ? siteConfig.theme.footerBg : undefined,
+        color: siteConfig?.theme?.footerText && siteConfig.theme.footerText !== '#e8f0fb' ? siteConfig.theme.footerText : undefined,
+      }}
     >
       <div className="max-w-[1360px] mx-auto">
         {/* Top 4 Expandable Directory Accordions (AdmissionQuest Theme) */}
@@ -504,7 +515,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
                 <h3 className="text-[1.05rem] font-bold leading-tight tracking-tight text-white">
                   {activeCityTab.heading}
                 </h3>
-                <p className="mt-1 text-[0.82rem] text-white/75">{activeCityTab.sub}</p>
+                <p className="mt-1 text-[0.82rem] text-white/75">{siteConfig?.footer_cities_sub || activeCityTab.sub}</p>
               </div>
             </div>
 
@@ -589,10 +600,10 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
             </span>
             <div>
               <h3 className="text-[1.05rem] font-bold leading-tight tracking-tight text-white">
-                Popular AdmissionQuest searches
+                {siteConfig?.footer_searches_heading || 'Popular AdmissionQuest searches'}
               </h3>
               <p className="mt-1 text-[0.82rem] text-white/75">
-                Quick links to verified colleges, courses, and residential boarding schools from our database.
+                {siteConfig?.footer_searches_sub || 'Quick links to verified colleges, courses, and residential boarding schools from our database.'}
               </p>
             </div>
           </div>

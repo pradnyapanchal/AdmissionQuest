@@ -761,6 +761,8 @@ export const HomeClient: React.FC<{
         brandLogoUrl={brandLogoUrl}
         brandName={brandName}
         brandNameColor={siteConfig.logo_name_color || undefined}
+        headerBg={siteConfig.theme?.headerBg && siteConfig.theme.headerBg !== '#081734' ? siteConfig.theme.headerBg : undefined}
+        headerText={siteConfig.theme?.headerText && siteConfig.theme.headerText !== '#e8f0fb' ? siteConfig.theme.headerText : undefined}
       />
 
       <div className="jt" ref={jtRef}>
@@ -1360,9 +1362,12 @@ export const HomeClient: React.FC<{
         <canvas className="hx-net" data-m="net" aria-hidden="true"></canvas>
         <div className="w">
           <div className="aq-leaf-head rv">
-            <span className="eb">Find your path</span>
-            <h2>Where are you starting from?</h2>
-            <p className="sub">Choose your current academic stage to unlock curated institutions, entrance exams, and fee filters.</p>
+            <span className="eb">{siteConfig.eligibility_eyebrow || 'Find your path'}</span>
+            <h2>{siteConfig.eligibility_heading || 'Where are you starting from?'}</h2>
+            <p className="sub">
+              {siteConfig.eligibility_desc ||
+                'Choose your current academic stage to unlock curated institutions, entrance exams, and fee filters.'}
+            </p>
           </div>
           <div className="aq-leaf-grid" role="radiogroup" aria-label="Academic stage">
             {[
@@ -1407,6 +1412,11 @@ export const HomeClient: React.FC<{
                 to: '/boarding-schools',
               },
             ].map((opt, idx) => {
+              const customCard = (siteConfig.eligibility_cards || {})[opt.id] || {};
+              const cardTitle = customCard.title || opt.title;
+              const cardBadge = customCard.badge || opt.badge;
+              const cardDesc = customCard.desc || opt.desc;
+              const cardCta = customCard.cta || opt.cta;
               const active = eligChoice === opt.id;
               return (
                 <div
@@ -1425,39 +1435,47 @@ export const HomeClient: React.FC<{
                   style={{ ['--li' as any]: idx }}
                 >
                   <div className="aq-leaf-media">
-                    <img src={opt.img} alt={opt.title} loading="lazy" />
-                    <span className="aq-leaf-pill">{opt.badge}</span>
+                    <img src={opt.img} alt={cardTitle} loading="lazy" />
+                    <span className="aq-leaf-pill">{cardBadge}</span>
                   </div>
                   <div className="aq-leaf-body">
-                    <h3>{opt.title}</h3>
-                    <p>{opt.desc}</p>
+                    <h3>{cardTitle}</h3>
+                    <p>{cardDesc}</p>
                     <Link
                       href={opt.to}
                       className="aq-leaf-cta"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {opt.cta}
+                      {cardCta}
                     </Link>
                   </div>
                 </div>
               );
             })}
           </div>
-          <div className="aq-elig-summary rv">
-            <div className="aq-elig-sum-copy">
-              <span className="eb">{elig.badge}</span>
-              <h3>{elig.title}</h3>
-              <p>{elig.desc}</p>
-              <div className="pl elig-pills">
-                {elig.pills.map((p) => (
-                  <span key={p}>{p}</span>
-                ))}
+          {(() => {
+            const customRes = (siteConfig.eligibility_results || {})[eligChoice] || {};
+            const resBadge = customRes.badge || elig.badge;
+            const resTitle = customRes.title || elig.title;
+            const resDesc = customRes.desc || elig.desc;
+            return (
+              <div className="aq-elig-summary rv">
+                <div className="aq-elig-sum-copy">
+                  <span className="eb">{resBadge}</span>
+                  <h3>{resTitle}</h3>
+                  <p>{resDesc}</p>
+                  <div className="pl elig-pills">
+                    {elig.pills.map((p) => (
+                      <span key={p}>{p}</span>
+                    ))}
+                  </div>
+                </div>
+                <Link className="btn aq-elig-sum-btn" href={elig.to}>
+                  {siteConfig.eligibility_cta_label || 'Explore matching options'} <i>→</i>
+                </Link>
               </div>
-            </div>
-            <Link className="btn aq-elig-sum-btn" href={elig.to}>
-              Explore matching options <i>→</i>
-            </Link>
-          </div>
+            );
+          })()}
         </div>
       </section>
 
@@ -1874,9 +1892,9 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="hd">
             <div>
-              <span className="eb">Explore</span>
-              {renderSteppedTitle('Colleges by location', 'hx-pt')}
-              <p className="sub">Pick a city or state. Each group reflects live database counts.</p>
+              <span className="eb">{secHead('locations', 'Explore', 'Colleges by location', 'Pick a city or state. Each group reflects live database counts.').eb}</span>
+              {renderSteppedTitle(secHead('locations', 'Explore', 'Colleges by location', 'Pick a city or state. Each group reflects live database counts.').title, 'hx-pt')}
+              <p className="sub">{secHead('locations', 'Explore', 'Colleges by location', 'Pick a city or state. Each group reflects live database counts.').sub}</p>
             </div>
           </div>
           <div className="hx-grp" data-g="city">
@@ -2015,18 +2033,22 @@ export const HomeClient: React.FC<{
         <div className="w">
           <div className="aq-artfy-head" style={{ marginBottom: '22px' }}>
             <div>
-              <span className="eb">Popular</span>
-              <h2 id="hx-ct" className="aq-artfy-title">
-                Explore our
-                <span className="aq-artfy-title-line2">most in-demand</span>
-                <span className="aq-script-accent">popular courses</span>
-              </h2>
+              <span className="eb">{secHead('courses', 'Popular', 'Explore our most in-demand popular courses', 'Ordered by the number of verified institutions offering each programme.').eb}</span>
+              {secHeadings.courses?.title ? (
+                <h2 id="hx-ct" className="aq-artfy-title">{secHeadings.courses.title}</h2>
+              ) : (
+                <h2 id="hx-ct" className="aq-artfy-title">
+                  Explore our
+                  <span className="aq-artfy-title-line2">most in-demand</span>
+                  <span className="aq-script-accent">popular courses</span>
+                </h2>
+              )}
             </div>
             <div className="aq-artfy-subwrap">
-              <p className="aq-artfy-sub">Ordered by the number of verified institutions offering each programme.</p>
+              <p className="aq-artfy-sub">{secHead('courses', 'Popular', 'Explore our most in-demand popular courses', 'Ordered by the number of verified institutions offering each programme.').sub}</p>
               <div>
                 <Link className="feat-glass-cta" href="/colleges">
-                  <span>View all courses</span>
+                  <span>{siteConfig.courses_cta_label || 'View all courses'}</span>
                   <i aria-hidden="true">→</i>
                 </Link>
               </div>
@@ -2248,22 +2270,22 @@ export const HomeClient: React.FC<{
             <p className="sub">{secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').sub}</p>
             <div className="sg">
               <div>
-                <b data-n={stats.total_listed}>{stats.total_listed}</b>Listed
+                <b data-n={stats.total_listed}>{stats.total_listed}</b>{siteConfig.stat_label_listed || 'Listed'}
               </div>
               <div>
-                <b data-n={stats.cities_count}>{stats.cities_count}</b>Cities
+                <b data-n={stats.cities_count}>{stats.cities_count}</b>{siteConfig.stat_label_cities || 'Cities'}
               </div>
               <div>
-                <b data-n={stats.states_count}>{stats.states_count}</b>States
+                <b data-n={stats.states_count}>{stats.states_count}</b>{siteConfig.stat_label_states || 'States'}
               </div>
               <div>
-                <b data-n={stats.engineering_count ?? 0}>{stats.engineering_count ?? 0}</b>Engineering
+                <b data-n={stats.engineering_count ?? 0}>{stats.engineering_count ?? 0}</b>{siteConfig.stat_label_engineering || 'Engineering'}
               </div>
               <div>
-                <b data-n={stats.management_count ?? 0}>{stats.management_count ?? 0}</b>Management
+                <b data-n={stats.management_count ?? 0}>{stats.management_count ?? 0}</b>{siteConfig.stat_label_management || 'Management'}
               </div>
               <div>
-                <b data-n={stats.boarding_school_count ?? 0}>{stats.boarding_school_count ?? 0}</b>Boarding Schools
+                <b data-n={stats.boarding_school_count ?? 0}>{stats.boarding_school_count ?? 0}</b>{siteConfig.stat_label_boarding || 'Boarding Schools'}
               </div>
             </div>
           </div>
@@ -2491,9 +2513,6 @@ export const HomeClient: React.FC<{
                   ];
               return allBlogs.slice(0, 3).map((b: any, i: number) => {
                 const blogImg = b.cover_image || b.image || b.image_url || (i % 2 === 0 ? '/images/eng-panel.jpg' : '/images/bs-panel.jpg');
-                const dateLabel = b.published_at || b.created_at
-                  ? new Date(b.published_at || b.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
-                  : b.category || 'Editorial';
                 return (
                   <Link key={b.id} className="aq-blog-pin-card rv" href={b.slug ? `/blogs/${b.slug}` : '/blogs'} style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>
                     <svg className="aq-blog-paperclip" viewBox="0 0 48 38" fill="none" aria-hidden="true">
@@ -2521,7 +2540,7 @@ export const HomeClient: React.FC<{
                       />
                     </div>
                     <div className="aq-blog-pin-body">
-                      <span className="aq-blog-pin-meta">{dateLabel} · {b.category || 'Guide'}</span>
+                      <span className="aq-blog-pin-meta">{b.category || 'Guide'}</span>
                       <h4>{b.title}</h4>
                       <p>{b.snippet}</p>
                       <span className="aq-blog-pin-btn">
@@ -2602,7 +2621,7 @@ export const HomeClient: React.FC<{
                 <option value="Boarding Schools">Residential Boarding Schools</option>
               </select>
               <button className="btn cf-submit" type="submit">
-                Get Free Counselling &rarr;
+                {siteConfig.counselling_cta_label || 'Get Free Counselling'} &rarr;
               </button>
               <p className="fm" id="fm" role="status">
                 {leadStatus}
@@ -2624,7 +2643,7 @@ export const HomeClient: React.FC<{
                   'AdmissionQuest brings school and college discovery, comparison and admissions guidance together. Explore by category, state and city, compare options side by side and send enquiries from one place.'}
               </p>
               <Link className="btn o" href="/counselling">
-                Talk to our team <i>→</i>
+                {siteConfig.about_cta_label || 'Talk to our team'} <i>→</i>
               </Link>
             </div>
           </div>
@@ -2679,308 +2698,321 @@ export const HomeClient: React.FC<{
       </section>
 
       {/* EDITORIAL GUIDE SECTION AFTER FAQS */}
-      <section
-        aria-label="Where Education Choices Get Clear"
-        className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-t border-[#dbeafe]"
-        style={{ background: 'linear-gradient(180deg, #f8fbff 0%, #ffffff 55%, #f1f6ff 100%)' }}
-      >
-        <div className="max-w-7xl mx-auto space-y-8">
-          {/* 1. Welcome Intro */}
-          <div className="rounded-3xl bg-white border border-[#bfdbfe] shadow-[0_14px_34px_-18px_rgba(11,30,77,0.16)] p-6 sm:p-10 space-y-4">
-            <span className="inline-block px-3.5 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8]">
-              AdmissionQuest.com
-            </span>
-            <h2
-              className="text-2xl sm:text-3xl lg:text-[2.15rem] font-bold text-[#0b1e4d] leading-tight m-0"
-              style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
-            >
-              Welcome to AdmissionQuest.com — Where Education Choices Get Clear
-            </h2>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-1 text-[15px] sm:text-base leading-relaxed text-[#334e7b]">
-              <div className="space-y-3">
-                <p className="m-0">
-                  This decision carries weight. Yet instead of clarity, families often face mixed messages — brochures that highlight only the best angles and calls that carefully sidestep what really matters. The result is more doubt, not confidence.
-                </p>
-                <p className="m-0 font-semibold text-[#0b1e4d]">
-                  AdmissionQuest.com cuts through that noise.
-                </p>
-              </div>
-              <div className="space-y-3">
-                <p className="m-0">
-                  This platform exists for one reason — clarity. Real data. Clean comparisons. No paywalls. No pressure. Just information that helps you choose confidently, whether you&apos;re planning early schooling or mapping a professional degree.
-                </p>
-                <p className="m-0">
-                  From boarding schools to engineering colleges to management institutes, <strong className="text-[#0b1e4d]">AdmissionQuest</strong> puts everything side by side so you can see what actually matters.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* 2. Why Parents and Students Trust AdmissionQuest */}
-          <div className="rounded-3xl bg-white border border-[#bfdbfe] shadow-sm p-6 sm:p-8 space-y-5">
-            <div className="max-w-3xl">
-              <h3
-                className="text-xl sm:text-2xl font-bold text-[#0b1e4d] m-0"
-                style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
-              >
-                Why Parents and Students Trust AdmissionQuest
-              </h3>
-              <p className="mt-1.5 text-sm sm:text-[15px] text-[#334e7b] m-0">
-                Every feature on AdmissionQuest.com serves a practical purpose. Nothing sits here just to look impressive.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                {
-                  num: '01',
-                  title: 'Always Free. No Catch.',
-                  body: 'You won’t hit a surprise login wall. You won’t get nudged into paid “premium” upgrades. AdmissionQuest stays open and accessible because informed decisions shouldn’t depend on budgets.',
-                },
-                {
-                  num: '02',
-                  title: 'Real Comparisons, Not Marketing Spin',
-                  body: 'No school or college should be judged on one number or one promise. AdmissionQuest.com puts institutions side by side — looking at rankings, fees, facilities, and what you actually get in the long run, so decisions feel sensible, not rushed.',
-                },
-                {
-                  num: '03',
-                  title: 'Built for Parents. Useful for Students.',
-                  body: 'Parents want structure. Students want clarity. AdmissionQuest speaks to both without talking down to either.',
-                },
-                {
-                  num: '04',
-                  title: 'Updated, Verified, Relevant',
-                  body: 'Outdated rankings waste time. AdmissionQuest.com focuses on current data that reflects how institutions perform today, not five years ago.',
-                },
-              ].map((card) => (
-                <div
-                  key={card.num}
-                  className="rounded-2xl bg-[#f8fbff] border border-[#dbeafe] p-5 space-y-2 flex flex-col"
-                >
-                  <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#0b1e4d] text-white text-xs font-bold">
-                    {card.num}
-                  </span>
-                  <h4 className="text-sm sm:text-[15px] font-bold text-[#0b1e4d] m-0">{card.title}</h4>
-                  <p className="text-xs sm:text-[13.5px] leading-relaxed text-[#475569] m-0">{card.body}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* 3. Three Category Deep-Dives (Boarding, Engineering, Management) */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-            {[
-              {
-                heading: 'Find the Right Boarding School Without Guesswork',
-                intro:
-                  'Boarding school decisions shape habits, discipline, confidence, and independence. That’s not a casual choice. AdmissionQuest.com helps parents evaluate boarding schools with depth, not assumptions.',
-                subhead: 'What You See on AdmissionQuest',
-                points: [
-                  'Academic approach and curriculum style',
-                  'Campus infrastructure and student life',
-                  'Sports, arts, leadership, and co-curricular focus',
-                  'Fee structure with clear annual cost visibility',
-                  'Rankings that reflect outcomes, not popularity',
-                ],
-                footer: 'With AdmissionQuest, you don’t rely on word-of-mouth. You rely on facts.',
-                href: '/boarding-schools',
-                cta: 'Explore Boarding Schools →',
-              },
-              {
-                heading: 'Engineering College Search That Goes Beyond Rankings',
-                intro:
-                  'Engineering education decides career direction early. A good college opens doors. A rushed decision closes them. AdmissionQuest.com breaks down engineering colleges in a way students actually need.',
-                subhead: 'What Makes AdmissionQuest Different Here',
-                points: [
-                  'Program-wise clarity, not generic listings',
-                  'Faculty strength and academic depth',
-                  'Campus environment and learning resources',
-                  'Fee comparisons across similar institutions',
-                  'Value alignment between cost and outcomes',
-                ],
-                footer: 'AdmissionQuest helps students think beyond brand names and focus on fit.',
-                href: '/engineering-colleges',
-                cta: 'Explore Engineering Colleges →',
-              },
-              {
-                heading: 'Choose Management Colleges with ROI in Mind',
-                intro:
-                  'Management education costs real money. It also promises real opportunity, when chosen wisely. AdmissionQuest.com supports future managers, entrepreneurs, and leaders by keeping the evaluation grounded.',
-                subhead: 'Management College Insights on AdmissionQuest',
-                points: [
-                  'Program specializations and academic structure',
-                  'Faculty background and teaching philosophy',
-                  'Industry exposure and institutional credibility',
-                  'Transparent cost breakdowns',
-                  'Practical value assessment, not hype',
-                ],
-                footer: 'With AdmissionQuest, you judge colleges by substance, not slogans.',
-                href: '/management-colleges',
-                cta: 'Explore Management Colleges →',
-              },
-            ].map((col) => (
-              <div
-                key={col.heading}
-                className="rounded-3xl bg-white border border-[#bfdbfe] shadow-sm p-6 flex flex-col justify-between gap-5"
-              >
-                <div className="space-y-3">
-                  <h3
-                    className="text-lg sm:text-xl font-bold text-[#0b1e4d] leading-snug m-0"
-                    style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
-                  >
-                    {col.heading}
-                  </h3>
-                  <p className="text-xs sm:text-sm leading-relaxed text-[#334e7b] m-0">{col.intro}</p>
-                  <div className="pt-1">
-                    <div className="text-xs font-bold uppercase tracking-wider text-[#1d4ed8] mb-2">
-                      {col.subhead}
-                    </div>
-                    <ul className="space-y-1.5 text-xs sm:text-[13.5px] text-[#0b1e4d] m-0 pl-0 list-none">
-                      {col.points.map((pt) => (
-                        <li key={pt} className="flex items-start gap-2">
-                          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#1d4ed8] shrink-0" />
-                          <span>{pt}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-                <div className="pt-3 border-t border-slate-100 space-y-2.5">
-                  <p className="text-xs font-semibold text-[#475569] m-0">{col.footer}</p>
-                  <Link
-                    href={col.href}
-                    className="inline-flex items-center text-xs font-bold text-[#1d4ed8] hover:text-[#0b1e4d] no-underline"
-                  >
-                    {col.cta}
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* 4. How AdmissionQuest.com Actually Works */}
-          <div className="rounded-3xl bg-white border border-[#bfdbfe] shadow-sm p-6 sm:p-8 space-y-5">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h3
-                  className="text-xl sm:text-2xl font-bold text-[#0b1e4d] m-0"
+      {(() => {
+        const ed = siteConfig.editorial || {};
+        const trustCards = Array.isArray(ed.trust_cards) && ed.trust_cards.length === 4 ? ed.trust_cards : [
+          {
+            num: '01',
+            title: 'Always Free. No Catch.',
+            body: 'You won’t hit a surprise login wall. You won’t get nudged into paid “premium” upgrades. AdmissionQuest stays open and accessible because informed decisions shouldn’t depend on budgets.',
+          },
+          {
+            num: '02',
+            title: 'Real Comparisons, Not Marketing Spin',
+            body: 'No school or college should be judged on one number or one promise. AdmissionQuest.com puts institutions side by side — looking at rankings, fees, facilities, and what you actually get in the long run, so decisions feel sensible, not rushed.',
+          },
+          {
+            num: '03',
+            title: 'Built for Parents. Useful for Students.',
+            body: 'Parents want structure. Students want clarity. AdmissionQuest speaks to both without talking down to either.',
+          },
+          {
+            num: '04',
+            title: 'Updated, Verified, Relevant',
+            body: 'Outdated rankings waste time. AdmissionQuest.com focuses on current data that reflects how institutions perform today, not five years ago.',
+          },
+        ];
+        const deepDives = Array.isArray(ed.deep_dives) && ed.deep_dives.length === 3 ? ed.deep_dives : [
+          {
+            heading: 'Find the Right Boarding School Without Guesswork',
+            intro: 'Boarding school decisions shape habits, discipline, confidence, and independence. That’s not a casual choice. AdmissionQuest.com helps parents evaluate boarding schools with depth, not assumptions.',
+            subhead: 'What You See on AdmissionQuest',
+            points: [
+              'Academic approach and curriculum style',
+              'Campus infrastructure and student life',
+              'Sports, arts, leadership, and co-curricular focus',
+              'Fee structure with clear annual cost visibility',
+              'Rankings that reflect outcomes, not popularity',
+            ],
+            footer: 'With AdmissionQuest, you don’t rely on word-of-mouth. You rely on facts.',
+            href: '/boarding-schools',
+            cta: 'Explore Boarding Schools →',
+          },
+          {
+            heading: 'Engineering College Search That Goes Beyond Rankings',
+            intro: 'Engineering education decides career direction early. A good college opens doors. A rushed decision closes them. AdmissionQuest.com breaks down engineering colleges in a way students actually need.',
+            subhead: 'What Makes AdmissionQuest Different Here',
+            points: [
+              'Program-wise clarity, not generic listings',
+              'Faculty strength and academic depth',
+              'Campus environment and learning resources',
+              'Fee comparisons across similar institutions',
+              'Value alignment between cost and outcomes',
+            ],
+            footer: 'AdmissionQuest helps students think beyond brand names and focus on fit.',
+            href: '/engineering-colleges',
+            cta: 'Explore Engineering Colleges →',
+          },
+          {
+            heading: 'Choose Management Colleges with ROI in Mind',
+            intro: 'Management education costs real money. It also promises real opportunity, when chosen wisely. AdmissionQuest.com supports future managers, entrepreneurs, and leaders by keeping the evaluation grounded.',
+            subhead: 'Management College Insights on AdmissionQuest',
+            points: [
+              'Program specializations and academic structure',
+              'Faculty background and teaching philosophy',
+              'Industry exposure and institutional credibility',
+              'Transparent cost breakdowns',
+              'Practical value assessment, not hype',
+            ],
+            footer: 'With AdmissionQuest, you judge colleges by substance, not slogans.',
+            href: '/management-colleges',
+            cta: 'Explore Management Colleges →',
+          },
+        ];
+        const steps = Array.isArray(ed.steps) && ed.steps.length === 4 ? ed.steps : [
+          {
+            step: 'Step 1',
+            title: 'Begin with focus',
+            body: 'Choose the category that matters right now — school, engineering, or management. Clear inputs lead to clear outcomes.',
+          },
+          {
+            step: 'Step 2',
+            title: 'Compare without the chaos',
+            body: 'No jumping tabs. No mental clutter. AdmissionQuest.com keeps comparisons simple and readable.',
+          },
+          {
+            step: 'Step 3',
+            title: 'Dig past the headlines',
+            body: 'Rankings tell one story. Details tell the rest. Explore deeper before forming opinions.',
+          },
+          {
+            step: 'Step 4',
+            title: 'Make a grounded choice',
+            body: 'Confidence comes from clarity. Decide knowing the data supports you.',
+          },
+        ];
+        const gains = Array.isArray(ed.gains) && ed.gains.length ? ed.gains : [
+          'You stop chasing scattered information',
+          'You avoid costly enrollment mistakes',
+          'You align education with long-term goals',
+          'You stay in control of decisions',
+        ];
+        return (
+          <section
+            aria-label={ed.welcome_heading || 'Where Education Choices Get Clear'}
+            className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-t border-[#dbeafe]"
+            style={{ background: 'linear-gradient(180deg, #f8fbff 0%, #ffffff 55%, #f1f6ff 100%)' }}
+          >
+            <div className="max-w-7xl mx-auto space-y-8">
+              {/* 1. Welcome Intro */}
+              <div className="rounded-3xl bg-white border border-[#bfdbfe] shadow-[0_14px_34px_-18px_rgba(11,30,77,0.16)] p-6 sm:p-10 space-y-4">
+                <span className="inline-block px-3.5 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8]">
+                  {ed.badge || `${brandName}.com`}
+                </span>
+                <h2
+                  className="text-2xl sm:text-3xl lg:text-[2.15rem] font-bold text-[#0b1e4d] leading-tight m-0"
                   style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
                 >
-                  How AdmissionQuest.com Actually Works
-                </h3>
-                <p className="mt-1 text-sm text-[#334e7b] m-0">No learning curve. No clutter.</p>
-              </div>
-              <span className="text-xs font-semibold text-[#1d4ed8]">
-                That&apos;s how AdmissionQuest keeps the process honest.
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                {
-                  step: 'Step 1',
-                  title: 'Begin with focus',
-                  body: 'Choose the category that matters right now — school, engineering, or management. Clear inputs lead to clear outcomes.',
-                },
-                {
-                  step: 'Step 2',
-                  title: 'Compare without the chaos',
-                  body: 'No jumping tabs. No mental clutter. AdmissionQuest.com keeps comparisons simple and readable.',
-                },
-                {
-                  step: 'Step 3',
-                  title: 'Dig past the headlines',
-                  body: 'Rankings tell one story. Details tell the rest. Explore deeper before forming opinions.',
-                },
-                {
-                  step: 'Step 4',
-                  title: 'Make a grounded choice',
-                  body: 'Confidence comes from clarity. Decide knowing the data supports you.',
-                },
-              ].map((s) => (
-                <div key={s.step} className="rounded-2xl bg-[#f8fbff] border border-[#dbeafe] p-5 space-y-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#1d4ed8]">{s.step}</span>
-                  <h4 className="text-sm sm:text-[15px] font-bold text-[#0b1e4d] m-0">{s.title}</h4>
-                  <p className="text-xs sm:text-[13.5px] leading-relaxed text-[#475569] m-0">{s.body}</p>
+                  {ed.welcome_heading || 'Welcome to AdmissionQuest.com — Where Education Choices Get Clear'}
+                </h2>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-1 text-[15px] sm:text-base leading-relaxed text-[#334e7b]">
+                  <div className="space-y-3">
+                    <p className="m-0">
+                      {ed.welcome_p1 ||
+                        'This decision carries weight. Yet instead of clarity, families often face mixed messages — brochures that highlight only the best angles and calls that carefully sidestep what really matters. The result is more doubt, not confidence.'}
+                    </p>
+                    <p className="m-0 font-semibold text-[#0b1e4d]">
+                      {ed.welcome_highlight || 'AdmissionQuest.com cuts through that noise.'}
+                    </p>
+                  </div>
+                  <div className="space-y-3">
+                    <p className="m-0">
+                      {ed.welcome_p2 ||
+                        'This platform exists for one reason — clarity. Real data. Clean comparisons. No paywalls. No pressure. Just information that helps you choose confidently, whether you\u2019re planning early schooling or mapping a professional degree.'}
+                    </p>
+                    <p className="m-0">
+                      {ed.welcome_p3 ||
+                        'From boarding schools to engineering colleges to management institutes, AdmissionQuest puts everything side by side so you can see what actually matters.'}
+                    </p>
+                  </div>
                 </div>
-              ))}
-            </div>
-          </div>
+              </div>
 
-          {/* 5. What You Gain & Empowering Closing */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <div className="lg:col-span-7 rounded-3xl bg-white border border-[#bfdbfe] shadow-sm p-6 sm:p-8 space-y-4">
-              <h3
-                className="text-xl sm:text-2xl font-bold text-[#0b1e4d] m-0"
-                style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
-              >
-                What You Gain by Using AdmissionQuest
-              </h3>
-              <p className="text-sm text-[#334e7b] m-0">
-                Time matters. Money matters. Peace of mind matters more.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {[
-                  'You stop chasing scattered information',
-                  'You avoid costly enrollment mistakes',
-                  'You align education with long-term goals',
-                  'You stay in control of decisions',
-                ].map((gain) => (
-                  <div
-                    key={gain}
-                    className="rounded-xl bg-[#f8fbff] border border-[#dbeafe] px-4 py-3 text-xs sm:text-sm font-semibold text-[#0b1e4d] flex items-center gap-2.5"
+              {/* 2. Why Parents and Students Trust AdmissionQuest */}
+              <div className="rounded-3xl bg-white border border-[#bfdbfe] shadow-sm p-6 sm:p-8 space-y-5">
+                <div className="max-w-3xl">
+                  <h3
+                    className="text-xl sm:text-2xl font-bold text-[#0b1e4d] m-0"
+                    style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
                   >
-                    <span className="w-2 h-2 rounded-full bg-[#1d4ed8] shrink-0" />
-                    <span>{gain}</span>
+                    {ed.trust_heading || 'Why Parents and Students Trust AdmissionQuest'}
+                  </h3>
+                  <p className="mt-1.5 text-sm sm:text-[15px] text-[#334e7b] m-0">
+                    {ed.trust_sub || 'Every feature on AdmissionQuest.com serves a practical purpose. Nothing sits here just to look impressive.'}
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {trustCards.map((card: any) => (
+                    <div
+                      key={card.num}
+                      className="rounded-2xl bg-[#f8fbff] border border-[#dbeafe] p-5 space-y-2 flex flex-col"
+                    >
+                      <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#0b1e4d] text-white text-xs font-bold">
+                        {card.num}
+                      </span>
+                      <h4 className="text-sm sm:text-[15px] font-bold text-[#0b1e4d] m-0">{card.title}</h4>
+                      <p className="text-xs sm:text-[13.5px] leading-relaxed text-[#475569] m-0">{card.body}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 3. Three Category Deep-Dives (Boarding, Engineering, Management) */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+                {deepDives.map((col: any) => (
+                  <div
+                    key={col.heading}
+                    className="rounded-3xl bg-white border border-[#bfdbfe] shadow-sm p-6 flex flex-col justify-between gap-5"
+                  >
+                    <div className="space-y-3">
+                      <h3
+                        className="text-lg sm:text-xl font-bold text-[#0b1e4d] leading-snug m-0"
+                        style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                      >
+                        {col.heading}
+                      </h3>
+                      <p className="text-xs sm:text-sm leading-relaxed text-[#334e7b] m-0">{col.intro}</p>
+                      <div className="pt-1">
+                        <div className="text-xs font-bold uppercase tracking-wider text-[#1d4ed8] mb-2">
+                          {col.subhead}
+                        </div>
+                        <ul className="space-y-1.5 text-xs sm:text-[13.5px] text-[#0b1e4d] m-0 pl-0 list-none">
+                          {(col.points || []).map((pt: string) => (
+                            <li key={pt} className="flex items-start gap-2">
+                              <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#1d4ed8] shrink-0" />
+                              <span>{pt}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                    <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                      <p className="text-xs font-semibold text-[#475569] m-0">{col.footer}</p>
+                      <Link
+                        href={col.href || '/colleges'}
+                        className="inline-flex items-center text-xs font-bold text-[#1d4ed8] hover:text-[#0b1e4d] no-underline"
+                      >
+                        {col.cta}
+                      </Link>
+                    </div>
                   </div>
                 ))}
               </div>
-              <p className="text-xs sm:text-sm font-medium text-[#475569] m-0 pt-1">
-                AdmissionQuest.com doesn&apos;t tell you what to choose. It helps you understand why one option fits better than another.
-              </p>
-            </div>
 
-            <div
-              className="lg:col-span-5 rounded-3xl border border-[#1e3a8a]/30 p-6 sm:p-8 text-white flex flex-col justify-between gap-5 shadow-md"
-              style={{ background: 'linear-gradient(145deg, #0b1e4d 0%, #16337a 60%, #1e40af 100%)' }}
-            >
-              <div className="space-y-3">
-                <h3
-                  className="text-xl sm:text-2xl font-bold text-white m-0"
-                  style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
-                >
-                  Education Decisions Should Feel Empowering
-                </h3>
-                <p className="text-sm text-[#dbeafe] leading-relaxed m-0">
-                  Parents want reassurance. Students want direction. Both deserve transparency. That&apos;s why AdmissionQuest exists to bring structure, clarity, and fairness into education search across India.
-                </p>
-                <p className="text-sm font-semibold text-white m-0">
-                  If you&apos;re serious about choosing right, AdmissionQuest.com belongs in your decision process.
-                </p>
+              {/* 4. How AdmissionQuest.com Actually Works */}
+              <div className="rounded-3xl bg-white border border-[#bfdbfe] shadow-sm p-6 sm:p-8 space-y-5">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h3
+                      className="text-xl sm:text-2xl font-bold text-[#0b1e4d] m-0"
+                      style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                    >
+                      {ed.how_heading || 'How AdmissionQuest.com Actually Works'}
+                    </h3>
+                    <p className="mt-1 text-sm text-[#334e7b] m-0">{ed.how_sub || 'No learning curve. No clutter.'}</p>
+                  </div>
+                  <span className="text-xs font-semibold text-[#1d4ed8]">
+                    {ed.how_tagline || 'That\u2019s how AdmissionQuest keeps the process honest.'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {steps.map((s: any) => (
+                    <div key={s.step} className="rounded-2xl bg-[#f8fbff] border border-[#dbeafe] p-5 space-y-1.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#1d4ed8]">{s.step}</span>
+                      <h4 className="text-sm sm:text-[15px] font-bold text-[#0b1e4d] m-0">{s.title}</h4>
+                      <p className="text-xs sm:text-[13.5px] leading-relaxed text-[#475569] m-0">{s.body}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2.5">
-                <Link
-                  href="/compare"
-                  className="px-4 py-2.5 rounded-xl bg-white text-[#0b1e4d] text-xs font-bold hover:bg-[#eff6ff] transition no-underline"
+
+              {/* 5. What You Gain & Empowering Closing */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <div className="lg:col-span-7 rounded-3xl bg-white border border-[#bfdbfe] shadow-sm p-6 sm:p-8 space-y-4">
+                  <h3
+                    className="text-xl sm:text-2xl font-bold text-[#0b1e4d] m-0"
+                    style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                  >
+                    {ed.gain_heading || 'What You Gain by Using AdmissionQuest'}
+                  </h3>
+                  <p className="text-sm text-[#334e7b] m-0">
+                    {ed.gain_sub || 'Time matters. Money matters. Peace of mind matters more.'}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {gains.map((gain: string) => (
+                      <div
+                        key={gain}
+                        className="rounded-xl bg-[#f8fbff] border border-[#dbeafe] px-4 py-3 text-xs sm:text-sm font-semibold text-[#0b1e4d] flex items-center gap-2.5"
+                      >
+                        <span className="w-2 h-2 rounded-full bg-[#1d4ed8] shrink-0" />
+                        <span>{gain}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs sm:text-sm font-medium text-[#475569] m-0 pt-1">
+                    {ed.gain_footer || 'AdmissionQuest.com doesn\u2019t tell you what to choose. It helps you understand why one option fits better than another.'}
+                  </p>
+                </div>
+
+                <div
+                  className="lg:col-span-5 rounded-3xl border border-[#1e3a8a]/30 p-6 sm:p-8 text-white flex flex-col justify-between gap-5 shadow-md"
+                  style={{ background: 'linear-gradient(145deg, #0b1e4d 0%, #16337a 60%, #1e40af 100%)' }}
                 >
-                  Compare Institutions →
-                </Link>
-                <Link
-                  href="/counselling"
-                  className="px-4 py-2.5 rounded-xl bg-[#f97316] text-white text-xs font-bold hover:brightness-110 transition no-underline"
-                >
-                  Free Counselling
-                </Link>
+                  <div className="space-y-3">
+                    <h3
+                      className="text-xl sm:text-2xl font-bold text-white m-0"
+                      style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                    >
+                      {ed.closing_heading || 'Education Decisions Should Feel Empowering'}
+                    </h3>
+                    <p className="text-sm text-[#dbeafe] leading-relaxed m-0">
+                      {ed.closing_p1 ||
+                        'Parents want reassurance. Students want direction. Both deserve transparency. That\u2019s why AdmissionQuest exists to bring structure, clarity, and fairness into education search across India.'}
+                    </p>
+                    <p className="text-sm font-semibold text-white m-0">
+                      {ed.closing_p2 || 'If you\u2019re serious about choosing right, AdmissionQuest.com belongs in your decision process.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2.5">
+                    <Link
+                      href="/compare"
+                      className="px-4 py-2.5 rounded-xl bg-white text-[#0b1e4d] text-xs font-bold hover:bg-[#eff6ff] transition no-underline"
+                    >
+                      {ed.closing_cta1 || 'Compare Institutions →'}
+                    </Link>
+                    <Link
+                      href="/counselling"
+                      className="px-4 py-2.5 rounded-xl bg-[#f97316] text-white text-xs font-bold hover:brightness-110 transition no-underline"
+                    >
+                      {ed.closing_cta2 || 'Free Counselling'}
+                    </Link>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
+        );
+      })()}
 
       <SiteFooter
         siteConfig={siteConfig}
         places={homepage?.places}
         popularCourses={homepage?.popular_courses}
       />
-      <EntryPromoModal />
+      <EntryPromoModal
+        floatingCtaLabel={siteConfig.floating_cta_label}
+        floatingCtaShortLabel={siteConfig.floating_cta_short_label}
+      />
     </>
   );
 };
