@@ -39,9 +39,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <DynamicFavicon />
         {children}
         <WebVitalsReporter />
-        <Script src="/three.min.js" strategy="beforeInteractive" />
-        <Script src="/home-fx.js" strategy="afterInteractive" />
-        <Script src="/aq-home-girl-fx.js" strategy="afterInteractive" />
+        <Script src="/three.min.js" strategy="lazyOnload" />
+        <Script src="/home-fx.js" strategy="lazyOnload" />
+        <Script src="/aq-home-girl-fx.js" strategy="lazyOnload" />
       </body>
     </html>
   );
