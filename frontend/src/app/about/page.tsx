@@ -122,7 +122,7 @@ export default function AboutPage() {
 
       <main className="flex-1">
         {/* Compact Light Ice-Blue Split Hero + Live Database Cards */}
-        <section className="relative overflow-hidden border-b border-[#bfdbfe] bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] py-8 sm:py-12">
+        <header className="relative overflow-hidden border-b border-[#bfdbfe] bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] py-6 sm:py-8">
           <div className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-[#3b82f6]/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 left-0 h-80 w-80 rounded-full bg-[#0d9488]/10 blur-3xl" />
 
@@ -204,10 +204,10 @@ export default function AboutPage() {
               ))}
             </div>
           </div>
-        </section>
+        </header>
 
         {/* Interactive Audience Switcher */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
           <div className="rounded-2xl border border-[#bfdbfe] bg-white p-6 sm:p-8 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e2e8f0] pb-5">
               <div>
@@ -338,7 +338,7 @@ export default function AboutPage() {
               </div>
             </div>
           )}
-        </section>
+        </div>
       </main>
 
       <SiteFooter />

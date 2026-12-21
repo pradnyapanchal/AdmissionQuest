@@ -38,7 +38,7 @@ export default function AdmissionsPage() {
     >
       <div className="space-y-10">
         {/* Step-by-Step Admissions Process */}
-        <section id="process" className="bg-white rounded-2xl border border-[#bfdbfe] p-7 shadow-sm">
+        <div id="process" className="bg-white rounded-2xl border border-[#bfdbfe] p-6 sm:p-7 shadow-sm">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#0d9488] mb-2">
             <CheckCircle2 className="w-4 h-4" /> Step-by-Step Admissions Process
           </div>
@@ -57,10 +57,10 @@ export default function AdmissionsPage() {
               </div>
             ))}
           </div>
-        </section>
+        </div>
 
         {/* Important Dates & Timelines */}
-        <section id="dates" className="bg-white rounded-2xl border border-[#bfdbfe] p-7 shadow-sm">
+        <div id="dates" className="bg-white rounded-2xl border border-[#bfdbfe] p-6 sm:p-7 shadow-sm">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#1d4ed8] mb-2">
             <Calendar className="w-4 h-4" /> Important Dates &amp; Deadlines (2026–27)
           </div>
@@ -94,10 +94,10 @@ export default function AdmissionsPage() {
               </ul>
             </div>
           </div>
-        </section>
+        </div>
 
         {/* Document Checklist & Scholarships */}
-        <section id="scholarships" className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div id="scholarships" className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-white rounded-2xl border border-[#bfdbfe] p-6 shadow-sm">
             <FileCheck2 className="w-6 h-6 text-[#1d4ed8] mb-3" />
             <h2 className="text-lg font-bold text-[#0b1e4d]">Required Document Checklist</h2>
@@ -126,11 +126,11 @@ export default function AdmissionsPage() {
               </Link>
             </div>
           </div>
-        </section>
+        </div>
 
         {/* Dynamic Guides from Super Admin About Us & Guides CRUD */}
         {guides.length > 0 && (
-          <section className="space-y-4">
+          <div className="space-y-4">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#1d4ed8]">
               <Sparkles className="w-4 h-4" /> Official Admission Guides
             </div>
@@ -150,7 +150,7 @@ export default function AdmissionsPage() {
                 </article>
               ))}
             </div>
-          </section>
+          </div>
         )}
       </div>
     </PublicPageShell>

@@ -61,12 +61,12 @@ export function PublicPageShell({
     >
       <SiteHeader hideStudentAuth={hideStudentAuth} />
 
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] border-b border-[#bfdbfe] text-[#0b1e4d] py-5 sm:py-7">
+      <header className="relative overflow-hidden bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] border-b border-[#bfdbfe] text-[#0b1e4d] py-4 sm:py-5">
         <div className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-[#3b82f6]/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-0 h-72 w-72 rounded-full bg-[#0d9488]/10 blur-3xl" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
               <button
                 type="button"
                 onClick={() => router.back()}
@@ -81,13 +81,13 @@ export function PublicPageShell({
               )}
             </div>
             <h1
-              className="text-2xl sm:text-3xl lg:text-[36px] font-bold tracking-tight text-[#0b1e4d] leading-tight m-0"
+              className="text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-tight text-[#0b1e4d] leading-tight m-0"
               style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
             >
               {cmsTitle || title}
             </h1>
             {(cmsSubtitle || subtitle) && (
-              <p className="mt-2 text-[#334e7b] text-sm sm:text-base leading-relaxed mb-0">
+              <p className="mt-1.5 text-[#334e7b] text-sm sm:text-base leading-relaxed mb-0">
                 {cmsSubtitle || subtitle}
               </p>
             )}
@@ -116,9 +116,9 @@ export function PublicPageShell({
             ))}
           </div>
         </div>
-      </section>
+      </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6">
         {children}
       </main>
 

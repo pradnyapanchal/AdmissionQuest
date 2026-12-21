@@ -56,7 +56,7 @@ export default function TopSchoolsPage() {
       <SiteHeader />
 
       {/* Band 1: Light Ice-Blue Hero Banner Matching Homepage Theme */}
-      <section className="w-full relative overflow-hidden pt-8 pb-10 md:pt-10 md:pb-14 bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] border-b border-[#bfdbfe] text-[#0b1e4d]">
+      <header className="w-full relative overflow-hidden py-5 sm:py-7 bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] border-b border-[#bfdbfe] text-[#0b1e4d]">
         <div className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-[#3b82f6]/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-0 h-80 w-80 rounded-full bg-[#0d9488]/10 blur-3xl" />
 
@@ -96,10 +96,10 @@ export default function TopSchoolsPage() {
             <span className="text-[#1d4ed8] font-bold">Algorithmic Scoring (Zero Sponsored Bias)</span>
           </div>
         </div>
-      </section>
+      </header>
 
       {/* Band 2 & 3: Curated Rankings Grid + Methodology Banner */}
-      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 md:px-12 lg:px-16 mt-8 sm:mt-10 pb-20">
+      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 md:px-12 lg:px-16 mt-5 sm:mt-6 pb-16">
         <FeaturedListingCarousel mode="boarding_school" />
 
         {/* Section Header Row */}
@@ -176,7 +176,7 @@ export default function TopSchoolsPage() {
         )}
 
         {/* Band 3: Light Methodology & Consultation CTA Banner */}
-        <section className="mt-12 rounded-2xl bg-white p-6 sm:p-8 text-[#0b1e4d] shadow-sm border border-[#bfdbfe] border-l-4 border-l-[#1d4ed8]">
+        <div className="mt-10 rounded-2xl bg-white p-6 sm:p-8 text-[#0b1e4d] shadow-sm border border-[#bfdbfe] border-l-4 border-l-[#1d4ed8]">
           <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-center">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f0fdfa] border border-[#99f6e4] px-3 py-1 text-xs font-bold text-[#0f766e] uppercase tracking-wider">
@@ -241,7 +241,7 @@ export default function TopSchoolsPage() {
               ))}
             </div>
           </div>
-        </section>
+        </div>
       </main>
 
       <SiteFooter />
