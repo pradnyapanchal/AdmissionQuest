@@ -496,8 +496,8 @@ export const BoardingSchoolProfileView: React.FC<BoardingSchoolProfileViewProps>
           {/* Main Identity Row: Arched Cover Image First on Mobile */}
           <div className="mt-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             {coverSrc && (
-              <div className="order-1 lg:order-2 w-full lg:w-[320px] xl:w-[360px] shrink-0 flex justify-center">
-                <div className="w-full max-w-[380px] h-[230px] sm:h-[260px] rounded-t-[150px] sm:rounded-t-[180px] rounded-b-2xl overflow-hidden border-2 border-white/50 shadow-2xl bg-[#0f2966]">
+              <div className="order-1 lg:order-2 w-full lg:w-[460px] xl:w-[520px] shrink-0 flex justify-center">
+                <div className="w-full max-w-[520px] h-[260px] sm:h-[330px] lg:h-[370px] rounded-t-[180px] sm:rounded-t-[220px] rounded-b-3xl overflow-hidden border-[3px] border-white/75 shadow-[0_24px_54px_rgba(5,16,48,0.45)] bg-[#0f2966]">
                   <img
                     src={coverSrc}
                     alt={`${data?.name || 'Boarding School'} campus`}

@@ -944,17 +944,37 @@ export const ProfileClient: React.FC<{
       {/* Unified Shared AdmissionQuest Navigation Header */}
       <SiteHeader />
 
-      {/* PROFILE HERO WITH EXACT 3D WAVE CUTOUT */}
+      {/* PROFILE HERO WITH ENHANCED EDITORIAL BACKDROP & LARGE CUTOUT */}
       <section
         ref={heroRef}
         className="relative overflow-hidden text-[#0B1B3F]"
         style={{
-          background: 'linear-gradient(135deg,#86ACD8 0%,#A8C4E7 48%,#DCE8F7 100%)',
+          background:
+            'radial-gradient(900px 460px at 88% 18%, rgba(37, 99, 235, 0.16), transparent 62%), radial-gradient(820px 480px at 10% 88%, rgba(13, 148, 136, 0.13), transparent 60%), linear-gradient(135deg, #dbeafe 0%, #ebf3ff 48%, #f6faff 100%)',
           minHeight: '580px',
-          padding: '28px 5% 44px',
+          padding: '28px 5% 48px',
           boxSizing: 'border-box',
         }}
       >
+        {/* Subtle Editorial Decorative Glows & Architectural Grid */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-20 w-[420px] h-[360px] rounded-full blur-3xl opacity-70"
+          style={{ background: 'radial-gradient(circle, rgba(37,99,235,0.22), transparent 70%)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-20 w-[380px] h-[320px] rounded-full blur-3xl opacity-70"
+          style={{ background: 'radial-gradient(circle, rgba(13,148,136,0.18), transparent 70%)' }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.22]"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(29, 78, 216, 0.28) 1px, transparent 1px)',
+            backgroundSize: '26px 26px',
+          }}
+        />
         {/* Top Back Button + Breadcrumb & Views Pill Bar */}
         <div className="relative z-30 mb-5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <nav aria-label="Breadcrumb" className="flex items-center gap-2.5 text-[#1F3559] min-w-0">
@@ -990,7 +1010,7 @@ export const ProfileClient: React.FC<{
 
         <div className="relative z-20 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7 lg:gap-10">
           {/* Info Column (2nd on mobile, 1st on desktop) */}
-          <div className="order-2 lg:order-1 w-full lg:w-[50%] flex flex-col gap-5" ref={infoRef}>
+          <div className="order-2 lg:order-1 w-full lg:w-[45%] flex flex-col gap-5" ref={infoRef}>
           {/* Overlapping Logo + Campus Mini-Photo / Icon Stack */}
           <div className="relative w-fit">
             <div className="w-[76px] h-[76px] rounded-[18px] bg-white p-1.5 flex items-center justify-center shadow-[0_8px_20px_rgba(10,53,120,.15)] overflow-hidden">
@@ -1134,9 +1154,9 @@ export const ProfileClient: React.FC<{
           </div>
         </div>
 
-          {/* Cover Image with Arched-Top Rectangular Cutout (1st on mobile, right on desktop) */}
-          <div className="order-1 lg:order-2 relative w-full lg:w-[46%] flex justify-center lg:justify-end">
-            <div className="relative w-full max-w-[520px] h-[250px] sm:h-[320px] lg:h-[400px] rounded-t-[160px] sm:rounded-t-[220px] rounded-b-2xl overflow-hidden bg-[#DCEEFB] border-[3px] border-white/85 shadow-[0_20px_48px_rgba(8,33,79,0.22)]">
+          {/* Cover Image with Large Arched-Top Rectangular Cutout (1st on mobile, right on desktop) */}
+          <div className="order-1 lg:order-2 relative w-full lg:w-[53%] flex justify-center lg:justify-end">
+            <div className="relative w-full max-w-[680px] h-[280px] sm:h-[380px] lg:h-[470px] rounded-t-[180px] sm:rounded-t-[260px] rounded-b-3xl overflow-hidden bg-[#DCEEFB] border-[4px] border-white/95 shadow-[0_28px_64px_-16px_rgba(8,33,79,0.28)]">
               {coverImg ? (
                 <img
                   src={coverImg}
