@@ -3,8 +3,7 @@ import type { Metadata } from 'next';
 import { ListingClient } from '@/components/ListingClient';
 import { buildListingJsonLd, buildListingSEO, fetchListingInitialData, SITE_URL } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 60;
 
 function formatCityFromSlug(slug: string): string {
   return decodeURIComponent(slug || '')

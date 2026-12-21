@@ -37,15 +37,7 @@ export function EntryPromoModal({
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  useEffect(() => {
-    try {
-      const dismissed = sessionStorage.getItem('aq_promo_dismissed');
-      if (!dismissed) {
-        const t = setTimeout(() => setOpen(true), 1200);
-        return () => clearTimeout(t);
-      }
-    } catch {}
-  }, []);
+  // Modal opens on floating CTA click rather than auto-popping on initial page load
 
   const close = () => {
     setOpen(false);

@@ -12,8 +12,7 @@ import {
 } from '@/lib/seo';
 import { AQCategory, getAdmissionQuestFaqs } from '@/lib/admissionquestTemplates';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 60;
 
 type BoardingSearchParams = {
   search?: string;

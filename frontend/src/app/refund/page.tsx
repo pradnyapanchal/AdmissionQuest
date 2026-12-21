@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { LegalDocumentClient } from '@/components/LegalDocumentClient';
 import { SITE_URL } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Refund & Cancellation Policy - AdmissionQuest.com',

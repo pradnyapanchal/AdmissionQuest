@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { AboutClient } from '@/components/AboutClient';
 import { SITE_URL } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'About AdmissionQuest – Verified Boarding Schools & Colleges in India',

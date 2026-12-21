@@ -48,7 +48,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 async function fetchInitialHomeData() {
   const origin =

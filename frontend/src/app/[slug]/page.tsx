@@ -12,8 +12,7 @@ import {
 } from '@/lib/seo';
 import { AQCategory, getAdmissionQuestFaqs } from '@/lib/admissionquestTemplates';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 60;
 
 const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL || 'https://admissionquest-production.up.railway.app/api'
