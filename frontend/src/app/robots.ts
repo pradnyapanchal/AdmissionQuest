@@ -2,19 +2,6 @@ import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/seo';
 
 export default function robots(): MetadataRoute.Robots {
-  const isStaging = SITE_URL.includes('191.215.52.117') || SITE_URL.includes('localhost');
-
-  if (isStaging) {
-    return {
-      rules: [
-        {
-          userAgent: '*',
-          disallow: '/',
-        },
-      ],
-    };
-  }
-
   const publicAllow = [
     '/',
     '/colleges',
