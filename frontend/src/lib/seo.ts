@@ -650,11 +650,21 @@ export function buildOrganizationAndWebsiteJsonLd({
 } = {}) {
   const graph: any[] = [
     {
-      '@type': 'Organization',
+      '@type': ['Organization', 'EducationalOrganization'],
+      '@id': `${SITE_URL}/#organization`,
       name: 'AdmissionQuest',
       alternateName: 'AdmissionQuest.com',
+      description:
+        'India’s verified education discovery and admissions guidance platform for Boarding Schools, Engineering Colleges, and Management Institutes.',
       url: `${SITE_URL}/`,
-      logo: `${SITE_URL}/logo.png`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${SITE_URL}/logo.png`,
+      },
+      address: {
+        '@type': 'PostalAddress',
+        addressCountry: 'IN',
+      },
       contactPoint: {
         '@type': 'ContactPoint',
         telephone: phone,
@@ -666,11 +676,16 @@ export function buildOrganizationAndWebsiteJsonLd({
     },
     {
       '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
       name: 'AdmissionQuest',
       url: `${SITE_URL}/`,
+      publisher: { '@id': `${SITE_URL}/#organization` },
       potentialAction: {
         '@type': 'SearchAction',
-        target: `${SITE_URL}/colleges?search={search_term_string}`,
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: `${SITE_URL}/colleges?search={search_term_string}`,
+        },
         'query-input': 'required name=search_term_string',
       },
     },

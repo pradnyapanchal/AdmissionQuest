@@ -7,6 +7,7 @@ import { ArrowLeft } from 'lucide-react';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { api } from '@/lib/api';
+import { SITE_URL } from '@/lib/seo';
 
 interface PublicPageShellProps {
   title: string;
@@ -65,6 +66,30 @@ export function PublicPageShell({
           'linear-gradient(180deg, #eef4fd 0%, #f8fbff 48%, #eaf2ff 100%)',
       }}
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'WebPage',
+                name: cmsTitle || title,
+                description: cmsSubtitle || subtitle || '',
+                url: `${SITE_URL}${pathname}`,
+                isPartOf: { '@type': 'WebSite', name: 'AdmissionQuest', url: `${SITE_URL}/` },
+              },
+              {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                  { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+                  { '@type': 'ListItem', position: 2, name: cmsTitle || title, item: `${SITE_URL}${pathname}` },
+                ],
+              },
+            ],
+          }),
+        }}
+      />
       <SiteHeader hideStudentAuth={hideStudentAuth} />
 
       <header className="relative overflow-hidden bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] border-b border-[#bfdbfe] text-[#0b1e4d] py-5 sm:py-6">
