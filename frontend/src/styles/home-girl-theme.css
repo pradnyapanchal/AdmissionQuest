@@ -3882,12 +3882,12 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     font-size: 0.8rem !important;
   }
   body.aq-home-light .aq-artfy-stage {
-    height: 218px !important;
+    height: 375px !important;
   }
   body.aq-home-light .aq-artfy-card {
-    width: 132px !important;
-    height: 186px !important;
-    border-radius: 14px !important;
+    width: 246px !important;
+    height: 345px !important;
+    border-radius: 18px !important;
   }
   body.aq-home-light .aq-artfy-card-foot {
     padding: 8px 10px !important;

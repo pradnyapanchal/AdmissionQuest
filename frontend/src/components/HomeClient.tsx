@@ -1648,7 +1648,7 @@ export const HomeClient: React.FC<{
                           >
                             <div className="w-full h-full flex flex-col bg-white rounded-[inherit] overflow-hidden">
                               {/* Top Unobstructed Campus Photo */}
-                              <div className="relative w-full h-[54%] bg-[#dbeafe] overflow-hidden shrink-0">
+                              <div className="relative w-full h-[42%] sm:h-[52%] bg-[#dbeafe] overflow-hidden shrink-0">
                                 <img
                                   src={imgUrl || (isBs ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg')}
                                   alt={`${name} campus`}

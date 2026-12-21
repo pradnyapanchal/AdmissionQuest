@@ -40,6 +40,18 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isPopRef = useRef(false);
   const prevPathRef = useRef(pathname);
+  const didMountRef = useRef(false);
+
+  useEffect(() => {
+    const key = `aq_scroll_${pathname}`;
+    const onScroll = () => {
+      try {
+        sessionStorage.setItem(key, String(window.scrollY));
+      } catch {}
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [pathname]);
 
   useEffect(() => {
     const onPop = () => {
@@ -50,10 +62,30 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
   }, []);
 
   useEffect(() => {
+    const restoreSaved = () => {
+      try {
+        const saved = Number(sessionStorage.getItem(`aq_scroll_${pathname}`) || '0');
+        if (saved > 0) {
+          window.scrollTo({ top: saved, left: 0, behavior: 'auto' });
+          setTimeout(() => window.scrollTo({ top: saved, left: 0, behavior: 'auto' }), 120);
+        }
+      } catch {}
+    };
+
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      const navEntry = performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined;
+      if (navEntry?.type === 'reload' || navEntry?.type === 'back_forward') {
+        restoreSaved();
+      }
+      return;
+    }
+
     if (prevPathRef.current === pathname) return;
     prevPathRef.current = pathname;
     if (isPopRef.current) {
       isPopRef.current = false;
+      restoreSaved();
       return;
     }
     if (!window.location.hash) {
