@@ -1353,60 +1353,101 @@ export const ListingClient: React.FC<{
               )}
 
               <div className="gr listing-one-col">
-                {items.map((item: any) =>
-                  mode === 'boarding_school' ? (
-                    <TicketCard
+                {items.map((item: any, idx: number) => {
+                  const accents = [
+                    { border: '#1d4ed8', soft: 'rgba(29,78,216,0.14)', topArc: false },
+                    { border: '#0d9488', soft: 'rgba(13,148,136,0.14)', topArc: true },
+                    { border: '#2563eb', soft: 'rgba(37,99,235,0.14)', topArc: true },
+                    { border: '#0284c7', soft: 'rgba(2,132,199,0.14)', topArc: false },
+                  ];
+                  const acc = accents[idx % accents.length];
+                  return (
+                    <div
                       key={item.id}
-                      id={item.id}
-                      slug={item.slug}
-                      name={item.name}
-                      city={item.city}
-                      state={item.state}
-                      badge={item.boarding_type || 'Boarding'}
-                      chips={item.boards?.length ? item.boards : [item.gender_type || 'Co-ed']}
-                      feeText={
-                        item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined
-                      }
-                      href={`/boarding-school/${item.slug}`}
-                      imageUrl={item.cover_image || item.cover_image_url}
-                      imageAlt={item.image_alt_text}
-                      rating={item.rating}
-                      viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : null}
-                      establishedYear={item.established_year}
-                      gradesOffered={item.grades_offered}
-                      genderType={item.gender_type}
-                      medium={item.medium_of_instruction}
-                      shortDescription={item.short_description}
-                      isVerified={item.is_verified === true}
-                    />
-                  ) : (
-                    <TicketCard
-                      key={item.id}
-                      id={item.id}
-                      slug={item.slug}
-                      name={item.name}
-                      city={item.city}
-                      state={item.state}
-                      badge={item.ownership || 'College'}
-                      chips={item.top_courses?.length ? item.top_courses : item.sections || ['College']}
-                      feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
-                      href={`/college/${item.slug}`}
-                      imageUrl={item.cover_image || item.cover_image_url}
-                      imageAlt={item.image_alt_text}
-                      rating={item.rating}
-                      viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : null}
-                      establishedYear={item.established_year}
-                      accreditation={item.accreditation}
-                      exams={item.exams}
-                      highestPackageLpa={item.highest_package_lpa}
-                      averagePackageLpa={item.average_package_lpa}
-                      coursesCount={item.courses_count}
-                      bestRank={item.best_rank}
-                      shortDescription={item.short_description}
-                      isVerified={item.is_verified === true}
-                    />
-                  )
-                )}
+                      className="group relative p-2 rounded-[26px] border border-[#0b1e4d]/20 bg-white/45 transition-all duration-300"
+                      style={{ boxShadow: `0 14px 30px -16px ${acc.soft}` }}
+                    >
+                      {acc.topArc ? (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-[2px] -left-[2px] w-14 h-14 rounded-tl-[26px] border-t-[4px] border-l-[4px] transition-all duration-300 group-hover:w-16 group-hover:h-16"
+                          style={{ borderColor: acc.border }}
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -bottom-[2px] -left-[2px] w-14 h-14 rounded-bl-[26px] border-b-[4px] border-l-[4px] transition-all duration-300 group-hover:w-16 group-hover:h-16"
+                          style={{ borderColor: acc.border }}
+                        />
+                      )}
+                      {acc.topArc ? (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -bottom-[2px] -right-[2px] w-12 h-12 rounded-br-[26px] border-b-[4px] border-r-[4px] opacity-75 transition-all duration-300 group-hover:w-14 group-hover:h-14"
+                          style={{ borderColor: acc.border }}
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -top-[2px] -right-[2px] w-12 h-12 rounded-tr-[26px] border-t-[4px] border-r-[4px] opacity-75 transition-all duration-300 group-hover:w-14 group-hover:h-14"
+                          style={{ borderColor: acc.border }}
+                        />
+                      )}
+                      <div className="relative z-10">
+                        {mode === 'boarding_school' ? (
+                          <TicketCard
+                            id={item.id}
+                            slug={item.slug}
+                            name={item.name}
+                            city={item.city}
+                            state={item.state}
+                            badge={item.boarding_type || 'Boarding'}
+                            chips={item.boards?.length ? item.boards : [item.gender_type || 'Co-ed']}
+                            feeText={
+                              item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined
+                            }
+                            href={`/boarding-school/${item.slug}`}
+                            imageUrl={item.cover_image || item.cover_image_url}
+                            imageAlt={item.image_alt_text}
+                            rating={item.rating}
+                            viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : null}
+                            establishedYear={item.established_year}
+                            gradesOffered={item.grades_offered}
+                            genderType={item.gender_type}
+                            medium={item.medium_of_instruction}
+                            shortDescription={item.short_description}
+                            isVerified={item.is_verified === true}
+                          />
+                        ) : (
+                          <TicketCard
+                            id={item.id}
+                            slug={item.slug}
+                            name={item.name}
+                            city={item.city}
+                            state={item.state}
+                            badge={item.ownership || 'College'}
+                            chips={item.top_courses?.length ? item.top_courses : item.sections || ['College']}
+                            feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
+                            href={`/college/${item.slug}`}
+                            imageUrl={item.cover_image || item.cover_image_url}
+                            imageAlt={item.image_alt_text}
+                            rating={item.rating}
+                            viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : null}
+                            establishedYear={item.established_year}
+                            accreditation={item.accreditation}
+                            exams={item.exams}
+                            highestPackageLpa={item.highest_package_lpa}
+                            averagePackageLpa={item.average_package_lpa}
+                            coursesCount={item.courses_count}
+                            bestRank={item.best_rank}
+                            shortDescription={item.short_description}
+                            isVerified={item.is_verified === true}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               {/* CRAWLABLE PAGINATION */}
