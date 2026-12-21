@@ -2846,14 +2846,17 @@ export const ProfileClient: React.FC<{
                           const fullUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
                           return (
                             <>
-                              <iframe
-                                title={`${data.name} Map`}
-                                className="w-full h-[280px] sm:h-[340px] border-0 block"
-                                loading="lazy"
-                                allowFullScreen
-                                referrerPolicy="no-referrer-when-downgrade"
-                                src={embedSrc}
-                              />
+                              <div className="relative w-full h-[280px] sm:h-[340px] overflow-hidden bg-[#e8eef7]">
+                                <iframe
+                                  title={`${data.name} Map`}
+                                  width="100%"
+                                  height="100%"
+                                  className="absolute inset-0 w-full h-full border-0 block"
+                                  allowFullScreen
+                                  referrerPolicy="no-referrer-when-downgrade"
+                                  src={embedSrc}
+                                />
+                              </div>
                               <div className="px-3.5 py-2.5 bg-white border-t border-[#c7d8f5] flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <span className="text-slate-500 tabular-nums">
                                   {hasCoords ? `${data.latitude}, ${data.longitude}` : [data.city, data.state].filter(Boolean).join(', ')}

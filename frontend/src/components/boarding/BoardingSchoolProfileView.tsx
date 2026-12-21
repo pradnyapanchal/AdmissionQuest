@@ -1366,11 +1366,12 @@ export const BoardingSchoolProfileView: React.FC<BoardingSchoolProfileViewProps>
                 const fullUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
                 return (
                   <div className="mt-3 space-y-2">
-                    <div className="rounded-xl overflow-hidden border border-blue-200 bg-[#f4f8ff] w-full">
+                    <div className="relative rounded-xl overflow-hidden border border-blue-200 bg-[#e8eef7] w-full h-[240px]">
                       <iframe
                         title={`${data?.name || 'School'} Map`}
-                        className="w-full h-[220px] border-0 block"
-                        loading="lazy"
+                        width="100%"
+                        height="100%"
+                        className="absolute inset-0 w-full h-full border-0 block"
                         allowFullScreen
                         referrerPolicy="no-referrer-when-downgrade"
                         src={embedSrc}
