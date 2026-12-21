@@ -41,16 +41,24 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
   const isPopRef = useRef(false);
   const prevPathRef = useRef(pathname);
   const didMountRef = useRef(false);
+  const restoringRef = useRef(false);
 
   useEffect(() => {
     const key = `aq_scroll_${pathname}`;
-    const onScroll = () => {
+    const savePos = () => {
+      if (restoringRef.current) return;
       try {
         sessionStorage.setItem(key, String(window.scrollY));
       } catch {}
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('scroll', savePos, { passive: true });
+    window.addEventListener('pagehide', savePos);
+    window.addEventListener('beforeunload', savePos);
+    return () => {
+      window.removeEventListener('scroll', savePos);
+      window.removeEventListener('pagehide', savePos);
+      window.removeEventListener('beforeunload', savePos);
+    };
   }, [pathname]);
 
   useEffect(() => {
@@ -66,10 +74,20 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
       try {
         const saved = Number(sessionStorage.getItem(`aq_scroll_${pathname}`) || '0');
         if (saved > 0) {
-          window.scrollTo({ top: saved, left: 0, behavior: 'auto' });
-          setTimeout(() => window.scrollTo({ top: saved, left: 0, behavior: 'auto' }), 120);
+          restoringRef.current = true;
+          const jump = () => window.scrollTo({ top: saved, left: 0, behavior: 'auto' });
+          jump();
+          requestAnimationFrame(jump);
+          setTimeout(jump, 60);
+          setTimeout(jump, 180);
+          setTimeout(() => {
+            jump();
+            restoringRef.current = false;
+          }, 380);
         }
-      } catch {}
+      } catch {
+        restoringRef.current = false;
+      }
     };
 
     if (!didMountRef.current) {

@@ -2755,10 +2755,6 @@ body.aq-home-light section#packages {
     linear-gradient(180deg, #ecfdf8 0%, #eaf5ff 52%, #f0f9ff 100%) !important;
   padding: 64px 0 !important;
 }
-body.aq-home-light section.hxs {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 620px;
-}
 body.aq-home-light section.hxs .hd {
   margin-bottom: 24px !important;
   align-items: center !important;
