@@ -110,15 +110,21 @@ export default function AboutPage() {
   const fmt = (n?: number) => (typeof n === 'number' ? n.toLocaleString('en-IN') : '—');
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0c2042] text-slate-100">
+    <div
+      className="min-h-screen flex flex-col text-[#0b1e4d]"
+      style={{
+        backgroundColor: '#eef5ff',
+        backgroundImage: 'linear-gradient(180deg, #eef4fd 0%, #f8fbff 50%, #eaf2ff 100%)',
+      }}
+    >
       {/* Unified Shared AdmissionQuest Navigation Header */}
       <SiteHeader />
 
       <main className="flex-1">
-        {/* Distinct Split Architectural Hero + Real-Time Database Bento */}
-        <section className="relative overflow-hidden border-b border-blue-400/15 bg-gradient-to-b from-[#071636] via-[#051129] to-[#0c2042] py-14 sm:py-20">
-          <div className="pointer-events-none absolute -top-28 right-0 h-96 w-96 rounded-full bg-cyan-500/15 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 left-0 h-80 w-80 rounded-full bg-blue-600/15 blur-3xl" />
+        {/* Light Ice-Blue Split Hero + Live Database Bento */}
+        <section className="relative overflow-hidden border-b border-[#bfdbfe] bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] py-12 sm:py-16">
+          <div className="pointer-events-none absolute -top-28 right-0 h-96 w-96 rounded-full bg-[#3b82f6]/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 left-0 h-80 w-80 rounded-full bg-[#0d9488]/10 blur-3xl" />
 
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-5">
@@ -126,32 +132,35 @@ export default function AboutPage() {
                 <button
                   type="button"
                   onClick={() => router.back()}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/30 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-white/10 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#bfdbfe] bg-white px-3 py-1 text-xs font-bold text-[#0b1e4d] hover:border-[#1d4ed8] cursor-pointer shadow-2xs"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" /> Back
                 </button>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-1 text-[11px] font-semibold text-cyan-200">
-                  <Sparkles className="w-3.5 h-3.5 text-teal-300" /> {cfg.hero_badge}
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#bfdbfe] bg-white px-3.5 py-1 text-xs font-extrabold text-[#1d4ed8] shadow-2xs">
+                  <Sparkles className="w-3.5 h-3.5 text-[#0d9488]" /> {cfg.hero_badge}
                 </span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-white">
+              <h1
+                className="text-3xl sm:text-5xl font-bold tracking-tight leading-tight text-[#0b1e4d] m-0"
+                style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+              >
                 {cfg.hero_title}{' '}
-                <span className="bg-gradient-to-r from-teal-300 via-cyan-300 to-[#7db4ff] text-transparent bg-clip-text">
+                <span className="bg-gradient-to-r from-[#1d4ed8] to-[#0d9488] text-transparent bg-clip-text">
                   {cfg.hero_highlight}
                 </span>
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+              <p className="text-base sm:text-[17px] text-[#334e7b] leading-relaxed max-w-2xl">
                 {cfg.hero_subtitle}
               </p>
 
               <div className="flex flex-wrap gap-3 pt-1">
-                <Link href="/colleges" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs sm:text-sm font-bold shadow-lg hover:brightness-110">
+                <Link href="/colleges" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#0b1e4d] text-white text-sm font-bold shadow-md hover:brightness-110 no-underline">
                   Explore Colleges <ArrowRight className="w-4 h-4" />
                 </Link>
-                <Link href="/boarding-schools" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-blue-400/30 bg-white/5 hover:bg-white/10 text-white text-xs sm:text-sm font-semibold">
-                  Explore Boarding Schools <ArrowRight className="w-4 h-4" />
+                <Link href="/boarding-schools" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#bfdbfe] bg-white hover:border-[#1d4ed8] text-[#0b1e4d] text-sm font-bold shadow-2xs no-underline">
+                  Explore Boarding Schools <ArrowRight className="w-4 h-4 text-[#1d4ed8]" />
                 </Link>
               </div>
             </div>
@@ -160,35 +169,35 @@ export default function AboutPage() {
             <div className="lg:col-span-5 grid grid-cols-2 gap-3.5">
               {[
                 {
-                  icon: <Building2 className="w-5 h-5 text-cyan-300" />,
+                  icon: <Building2 className="w-5 h-5 text-[#1d4ed8]" />,
                   val: fmt(stats?.total_institutions),
                   label: 'Published Institutions',
                   sub: 'Live in AdmissionQuest DB',
                 },
                 {
-                  icon: <GraduationCap className="w-5 h-5 text-teal-300" />,
+                  icon: <GraduationCap className="w-5 h-5 text-[#0d9488]" />,
                   val: fmt(stats?.engineering_colleges),
                   label: 'Engineering Colleges',
                   sub: `${fmt(stats?.management_colleges)} Management B-Schools`,
                 },
                 {
-                  icon: <MapPin className="w-5 h-5 text-[#7db4ff]" />,
+                  icon: <MapPin className="w-5 h-5 text-[#2563eb]" />,
                   val: fmt(stats?.states_covered),
                   label: 'States & UTs Covered',
                   sub: `Across ${fmt(stats?.cities_covered)} Indian cities`,
                 },
                 {
-                  icon: <ShieldCheck className="w-5 h-5 text-emerald-300" />,
+                  icon: <ShieldCheck className="w-5 h-5 text-emerald-600" />,
                   val: fmt(stats?.verified_count),
                   label: 'Verified Profiles',
                   sub: `${fmt(stats?.boarding_schools)} Boarding Schools listed`,
                 },
               ].map((card) => (
-                <div key={card.label} className="rounded-2xl border border-blue-400/20 bg-[#112b57]/80 backdrop-blur p-5 shadow-lg">
+                <div key={card.label} className="rounded-2xl border border-[#bfdbfe] bg-white p-5 shadow-sm">
                   <div className="mb-2">{card.icon}</div>
-                  <div className="text-2xl sm:text-3xl font-black text-white">{card.val}</div>
-                  <div className="text-xs font-bold text-slate-200 mt-1">{card.label}</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">{card.sub}</div>
+                  <div className="text-2xl sm:text-3xl font-black text-[#0b1e4d]">{card.val}</div>
+                  <div className="text-xs font-bold text-[#1e3a8a] mt-1">{card.label}</div>
+                  <div className="text-[11px] text-[#4d6288] mt-0.5">{card.sub}</div>
                 </div>
               ))}
             </div>
@@ -196,12 +205,17 @@ export default function AboutPage() {
         </section>
 
         {/* Interactive Audience Switcher */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14 space-y-14">
-          <div className="rounded-2xl border border-blue-400/20 bg-[#112b57] p-6 sm:p-8 shadow-xl">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-blue-400/15 pb-5">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-12">
+          <div className="rounded-2xl border border-[#bfdbfe] bg-white p-6 sm:p-8 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e2e8f0] pb-5">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-cyan-300">WHO WE SERVE</div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-white mt-1">Three Dedicated Discovery Experiences</h2>
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#1d4ed8]">WHO WE SERVE</div>
+                <h2
+                  className="text-xl sm:text-2xl font-bold text-[#0b1e4d] mt-1 m-0"
+                  style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+                >
+                  Three Dedicated Discovery Experiences
+                </h2>
               </div>
               <div className="flex flex-wrap gap-2">
                 {[
@@ -215,8 +229,8 @@ export default function AboutPage() {
                     onClick={() => setAudienceTab(t.id as any)}
                     className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                       audienceTab === t.id
-                        ? 'bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white'
-                        : 'bg-[#051028] border border-blue-400/25 text-slate-300 hover:text-white'
+                        ? 'bg-[#0b1e4d] text-white shadow-sm'
+                        : 'bg-[#f4f8ff] border border-[#bfdbfe] text-[#0b1e4d] hover:border-[#1d4ed8]'
                     }`}
                   >
                     {t.label}
@@ -225,26 +239,26 @@ export default function AboutPage() {
               </div>
             </div>
 
-            <div className="pt-6 grid md:grid-cols-3 gap-5 text-xs sm:text-sm text-slate-300">
+            <div className="pt-6 grid md:grid-cols-3 gap-5 text-sm text-[#334e7b]">
               {audienceTab === 'engineering' && (
                 <>
-                  <div className="p-4 rounded-xl bg-[#051028] border border-blue-400/15"><strong className="text-white block mb-1">Cutoffs &amp; Entrance Exams</strong>Compare JEE Main, GATE, BITSAT, and state counselling cutoffs side-by-side.</div>
-                  <div className="p-4 rounded-xl bg-[#051028] border border-blue-400/15"><strong className="text-white block mb-1">Branch-Wise Fees &amp; Intake</strong>Transparent tuition, hostel fees, and approved AICTE seat matrices.</div>
-                  <div className="p-4 rounded-xl bg-[#051028] border border-blue-400/15"><strong className="text-white block mb-1">Verified Placement Packages</strong>Median, average, and highest CTC alongside top campus recruiters.</div>
+                  <div className="p-4 rounded-xl bg-[#f8fbff] border border-[#dbeafe]"><strong className="text-[#0b1e4d] block mb-1">Cutoffs &amp; Entrance Exams</strong>Compare JEE Main, GATE, BITSAT, and state counselling cutoffs side-by-side.</div>
+                  <div className="p-4 rounded-xl bg-[#f8fbff] border border-[#dbeafe]"><strong className="text-[#0b1e4d] block mb-1">Branch-Wise Fees &amp; Intake</strong>Transparent tuition, hostel fees, and approved AICTE seat matrices.</div>
+                  <div className="p-4 rounded-xl bg-[#f8fbff] border border-[#dbeafe]"><strong className="text-[#0b1e4d] block mb-1">Verified Placement Packages</strong>Median, average, and highest CTC alongside top campus recruiters.</div>
                 </>
               )}
               {audienceTab === 'management' && (
                 <>
-                  <div className="p-4 rounded-xl bg-[#051028] border border-blue-400/15"><strong className="text-white block mb-1">MBA / PGDM / BBA Programmes</strong>Filter by CAT, XAT, NMAT, SNAP, and CMAT acceptance across India.</div>
-                  <div className="p-4 rounded-xl bg-[#051028] border border-blue-400/15"><strong className="text-white block mb-1">ROI &amp; Total Fee Clarity</strong>Compare total programme fees against verified median placement outcomes.</div>
-                  <div className="p-4 rounded-xl bg-[#051028] border border-blue-400/15"><strong className="text-white block mb-1">GD-PI &amp; WAT Preparation</strong>Track shortlist timelines, scholarships, and partner B-school deadlines.</div>
+                  <div className="p-4 rounded-xl bg-[#f8fbff] border border-[#dbeafe]"><strong className="text-[#0b1e4d] block mb-1">MBA / PGDM / BBA Programmes</strong>Filter by CAT, XAT, NMAT, SNAP, and CMAT acceptance across India.</div>
+                  <div className="p-4 rounded-xl bg-[#f8fbff] border border-[#dbeafe]"><strong className="text-[#0b1e4d] block mb-1">ROI &amp; Total Fee Clarity</strong>Compare total programme fees against verified median placement outcomes.</div>
+                  <div className="p-4 rounded-xl bg-[#f8fbff] border border-[#dbeafe]"><strong className="text-[#0b1e4d] block mb-1">GD-PI &amp; WAT Preparation</strong>Track shortlist timelines, scholarships, and partner B-school deadlines.</div>
                 </>
               )}
               {audienceTab === 'boarding' && (
                 <>
-                  <div className="p-4 rounded-xl bg-[#051028] border border-blue-400/15"><strong className="text-white block mb-1">CBSE, ICSE, IB &amp; Cambridge</strong>Compare Full Boarding, Day-cum-Boarding, and Weekly Boarding campuses.</div>
-                  <div className="p-4 rounded-xl bg-[#051028] border border-blue-400/15"><strong className="text-white block mb-1">Class-Wise Fee &amp; Pastoral Care</strong>Upfront annual, monthly, and admission fees with student-teacher ratios.</div>
-                  <div className="p-4 rounded-xl bg-[#051028] border border-blue-400/15"><strong className="text-white block mb-1">Campus Safety &amp; Facilities</strong>Inspect residential dorms, sports complexes, labs, and verified gallery photos.</div>
+                  <div className="p-4 rounded-xl bg-[#f8fbff] border border-[#dbeafe]"><strong className="text-[#0b1e4d] block mb-1">CBSE, ICSE, IB &amp; Cambridge</strong>Compare Full Boarding, Day-cum-Boarding, and Weekly Boarding campuses.</div>
+                  <div className="p-4 rounded-xl bg-[#f8fbff] border border-[#dbeafe]"><strong className="text-[#0b1e4d] block mb-1">Class-Wise Fee &amp; Pastoral Care</strong>Upfront annual, monthly, and admission fees with student-teacher ratios.</div>
+                  <div className="p-4 rounded-xl bg-[#f8fbff] border border-[#dbeafe]"><strong className="text-[#0b1e4d] block mb-1">Campus Safety &amp; Facilities</strong>Inspect residential dorms, sports complexes, labs, and verified gallery photos.</div>
                 </>
               )}
             </div>
@@ -253,22 +267,27 @@ export default function AboutPage() {
           {/* Story + 3 Commitments (Controlled by Super Admin) */}
           <div className="grid lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
-              <div className="text-xs font-bold uppercase tracking-wider text-teal-300">{cfg.story_eyebrow}</div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">{cfg.story_heading}</h2>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{cfg.story_p1}</p>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{cfg.story_p2}</p>
+              <div className="text-xs font-extrabold uppercase tracking-wider text-[#0d9488]">{cfg.story_eyebrow}</div>
+              <h2
+                className="text-2xl sm:text-3xl font-bold text-[#0b1e4d] tracking-tight m-0"
+                style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+              >
+                {cfg.story_heading}
+              </h2>
+              <p className="text-base text-[#334e7b] leading-relaxed">{cfg.story_p1}</p>
+              <p className="text-base text-[#334e7b] leading-relaxed">{cfg.story_p2}</p>
             </div>
-            <div className="lg:col-span-5 rounded-2xl border border-cyan-400/25 bg-[#112b57] p-6 sm:p-7 shadow-xl">
-              <h3 className="text-base font-bold text-white">{cfg.commitments_title}</h3>
-              <ul className="mt-4 space-y-3.5 text-xs sm:text-sm text-slate-300">
+            <div className="lg:col-span-5 rounded-2xl border border-[#bfdbfe] border-l-4 border-l-[#1d4ed8] bg-white p-6 sm:p-7 shadow-sm">
+              <h3 className="text-base font-bold text-[#0b1e4d]">{cfg.commitments_title}</h3>
+              <ul className="mt-4 space-y-3.5 text-sm text-[#334e7b]">
                 {[
                   [cfg.commitment_1_title, cfg.commitment_1_desc],
                   [cfg.commitment_2_title, cfg.commitment_2_desc],
                   [cfg.commitment_3_title, cfg.commitment_3_desc],
                 ].map(([t, d]) => (
                   <li key={t} className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
-                    <span><strong className="text-white">{t}</strong> {d}</span>
+                    <CheckCircle2 className="w-4 h-4 text-[#0d9488] shrink-0 mt-0.5" />
+                    <span><strong className="text-[#0b1e4d]">{t}</strong> {d}</span>
                   </li>
                 ))}
               </ul>
@@ -278,18 +297,18 @@ export default function AboutPage() {
           {/* 4 Pillars Grid */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {[
-              { icon: <ShieldCheck className="w-6 h-6 text-teal-300" />, title: cfg.pillar_1_title, desc: cfg.pillar_1_desc, href: '/colleges', cta: 'Browse Directory →' },
-              { icon: <Compass className="w-6 h-6 text-cyan-300" />, title: cfg.pillar_2_title, desc: cfg.pillar_2_desc, href: '/compare', cta: 'Compare Campuses →' },
-              { icon: <Award className="w-6 h-6 text-[#7db4ff]" />, title: cfg.pillar_3_title, desc: cfg.pillar_3_desc, href: '/counselling', cta: 'Talk to Counsellor →' },
-              { icon: <Building2 className="w-6 h-6 text-emerald-300" />, title: cfg.pillar_4_title, desc: cfg.pillar_4_desc, href: '/institution/register', cta: 'Claim Institution →' },
+              { icon: <ShieldCheck className="w-6 h-6 text-[#0d9488]" />, title: cfg.pillar_1_title, desc: cfg.pillar_1_desc, href: '/colleges', cta: 'Browse Directory →' },
+              { icon: <Compass className="w-6 h-6 text-[#1d4ed8]" />, title: cfg.pillar_2_title, desc: cfg.pillar_2_desc, href: '/compare', cta: 'Compare Campuses →' },
+              { icon: <Award className="w-6 h-6 text-[#2563eb]" />, title: cfg.pillar_3_title, desc: cfg.pillar_3_desc, href: '/counselling', cta: 'Talk to Counsellor →' },
+              { icon: <Building2 className="w-6 h-6 text-emerald-600" />, title: cfg.pillar_4_title, desc: cfg.pillar_4_desc, href: '/institution/register', cta: 'Claim Institution →' },
             ].map((p) => (
-              <div key={p.title} className="flex flex-col justify-between rounded-2xl border border-blue-400/20 bg-[#112b57] p-6 shadow-lg hover:border-cyan-400/50 transition-colors">
+              <div key={p.title} className="flex flex-col justify-between rounded-2xl border border-[#bfdbfe] bg-white p-6 shadow-sm hover:border-[#1d4ed8] transition-colors">
                 <div>
                   <div className="mb-3">{p.icon}</div>
-                  <h3 className="text-base font-bold text-white">{p.title}</h3>
-                  <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">{p.desc}</p>
+                  <h3 className="text-base font-bold text-[#0b1e4d]">{p.title}</h3>
+                  <p className="text-sm text-[#334e7b] mt-2 leading-relaxed">{p.desc}</p>
                 </div>
-                <Link href={p.href} className="mt-5 pt-3 border-t border-blue-400/15 text-xs font-bold text-cyan-300 hover:underline">
+                <Link href={p.href} className="mt-5 pt-3 border-t border-[#e2e8f0] text-xs font-bold text-[#1d4ed8] hover:underline no-underline">
                   {p.cta}
                 </Link>
               </div>
@@ -299,16 +318,16 @@ export default function AboutPage() {
           {/* Additional CMS Sections created in Super Admin About Us & Guides CRUD */}
           {cmsEntries.length > 0 && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-300">
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1d4ed8]">
                 <BookOpen className="w-4 h-4" /> Editorial Updates
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {cmsEntries.map((entry) => (
-                  <article key={entry.id} className="bg-[#112b57] rounded-2xl border border-blue-400/20 p-6 shadow-lg space-y-2">
-                    <h3 className="text-lg font-bold text-white">{entry.title}</h3>
-                    {entry.summary && <p className="text-sm text-slate-300 leading-relaxed">{entry.summary}</p>}
+                  <article key={entry.id} className="bg-white rounded-2xl border border-[#bfdbfe] p-6 shadow-sm space-y-2">
+                    <h3 className="text-lg font-bold text-[#0b1e4d]">{entry.title}</h3>
+                    {entry.summary && <p className="text-sm text-[#334e7b] leading-relaxed">{entry.summary}</p>}
                     {entry.body && (
-                      <div className="text-xs text-slate-400 leading-relaxed whitespace-pre-line pt-2 border-t border-blue-400/15">
+                      <div className="text-sm text-[#4d6288] leading-relaxed whitespace-pre-line pt-2 border-t border-[#e2e8f0]">
                         {entry.body}
                       </div>
                     )}

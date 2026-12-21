@@ -1,16 +1,18 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
+import { api } from '@/lib/api';
 
 interface PublicPageShellProps {
   title: string;
   subtitle?: string;
   badge?: string;
+  pageKey?: string;
   hideStudentAuth?: boolean;
   children: React.ReactNode;
 }
@@ -19,31 +21,79 @@ export function PublicPageShell({
   title,
   subtitle,
   badge,
+  pageKey,
   hideStudentAuth = false,
   children,
 }: PublicPageShellProps) {
   const router = useRouter();
+  const pathname = usePathname() || '/';
+  const [cmsTitle, setCmsTitle] = useState<string>('');
+  const [cmsSubtitle, setCmsSubtitle] = useState<string>('');
+
+  const resolvedKey =
+    pageKey ||
+    pathname
+      .replace(/^\//, '')
+      .split('/')[0]
+      .replace(/-/g, '_');
+
+  useEffect(() => {
+    if (!resolvedKey) return;
+    api
+      .get('/sections/seo-pages/', { params: { page_key: resolvedKey, _t: Date.now() } })
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : res.data?.results || [];
+        const row = list[0];
+        if (row?.h1) setCmsTitle(String(row.h1));
+        if (row?.intro_paragraph) setCmsSubtitle(String(row.intro_paragraph));
+      })
+      .catch(() => {});
+  }, [resolvedKey]);
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#f4f8ff] text-[#0b1e4d]">
+    <div
+      className="min-h-screen flex flex-col text-[#0b1e4d]"
+      style={{
+        backgroundColor: '#eef5ff',
+        backgroundImage:
+          'linear-gradient(180deg, #eef4fd 0%, #f8fbff 48%, #eaf2ff 100%)',
+      }}
+    >
       <SiteHeader hideStudentAuth={hideStudentAuth} />
 
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0b1e4d] via-[#132d6e] to-[#1e3a8a] border-b border-blue-400/20 text-white py-10 sm:py-14">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] border-b border-[#bfdbfe] text-[#0b1e4d] py-8 sm:py-12">
+        <div className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-[#3b82f6]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-0 h-72 w-72 rounded-full bg-[#0d9488]/10 blur-3xl" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
-          {badge && (
-            <span className="inline-block px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-cyan-200 text-xs font-semibold uppercase tracking-wider mb-3">
-              {badge}
-            </span>
-          )}
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{title}</h1>
-          {subtitle && (
-            <p className="mt-3 text-slate-200/90 max-w-3xl text-base sm:text-lg leading-relaxed">
-              {subtitle}
+          <div className="flex flex-wrap items-center gap-2.5 mb-3">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#bfdbfe] bg-white px-3 py-1 text-xs font-bold text-[#0b1e4d] hover:border-[#1d4ed8] transition cursor-pointer shadow-2xs"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Back
+            </button>
+            {badge && (
+              <span className="inline-block px-3 py-1 rounded-full bg-white border border-[#bfdbfe] text-[#1d4ed8] text-xs font-extrabold uppercase tracking-wider shadow-2xs">
+                {badge}
+              </span>
+            )}
+          </div>
+          <h1
+            className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-[#0b1e4d] leading-tight m-0"
+            style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+          >
+            {cmsTitle || title}
+          </h1>
+          {(cmsSubtitle || subtitle) && (
+            <p className="mt-3 text-[#334e7b] max-w-3xl text-base sm:text-[17px] leading-relaxed mb-0">
+              {cmsSubtitle || subtitle}
             </p>
           )}
         </div>
       </section>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
         {children}
       </main>
 

@@ -22,7 +22,7 @@ export default function AdmissionsPage() {
 
   useEffect(() => {
     api
-      .get('/sections/editorial-content/?kind=guide')
+      .get('/sections/editorial-content/', { params: { kind: 'guide', _t: Date.now() } })
       .then((res) => {
         const list = Array.isArray(res.data) ? res.data : res.data?.results || [];
         setGuides(list.filter((x: EditorialItem) => x.is_published !== false));
