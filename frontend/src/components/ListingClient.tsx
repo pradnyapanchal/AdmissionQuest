@@ -750,7 +750,7 @@ export const ListingClient: React.FC<{
 
                 {/* Segmented Stream / Board crawlable links */}
                 {mode !== 'boarding_school' ? (
-                  <div className="inline-flex items-center rounded-full bg-[#eff6ff] p-1 border border-[#bfdbfe]">
+                  <div className="inline-flex max-w-full overflow-x-auto items-center rounded-full bg-[#eff6ff] p-1 border border-[#bfdbfe] no-scrollbar">
                     {[
                       ['', 'All'],
                       ['engineering', 'Engineering'],
@@ -759,7 +759,7 @@ export const ListingClient: React.FC<{
                       <Link
                         key={val}
                         href={buildParamHref('section', val)}
-                        className={`px-3 sm:px-4 py-1 rounded-full text-xs font-bold transition cursor-pointer whitespace-nowrap no-underline ${
+                        className={`px-2.5 sm:px-4 py-1 rounded-full text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap no-underline shrink-0 ${
                           section === val
                             ? 'bg-[#1d4ed8] text-white shadow-sm'
                             : 'text-[#1e3a8a] hover:bg-white/80'
@@ -770,9 +770,9 @@ export const ListingClient: React.FC<{
                     ))}
                     <Link
                       href="/boarding-schools"
-                      className="hidden sm:inline-flex px-3.5 py-1 rounded-full text-xs font-bold text-[#0d9488] hover:bg-white/80 transition whitespace-nowrap no-underline"
+                      className="inline-flex px-2.5 sm:px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-bold text-[#0d9488] hover:bg-white/80 transition whitespace-nowrap no-underline shrink-0"
                     >
-                      Boarding Schools
+                      Boarding
                     </Link>
                   </div>
                 ) : (
@@ -1363,7 +1363,7 @@ export const ListingClient: React.FC<{
                   return (
                     <div
                       key={item.id}
-                      className="group relative p-2 rounded-[26px] border border-[#0b1e4d]/20 bg-white/45 transition-all duration-300"
+                      className="group relative p-1.5 sm:p-2 rounded-[22px] sm:rounded-[26px] border border-[#0b1e4d]/20 bg-white/45 transition-all duration-300 hover:-translate-y-1 overflow-hidden"
                       style={{ boxShadow: `0 14px 30px -16px ${acc.soft}` }}
                     >
                       {acc.topArc ? (
