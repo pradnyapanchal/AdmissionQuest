@@ -95,7 +95,7 @@ export function PublicPageShell({
       <header className="relative overflow-hidden bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] border-b border-[#bfdbfe] text-[#0b1e4d] py-5 sm:py-6">
         <div className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-[#3b82f6]/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-0 h-72 w-72 rounded-full bg-[#0d9488]/10 blur-3xl" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
+        <div className="w-full px-4 sm:px-6 lg:px-10 relative z-10">
           <div className="flex flex-wrap items-center gap-2.5 mb-2.5">
             <button
               type="button"
@@ -126,7 +126,7 @@ export function PublicPageShell({
         </div>
       </header>
 
-      <main className="flex-1 min-h-[68vh] max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+      <main className="flex-1 min-h-[68vh] w-full px-4 sm:px-6 lg:px-10 py-5 sm:py-6">
         {children}
       </main>
 

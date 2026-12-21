@@ -650,19 +650,26 @@ export function buildOrganizationAndWebsiteJsonLd({
 } = {}) {
   const graph: any[] = [
     {
-      '@type': ['Organization', 'EducationalOrganization'],
+      '@type': ['Organization', 'EducationalOrganization', 'LocalBusiness'],
       '@id': `${SITE_URL}/#organization`,
       name: 'AdmissionQuest',
       alternateName: 'AdmissionQuest.com',
       description:
         'India’s verified education discovery and admissions guidance platform for Boarding Schools, Engineering Colleges, and Management Institutes.',
       url: `${SITE_URL}/`,
+      image: `${SITE_URL}/logo.png`,
       logo: {
         '@type': 'ImageObject',
         url: `${SITE_URL}/logo.png`,
       },
+      telephone: phone,
+      priceRange: '₹₹',
       address: {
         '@type': 'PostalAddress',
+        streetAddress: 'AdmissionQuest Education Advisory Desk',
+        addressLocality: 'New Delhi',
+        addressRegion: 'Delhi',
+        postalCode: '110001',
         addressCountry: 'IN',
       },
       contactPoint: {

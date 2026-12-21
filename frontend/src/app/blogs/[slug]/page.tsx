@@ -70,7 +70,7 @@ export default function BlogDetailPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
       />
-      <article className="max-w-4xl mx-auto bg-white border border-[#bfdbfe] rounded-2xl overflow-hidden shadow-sm">
+      <article className="w-full bg-white border border-[#bfdbfe] rounded-2xl overflow-hidden shadow-sm">
         {(blog.image || blog.image_url) && (
           <img
             src={blog.image || blog.image_url}

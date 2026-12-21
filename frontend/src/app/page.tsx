@@ -75,8 +75,21 @@ async function fetchInitialHomeData() {
 
 export default async function Page() {
   const initial = await fetchInitialHomeData();
+  const rawFaqs = Array.isArray(initial.homepage?.faqs) ? initial.homepage.faqs : [];
+  const defaultFaqs = [
+    {
+      question: 'How does AdmissionQuest help with Boarding School, Engineering, and Management admissions?',
+      answer:
+        'AdmissionQuest provides verified fee structures, board and entrance exam details, hostel and campus facilities, and free 1-on-1 admissions counselling across India.',
+    },
+    {
+      question: 'Are the school and college fees on AdmissionQuest verified?',
+      answer:
+        'Yes. Every listed boarding school, B.Tech college, and MBA/PGDM institute profile is audited with transparent annual tuition, hostel, and admission fee breakdowns.',
+    },
+  ];
   const homeJsonLd = buildOrganizationAndWebsiteJsonLd({
-    faqs: Array.isArray(initial.homepage?.faqs) ? initial.homepage.faqs : [],
+    faqs: rawFaqs.length > 0 ? rawFaqs : defaultFaqs,
   });
 
   return (
