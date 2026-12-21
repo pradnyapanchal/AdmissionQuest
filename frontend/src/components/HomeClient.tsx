@@ -298,7 +298,7 @@ export const HomeClient: React.FC<{
       if (!document.hidden) {
         setFeatCenterIdx((prev) => (prev + 1) % featuredItems.length);
       }
-    }, 1750);
+    }, 3000);
     return () => window.clearInterval(id);
   }, [featuredItems.length, featHoverPaused, featTab]);
 
@@ -1587,7 +1587,7 @@ export const HomeClient: React.FC<{
                         const tx = offset * (absOff >= 2 ? step2 : step1);
                         const scale = offset === 0 ? 1 : absOff === 1 ? 0.84 : isVisible ? 0.7 : 0.58;
                         const rotY = offset === 0 ? 0 : offset < 0 ? (absOff === 1 ? 14 : 22) : (absOff === 1 ? -14 : -22);
-                        const zIdx = isVisible ? 12 - absOff * 4 : 0;
+                        const zIdx = isVisible ? 30 - absOff * 8 : 0;
                         const opacity = !isVisible ? 0 : offset === 0 ? 1 : absOff === 1 ? 0.92 : 0.78;
 
                         return (
@@ -1602,9 +1602,13 @@ export const HomeClient: React.FC<{
                             }}
                             className={`aq-artfy-card ${offset === 0 ? 'is-center' : ''}`}
                             style={{
-                              transform: `translate3d(${tx}px, ${absOff * 6}px, 0) scale(${scale}) rotateY(${rotY}deg)`,
+                              transform: `translate3d(${tx}px, ${absOff * 6}px, ${-absOff * 45}px) scale(${scale}) rotateY(${rotY}deg)`,
+                              transition: isVisible
+                                ? 'transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms ease'
+                                : 'none',
                               zIndex: zIdx,
                               opacity,
+                              visibility: isVisible ? 'visible' : 'hidden',
                               pointerEvents: isVisible ? 'auto' : 'none',
                             }}
                           >
