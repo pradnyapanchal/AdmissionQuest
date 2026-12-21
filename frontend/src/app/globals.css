@@ -24,17 +24,14 @@
   --aq-font-serif: "Source Serif 4", "Fraunces", Georgia, serif;
 }
 
-/* Disable all upward page/card/button hover jumps (prevents hover hitbox flickering) */
+/* Disable upward hover-jumps on buttons without touching 3D carousel Link cards */
 html { font-size: 18px; scroll-behavior: auto !important; scroll-snap-type: none !important; }
 [class*="hover:-translate-y"]:hover,
 [class*="hover:translate-y"]:hover,
 [class*="group-hover:-translate-y"]:hover,
 [class*="active:-translate-y"]:active,
-button:hover,
-a:hover,
 .btn:hover,
-.btn.o:hover,
-[role="button"]:hover {
+.btn.o:hover {
   transform: none !important;
 }
 .btn::after {
