@@ -10,6 +10,7 @@ import {
   parseMetaRobots,
   SITE_URL,
 } from '@/lib/seo';
+import { AQCategory, getAdmissionQuestFaqs } from '@/lib/admissionquestTemplates';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -105,11 +106,15 @@ export default async function CollegesPage({
   });
   const basePath = sp.section ? `/colleges?section=${sp.section}` : '/colleges';
   const canonicalUrl = seo?.canonical_url || `${SITE_URL}${basePath}`;
+  const faqCat: AQCategory =
+    sp.section === 'management' ? 'management' : sp.section === 'engineering' ? 'engineering' : 'all';
   const jsonLd = buildListingJsonLd({
     mode: 'colleges',
     items: initialData.items,
     canonicalUrl,
     title: computed.title,
+    description: computed.description,
+    faqs: getAdmissionQuestFaqs(faqCat, sp.city || sp.state || 'India', initialData.count),
     breadcrumbs: [
       { name: 'Home', item: `${SITE_URL}/` },
       {

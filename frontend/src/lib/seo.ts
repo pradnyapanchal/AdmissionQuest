@@ -476,57 +476,114 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
   const parentName = kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges';
   const parentUrl = `${SITE_URL}/${kind === 'boarding_school' ? 'boarding-schools' : 'colleges'}`;
   const hasRating = Number(data.rating) > 0 && Number(data.reviews_count) > 0;
+  const reviewsArr = Array.isArray(data.reviews_list)
+    ? data.reviews_list
+        .filter((rv: any) => rv && (rv.text || rv.review || rv.title))
+        .slice(0, 5)
+        .map((rv: any) => ({
+          '@type': 'Review',
+          author: { '@type': 'Person', name: rv.author || 'Verified Student / Parent' },
+          reviewRating: {
+            '@type': 'Rating',
+            ratingValue: String(Number(rv.rating || data.rating || 4.5).toFixed(1)),
+            bestRating: '5',
+            worstRating: '1',
+          },
+          reviewBody: String(rv.text || rv.review || rv.title || '').slice(0, 500),
+        }))
+    : [];
+
+  const coursesArr =
+    kind !== 'boarding_school' && Array.isArray(data.courses)
+      ? data.courses
+          .filter((c: any) => c && (c.name || c.degree))
+          .slice(0, 10)
+          .map((c: any) => ({
+            '@type': 'Course',
+            name: c.name || c.degree,
+            description: c.specialization || c.eligibility || undefined,
+            provider: { '@type': 'CollegeOrUniversity', name: data.name, sameAs: profileUrl },
+            ...(c.duration ? { timeRequired: String(c.duration) } : {}),
+          }))
+      : [];
+
+  const faqsArr = Array.isArray(data.faqs)
+    ? data.faqs
+        .filter((f: any) => f && (f.question || f.q) && (f.answer || f.a))
+        .slice(0, 15)
+        .map((f: any) => ({
+          '@type': 'Question',
+          name: String(f.question || f.q).trim(),
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: String(f.answer || f.a).trim(),
+          },
+        }))
+    : [];
+
+  const graph: any[] = [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: parentName, item: parentUrl },
+        { '@type': 'ListItem', position: 3, name: data.name, item: profileUrl },
+      ],
+    },
+    {
+      '@type': kind === 'boarding_school' ? 'School' : 'CollegeOrUniversity',
+      name: data.name,
+      alternateName: data.popular_name || undefined,
+      url: profileUrl,
+      logo: data.logo || data.logo_url || undefined,
+      image: data.cover_image || data.cover_image_url || undefined,
+      description: data.description || data.short_description || undefined,
+      telephone: data.phone || undefined,
+      email: data.email || undefined,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: data.address || data.locality || undefined,
+        addressLocality: data.city,
+        addressRegion: data.state,
+        postalCode: data.pincode || undefined,
+        addressCountry: data.country || 'IN',
+      },
+      ...(data.latitude && data.longitude
+        ? {
+            geo: {
+              '@type': 'GeoCoordinates',
+              latitude: data.latitude,
+              longitude: data.longitude,
+            },
+          }
+        : {}),
+      ...(hasRating
+        ? {
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: Number(data.rating).toFixed(1),
+              reviewCount: Number(data.reviews_count),
+              bestRating: '5',
+              worstRating: '1',
+            },
+          }
+        : {}),
+      ...(reviewsArr.length > 0 ? { review: reviewsArr } : {}),
+      ...(coursesArr.length > 0 ? { hasCourse: coursesArr } : {}),
+      ...(sameAs.length > 0 ? { sameAs } : {}),
+    },
+  ];
+
+  if (faqsArr.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: faqsArr,
+    });
+  }
 
   return {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-          { '@type': 'ListItem', position: 2, name: parentName, item: parentUrl },
-          { '@type': 'ListItem', position: 3, name: data.name, item: profileUrl },
-        ],
-      },
-      {
-        '@type': kind === 'boarding_school' ? 'School' : 'CollegeOrUniversity',
-        name: data.name,
-        alternateName: data.popular_name || undefined,
-        url: profileUrl,
-        logo: data.logo || data.logo_url || undefined,
-        image: data.cover_image || data.cover_image_url || undefined,
-        description: data.description || data.short_description || undefined,
-        telephone: data.phone || undefined,
-        email: data.email || undefined,
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: data.address || data.locality || undefined,
-          addressLocality: data.city,
-          addressRegion: data.state,
-          postalCode: data.pincode || undefined,
-          addressCountry: data.country || 'IN',
-        },
-        ...(data.latitude && data.longitude
-          ? {
-              geo: {
-                '@type': 'GeoCoordinates',
-                latitude: data.latitude,
-                longitude: data.longitude,
-              },
-            }
-          : {}),
-        ...(hasRating
-          ? {
-              aggregateRating: {
-                '@type': 'AggregateRating',
-                ratingValue: Number(data.rating).toFixed(1),
-                reviewCount: Number(data.reviews_count),
-              },
-            }
-          : {}),
-        ...(sameAs.length > 0 ? { sameAs } : {}),
-      },
-    ],
+    '@graph': graph,
   };
 }
 
@@ -563,43 +620,181 @@ export async function fetchListingInitialData(
   }
 }
 
-export function buildListingJsonLd({
-  mode,
-  items,
-  breadcrumbs,
-  canonicalUrl,
-  title,
+export function buildFaqJsonLd(faqs: { question?: string; q?: string; answer?: string; a?: string }[] = []) {
+  const mainEntity = faqs
+    .filter((f) => f && (f.question || f.q) && (f.answer || f.a))
+    .slice(0, 20)
+    .map((f) => ({
+      '@type': 'Question',
+      name: String(f.question || f.q).trim(),
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: String(f.answer || f.a).trim(),
+      },
+    }));
+  if (mainEntity.length === 0) return null;
+  return {
+    '@type': 'FAQPage',
+    mainEntity,
+  };
+}
+
+export function buildOrganizationAndWebsiteJsonLd({
+  faqs = [],
+  phone = '+91 98100 22001',
+  email = 'admissions@admissionquest.com',
 }: {
-  mode: 'colleges' | 'boarding_school';
-  items: any[];
-  breadcrumbs: { name: string; item: string }[];
+  faqs?: { question?: string; q?: string; answer?: string; a?: string }[];
+  phone?: string;
+  email?: string;
+} = {}) {
+  const graph: any[] = [
+    {
+      '@type': 'Organization',
+      name: 'AdmissionQuest',
+      alternateName: 'AdmissionQuest.com',
+      url: `${SITE_URL}/`,
+      logo: `${SITE_URL}/logo.png`,
+      contactPoint: {
+        '@type': 'ContactPoint',
+        telephone: phone,
+        email,
+        contactType: 'admissions support',
+        areaServed: 'IN',
+        availableLanguage: ['English', 'Hindi'],
+      },
+    },
+    {
+      '@type': 'WebSite',
+      name: 'AdmissionQuest',
+      url: `${SITE_URL}/`,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${SITE_URL}/colleges?search={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Home',
+          item: `${SITE_URL}/`,
+        },
+      ],
+    },
+  ];
+
+  const faqNode = buildFaqJsonLd(faqs);
+  if (faqNode) graph.push(faqNode);
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  };
+}
+
+export function buildAffiliatedJsonLd({
+  boardLabel,
+  scope,
+  canonicalUrl,
+  items,
+}: {
+  boardLabel: string;
+  scope: 'state' | 'city';
   canonicalUrl: string;
-  title: string;
+  items: { name: string; slug: string }[];
 }) {
+  const scopeTitle = scope === 'state' ? 'State Wise' : 'City Wise';
+  const title = `${scopeTitle} ${boardLabel} Boarding Schools in India`;
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'BreadcrumbList',
-        itemListElement: breadcrumbs.map((b, idx) => ({
-          '@type': 'ListItem',
-          position: idx + 1,
-          name: b.name,
-          item: b.item,
-        })),
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Boarding Schools', item: `${SITE_URL}/boarding-schools` },
+          { '@type': 'ListItem', position: 3, name: title, item: canonicalUrl },
+        ],
+      },
+      {
+        '@type': 'CollectionPage',
+        name: title,
+        url: canonicalUrl,
+        isPartOf: { '@type': 'WebSite', name: 'AdmissionQuest', url: `${SITE_URL}/` },
       },
       {
         '@type': 'ItemList',
         name: title,
         url: canonicalUrl,
         numberOfItems: items.length,
-        itemListElement: items.slice(0, 20).map((it, idx) => ({
+        itemListElement: items.slice(0, 30).map((it, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
-          name: it.name,
-          url: `${SITE_URL}/${mode === 'boarding_school' ? 'boarding-school' : 'college'}/${it.slug}`,
+          name: `${boardLabel} Boarding Schools in ${it.name}`,
+          url: `${SITE_URL}/${scope === 'state' ? 'boarding-school-available-in' : 'boarding-school-in'}-${it.slug}`,
         })),
       },
     ],
+  };
+}
+
+export function buildListingJsonLd({
+  mode,
+  items,
+  breadcrumbs,
+  canonicalUrl,
+  title,
+  description,
+  faqs = [],
+}: {
+  mode: 'colleges' | 'boarding_school';
+  items: any[];
+  breadcrumbs: { name: string; item: string }[];
+  canonicalUrl: string;
+  title: string;
+  description?: string;
+  faqs?: { question?: string; q?: string; answer?: string; a?: string }[];
+}) {
+  const graph: any[] = [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbs.map((b, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: b.name,
+        item: b.item,
+      })),
+    },
+    {
+      '@type': 'CollectionPage',
+      name: title,
+      ...(description ? { description } : {}),
+      url: canonicalUrl,
+      isPartOf: { '@type': 'WebSite', name: 'AdmissionQuest', url: `${SITE_URL}/` },
+    },
+    {
+      '@type': 'ItemList',
+      name: title,
+      url: canonicalUrl,
+      numberOfItems: items.length,
+      itemListElement: items.slice(0, 20).map((it, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: it.name,
+        url: `${SITE_URL}/${mode === 'boarding_school' ? 'boarding-school' : 'college'}/${it.slug}`,
+      })),
+    },
+  ];
+
+  const faqNode = buildFaqJsonLd(faqs);
+  if (faqNode) graph.push(faqNode);
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
   };
 }

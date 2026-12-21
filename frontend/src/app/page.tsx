@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { HomeClient } from '@/components/HomeClient';
-import { buildHreflang, BUNDLED_CORE_SEO, fetchListingSEO, parseMetaRobots, SITE_URL } from '@/lib/seo';
+import { buildHreflang, buildOrganizationAndWebsiteJsonLd, BUNDLED_CORE_SEO, fetchListingSEO, parseMetaRobots, SITE_URL } from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
   const [seo, hp] = await Promise.all([
@@ -75,32 +75,9 @@ async function fetchInitialHomeData() {
 
 export default async function Page() {
   const initial = await fetchInitialHomeData();
-  const homeJsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'WebSite',
-        name: 'AdmissionQuest',
-        url: `${SITE_URL}/`,
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: `${SITE_URL}/colleges?search={search_term_string}`,
-          'query-input': 'required name=search_term_string',
-        },
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Home',
-            item: `${SITE_URL}/`,
-          },
-        ],
-      },
-    ],
-  };
+  const homeJsonLd = buildOrganizationAndWebsiteJsonLd({
+    faqs: Array.isArray(initial.homepage?.faqs) ? initial.homepage.faqs : [],
+  });
 
   return (
     <>

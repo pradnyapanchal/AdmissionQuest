@@ -41,8 +41,35 @@ export default function BlogDetailPage() {
     );
   }
 
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: blog.title,
+    description: blog.snippet || blog.title,
+    image: blog.image || blog.image_url || 'https://www.admissionquest.com/logo.png',
+    datePublished: blog.published_at || blog.created_at || undefined,
+    dateModified: blog.updated_at || blog.published_at || blog.created_at || undefined,
+    author: {
+      '@type': 'Person',
+      name: blog.author || 'AdmissionQuest Editorial Team',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'AdmissionQuest',
+      logo: { '@type': 'ImageObject', url: 'https://www.admissionquest.com/logo.png' },
+    },
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': `https://www.admissionquest.com/blogs/${slug}`,
+    },
+  };
+
   return (
     <PublicPageShell title={blog.title} subtitle={blog.snippet} badge={blog.category || 'AdmissionQuest Blog'}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      />
       <article className="max-w-4xl mx-auto bg-[#08193d] border border-blue-400/25 rounded-3xl overflow-hidden shadow-2xl">
         {(blog.image || blog.image_url) && (
           <img

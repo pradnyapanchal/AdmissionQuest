@@ -10,6 +10,7 @@ import {
   parseMetaRobots,
   SITE_URL,
 } from '@/lib/seo';
+import { AQCategory, getAdmissionQuestFaqs } from '@/lib/admissionquestTemplates';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -341,11 +342,21 @@ export default async function DynamicLandingPage({
     }
   }
   const canonicalUrl = page.canonical_url || `${SITE_URL}/${encodeURIComponent(slug)}`;
+  const faqCat: AQCategory =
+    mode === 'boarding_school'
+      ? 'boarding'
+      : defaultSection === 'management'
+        ? 'management'
+        : defaultSection === 'engineering'
+          ? 'engineering'
+          : 'all';
   const jsonLd = buildListingJsonLd({
     mode,
     items: initialData.items,
     canonicalUrl,
     title: page.seo_title || page.h1 || 'AdmissionQuest',
+    description: page.seo_description || undefined,
+    faqs: getAdmissionQuestFaqs(faqCat, resolvedCity || resolvedState || 'India', initialData.count),
     breadcrumbs: [
       { name: 'Home', item: `${SITE_URL}/` },
       { name: page.h1 || page.page_key || slug, item: canonicalUrl },

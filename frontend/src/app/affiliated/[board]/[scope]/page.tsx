@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AffiliatedDirectoryClient, type AffiliatedBoardTab, type AffiliatedItem } from '@/components/AffiliatedDirectoryClient';
+import { buildAffiliatedJsonLd, SITE_URL } from '@/lib/seo';
 
 export const revalidate = 300;
 
@@ -143,14 +144,28 @@ export default async function AffiliatedBoardPage({
           count: Number(c.count || 0),
         }));
 
+  const canonicalUrl = `${SITE_URL}/affiliated/${boardSlug}/${scope}`;
+  const jsonLd = buildAffiliatedJsonLd({
+    boardLabel,
+    scope,
+    canonicalUrl,
+    items,
+  });
+
   return (
-    <AffiliatedDirectoryClient
-      boardSlug={boardSlug}
-      boardLabel={boardLabel}
-      scope={scope}
-      totalSchools={Number(summary.total_schools || 0)}
-      boards={boards}
-      items={items}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <AffiliatedDirectoryClient
+        boardSlug={boardSlug}
+        boardLabel={boardLabel}
+        scope={scope}
+        totalSchools={Number(summary.total_schools || 0)}
+        boards={boards}
+        items={items}
+      />
+    </>
   );
 }
