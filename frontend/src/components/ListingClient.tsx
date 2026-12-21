@@ -79,7 +79,6 @@ export const ListingClient: React.FC<{
   }>(initialFacets || {});
   const [feeTiers, setFeeTiers] = useState<FeeTierOption[]>(DEFAULT_FEE_TIERS);
   const [guideCfg, setGuideCfg] = useState<any>(null);
-  const [showBottomGuide, setShowBottomGuide] = useState(false);
   useEffect(() => {
     document.body.classList.add('aq-listing-light');
     if (typeof window !== 'undefined' && !window.location.hash) {
@@ -1518,22 +1517,18 @@ export const ListingClient: React.FC<{
                   Helpline: {bPhone}
                 </span>
               </div>
-              <div className="px-4 sm:px-6 py-4 relative">
-                <div
-                  className={`space-y-4 text-[13.5px] leading-relaxed text-[#334155] ${
-                    !showBottomGuide ? 'max-h-[144px] overflow-hidden' : ''
-                  }`}
-                >
+              <div className="px-4 sm:px-6 py-5">
+                <div className="space-y-5 text-[15px] leading-relaxed text-[#334155]">
                   {bottomGuide.sections.map((sec, idx) => (
-                    <div key={idx} className="space-y-2">
-                      <h3 className="text-[15px] font-bold text-[#0b2249] m-0">{sec.title}</h3>
+                    <div key={idx} className="space-y-2.5">
+                      <h3 className="text-[16.5px] font-bold text-[#0b2249] m-0">{sec.title}</h3>
                       {sec.paragraphs?.map((p, pi) => (
                         <p key={pi} className="m-0">
                           {p}
                         </p>
                       ))}
                       {sec.bullets && sec.bullets.length > 0 && (
-                        <ul className="space-y-1.5 pl-4 m-0 list-disc text-[#334155]">
+                        <ul className="space-y-1.5 pl-5 m-0 list-disc text-[#334155]">
                           {sec.bullets.map((b, bi) => (
                             <li key={bi}>
                               {b.label && <strong className="text-[#0b2249]">{b.label}: </strong>}
@@ -1546,18 +1541,8 @@ export const ListingClient: React.FC<{
                     </div>
                   ))}
                 </div>
-                {!showBottomGuide && (
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white to-transparent" />
-                )}
               </div>
-              <div className="px-4 sm:px-6 py-2.5 bg-[#f8fbff] border-t border-[#dbeafe] flex items-center justify-between text-xs">
-                <button
-                  type="button"
-                  onClick={() => setShowBottomGuide((v) => !v)}
-                  className="font-bold text-[#1d4ed8] hover:text-[#0b2249] transition cursor-pointer"
-                >
-                  {showBottomGuide ? 'Show Less ⌃' : 'Read More ⌄'}
-                </button>
+              <div className="px-4 sm:px-6 py-2.5 bg-[#f8fbff] border-t border-[#dbeafe] flex items-center justify-end text-xs">
                 <span className="text-[11px] font-medium text-[#64748b]">
                   AdmissionQuest.com &bull; 2027-28 Admissions Guide
                 </span>

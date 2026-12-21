@@ -24,8 +24,8 @@
   --aq-font-serif: "Source Serif 4", "Fraunces", Georgia, serif;
 }
 
-/* Disable all upward page/card jump animations site-wide */
-html { scroll-behavior: auto !important; scroll-snap-type: none !important; }
+/* Disable all upward page/card jump animations site-wide and gently bump base font size */
+html { font-size: 17px; scroll-behavior: auto !important; scroll-snap-type: none !important; }
 [class*="hover:-translate-y"]:hover,
 [class*="hover:translate-y"]:hover,
 [class*="group-hover:-translate-y"]:hover,
