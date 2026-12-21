@@ -121,121 +121,85 @@ export default function AboutPage() {
       <SiteHeader />
 
       <main className="flex-1">
-        {/* Centered Editorial Header + Staggered 3-Photo Collage Overlapping Full-Width Campus Band */}
-        <section className="relative overflow-hidden bg-[#f4f7fc] pt-10 sm:pt-14">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
-            <div className="flex items-center justify-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#bfdbfe] bg-white px-3 py-1 text-xs font-bold text-[#0b1e4d] hover:border-[#1d4ed8] cursor-pointer shadow-2xs"
+        {/* Compact Light Ice-Blue Split Hero + Live Database Cards */}
+        <section className="relative overflow-hidden border-b border-[#bfdbfe] bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] py-8 sm:py-12">
+          <div className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-[#3b82f6]/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 left-0 h-80 w-80 rounded-full bg-[#0d9488]/10 blur-3xl" />
+
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => router.back()}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#bfdbfe] bg-white px-3 py-1 text-xs font-bold text-[#0b1e4d] hover:border-[#1d4ed8] cursor-pointer shadow-2xs"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" /> Back
+                </button>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#bfdbfe] bg-white px-3.5 py-1 text-xs font-extrabold text-[#1d4ed8] shadow-2xs">
+                  <Sparkles className="w-3.5 h-3.5 text-[#0d9488]" /> {cfg.hero_badge}
+                </span>
+              </div>
+
+              <h1
+                className="text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight leading-tight text-[#0b1e4d] m-0"
+                style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </button>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#bfdbfe] bg-white px-3.5 py-1 text-xs font-extrabold text-[#1d4ed8] shadow-2xs">
-                <Sparkles className="w-3.5 h-3.5 text-[#0d9488]" /> {cfg.hero_badge}
-              </span>
-            </div>
+                {cfg.hero_title}{' '}
+                <span className="bg-gradient-to-r from-[#1d4ed8] to-[#0d9488] text-transparent bg-clip-text">
+                  {cfg.hero_highlight}
+                </span>
+              </h1>
 
-            <h1
-              className="text-4xl sm:text-5xl lg:text-[54px] font-black tracking-tight leading-[1.08] text-[#1d4ed8] m-0"
-              style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
-            >
-              {cfg.hero_title}{' '}
-              <span className="text-[#0b1e4d]">{cfg.hero_highlight}</span>
-            </h1>
+              <p className="text-base sm:text-[17px] text-[#334e7b] leading-relaxed max-w-2xl">
+                {cfg.hero_subtitle}
+              </p>
 
-            <p className="text-base sm:text-[17.5px] text-[#334e7b] leading-[1.75] max-w-3xl mx-auto">
-              {cfg.hero_subtitle}
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <Link
-                href="/colleges"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#0b1e4d] text-white text-sm font-bold shadow-md hover:brightness-110 no-underline"
-              >
-                Explore Colleges <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/boarding-schools"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#bfdbfe] bg-white hover:border-[#1d4ed8] text-[#0b1e4d] text-sm font-bold shadow-2xs no-underline"
-              >
-                Explore Boarding Schools <ArrowRight className="w-4 h-4 text-[#1d4ed8]" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Staggered 3-Photo Collage + Center Call Now + Full-Width Bottom Campus Band */}
-          <div className="relative mt-10 sm:mt-12">
-            {/* Full-width bottom campus architectural photo band */}
-            <div
-              className="absolute inset-x-0 bottom-0 h-[150px] sm:h-[210px] lg:h-[240px] bg-cover bg-center border-t border-[#bfdbfe]"
-              style={{
-                backgroundImage:
-                  "linear-gradient(180deg, rgba(219, 234, 254, 0.25) 0%, rgba(11, 30, 77, 0.45) 100%), url('/hero/choose-path-crystal-bg.jpg')",
-              }}
-              aria-hidden="true"
-            />
-
-            <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pb-8 sm:pb-12">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6 items-start">
-                {/* Left Vertical Campus Photo */}
-                <div className="rounded-[24px] overflow-hidden border-[5px] border-white shadow-xl bg-white h-[230px] sm:h-[280px] lg:h-[310px]">
-                  <img
-                    src="/images/eng-panel.jpg"
-                    alt="Engineering Colleges Campus"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-
-                {/* Center Column: Call Now + Overlapping Middle Campus Photo */}
-                <div className="flex flex-col items-center gap-4 sm:pt-2">
-                  <div className="text-center bg-white/90 backdrop-blur-xs px-5 py-2.5 rounded-2xl border border-[#bfdbfe] shadow-xs">
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#1d4ed8]">
-                      Call Now.
-                    </div>
-                    <a
-                      href="tel:+919810022001"
-                      className="text-base sm:text-lg font-extrabold text-[#0b1e4d] hover:text-[#1d4ed8] no-underline"
-                    >
-                      +91 98100 22001
-                    </a>
-                  </div>
-
-                  <div className="w-full rounded-[24px] overflow-hidden border-[6px] border-white shadow-2xl bg-white h-[230px] sm:h-[280px] lg:h-[310px] sm:translate-y-4">
-                    <img
-                      src="/images/bs-panel.jpg"
-                      alt="Residential Boarding Schools Campus"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                </div>
-
-                {/* Right Vertical Campus Photo */}
-                <div className="rounded-[24px] overflow-hidden border-[5px] border-white shadow-xl bg-white h-[230px] sm:h-[280px] lg:h-[310px]">
-                  <img
-                    src="/images/mgmt-panel.jpg"
-                    alt="Management Institutes Campus"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Link href="/colleges" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#0b1e4d] text-white text-sm font-bold shadow-md hover:brightness-110 no-underline">
+                  Explore Colleges <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link href="/boarding-schools" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#bfdbfe] bg-white hover:border-[#1d4ed8] text-[#0b1e4d] text-sm font-bold shadow-2xs no-underline">
+                  Explore Boarding Schools <ArrowRight className="w-4 h-4 text-[#1d4ed8]" />
+                </Link>
+                <Link href="/counselling" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-[#99f6e4] bg-[#f0fdfa] hover:bg-[#ccfbf1] text-[#0f766e] text-sm font-bold shadow-2xs no-underline">
+                  Free Counselling: +91 98100 22001
+                </Link>
               </div>
             </div>
-          </div>
 
-          {/* Clean Live Database Metrics Bar (directly under collage) */}
-          <div className="bg-white border-y border-[#bfdbfe] py-5">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-2 lg:grid-cols-4 gap-4 text-center">
+            <div className="lg:col-span-5 grid grid-cols-2 gap-3.5">
               {[
-                { val: fmt(stats?.total_institutions), label: 'Published Institutions', sub: 'Live in AdmissionQuest DB' },
-                { val: fmt(stats?.engineering_colleges), label: 'Engineering Colleges', sub: `${fmt(stats?.management_colleges)} Management B-Schools` },
-                { val: fmt(stats?.states_covered), label: 'States & UTs Covered', sub: `Across ${fmt(stats?.cities_covered)} Indian cities` },
-                { val: fmt(stats?.verified_count), label: 'Verified Profiles', sub: `${fmt(stats?.boarding_schools)} Boarding Schools listed` },
-              ].map((m) => (
-                <div key={m.label} className="space-y-0.5">
-                  <div className="text-2xl sm:text-3xl font-black text-[#1d4ed8]">{m.val}</div>
-                  <div className="text-xs sm:text-sm font-bold text-[#0b1e4d]">{m.label}</div>
-                  <div className="text-[11px] text-[#4d6288]">{m.sub}</div>
+                {
+                  icon: <Building2 className="w-5 h-5 text-[#1d4ed8]" />,
+                  val: fmt(stats?.total_institutions),
+                  label: 'Published Institutions',
+                  sub: 'Live in AdmissionQuest DB',
+                },
+                {
+                  icon: <GraduationCap className="w-5 h-5 text-[#0d9488]" />,
+                  val: fmt(stats?.engineering_colleges),
+                  label: 'Engineering Colleges',
+                  sub: `${fmt(stats?.management_colleges)} Management B-Schools`,
+                },
+                {
+                  icon: <MapPin className="w-5 h-5 text-[#2563eb]" />,
+                  val: fmt(stats?.states_covered),
+                  label: 'States & UTs Covered',
+                  sub: `Across ${fmt(stats?.cities_covered)} Indian cities`,
+                },
+                {
+                  icon: <ShieldCheck className="w-5 h-5 text-emerald-600" />,
+                  val: fmt(stats?.verified_count),
+                  label: 'Verified Profiles',
+                  sub: `${fmt(stats?.boarding_schools)} Boarding Schools listed`,
+                },
+              ].map((card) => (
+                <div key={card.label} className="rounded-2xl border border-[#bfdbfe] border-l-4 border-l-[#1d4ed8] bg-white p-4 sm:p-5 shadow-sm">
+                  <div className="mb-1.5">{card.icon}</div>
+                  <div className="text-2xl sm:text-3xl font-black text-[#0b1e4d]">{card.val}</div>
+                  <div className="text-xs font-bold text-[#1e3a8a] mt-1">{card.label}</div>
+                  <div className="text-[11px] text-[#4d6288] mt-0.5">{card.sub}</div>
                 </div>
               ))}
             </div>

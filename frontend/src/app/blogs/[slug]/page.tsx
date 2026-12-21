@@ -70,33 +70,42 @@ export default function BlogDetailPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
       />
-      <article className="max-w-4xl mx-auto bg-[#08193d] border border-blue-400/25 rounded-3xl overflow-hidden shadow-2xl">
+      <article className="max-w-4xl mx-auto bg-white border border-[#bfdbfe] rounded-2xl overflow-hidden shadow-sm">
         {(blog.image || blog.image_url) && (
           <img
             src={blog.image || blog.image_url}
             alt={blog.title}
-            className="w-full max-h-[420px] object-cover border-b border-blue-400/20"
+            className="w-full max-h-[420px] object-cover border-b border-[#dbeafe]"
           />
         )}
         <div className="p-6 sm:p-10 space-y-6">
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-300 border-b border-blue-400/20 pb-4">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/20 text-[#7db4ff] font-semibold">
+          <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[#475569] border-b border-[#e2e8f0] pb-4">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8] font-bold">
               <Tag className="w-3.5 h-3.5" /> {blog.category || 'Admissions'}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-cyan-300" /> {blog.author || 'AdmissionQuest Editorial Team'}
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#0b1e4d]">
+              <User className="w-3.5 h-3.5 text-[#1d4ed8]" /> {blog.author || 'AdmissionQuest Editorial Team'}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-cyan-300" /> {blog.read_time || '4 min read'}
+              <Clock className="w-3.5 h-3.5 text-[#0d9488]" /> {blog.read_time || '4 min read'}
             </span>
             {blog.published_at && (
               <span className="inline-flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-cyan-300" /> {new Date(blog.published_at).toLocaleDateString()}
+                <Calendar className="w-3.5 h-3.5 text-[#1d4ed8]" /> {new Date(blog.published_at).toLocaleDateString()}
               </span>
             )}
           </div>
 
           <style>{`
+            .aq-article-body { color: #1e293b; font-size: 16.5px; line-height: 1.8; }
+            .aq-article-body h1, .aq-article-body h2, .aq-article-body h3, .aq-article-body h4 { color: #0b1e4d; font-weight: 800; margin-top: 1.5rem; margin-bottom: 0.75rem; line-height: 1.3; }
+            .aq-article-body h2 { font-size: 1.45rem; }
+            .aq-article-body h3 { font-size: 1.2rem; }
+            .aq-article-body p { color: #334155; margin-bottom: 1rem; }
+            .aq-article-body ul, .aq-article-body ol { color: #334155; padding-left: 1.5rem; margin-bottom: 1rem; }
+            .aq-article-body li { margin-bottom: 0.45rem; }
+            .aq-article-body a { color: #1d4ed8; font-weight: 600; text-decoration: underline; }
+            .aq-article-body strong { color: #0b1e4d; }
             .aq-article-body .post-banner { width: 100%; max-height: 360px; object-fit: cover; border-radius: 16px; margin: 16px 0; }
             .aq-article-body .post-gallery { display: grid; gap: 14px; margin: 16px 0; }
             .aq-article-body .post-gallery.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -105,15 +114,15 @@ export default function BlogDetailPage() {
             @media (max-width: 640px) { .aq-article-body .post-gallery.cols-2, .aq-article-body .post-gallery.cols-3 { grid-template-columns: 1fr; } }
           `}</style>
           <div
-            className="aq-article-body prose prose-invert max-w-none prose-headings:text-white prose-h1:text-3xl prose-h2:text-2xl prose-h3:text-xl prose-p:text-slate-200 prose-p:leading-relaxed prose-a:text-[#7db4ff] prose-img:rounded-2xl"
+            className="aq-article-body max-w-none"
             dangerouslySetInnerHTML={{ __html: blog.content || `<p>${blog.snippet || ''}</p>` }}
           />
 
-          <div className="pt-6 border-t border-blue-400/20 flex items-center justify-between">
-            <Link href="/blogs" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#7db4ff] hover:underline">
-              <ArrowLeft className="w-3.5 h-3.5" /> All Blogs
+          <div className="pt-6 border-t border-[#e2e8f0] flex flex-wrap items-center justify-between gap-3">
+            <Link href="/blogs" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1d4ed8] hover:underline no-underline">
+              <ArrowLeft className="w-4 h-4" /> All Blogs
             </Link>
-            <Link href="/counselling" className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold">
+            <Link href="/counselling" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1d4ed8] to-[#0b1e4d] text-white text-sm font-bold shadow-sm no-underline hover:brightness-110">
               Talk to a Free Counsellor &rarr;
             </Link>
           </div>
