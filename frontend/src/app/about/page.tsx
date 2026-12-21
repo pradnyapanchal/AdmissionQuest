@@ -111,21 +111,36 @@ export default function AboutPage() {
 
   return (
     <div
-      className="min-h-screen flex flex-col text-[#0b1e4d]"
+      className="min-h-screen flex flex-col text-[#0b1e4d] relative overflow-hidden"
       style={{
-        backgroundColor: '#eef5ff',
-        backgroundImage: 'linear-gradient(180deg, #eef4fd 0%, #f8fbff 50%, #eaf2ff 100%)',
+        background:
+          'radial-gradient(900px 460px at 8% 12%, rgba(37, 99, 235, 0.11), transparent 62%), radial-gradient(820px 480px at 94% 88%, rgba(13, 148, 136, 0.11), transparent 60%), linear-gradient(180deg, #f3f7ff 0%, #ebf3ff 52%, #f4f8ff 100%)',
       }}
     >
+      {/* Find-Your-Path Organic Floating Background Blobs */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-24 top-20 w-[340px] h-[290px] blur-[2px] opacity-95"
+        style={{
+          borderRadius: '58% 42% 62% 38% / 44% 56% 44% 56%',
+          background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.22), rgba(14, 165, 233, 0.08))',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-20 top-12 w-[310px] h-[260px] blur-[2px] opacity-95"
+        style={{
+          borderRadius: '58% 42% 62% 38% / 44% 56% 44% 56%',
+          background: 'linear-gradient(135deg, rgba(13, 148, 136, 0.2), rgba(59, 130, 246, 0.08))',
+        }}
+      />
+
       {/* Unified Shared AdmissionQuest Navigation Header */}
       <SiteHeader />
 
-      <main className="flex-1 min-h-[68vh]">
-        {/* Compact Light Ice-Blue Split Hero + Live Database Cards */}
-        <header className="relative overflow-hidden border-b border-[#bfdbfe] bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] py-6 sm:py-8">
-          <div className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-[#3b82f6]/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 left-0 h-80 w-80 rounded-full bg-[#0d9488]/10 blur-3xl" />
-
+      <main className="flex-1 min-h-[68vh] relative z-10">
+        {/* Find-Your-Path Style Clean Centered/Balanced Header + Live Stats */}
+        <header className="relative py-10 sm:py-14 border-b border-[#bfdbfe]/60">
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -293,6 +308,40 @@ export default function AboutPage() {
                   </li>
                 ))}
               </ul>
+            </div>
+          </div>
+
+          {/* Extended Multi-Paragraph Editorial Narrative (Find-Your-Path Light Theme & Typography) */}
+          <div className="rounded-3xl border border-[#bfdbfe] bg-white/90 backdrop-blur-xs p-6 sm:p-10 shadow-sm space-y-6">
+            <div className="max-w-3xl">
+              <div className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#1d4ed8]">
+                OUR MISSION &amp; VERIFICATION STANDARD
+              </div>
+              <h2
+                className="text-2xl sm:text-3xl font-bold text-[#0b1e4d] mt-1.5 m-0"
+                style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
+              >
+                Built to Replace Guesswork with Verified Academic &amp; Campus Clarity
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-[15px] sm:text-base leading-relaxed text-[#334e7b]">
+              <div className="space-y-4">
+                <p className="m-0">
+                  Every year, millions of Indian families navigate an overwhelming maze of college rankings, admission portals, entrance cutoffs, and glossy school brochures. Too often, critical details—like total hostel and mess fees, actual median placement packages, faculty stability, or board-wise student-teacher ratios—are buried behind lead-capture walls or aggressive telemarketing calls.
+                </p>
+                <p className="m-0">
+                  AdmissionQuest was founded to change that experience completely. Whether a parent is evaluating a residential CBSE, ICSE, IB, or Cambridge boarding school in Dehradun, Mussoorie, Ooty, or Bengaluru, or a student is shortlisting B.Tech, MBA, and PGDM programmes across Pune, Mumbai, Delhi NCR, and Hyderabad, our platform keeps verified facts front and center.
+                </p>
+              </div>
+              <div className="space-y-4">
+                <p className="m-0">
+                  Our editorial and data teams structure every campus profile around what families actually need to make a confident decision: transparent annual fee ranges, entrance exams accepted (JEE Main, MHT-CET, CAT, XAT, CMAT, MAT, AISSEE), campus infrastructure, hostel safety, and verified student outcomes.
+                </p>
+                <p className="m-0">
+                  When institutions claim their profiles on AdmissionQuest, every update is authenticated through official institutional email OTP verification and reviewed by our moderation desk. There are no pay-to-hide negative facts, no surprise login paywalls, and zero third-party spam brokers—just honest discovery, side-by-side comparison, and free 1-to-1 guidance when you ask for it.
+                </p>
+              </div>
             </div>
           </div>
 

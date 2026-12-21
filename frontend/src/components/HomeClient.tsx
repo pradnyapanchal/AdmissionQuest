@@ -1595,6 +1595,8 @@ export const HomeClient: React.FC<{
                             : entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`);
                         const feeVal = bs?.annual_fee_min_inr || col?.min_fee_inr || entry.annual_fee_inr;
                         const feeStr = feeVal ? `₹${(Number(feeVal) / 100000).toFixed(1)}L/yr` : '';
+                        const ratingVal = Number(obj?.rating ?? entry?.rating ?? 0);
+                        const ratingStr = ratingVal > 0 ? ratingVal.toFixed(1) : '';
                         const rawDesc = String(obj?.short_description || obj?.tagline || obj?.description || '')
                           .replace(/<[^>]+>/g, ' ')
                           .replace(/\s+/g, ' ')
@@ -1666,21 +1668,39 @@ export const HomeClient: React.FC<{
                               {/* Bottom Crisp White Details Area (shown on all cards) */}
                               <div className="flex-1 p-3.5 sm:p-4 flex flex-col justify-between bg-white">
                                 <div>
-                                  <div className="flex items-baseline justify-between gap-2">
+                                  <div className="flex items-center justify-between gap-2">
                                     <h3 className="text-[15px] sm:text-base font-bold leading-snug line-clamp-1 m-0" style={{ color: '#0b1e4d' }}>
                                       {name}
                                     </h3>
-                                    <span className="text-xs font-bold shrink-0 tabular-nums" style={{ color: '#1d4ed8' }}>
-                                      {idx + 1} / {total}
-                                    </span>
+                                    {ratingStr && (
+                                      <span
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0"
+                                        style={{ background: '#fef9c3', color: '#854d0e', border: '1px solid #fde047' }}
+                                      >
+                                        ★ {ratingStr}
+                                      </span>
+                                    )}
                                   </div>
-                                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
                                     <span className="px-2 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8]">
                                       {isBs ? (obj?.boards?.[0] || 'Boarding') : (obj?.top_courses?.[0] || obj?.sections?.[0] || 'Campus')}
                                     </span>
-                                    {obj?.is_verified && (
+                                    {obj?.highest_package ? (
                                       <span className="px-2 py-0.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[#047857]">
-                                        Verified
+                                        Highest: {String(obj.highest_package).includes('LPA') || String(obj.highest_package).includes('₹') ? obj.highest_package : `₹${obj.highest_package} LPA`}
+                                      </span>
+                                    ) : obj?.average_package ? (
+                                      <span className="px-2 py-0.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[#047857]">
+                                        Avg: {String(obj.average_package).includes('LPA') || String(obj.average_package).includes('₹') ? obj.average_package : `₹${obj.average_package} LPA`}
+                                      </span>
+                                    ) : obj?.established_year ? (
+                                      <span className="px-2 py-0.5 rounded-full bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e]">
+                                        Est. {obj.established_year}
+                                      </span>
+                                    ) : null}
+                                    {obj?.ownership && (
+                                      <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700">
+                                        {obj.ownership}
                                       </span>
                                     )}
                                     <span
@@ -1843,13 +1863,13 @@ export const HomeClient: React.FC<{
       <section id="packages" data-hx="packages" className="hxs alt">
         <canvas className="hx-net" data-m="rise" aria-hidden="true"></canvas>
         <div className="w">
-          <div className="hd">
+          <div className="hd" style={{ marginBottom: '26px', alignItems: 'center' }}>
             <div>
               <span className="eb">Placements</span>
               {renderSteppedTitle('Highest packages', 'hx-pk')}
               <p className="sub">Top institutions by highest placement package reported.</p>
             </div>
-            <Link className="btn o" href="/colleges?sort=highest_package">
+            <Link className="btn o" href="/colleges?sort=highest_package" style={{ position: 'static', alignSelf: 'center', margin: 0 }}>
               View all packages →
             </Link>
           </div>
