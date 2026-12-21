@@ -715,7 +715,7 @@ export const BoardingSchoolProfileView: React.FC<BoardingSchoolProfileViewProps>
 
                   {aboutText && (
                     <>
-                      <p className={`text-[15.5px] sm:text-[16.5px] leading-relaxed text-slate-700 whitespace-pre-line m-0 ${!aboutExpanded && aboutText.length > 320 ? 'line-clamp-5' : ''}`}>
+                      <p className={`text-[15.5px] sm:text-[16.5px] lg:text-[18px] leading-[1.75] text-slate-700 whitespace-pre-line m-0 ${!aboutExpanded && aboutText.length > 320 ? 'line-clamp-5' : ''}`}>
                         {aboutText}
                       </p>
                       {aboutText.length > 320 && (

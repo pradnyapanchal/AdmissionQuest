@@ -24,13 +24,21 @@
   --aq-font-serif: "Source Serif 4", "Fraunces", Georgia, serif;
 }
 
-/* Disable all upward page/card jump animations site-wide and bump base font size for clear readability */
+/* Disable all upward page/card/button hover jumps (prevents hover hitbox flickering) */
 html { font-size: 18px; scroll-behavior: auto !important; scroll-snap-type: none !important; }
 [class*="hover:-translate-y"]:hover,
 [class*="hover:translate-y"]:hover,
 [class*="group-hover:-translate-y"]:hover,
-[class*="active:-translate-y"]:active {
+[class*="active:-translate-y"]:active,
+button:hover,
+a:hover,
+.btn:hover,
+.btn.o:hover,
+[role="button"]:hover {
   transform: none !important;
+}
+.btn::after {
+  display: none !important;
 }
 
 body {

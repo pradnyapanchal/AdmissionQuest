@@ -78,10 +78,13 @@ DATABASE_URL = os.getenv('DATABASE_URL', 'postgresql://postgres:pradnya%4082916@
 DATABASES = {
     'default': dj_database_url.config(
         default=DATABASE_URL,
-        conn_max_age=600,
+        conn_max_age=300,
         conn_health_checks=True,
     )
 }
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
 
 REDIS_URL = os.getenv('REDIS_URL', '')
 if REDIS_URL:

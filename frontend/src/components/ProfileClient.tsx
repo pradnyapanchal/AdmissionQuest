@@ -1298,7 +1298,7 @@ export const ProfileClient: React.FC<{
 
                     {data.description && (
                       <>
-                        <p className={`text-slate-700 text-sm sm:text-[15.5px] leading-relaxed whitespace-pre-line m-0 ${!showFullAbout ? 'line-clamp-5' : ''}`}>
+                        <p className={`text-slate-700 text-[15.5px] sm:text-[16.5px] lg:text-[18px] leading-[1.75] whitespace-pre-line m-0 ${!showFullAbout ? 'line-clamp-5' : ''}`}>
                           {data.description}
                         </p>
                         {data.description.length > 260 && (
@@ -1385,7 +1385,7 @@ export const ProfileClient: React.FC<{
                     <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0b1e4d] m-0">
                       Campus &amp; Environment
                     </h2>
-                    <p className={`text-slate-700 text-[15px] sm:text-base leading-relaxed whitespace-pre-line ${!showFullCampusDesc ? 'line-clamp-5' : ''}`}>
+                    <p className={`text-slate-700 text-[15.5px] sm:text-[16.5px] lg:text-[18px] leading-[1.75] whitespace-pre-line ${!showFullCampusDesc ? 'line-clamp-5' : ''}`}>
                       {data.campus_description}
                     </p>
                     {data.campus_description.length > 260 && (
@@ -1405,7 +1405,7 @@ export const ProfileClient: React.FC<{
                     <h2 className="text-lg font-semibold text-[#0f1f3d] border-l-2 border-[#3d7bff] pl-3">
                       School Overview &amp; Ethos
                     </h2>
-                    <p className="text-slate-700 text-[15px] leading-relaxed whitespace-pre-line">{data.about}</p>
+                    <p className="text-slate-700 text-[15.5px] sm:text-[16.5px] lg:text-[18px] leading-[1.75] whitespace-pre-line">{data.about}</p>
                   </section>
                 )}
 
