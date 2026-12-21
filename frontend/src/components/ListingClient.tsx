@@ -1363,32 +1363,32 @@ export const ListingClient: React.FC<{
                   return (
                     <div
                       key={item.id}
-                      className="group relative p-1.5 sm:p-2 rounded-[22px] sm:rounded-[26px] border border-[#0b1e4d]/20 bg-white/45 transition-all duration-300 hover:-translate-y-1 overflow-hidden"
+                      className="relative p-1.5 sm:p-2 rounded-[22px] sm:rounded-[26px] border border-[#0b1e4d]/20 bg-white/45 overflow-hidden"
                       style={{ boxShadow: `0 14px 30px -16px ${acc.soft}` }}
                     >
                       {acc.topArc ? (
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute -top-[2px] -left-[2px] w-14 h-14 rounded-tl-[26px] border-t-[4px] border-l-[4px] transition-all duration-300 group-hover:w-16 group-hover:h-16"
+                          className="pointer-events-none absolute -top-[2px] -left-[2px] w-14 h-14 rounded-tl-[26px] border-t-[4px] border-l-[4px]"
                           style={{ borderColor: acc.border }}
                         />
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute -bottom-[2px] -left-[2px] w-14 h-14 rounded-bl-[26px] border-b-[4px] border-l-[4px] transition-all duration-300 group-hover:w-16 group-hover:h-16"
+                          className="pointer-events-none absolute -bottom-[2px] -left-[2px] w-14 h-14 rounded-bl-[26px] border-b-[4px] border-l-[4px]"
                           style={{ borderColor: acc.border }}
                         />
                       )}
                       {acc.topArc ? (
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute -bottom-[2px] -right-[2px] w-12 h-12 rounded-br-[26px] border-b-[4px] border-r-[4px] opacity-75 transition-all duration-300 group-hover:w-14 group-hover:h-14"
+                          className="pointer-events-none absolute -bottom-[2px] -right-[2px] w-12 h-12 rounded-br-[26px] border-b-[4px] border-r-[4px] opacity-75"
                           style={{ borderColor: acc.border }}
                         />
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute -top-[2px] -right-[2px] w-12 h-12 rounded-tr-[26px] border-t-[4px] border-r-[4px] opacity-75 transition-all duration-300 group-hover:w-14 group-hover:h-14"
+                          className="pointer-events-none absolute -top-[2px] -right-[2px] w-12 h-12 rounded-tr-[26px] border-t-[4px] border-r-[4px] opacity-75"
                           style={{ borderColor: acc.border }}
                         />
                       )}
