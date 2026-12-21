@@ -49,8 +49,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const [items, setItems] = useState<FeaturedItem[]>([]);
   const [scopeLabel, setScopeLabel] = useState<string>('');
   const [loaded, setLoaded] = useState(false);
-  const [floatPos, setFloatPos] = useState(0);
-  const floatPosRef = useRef(0);
+  const [activeIndex, setActiveIndex] = useState(0);
   const hoveredRef = useRef(false);
   const [viewportW, setViewportW] = useState<number>(1280);
   const touchStartX = useRef<number | null>(null);
@@ -124,8 +123,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
       }
     }
 
-    floatPosRef.current = 0;
-    setFloatPos(0);
+    setActiveIndex(0);
     loadFeatured();
     return () => {
       active = false;
@@ -136,28 +134,16 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
   useEffect(() => {
     if (total < 2) return;
-    let rafId = 0;
-    let lastTime = performance.now();
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.08, Math.max(0, (now - lastTime) / 1000));
-      lastTime = now;
+    const id = window.setInterval(() => {
       if (!document.hidden && !hoveredRef.current) {
-        // Constant smooth left-to-right rotation, pauses on hover
-        floatPosRef.current -= dt * 0.42;
-        if (floatPosRef.current < -100000) floatPosRef.current += 100000;
-        setFloatPos(floatPosRef.current);
+        setActiveIndex((prev) => (prev + 1) % total);
       }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    }, 3400);
+    return () => window.clearInterval(id);
   }, [total]);
 
   const visibleOffsets = useMemo(() => {
-    if (total >= 8) return [-3, -2, -1, 0, 1, 2, 3, 4];
-    if (total === 7) return [-3, -2, -1, 0, 1, 2, 3];
+    if (total >= 7) return [-3, -2, -1, 0, 1, 2, 3];
     if (total >= 5) return [-2, -1, 0, 1, 2];
     if (total === 4) return [-1, 0, 1, 2];
     if (total === 3) return [-1, 0, 1];
@@ -167,9 +153,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
   if (!loaded || total === 0) return null;
 
-  const baseIdx = Math.floor(floatPos);
-  const frac = floatPos - baseIdx;
-  const activeIdx = ((Math.round(floatPos) % total) + total) % total;
+  const activeIdx = ((activeIndex % total) + total) % total;
   const titleText =
     mode === 'boarding_school'
       ? 'Featured Boarding Schools'
@@ -191,6 +175,12 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
       role="region"
       aria-label={titleText}
       className="relative mb-1 px-0 py-0 bg-transparent"
+      onMouseEnter={() => {
+        hoveredRef.current = true;
+      }}
+      onMouseLeave={() => {
+        hoveredRef.current = false;
+      }}
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0]?.clientX ?? null;
       }}
@@ -198,8 +188,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         const startX = touchStartX.current;
         const endX = e.changedTouches[0]?.clientX ?? null;
         if (startX !== null && endX !== null && Math.abs(endX - startX) > 32) {
-          floatPosRef.current += endX < startX ? 1 : -1;
-          setFloatPos(floatPosRef.current);
+          setActiveIndex((prev) => (prev + (endX < startX ? 1 : -1) + total) % total);
         }
         touchStartX.current = null;
       }}
@@ -222,10 +211,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                floatPosRef.current -= 1;
-                setFloatPos(floatPosRef.current);
-              }}
+              onClick={() => setActiveIndex((prev) => (prev - 1 + total) % total)}
               aria-label="Previous featured institution"
               style={{ backgroundColor: '#ffffff', color: '#0b1e4d' }}
               className="w-7 h-7 rounded-full border border-[#93c5fd] hover:bg-[#1d4ed8] hover:text-white shadow-xs inline-flex items-center justify-center transition cursor-pointer"
@@ -237,10 +223,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
             </span>
             <button
               type="button"
-              onClick={() => {
-                floatPosRef.current += 1;
-                setFloatPos(floatPosRef.current);
-              }}
+              onClick={() => setActiveIndex((prev) => (prev + 1) % total)}
               aria-label="Next featured institution"
               style={{ backgroundColor: '#ffffff', color: '#0b1e4d' }}
               className="w-7 h-7 rounded-full border border-[#93c5fd] hover:bg-[#1d4ed8] hover:text-white shadow-xs inline-flex items-center justify-center transition cursor-pointer"
@@ -253,17 +236,11 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
       {/* Larger 3D Sliding Stage with Clear Campus Photos + Crisp Details */}
       <div
-        onMouseEnter={() => {
-          hoveredRef.current = true;
-        }}
-        onMouseLeave={() => {
-          hoveredRef.current = false;
-        }}
         className="relative flex items-center justify-center w-full overflow-hidden"
         style={{ height: stageH, perspective: '1500px' }}
       >
         {visibleOffsets.map((offset) => {
-          const idx = ((baseIdx + offset) % total + total) % total;
+          const idx = ((activeIdx + offset) % total + total) % total;
           const item = items[idx];
           const href = mode === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`;
           const img = item.cover_image || item.cover_image_url || '';
@@ -276,23 +253,14 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
             cleanSnippet(item.short_description || item.tagline || item.description) ||
             `Verified ${mode === 'boarding_school' ? 'residential campus' : 'institution'} in ${item.city || 'India'}.`;
 
-          const pos = total >= 8 ? offset - frac : offset;
-          const absPos = Math.abs(pos);
-          const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-          const interp = (s0: number, s1: number, s2: number, s3: number, s4: number) => {
-            if (absPos <= 1) return lerp(s0, s1, absPos);
-            if (absPos <= 2) return lerp(s1, s2, absPos - 1);
-            if (absPos <= 3) return lerp(s2, s3, absPos - 2);
-            return lerp(s3, s4, Math.min(1, absPos - 3));
-          };
-
-          const dist = interp(0, step1, step2, step3, step3 + 140);
-          const tx = (pos < 0 ? -1 : pos > 0 ? 1 : 0) * dist;
-          const scale = interp(1, 0.88, 0.78, 0.68, 0.58);
-          const rotY = (pos < 0 ? 1 : pos > 0 ? -1 : 0) * interp(0, 8, 14, 20, 24);
-          const zIdx = Math.round(40 - absPos * 8);
-          const opacity = interp(1, 0.96, 0.88, 0.74, 0);
-          const isCenter = absPos < 0.45;
+          const absPos = Math.abs(offset);
+          const dist = absPos === 0 ? 0 : absPos === 1 ? step1 : absPos === 2 ? step2 : step3;
+          const tx = (offset < 0 ? -1 : offset > 0 ? 1 : 0) * dist;
+          const scale = absPos === 0 ? 1 : absPos === 1 ? 0.88 : absPos === 2 ? 0.78 : 0.68;
+          const rotY = (offset < 0 ? 1 : offset > 0 ? -1 : 0) * (absPos === 0 ? 0 : absPos === 1 ? 8 : absPos === 2 ? 14 : 20);
+          const zIdx = 60 - absPos * 12;
+          const opacity = absPos === 0 ? 1 : absPos === 1 ? 0.96 : absPos === 2 ? 0.88 : 0.74;
+          const isCenter = offset === 0;
 
           return (
             <Link
@@ -301,8 +269,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
               onClick={(e) => {
                 if (!isCenter) {
                   e.preventDefault();
-                  floatPosRef.current += pos;
-                  setFloatPos(floatPosRef.current);
+                  setActiveIndex((prev) => (prev + offset + total) % total);
                 }
               }}
               style={{
@@ -316,9 +283,8 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                 boxShadow: isCenter
                   ? '0 22px 44px -14px rgba(11, 30, 77, 0.38)'
                   : '0 14px 28px -12px rgba(11, 30, 77, 0.22)',
-                transform: `translate3d(${tx}px, ${absPos * 4}px, 0) scale(${scale}) rotateY(${rotY}deg)`,
-                transformStyle: 'preserve-3d',
-                willChange: 'transform, opacity',
+                transform: `translate3d(${tx}px, ${absPos * 4}px, ${-absPos * 35}px) scale(${scale}) rotateY(${rotY}deg)`,
+                transition: 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1), opacity 600ms ease',
                 zIndex: zIdx,
                 opacity,
                 textDecoration: 'none',
