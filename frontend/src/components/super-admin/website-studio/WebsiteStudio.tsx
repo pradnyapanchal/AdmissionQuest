@@ -113,18 +113,26 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
   const [saving, setSaving] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState<string>('');
   const initializedRef = useRef(false);
+  const justSavedRef = useRef(false);
+
+  const normalizeCmsForDiff = (obj: any) => {
+    if (!obj || typeof obj !== 'object') return '';
+    const { updated_at: _u, created_at: _c, ...rest } = obj;
+    return JSON.stringify(rest);
+  };
 
   const siteConfig = cms?.site_config || {};
   const theme: AQThemeConfig = { ...AQ_DEFAULT_THEME, ...(siteConfig.theme || {}) };
 
   useEffect(() => {
-    if (cms && !initializedRef.current) {
+    if (cms && (!initializedRef.current || justSavedRef.current)) {
       initializedRef.current = true;
-      setSavedSnapshot(JSON.stringify(cms));
+      justSavedRef.current = false;
+      setSavedSnapshot(normalizeCmsForDiff(cms));
     }
   }, [cms]);
 
-  const currentSnapshot = useMemo(() => (cms ? JSON.stringify(cms) : ''), [cms]);
+  const currentSnapshot = useMemo(() => normalizeCmsForDiff(cms), [cms]);
   const hasUnsaved = Boolean(savedSnapshot && currentSnapshot && savedSnapshot !== currentSnapshot);
 
   useEffect(() => {
@@ -209,8 +217,9 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
   const saveSectionNow = async (label: string) => {
     setSaving(true);
     try {
+      justSavedRef.current = true;
+      setSavedSnapshot(normalizeCmsForDiff(cms));
       await onSavePartial(`${label} saved & synced live!`);
-      setSavedSnapshot(JSON.stringify(cms));
     } finally {
       setSaving(false);
     }
@@ -220,8 +229,9 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
     e.preventDefault();
     setSaving(true);
     try {
+      justSavedRef.current = true;
+      setSavedSnapshot(normalizeCmsForDiff(cms));
       await onSaveAll(e);
-      setSavedSnapshot(JSON.stringify(cms));
     } finally {
       setSaving(false);
     }
@@ -1079,6 +1089,7 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
 
         <LivePreviewPanel
           cms={cms}
+          activeGroup={activeGroup}
           collapsed={previewCollapsed}
           onToggleCollapse={() => setPreviewCollapsed((v) => !v)}
         />

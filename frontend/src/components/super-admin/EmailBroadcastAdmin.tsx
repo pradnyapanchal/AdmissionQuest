@@ -92,8 +92,37 @@ const PRESET_TEMPLATES: Record<string, { label: string; subject: string; body_ht
   },
 };
 
+const BG_DESIGNS = [
+  { id: 'classic_navy', name: 'Classic Navy', bg: '#f4f8ff', header: '#0b1e4d', accent: '#1d4ed8', text: '#0b1e4d' },
+  { id: 'emerald_modern', name: 'Emerald Modern', bg: '#ecfdf5', header: '#065f46', accent: '#0d9488', text: '#064e3b' },
+  { id: 'royal_gold', name: 'Royal Gold', bg: '#fffbeb', header: '#1e3a8a', accent: '#d97706', text: '#1e293b' },
+  { id: 'clean_minimal', name: 'Clean Minimal', bg: '#ffffff', header: '#1e293b', accent: '#2563eb', text: '#0f172a' },
+  { id: 'sunset_gradient', name: 'Sunset Warm', bg: '#fff7ed', header: '#9a3412', accent: '#ea580c', text: '#431407' },
+  { id: 'academic_crest', name: 'Academic Indigo', bg: '#eef2ff', header: '#312e81', accent: '#4f46e5', text: '#1e1b4b' },
+] as const;
+
 export const EmailBroadcastAdmin: React.FC = () => {
-  const [subView, setSubView] = useState<'compose' | 'campaigns' | 'settings' | 'unsubscribes'>('compose');
+  const [subView, setSubView] = useState<'compose' | 'campaigns' | 'logs' | 'settings' | 'unsubscribes'>('compose');
+  const [selectedBgId, setSelectedBgId] = useState<string>('classic_navy');
+  const [visualHeadline, setVisualHeadline] = useState('New Features Live in Your Partner Portal');
+  const [visualMessage, setVisualMessage] = useState(
+    'Dear {{owner_name}},\n\nWe have launched real-time enquiry alerts, enhanced analytics, and updated profile showcases for {{school_name}}.'
+  );
+  const [visualCtaText, setVisualCtaText] = useState('Explore Dashboard');
+  const [visualCtaUrl, setVisualCtaUrl] = useState('https://www.admissionquest.com/owner/dashboard');
+  const [showRawHtml, setShowRawHtml] = useState(false);
+  const [emailLogs, setEmailLogs] = useState<any[]>([]);
+  const [smtpForm, setSmtpForm] = useState({
+    provider_mode: 'gmail',
+    smtp_host: 'smtp.gmail.com',
+    smtp_port: 587,
+    smtp_user: '',
+    smtp_pass: '',
+    pop3_host: 'pop.gmail.com',
+    pop3_port: 995,
+    sender_email: '',
+    sender_name: 'AdmissionQuest',
+  });
   const [campaigns, setCampaigns] = useState<BroadcastCampaign[]>([]);
   const [settings, setSettings] = useState<any>({
     batch_size: 20,
@@ -139,7 +168,23 @@ export const EmailBroadcastAdmin: React.FC = () => {
         api.get('/auth/broadcasts/settings/'),
       ]);
       setCampaigns(Array.isArray(cRes.data) ? cRes.data : cRes.data?.results || []);
-      if (sRes.data) setSettings(sRes.data);
+      if (sRes.data) {
+        setSettings(sRes.data);
+        const p = sRes.data.provider;
+        if (p) {
+          setSmtpForm((prev) => ({
+            ...prev,
+            provider_mode: p.provider_mode || prev.provider_mode,
+            smtp_host: p.smtp_host || prev.smtp_host,
+            smtp_port: p.smtp_port || prev.smtp_port,
+            smtp_user: p.smtp_user || prev.smtp_user,
+            pop3_host: p.pop3_host || prev.pop3_host,
+            pop3_port: p.pop3_port || prev.pop3_port,
+            sender_email: p.sender_email || prev.sender_email,
+            sender_name: p.sender_name || prev.sender_name,
+          }));
+        }
+      }
     } catch {
       /* ignore */
     }
@@ -304,6 +349,30 @@ export const EmailBroadcastAdmin: React.FC = () => {
     }
   };
 
+  const rebuildVisualHtml = useCallback(
+    (bgId: string, headline: string, msgText: string, ctaText: string, ctaUrl: string) => {
+      const design = BG_DESIGNS.find((d) => d.id === bgId) || BG_DESIGNS[0];
+      const paras = msgText
+        .split(/\n{2,}/)
+        .map((p) => `<p style="margin:0 0 12px;color:${design.text};line-height:1.6;">${p.replace(/\n/g, '<br/>')}</p>`)
+        .join('');
+      const btn = ctaText.trim()
+        ? `<p style="margin:20px 0;"><a href="${ctaUrl || '#'}" style="display:inline-block;background:${design.accent};color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:8px;font-weight:700;">${ctaText}</a></p>`
+        : '';
+      return `<div style="background:${design.bg};padding:20px;border-radius:12px;border:1px solid #e2e8f0;"><div style="background:${design.header};color:#ffffff;padding:12px 16px;border-radius:8px;margin-bottom:16px;font-weight:700;font-size:15px;">${headline}</div>${paras}${btn}</div>`;
+    },
+    []
+  );
+
+  const loadEmailLogs = async () => {
+    try {
+      const res = await api.get('/auth/email-logs/?page_size=100');
+      setEmailLogs(res.data?.results || res.data || []);
+    } catch {
+      setEmailLogs([]);
+    }
+  };
+
   const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -313,9 +382,10 @@ export const EmailBroadcastAdmin: React.FC = () => {
         batch_delay_minutes: settings.batch_delay_minutes,
         daily_limit: settings.daily_limit,
         max_retries: settings.max_retries,
+        ...smtpForm,
       });
       setSettings(res.data);
-      setNotice({ type: 'ok', text: 'Rate-limiting & batch settings saved.' });
+      setNotice({ type: 'ok', text: 'Free SMTP / Gmail / POP3 & rate-limit settings saved!' });
     } catch {
       setNotice({ type: 'err', text: 'Failed to save settings.' });
     } finally {
@@ -335,9 +405,10 @@ export const EmailBroadcastAdmin: React.FC = () => {
       <div className="sa-card p-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { id: 'compose', label: 'Compose Broadcast', icon: <Send className="w-3.5 h-3.5" /> },
-            { id: 'campaigns', label: `Campaigns & Tracking (${campaigns.length})`, icon: <Mail className="w-3.5 h-3.5" /> },
-            { id: 'settings', label: `Rate Limits (${settings.batch_size}/batch · ${settings.batch_delay_minutes}m gap)`, icon: <Sliders className="w-3.5 h-3.5" /> },
+            { id: 'compose', label: 'Compose & Templates', icon: <Send className="w-3.5 h-3.5" /> },
+            { id: 'campaigns', label: `Campaigns (${campaigns.length})`, icon: <Mail className="w-3.5 h-3.5" /> },
+            { id: 'logs', label: `Email Logs (${emailLogs.length})`, icon: <FileText className="w-3.5 h-3.5" /> },
+            { id: 'settings', label: `SMTP / Gmail / POP3`, icon: <Sliders className="w-3.5 h-3.5" /> },
             { id: 'unsubscribes', label: 'Opt-Out List', icon: <Ban className="w-3.5 h-3.5" /> },
           ].map((t) => (
             <button
@@ -346,6 +417,7 @@ export const EmailBroadcastAdmin: React.FC = () => {
               onClick={() => {
                 setSubView(t.id as any);
                 if (t.id === 'unsubscribes') loadUnsubscribes();
+                if (t.id === 'logs') loadEmailLogs();
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
                 subView === t.id ? 'bg-blue-700 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-blue-50'
@@ -442,28 +514,117 @@ export const EmailBroadcastAdmin: React.FC = () => {
             </div>
 
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                <label className="text-[11px] font-semibold text-slate-600">HTML / Rich Body</label>
-                <div className="flex flex-wrap items-center gap-1">
-                  <span className="text-[10px] text-slate-400 mr-1">Insert token:</span>
-                  {['owner_name', 'school_name', 'city', 'plan_name'].map((tok) => (
-                    <button
-                      key={tok}
-                      type="button"
-                      onClick={() => insertToken(tok)}
-                      className="px-2 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 text-[10px] font-mono cursor-pointer"
-                    >
-                      {`{{${tok}}}`}
-                    </button>
-                  ))}
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <label className="text-[11px] font-bold text-slate-700">Choose Background Design Template (6 Designs)</label>
+                <button
+                  type="button"
+                  onClick={() => setShowRawHtml((v) => !v)}
+                  className="text-[11px] font-semibold text-blue-700 hover:underline cursor-pointer"
+                >
+                  {showRawHtml ? 'Hide Raw HTML' : 'Edit Raw HTML (Optional)'}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 mb-3">
+                {BG_DESIGNS.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedBgId(d.id);
+                      setBodyHtml(rebuildVisualHtml(d.id, visualHeadline, visualMessage, visualCtaText, visualCtaUrl));
+                    }}
+                    className={`p-2 rounded-xl border text-left transition cursor-pointer ${
+                      selectedBgId === d.id ? 'border-blue-600 ring-2 ring-blue-500/30' : 'border-slate-200 hover:border-blue-300'
+                    }`}
+                    style={{ background: d.bg }}
+                  >
+                    <div className="h-2.5 rounded mb-1.5" style={{ background: d.header }} />
+                    <div className="text-[10px] font-bold truncate" style={{ color: d.text }}>{d.name}</div>
+                    <div className="mt-1 inline-block px-1.5 py-0.5 rounded text-[8px] font-bold text-white" style={{ background: d.accent }}>
+                      Button
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Template Headline</label>
+                  <input
+                    value={visualHeadline}
+                    onChange={(e) => {
+                      setVisualHeadline(e.target.value);
+                      setBodyHtml(rebuildVisualHtml(selectedBgId, e.target.value, visualMessage, visualCtaText, visualCtaUrl));
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Button Text</label>
+                    <input
+                      value={visualCtaText}
+                      onChange={(e) => {
+                        setVisualCtaText(e.target.value);
+                        setBodyHtml(rebuildVisualHtml(selectedBgId, visualHeadline, visualMessage, e.target.value, visualCtaUrl));
+                      }}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Button Link</label>
+                    <input
+                      value={visualCtaUrl}
+                      onChange={(e) => {
+                        setVisualCtaUrl(e.target.value);
+                        setBodyHtml(rebuildVisualHtml(selectedBgId, visualHeadline, visualMessage, visualCtaText, e.target.value));
+                      }}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                    />
+                  </div>
                 </div>
               </div>
-              <textarea
-                rows={8}
-                value={bodyHtml}
-                onChange={(e) => setBodyHtml(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono"
-              />
+
+              <div className="mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <label className="text-[11px] font-semibold text-slate-600">Message Content (No HTML Needed)</label>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="text-[10px] text-slate-400 mr-1">Insert token:</span>
+                    {['owner_name', 'school_name', 'city', 'plan_name'].map((tok) => (
+                      <button
+                        key={tok}
+                        type="button"
+                        onClick={() => {
+                          const nextMsg = `${visualMessage} {{${tok}}}`;
+                          setVisualMessage(nextMsg);
+                          setBodyHtml(rebuildVisualHtml(selectedBgId, visualHeadline, nextMsg, visualCtaText, visualCtaUrl));
+                        }}
+                        className="px-2 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-700 text-[10px] font-mono cursor-pointer"
+                      >
+                        {`{{${tok}}}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <textarea
+                  rows={5}
+                  value={visualMessage}
+                  onChange={(e) => {
+                    setVisualMessage(e.target.value);
+                    setBodyHtml(rebuildVisualHtml(selectedBgId, visualHeadline, e.target.value, visualCtaText, visualCtaUrl));
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                />
+              </div>
+
+              {showRawHtml && (
+                <textarea
+                  rows={6}
+                  value={bodyHtml}
+                  onChange={(e) => setBodyHtml(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono mt-2"
+                />
+              )}
             </div>
 
             {/* Live Preview */}
@@ -777,9 +938,155 @@ export const EmailBroadcastAdmin: React.FC = () => {
       )}
 
       {/* RATE LIMIT SETTINGS VIEW */}
+      {/* EMAIL LOGS VIEW */}
+      {subView === 'logs' && (
+        <div className="sa-card p-4 space-y-3 overflow-x-auto">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Email Delivery Logs ({emailLogs.length})</h3>
+              <p className="text-[11px] text-slate-500">Live log of every email sent via Gmail / SMTP, including delivery status and errors.</p>
+            </div>
+            <button type="button" onClick={loadEmailLogs} className="btn o">
+              <RefreshCw className="w-3.5 h-3.5" /> Refresh Logs
+            </button>
+          </div>
+          <table className="w-full text-left text-xs min-w-[680px]">
+            <thead>
+              <tr className="border-b border-slate-200 text-slate-500">
+                <th className="py-2">Time</th>
+                <th className="py-2">To Email</th>
+                <th className="py-2">Subject</th>
+                <th className="py-2">Provider</th>
+                <th className="py-2">Status</th>
+                <th className="py-2">Error</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {emailLogs.map((l) => (
+                <tr key={l.id}>
+                  <td className="py-2 text-[11px] text-slate-500 whitespace-nowrap">
+                    {l.created_at ? new Date(l.created_at).toLocaleString() : '—'}
+                  </td>
+                  <td className="py-2 font-medium text-slate-900">{l.to_email}</td>
+                  <td className="py-2 text-slate-700 max-w-xs truncate">{l.subject}</td>
+                  <td className="py-2 uppercase text-[10px] font-bold text-blue-700">{l.provider_mode || 'smtp'}</td>
+                  <td className="py-2">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${l.status === 'sent' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                      {l.status}
+                    </span>
+                  </td>
+                  <td className="py-2 text-[11px] text-rose-600 max-w-xs truncate">{l.error || '—'}</td>
+                </tr>
+              ))}
+              {emailLogs.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                    No email logs recorded yet. Send a test email or campaign to see logs here.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* SETTINGS VIEW (FREE GMAIL / SMTP / POP3 + RATE LIMITS) */}
       {subView === 'settings' && (
-        <form onSubmit={saveSettings} className="sa-card p-5 max-w-xl space-y-4">
-          <h3 className="text-sm font-bold text-slate-900">Configurable Batch Rate-Limiting &amp; Retries</h3>
+        <form onSubmit={saveSettings} className="sa-card p-5 max-w-2xl space-y-5">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Free Email Setup — Gmail / SMTP / POP3 (No Brevo Required)</h3>
+            <p className="text-[11px] text-slate-500">Use your free Gmail account (with a Google App Password) or any free SMTP &amp; POP3 server.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Provider Mode</label>
+              <select
+                value={smtpForm.provider_mode}
+                onChange={(e) => {
+                  const m = e.target.value;
+                  setSmtpForm({
+                    ...smtpForm,
+                    provider_mode: m,
+                    smtp_host: m === 'gmail' ? 'smtp.gmail.com' : smtpForm.smtp_host,
+                    smtp_port: m === 'gmail' ? 587 : smtpForm.smtp_port,
+                    pop3_host: m === 'gmail' ? 'pop.gmail.com' : smtpForm.pop3_host,
+                    pop3_port: m === 'gmail' ? 995 : smtpForm.pop3_port,
+                  });
+                }}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+              >
+                <option value="gmail">Free Gmail (smtp.gmail.com + POP3)</option>
+                <option value="smtp">Custom Free SMTP / POP3</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Sender Display Name</label>
+              <input
+                value={smtpForm.sender_name}
+                onChange={(e) => setSmtpForm({ ...smtpForm, sender_name: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                placeholder="AdmissionQuest"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">SMTP Host</label>
+              <input
+                value={smtpForm.smtp_host}
+                onChange={(e) => setSmtpForm({ ...smtpForm, smtp_host: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                placeholder="smtp.gmail.com"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">SMTP Port (587 TLS / 465 SSL)</label>
+              <input
+                type="number"
+                value={smtpForm.smtp_port}
+                onChange={(e) => setSmtpForm({ ...smtpForm, smtp_port: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Gmail / SMTP Email Username</label>
+              <input
+                type="email"
+                value={smtpForm.smtp_user}
+                onChange={(e) => setSmtpForm({ ...smtpForm, smtp_user: e.target.value, sender_email: smtpForm.sender_email || e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                placeholder="yourname@gmail.com"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Gmail App Password / SMTP Password</label>
+              <input
+                type="password"
+                value={smtpForm.smtp_pass}
+                onChange={(e) => setSmtpForm({ ...smtpForm, smtp_pass: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                placeholder={settings.provider?.has_smtp_password ? '•••••••• (saved — leave blank to keep)' : '16-char Gmail App Password'}
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">POP3 Host (Free Incoming)</label>
+              <input
+                value={smtpForm.pop3_host}
+                onChange={(e) => setSmtpForm({ ...smtpForm, pop3_host: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                placeholder="pop.gmail.com"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">POP3 Port (995 SSL)</label>
+              <input
+                type="number"
+                value={smtpForm.pop3_port}
+                onChange={(e) => setSmtpForm({ ...smtpForm, pop3_port: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+              />
+            </div>
+          </div>
+
+          <h4 className="text-xs font-bold text-slate-800 pt-2 border-t border-slate-200">Batch Rate-Limiting &amp; Retries</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-semibold text-slate-600 mb-1">Emails per Batch (Default 20)</label>
@@ -827,10 +1134,10 @@ export const EmailBroadcastAdmin: React.FC = () => {
             </div>
           </div>
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
-            {settings.provider?.hint || 'Configure BREVO_API_KEY, RESEND_API_KEY, or SMTP_HOST/SMTP_USER/SMTP_PASS in environment variables.'}
+            {settings.provider?.hint || 'Configure free Gmail / SMTP + POP3 above.'}
           </div>
           <button type="submit" disabled={busy} className="btn">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Save Rate-Limit Settings
+            <CheckCircle2 className="w-3.5 h-3.5" /> Save Gmail / SMTP &amp; Rate-Limit Settings
           </button>
         </form>
       )}

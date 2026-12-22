@@ -400,6 +400,25 @@ class RecommendationsAPIView(views.APIView):
 
             if len(results) < limit:
                 existing_ids = {r['id'] for r in results if r['kind'] == 'college'}
+                try:
+                    from sections.models import RecommendedInstitution
+                    rec_qs = RecommendedInstitution.objects.filter(
+                        is_active=True,
+                        college__isnull=False,
+                        college__status='published',
+                    ).select_related('college').order_by('sort_order', 'id')
+                    if section in ('engineering', 'management'):
+                        rec_qs = rec_qs.filter(section=section)
+                    for rec in rec_qs:
+                        if len(results) >= limit:
+                            break
+                        if rec.college_id not in existing_ids:
+                            existing_ids.add(rec.college_id)
+                            results.append(_serialize_college_hit(rec.college))
+                except Exception:
+                    pass
+            if len(results) < limit:
+                existing_ids = {r['id'] for r in results if r['kind'] == 'college'}
                 fallback_c = base_c.exclude(id__in=existing_ids).order_by(
                     F('manual_rank').asc(nulls_last=True),
                     '-is_featured',
@@ -433,6 +452,24 @@ class RecommendationsAPIView(views.APIView):
                     personalized = True
                     results.extend([_serialize_school_hit(s) for s in matched_s])
 
+            if len(results) < limit:
+                existing_s_ids = {r['id'] for r in results if r['kind'] == 'boarding_school'}
+                try:
+                    from sections.models import RecommendedInstitution
+                    rec_sqs = RecommendedInstitution.objects.filter(
+                        is_active=True,
+                        boarding_school__isnull=False,
+                        boarding_school__status='published',
+                        section='boarding_school',
+                    ).select_related('boarding_school').order_by('sort_order', 'id')
+                    for rec in rec_sqs:
+                        if len(results) >= limit:
+                            break
+                        if rec.boarding_school_id not in existing_s_ids:
+                            existing_s_ids.add(rec.boarding_school_id)
+                            results.append(_serialize_school_hit(rec.boarding_school))
+                except Exception:
+                    pass
             if len(results) < limit:
                 existing_s_ids = {r['id'] for r in results if r['kind'] == 'boarding_school'}
                 fallback_s = base_s.exclude(id__in=existing_s_ids).order_by(

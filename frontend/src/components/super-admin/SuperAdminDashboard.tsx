@@ -1146,7 +1146,7 @@ export const SuperAdminDashboard: React.FC = () => {
             {[
               {
                 id: 'overview',
-                title: 'Overview & Control',
+                title: 'Dashboard',
                 items: [
                   { id: 'overview', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Dashboard' },
                   { id: 'notifications-history', icon: <Bell className="w-3.5 h-3.5" />, label: 'Notification History' },
@@ -1154,8 +1154,62 @@ export const SuperAdminDashboard: React.FC = () => {
                 ],
               },
               {
+                id: 'site_settings',
+                title: 'Site Settings',
+                items: [
+                  { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Website Studio (Brand & Theme)' },
+                  { id: 'appearance', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Admin Appearance & Themes' },
+                  { id: 'category-contacts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Category Contacts (Show/Hide)' },
+                  { id: 'fee-tiers', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Fee Tiers (Low / Average / Elite)' },
+                  { id: 'notification-settings', icon: <Bell className="w-3.5 h-3.5" />, label: 'Notification Controls' },
+                  { id: 'watermark', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Watermark Studio' },
+                ],
+              },
+              {
+                id: 'add_new_group',
+                title: 'Add New Details',
+                items: [
+                  { id: 'add-new', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add College / Import' },
+                  { id: 'add-boarding', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add Boarding School' },
+                ],
+              },
+              {
+                id: 'people',
+                title: 'Admission Seekers & Users',
+                items: [
+                  { id: 'users', icon: <Users className="w-3.5 h-3.5" />, label: 'Users, Students & Owners' },
+                  { id: 'support-tickets', icon: <Ticket className="w-3.5 h-3.5" />, label: 'Support Tickets' },
+                  { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Broadcast Messages' },
+                ],
+              },
+              {
+                id: 'colleges',
+                title: 'Institution Listing',
+                items: [
+                  {
+                    id: 'colleges',
+                    icon: <Building2 className="w-3.5 h-3.5" />,
+                    label: `All Colleges & Schools (${(stats?.colleges_count ?? colleges.length) + (stats?.boarding_schools_count ?? schools.length)})`,
+                  },
+                  { id: 'all-institutions-full', icon: <Building2 className="w-3.5 h-3.5" />, label: 'All Data (Incl. Hidden)' },
+                  { id: 'rank-institutions', icon: <Award className="w-3.5 h-3.5" />, label: 'Rank Institutions' },
+                  { id: 'showcase', icon: <Award className="w-3.5 h-3.5" />, label: 'Homepage Showcase (Featured & Recommended)' },
+                  { id: 'featured-schools', icon: <GraduationCap className="w-3.5 h-3.5" />, label: `Featured Schools (${stats?.featured_count ?? 0})` },
+                  { id: 'top-lists', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Top Schools & Curated Lists' },
+                  { id: 'featured-views', icon: <Eye className="w-3.5 h-3.5" />, label: 'Featured Views & Counts' },
+                  { id: 'featured-history', icon: <Clock className="w-3.5 h-3.5" />, label: 'Featured History & Revert' },
+                ],
+              },
+              {
+                id: 'leads_group',
+                title: 'Lead Management',
+                items: [
+                  { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `All Enquiries & Leads (${leads.length})` },
+                ],
+              },
+              {
                 id: 'approvals',
-                title: 'Approvals & Moderation',
+                title: 'Approval & Moderation',
                 items: [
                   {
                     id: 'approvals',
@@ -1168,6 +1222,20 @@ export const SuperAdminDashboard: React.FC = () => {
                 ],
               },
               {
+                id: 'staff_group',
+                title: 'Staff Management',
+                items: [
+                  { id: 'staff-management', icon: <Users className="w-3.5 h-3.5" />, label: 'Staff & Roles (RBAC)' },
+                ],
+              },
+              {
+                id: 'billing',
+                title: 'Membership Plans & Billing',
+                items: [
+                  { id: 'plans-billing', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Plans, Sales & Billing' },
+                ],
+              },
+              {
                 id: 'seo_group',
                 title: 'SEO & Landing Content',
                 items: [
@@ -1175,11 +1243,6 @@ export const SuperAdminDashboard: React.FC = () => {
                   { id: 'school-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Institution Meta & Page SEO' },
                   { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
                   { id: 'seo-suite', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO Health & CWV Suite' },
-                  { id: 'top-lists', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Top Schools & Curated Lists' },
-                  { id: 'featured-schools', icon: <GraduationCap className="w-3.5 h-3.5" />, label: `Featured Schools (${stats?.featured_count ?? 0})` },
-                  { id: 'featured-views', icon: <Eye className="w-3.5 h-3.5" />, label: 'Featured Views & Counts' },
-                  { id: 'featured-history', icon: <Clock className="w-3.5 h-3.5" />, label: 'Featured History & Revert' },
-                  { id: 'showcase', icon: <Award className="w-3.5 h-3.5" />, label: 'Featured Placements (Showcase)' },
                   { id: 'blogs-cms', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Blogs Management' },
                   { id: 'editorial-crud', icon: <Home className="w-3.5 h-3.5" />, label: 'About Us & Guides' },
                   { id: 'faqs-manager', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'FAQs Manager' },
@@ -1187,61 +1250,16 @@ export const SuperAdminDashboard: React.FC = () => {
                 ],
               },
               {
-                id: 'colleges',
-                title: 'Directory & Institutions',
+                id: 'email_group',
+                title: 'Email Templates & Logs',
                 items: [
-                  {
-                    id: 'colleges',
-                    icon: <Building2 className="w-3.5 h-3.5" />,
-                    label: `All Colleges & Schools (${(stats?.colleges_count ?? colleges.length) + (stats?.boarding_schools_count ?? schools.length)})`,
-                  },
-                  { id: 'add-new', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add College / Import' },
-                  { id: 'add-boarding', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add Boarding School' },
-                  { id: 'all-institutions-full', icon: <Building2 className="w-3.5 h-3.5" />, label: 'All Data (Incl. Hidden)' },
-                  { id: 'rank-institutions', icon: <Award className="w-3.5 h-3.5" />, label: 'Rank Institutions' },
+                  { id: 'email-templates', icon: <Mail className="w-3.5 h-3.5" />, label: 'Email Templates, SMTP & Logs' },
                 ],
               },
               {
-                id: 'people',
-                title: 'Users, Owners & Support',
+                id: 'security_group',
+                title: 'Security & Account',
                 items: [
-                  { id: 'users', icon: <Users className="w-3.5 h-3.5" />, label: 'Users, Students & Owners' },
-                  { id: 'support-tickets', icon: <Ticket className="w-3.5 h-3.5" />, label: 'Support Tickets' },
-                  { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Broadcast Messages' },
-                ],
-              },
-              {
-                id: 'leads_group',
-                title: 'Leads & Admissions',
-                items: [
-                  { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `All Enquiries & Leads (${leads.length})` },
-                ],
-              },
-              {
-                id: 'media',
-                title: 'Media & Branding',
-                items: [
-                  { id: 'watermark', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Watermark Studio' },
-                ],
-              },
-              {
-                id: 'billing',
-                title: 'Plans & Billing',
-                items: [
-                  { id: 'plans-billing', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Plans, Sales & Billing' },
-                ],
-              },
-              {
-                id: 'site_settings',
-                title: 'Site Settings & Security',
-                items: [
-                  { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Website Studio (Brand & Theme)' },
-                  { id: 'appearance', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Admin Appearance & Themes' },
-                  { id: 'email-templates', icon: <Mail className="w-3.5 h-3.5" />, label: 'Email Templates & Campaigns' },
-                  { id: 'category-contacts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Category Contacts (Show/Hide)' },
-                  { id: 'fee-tiers', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Fee Tiers (Low / Average / Elite)' },
-                  { id: 'notification-settings', icon: <Bell className="w-3.5 h-3.5" />, label: 'Notification Controls' },
-                  { id: 'staff-management', icon: <Users className="w-3.5 h-3.5" />, label: 'Staff & Roles (RBAC)' },
                   { id: 'security', icon: <Shield className="w-3.5 h-3.5" />, label: 'Security & Account' },
                 ],
               },

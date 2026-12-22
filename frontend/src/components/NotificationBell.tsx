@@ -92,7 +92,9 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
 
   const isAllowedInCurrentPortal = useCallback((role?: string) => {
     const r = (role || '').toLowerCase();
-    if (pathname.startsWith('/super-admin')) return r === 'admin' || r === 'superadmin';
+    if (pathname.startsWith('/super-admin')) {
+      return r === 'admin' || r === 'superadmin' || r === 'super_admin' || r === 'staff';
+    }
     if (pathname.startsWith('/owner')) return r === 'owner' || r === 'institution_owner' || r === 'admin';
     // Public website & Student panel (/account/*): allow student/parent/user roles, never admin/owner
     if (!r) return pathname.startsWith('/account');
@@ -236,6 +238,8 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
       <button
         type="button"
         onClick={() => {
+          ensureAudioCtx();
+          if (!open) playNotificationChime();
           setOpen((v) => !v);
           fetchNotifications();
         }}

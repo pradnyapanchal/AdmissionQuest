@@ -183,8 +183,66 @@ export const CategoryContactsAdmin: React.FC = () => {
     return { visible: true, label: active.label, phone: active.phone };
   }, [contactsEnabled, items, previewCat, previewState, previewCity, previewPlacement]);
 
+  const seedMissingCategories = async () => {
+    const missing: Array<{ category: 'engineering' | 'management' | 'boarding'; label: string; phone: string }> = [];
+    if (!items.some((i) => i.category === 'engineering')) {
+      missing.push({ category: 'engineering', label: 'Engineering Admissions Helpline', phone: '+91 98100 22002' });
+    }
+    if (!items.some((i) => i.category === 'management')) {
+      missing.push({ category: 'management', label: 'Management & MBA Helpline', phone: '+91 98100 22003' });
+    }
+    if (!items.some((i) => i.category === 'boarding')) {
+      missing.push({ category: 'boarding', label: 'Boarding Admissions Helpline', phone: '+91 98100 22001' });
+    }
+    if (missing.length === 0) {
+      setMsg('All 3 categories (Boarding, Engineering, Management) already have contacts.');
+      return;
+    }
+    try {
+      await Promise.all(
+        missing.map((m) =>
+          api.post('/auth/admin/category-contacts/', {
+            category: m.category,
+            state: '',
+            city: '',
+            label: m.label,
+            phone: m.phone,
+            is_active: true,
+            is_visible: true,
+            show_phone: true,
+            show_on_listing: true,
+            show_on_mobile_sticky: true,
+            show_on_detail: true,
+          })
+        )
+      );
+      setMsg(`Added default contacts for ${missing.map((m) => CAT_LABELS[m.category]).join(' & ')}!`);
+      await load();
+    } catch {
+      setErr('Could not seed default category contacts.');
+    }
+  };
+
   return (
     <div className="space-y-4">
+      <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-xs text-blue-900 space-y-2">
+        <div className="font-bold">Where Category Contacts Appear (Placements &amp; Listing Links):</div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
+          <div className="bg-white/80 rounded-lg p-2 border border-blue-100">
+            <strong>1. Listing Header:</strong> Shown at the top of listing pages (
+            <a href="/boarding-schools" target="_blank" rel="noreferrer" className="text-blue-700 underline">/boarding-schools</a>,{' '}
+            <a href="/engineering-colleges" target="_blank" rel="noreferrer" className="text-blue-700 underline">/engineering-colleges</a>,{' '}
+            <a href="/management-colleges" target="_blank" rel="noreferrer" className="text-blue-700 underline">/management-colleges</a>).
+          </div>
+          <div className="bg-white/80 rounded-lg p-2 border border-blue-100">
+            <strong>2. Mobile Sticky:</strong> Shown as the floating call/helpline bar at the bottom on mobile screens.
+          </div>
+          <div className="bg-white/80 rounded-lg p-2 border border-blue-100">
+            <strong>3. College / School Detail:</strong> Shown in the contact box on individual institution profile pages (<code>/college/...</code> &amp; <code>/boarding-school/...</code>).
+          </div>
+        </div>
+      </div>
+
       <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-slate-900">Category Contact Numbers — Show / Hide &amp; Schedule</h2>
@@ -197,6 +255,15 @@ export const CategoryContactsAdmin: React.FC = () => {
             <input type="checkbox" checked={contactsEnabled} onChange={toggleGlobal} />
             <span>Show all contact numbers</span>
           </label>
+          {(!items.some((i) => i.category === 'engineering') || !items.some((i) => i.category === 'management')) && (
+            <button
+              type="button"
+              onClick={seedMissingCategories}
+              className="px-3 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-semibold cursor-pointer hover:bg-blue-800"
+            >
+              + Add Engineering &amp; Management Contacts
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {

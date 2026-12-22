@@ -98,6 +98,12 @@ class EmailBroadcastSettingsView(APIView):
                 except (TypeError, ValueError):
                     pass
         cfg.save()
+        if any(
+            k in request.data
+            for k in ('provider_mode', 'smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass', 'pop3_host', 'pop3_port', 'sender_email', 'sender_name')
+        ):
+            from .email_service import save_smtp_settings
+            save_smtp_settings(request.data)
         return self.get(request)
 
 
