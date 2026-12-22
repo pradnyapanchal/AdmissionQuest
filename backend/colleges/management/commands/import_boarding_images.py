@@ -47,10 +47,10 @@ class Command(BaseCommand):
                 if gallery_raw:
                     urls = [u.strip() for u in gallery_raw.split("|") if u.strip()]
                     existing = set(
-                        BoardingSchoolImage.objects.filter(school=school).values_list("image_url", flat=True)
+                        BoardingSchoolImage.objects.filter(school=school).values_list("url", flat=True)
                     )
                     new_objs = [
-                        BoardingSchoolImage(school=school, image_url=u, caption=f"{school.name} Campus")
+                        BoardingSchoolImage(school=school, url=u, kind="gallery")
                         for u in urls
                         if u not in existing
                     ]
