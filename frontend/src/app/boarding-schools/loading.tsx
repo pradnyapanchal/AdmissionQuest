@@ -1,5 +1,5 @@
-import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
+import { ListingSkeleton } from '@/components/RouteSkeletons';
 
-export default function BoardingSchoolsLoading() {
-  return <PortalLoadingLogo label="Loading Boarding Schools..." />;
+export default function Loading() {
+  return <ListingSkeleton />;
 }

@@ -98,6 +98,23 @@ export const ProfileClient: React.FC<{
   const [leadForm, setLeadForm] = useState({ name: '', phone: '', email: '', interest: '' });
   const [leadStatus, setLeadStatus] = useState('');
   const [leadLoading, setLeadLoading] = useState(false);
+  const canGoBackRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let hadInApp = false;
+    try {
+      hadInApp = sessionStorage.getItem('aq_in_app') === '1';
+      sessionStorage.setItem('aq_in_app', '1');
+    } catch {}
+    let sameOriginRef = false;
+    try {
+      if (document.referrer) {
+        sameOriginRef = new URL(document.referrer).origin === window.location.origin;
+      }
+    } catch {}
+    canGoBackRef.current = window.history.length > 1 && (hadInApp || sameOriginRef);
+  }, [slug]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -931,6 +948,13 @@ export const ProfileClient: React.FC<{
 
   const backHref = kind === 'boarding_school' ? '/boarding-schools' : '/colleges';
   const backLabel = kind === 'boarding_school' ? 'Back to boarding schools' : 'Back to colleges';
+  const handleBack = useCallback(() => {
+    if (canGoBackRef.current && typeof window !== 'undefined' && window.history.length > 1) {
+      router.back();
+    } else {
+      router.replace(backHref);
+    }
+  }, [router, backHref]);
 
   const cleanAcc = (data.accreditation || [])
     .slice(0, 3)
@@ -989,13 +1013,7 @@ export const ProfileClient: React.FC<{
           <nav aria-label="Breadcrumb" className="flex items-center gap-2.5 text-[#1F3559] min-w-0">
             <button
               type="button"
-              onClick={() => {
-                if (typeof window !== 'undefined' && window.history.length > 1) {
-                  router.back();
-                } else {
-                  router.push(backHref);
-                }
-              }}
+              onClick={handleBack}
               aria-label="Go back"
               title="Go back"
               className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#0A3578] hover:text-white transition shadow-sm shrink-0 cursor-pointer"
@@ -1235,14 +1253,15 @@ export const ProfileClient: React.FC<{
             onMouseLeave={() => updateTabIndicator()}
           >
             <span className="ind" ref={indRef} />
-            <Link
-              href={backHref}
+            <button
+              type="button"
+              onClick={handleBack}
               aria-label="Go back to listing"
               title="Go back to listing"
-              className="inline-flex items-center justify-center w-8 h-8 mr-1 rounded-full border border-[#bfdbfe] bg-[#eff6ff] hover:bg-[#1d4ed8] text-[#0b1e4d] hover:text-white transition no-underline shrink-0"
+              className="inline-flex items-center justify-center w-8 h-8 mr-1 rounded-full border border-[#bfdbfe] bg-[#eff6ff] hover:bg-[#1d4ed8] text-[#0b1e4d] hover:text-white transition cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
-            </Link>
+            </button>
             {availableTabs.map((t) => (
               <button
                 key={t.id}

@@ -42,6 +42,47 @@ class BaseAdminOrReadViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminOrReadOnly]
     pagination_class = StandardPagination
 
+    def _public_cache_key(self, request, suffix):
+        return f"aq_api:{self.__class__.__name__}:{suffix}:{request.get_full_path()}"
+
+    def list(self, request, *args, **kwargs):
+        use_cache = (
+            request.method == 'GET'
+            and not getattr(request.user, 'is_authenticated', False)
+            and not request.query_params.get('no_cache')
+        )
+        if use_cache:
+            ck = self._public_cache_key(request, 'list')
+            cached = cache.get(ck)
+            if cached is not None:
+                resp = Response(cached)
+                resp['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300'
+                return resp
+        resp = super().list(request, *args, **kwargs)
+        if use_cache and resp.status_code == 200:
+            cache.set(ck, resp.data, timeout=120)
+            resp['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300'
+        return resp
+
+    def retrieve(self, request, *args, **kwargs):
+        use_cache = (
+            request.method == 'GET'
+            and not getattr(request.user, 'is_authenticated', False)
+            and not request.query_params.get('no_cache')
+        )
+        if use_cache:
+            ck = self._public_cache_key(request, 'detail')
+            cached = cache.get(ck)
+            if cached is not None:
+                resp = Response(cached)
+                resp['Cache-Control'] = 'public, max-age=120, stale-while-revalidate=300'
+                return resp
+        resp = super().retrieve(request, *args, **kwargs)
+        if use_cache and resp.status_code == 200:
+            cache.set(ck, resp.data, timeout=180)
+            resp['Cache-Control'] = 'public, max-age=120, stale-while-revalidate=300'
+        return resp
+
     def perform_create(self, serializer):
         super().perform_create(serializer)
         cache.clear()
@@ -607,6 +648,8 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
 
     def get_queryset(self):
         qs = super().get_queryset()
+        if self.action == 'retrieve':
+            qs = qs.prefetch_related('fees', 'facilities', 'contacts', 'social_links', 'faqs', 'images')
         params = self.request.query_params
         state = params.get('state')
         if state:

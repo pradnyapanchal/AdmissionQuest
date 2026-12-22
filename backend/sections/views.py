@@ -912,7 +912,12 @@ class HomepageAggregateView(views.APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        # Always render live homepage data from PostgreSQL so Featured, Manual/Dynamic Views & Reviews reflect immediately
+        if not request.query_params.get('no_cache'):
+            cached_payload = cache.get('aq_homepage_agg_v1')
+            if cached_payload is not None:
+                resp = Response(cached_payload)
+                resp['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300'
+                return resp
 
         content_obj = _ensure_default_homepage_content()
 
@@ -1065,8 +1070,9 @@ class HomepageAggregateView(views.APIView):
                 or {}
             ),
         }
+        cache.set('aq_homepage_agg_v1', payload, timeout=180)
         resp = Response(payload)
-        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        resp['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300'
         return resp
 
 
