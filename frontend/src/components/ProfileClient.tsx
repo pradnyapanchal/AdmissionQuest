@@ -2673,7 +2673,7 @@ export const ProfileClient: React.FC<{
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                         {uniqueFacs.map((fac: any, idx: number) => {
                           const raw = String(fac.facility || '').trim();
                           const colonIdx = raw.indexOf(':');
@@ -2711,20 +2711,20 @@ export const ProfileClient: React.FC<{
                           return (
                             <div
                               key={fac.id || `${raw}-${idx}`}
-                              className={`group flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border min-w-0 ${palette.bg} ${palette.border} shadow-xs hover:shadow-md transition-all`}
+                              className={`group flex items-start gap-3 p-3.5 rounded-2xl border min-w-0 overflow-hidden ${palette.bg} ${palette.border} shadow-xs hover:shadow-md transition-all`}
                             >
                               <span
-                                className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl ${palette.iconBg} text-white flex items-center justify-center shrink-0 shadow-xs`}
+                                className={`w-9 h-9 rounded-xl ${palette.iconBg} text-white flex items-center justify-center shrink-0 shadow-xs`}
                                 aria-hidden="true"
                               >
-                                <IconComp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                <IconComp className="w-4 h-4" />
                               </span>
-                              <div className="min-w-0">
-                                <h3 className={`text-sm font-bold leading-snug ${palette.titleColor}`}>
+                              <div className="min-w-0 flex-1">
+                                <h3 className={`text-sm font-bold leading-snug break-words ${palette.titleColor}`}>
                                   {title}
                                 </h3>
                                 {desc && (
-                                  <p className="mt-1 text-xs text-slate-700 leading-relaxed">
+                                  <p className="mt-1 text-xs text-slate-700 leading-relaxed break-words">
                                     {desc}
                                   </p>
                                 )}
