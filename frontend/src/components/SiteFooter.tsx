@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { getLocationHref } from '@/lib/seo';
+import { api } from '@/lib/api';
 
 interface SiteFooterProps {
   siteConfig?: {
@@ -32,6 +33,8 @@ interface SiteFooterProps {
   places?: {
     cities?: Array<{ city: string; state?: string; total?: number }>;
     states?: Array<{ state: string; total?: number }>;
+    cities_by_section?: Record<string, Array<{ city: string; state?: string; total?: number }>>;
+    states_by_section?: Record<string, Array<{ state: string; total?: number }>>;
   };
   popularCourses?: Array<{ degree: string; stream?: string; total?: number }>;
 }
@@ -214,15 +217,46 @@ const SEARCH_TABS: Array<{ key: SearchTabKey; badge: string; label: string; colo
   { key: 'boarding', badge: 'SCH', label: 'Boarding Searches', color: '#0284c7' },
 ];
 
-const DEFAULT_CITIES = [
-  'Mumbai', 'Bengaluru', 'Pune', 'New Delhi', 'Hyderabad', 'Chennai',
-  'Kolkata', 'Jaipur', 'Noida', 'Greater Noida', 'Lucknow', 'Indore',
-  'Dehradun', 'Bhopal', 'Ahmedabad', 'Chandigarh',
-];
+const COURSE_SLUG_MAP: Record<string, string> = {
+  mba: '/mba-colleges',
+  pgdm: '/pgdm-colleges',
+  bba: '/bba-colleges',
+  bbm: '/bbm-colleges',
+  'executive mba': '/executive-mba-colleges',
+  'b.tech': '/btech-colleges',
+  btech: '/btech-colleges',
+  'b.e.': '/be-colleges',
+  be: '/be-colleges',
+  'm.tech': '/mtech-colleges',
+  mtech: '/mtech-colleges',
+  'm.e.': '/me-colleges',
+  me: '/me-colleges',
+  'm.eng': '/meng-colleges',
+  meng: '/meng-colleges',
+  'diploma in engineering': '/diploma-in-engineering-colleges',
+  bca: '/bca-colleges',
+  mca: '/mca-colleges',
+};
 
-const DEFAULT_COURSES = [
-  'MBA', 'B.Tech', 'PGDM', 'BBA', 'M.Tech', 'B.E.', 'Diploma in Engineering', 'BCA',
-];
+function getCourseSlugHref(degree: string): string | null {
+  const key = String(degree || '').trim().toLowerCase();
+  return COURSE_SLUG_MAP[key] || null;
+}
+
+let cachedFooterPlacesPromise: Promise<{ places?: any; popularCourses?: any[] }> | null = null;
+
+function fetchFooterMetaOnce() {
+  if (!cachedFooterPlacesPromise) {
+    cachedFooterPlacesPromise = api
+      .get('/sections/homepage/')
+      .then((res) => ({
+        places: res.data?.places,
+        popularCourses: Array.isArray(res.data?.popular_courses) ? res.data.popular_courses : [],
+      }))
+      .catch(() => ({}));
+  }
+  return cachedFooterPlacesPromise;
+}
 
 export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popularCourses }) => {
   const [openDirId, setOpenDirId] = useState<string | null>(null);
@@ -230,6 +264,24 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
   const [citiesExpanded, setCitiesExpanded] = useState(false);
   const [searchTab, setSearchTab] = useState<SearchTabKey>('courses');
   const [searchesExpanded, setSearchesExpanded] = useState(false);
+  const [fetchedPlaces, setFetchedPlaces] = useState<SiteFooterProps['places'] | undefined>(undefined);
+  const [fetchedCourses, setFetchedCourses] = useState<SiteFooterProps['popularCourses'] | undefined>(undefined);
+
+  useEffect(() => {
+    if (places?.cities?.length && popularCourses?.length) return;
+    let active = true;
+    fetchFooterMetaOnce().then((meta) => {
+      if (!active) return;
+      if (!places?.cities?.length && meta.places) setFetchedPlaces(meta.places);
+      if (!popularCourses?.length && meta.popularCourses?.length) setFetchedCourses(meta.popularCourses);
+    });
+    return () => {
+      active = false;
+    };
+  }, [places, popularCourses]);
+
+  const effectivePlaces = places?.cities?.length ? places : fetchedPlaces;
+  const effectiveCourses = popularCourses?.length ? popularCourses : fetchedCourses;
 
   const logoUrl = siteConfig?.logo_url || '/logo.png';
   const logoName = siteConfig?.logo_name || 'AdmissionQuest';
@@ -243,41 +295,58 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
   const addr1 = siteConfig?.office_address_1 || 'AdmissionQuest Education Advisory';
   const addr2 = siteConfig?.office_address_2 || 'India — Pan-India Admissions Desk';
 
-  const dbCities = useMemo(() => {
-    const raw = (places?.cities || [])
-      .map((c) => String(c.city || '').trim())
-      .filter(Boolean);
-    const unique = Array.from(new Set(raw));
-    return unique.length >= 6 ? unique : Array.from(new Set([...unique, ...DEFAULT_CITIES]));
-  }, [places]);
-
-  const dbStates = useMemo(() => {
-    const raw = (places?.states || [])
-      .map((s) => String(s.state || '').trim())
-      .filter(Boolean);
+  const extractCities = (arr?: Array<{ city: string; total?: number }>) => {
+    const raw = (arr || [])
+      .filter((c) => String(c.city || '').trim() && (c.total === undefined || Number(c.total) > 0))
+      .map((c) => String(c.city || '').trim());
     return Array.from(new Set(raw));
-  }, [places]);
+  };
+
+  const extractStates = (arr?: Array<{ state: string; total?: number }>) => {
+    const raw = (arr || [])
+      .filter((s) => String(s.state || '').trim() && (s.total === undefined || Number(s.total) > 0))
+      .map((s) => String(s.state || '').trim());
+    return Array.from(new Set(raw));
+  };
+
+  const dbCitiesOverall = useMemo(() => extractCities(effectivePlaces?.cities), [effectivePlaces]);
+
+  const dbCitiesForTab = useMemo(() => {
+    const bySec = effectivePlaces?.cities_by_section?.[cityTab];
+    if (Array.isArray(bySec)) return extractCities(bySec);
+    return dbCitiesOverall;
+  }, [effectivePlaces, cityTab, dbCitiesOverall]);
 
   const dbCourses = useMemo(() => {
-    const raw = (popularCourses || [])
-      .map((c) => String(c.degree || '').trim())
-      .filter(Boolean);
-    const unique = Array.from(new Set(raw));
-    return unique.length >= 4 ? unique : Array.from(new Set([...unique, ...DEFAULT_COURSES]));
-  }, [popularCourses]);
+    const raw = (effectiveCourses || [])
+      .filter((c) => {
+        const deg = String(c.degree || '').trim();
+        return Boolean(deg && getCourseSlugHref(deg) && (c.total === undefined || Number(c.total) > 0));
+      })
+      .map((c) => String(c.degree || '').trim());
+    return Array.from(new Set(raw));
+  }, [effectiveCourses]);
 
   const activeCityTab = CITY_TABS.find((t) => t.key === cityTab) || CITY_TABS[0];
 
   const searchItems = useMemo(() => {
-    const topCities = dbCities.slice(0, 12);
-    const topStates = dbStates.slice(0, 6);
+    const mgmtCities = extractCities(effectivePlaces?.cities_by_section?.management || effectivePlaces?.cities);
+    const mgmtStates = extractStates(effectivePlaces?.states_by_section?.management || effectivePlaces?.states);
+    const engCities = extractCities(effectivePlaces?.cities_by_section?.engineering || effectivePlaces?.cities);
+    const engStates = extractStates(effectivePlaces?.states_by_section?.engineering || effectivePlaces?.states);
+    const bsCities = extractCities(effectivePlaces?.cities_by_section?.boarding_school);
+    const bsStates = extractStates(effectivePlaces?.states_by_section?.boarding_school);
+
     if (searchTab === 'courses') {
+      const courseLinks = dbCourses
+        .map((deg) => {
+          const href = getCourseSlugHref(deg);
+          return href ? { label: `${deg} Colleges in India`, href } : null;
+        })
+        .filter((x): x is { label: string; href: string } => Boolean(x));
       return [
-        ...dbCourses.map((deg) => ({
-          label: `${deg} Colleges in India`,
-          href: `/colleges?course=${encodeURIComponent(deg)}`,
-        })),
-        ...topCities.slice(0, 6).map((city) => ({
+        ...courseLinks,
+        ...dbCitiesOverall.slice(0, 20).map((city) => ({
           label: `Top Colleges in ${city}`,
           href: getLocationHref({ mode: 'colleges', city }),
         })),
@@ -285,11 +354,11 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
     }
     if (searchTab === 'management') {
       return [
-        ...topCities.map((city) => ({
+        ...mgmtCities.map((city) => ({
           label: `MBA / Management Colleges in ${city}`,
           href: getLocationHref({ mode: 'colleges', section: 'management', city }),
         })),
-        ...topStates.map((st) => ({
+        ...mgmtStates.map((st) => ({
           label: `Management Colleges in ${st}`,
           href: getLocationHref({ mode: 'colleges', section: 'management', state: st }),
         })),
@@ -297,29 +366,29 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
     }
     if (searchTab === 'engineering') {
       return [
-        ...topCities.map((city) => ({
+        ...engCities.map((city) => ({
           label: `Engineering / B.Tech Colleges in ${city}`,
           href: getLocationHref({ mode: 'colleges', section: 'engineering', city }),
         })),
-        ...topStates.map((st) => ({
+        ...engStates.map((st) => ({
           label: `Engineering Colleges in ${st}`,
           href: getLocationHref({ mode: 'colleges', section: 'engineering', state: st }),
         })),
       ];
     }
     return [
-      ...topCities.map((city) => ({
+      ...bsCities.map((city) => ({
         label: `Boarding Schools in ${city}`,
         href: getLocationHref({ mode: 'boarding_school', city }),
       })),
-      ...topStates.map((st) => ({
+      ...bsStates.map((st) => ({
         label: `Boarding Schools in ${st}`,
         href: getLocationHref({ mode: 'boarding_school', state: st }),
       })),
     ];
-  }, [searchTab, dbCities, dbStates, dbCourses]);
+  }, [searchTab, effectivePlaces, dbCitiesOverall, dbCourses]);
 
-  const visibleCities = citiesExpanded ? dbCities : dbCities.slice(0, 10);
+  const visibleCities = citiesExpanded ? dbCitiesForTab : dbCitiesForTab.slice(0, 10);
   const visibleSearches = searchesExpanded ? searchItems : searchItems.slice(0, 10);
 
   const socials = [
@@ -571,18 +640,18 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
             })}
           </ul>
 
-          {dbCities.length > 10 && (
+          {dbCitiesForTab.length > 10 && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-[0.76rem] text-white/60">
                 Showing <b className="text-white/90">{visibleCities.length}</b> of{' '}
-                <b className="text-white/90">{dbCities.length}</b> cities
+                <b className="text-white/90">{dbCitiesForTab.length}</b> cities
               </p>
               <button
                 type="button"
                 onClick={() => setCitiesExpanded((v) => !v)}
                 className="inline-flex items-center gap-2 rounded-full border border-[#60a5fa]/60 px-4 py-1.5 text-[0.78rem] font-semibold text-[#93c5fd] transition hover:bg-[#2f63e8] hover:text-white cursor-pointer"
               >
-                {citiesExpanded ? 'Show fewer cities ↑' : `View all cities (${dbCities.length} options) ↓`}
+                {citiesExpanded ? 'Show fewer cities ↑' : `Load more cities (${dbCitiesForTab.length} options) ↓`}
               </button>
             </div>
           )}
@@ -668,7 +737,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
                 onClick={() => setSearchesExpanded((v) => !v)}
                 className="inline-flex items-center gap-2 rounded-full border border-[#60a5fa]/60 px-4 py-1.5 text-[0.78rem] font-semibold text-[#93c5fd] transition hover:bg-[#2f63e8] hover:text-white cursor-pointer"
               >
-                {searchesExpanded ? 'Show fewer searches ↑' : `View all searches (${searchItems.length} options) ↓`}
+                {searchesExpanded ? 'Show fewer searches ↑' : `Load more searches (${searchItems.length} options) ↓`}
               </button>
             </div>
           )}

@@ -950,49 +950,61 @@ class HomepageAggregateView(views.APIView):
         bs_count = BoardingSchool.objects.count()
         total_colleges = College.objects.count()
 
-        # Places breakdown (overall + per-category)
+        # Places breakdown (overall + per-category, non-empty with count > 0)
         cities_agg = (
-            College.objects.values('city', 'state')
+            College.objects.exclude(city='').exclude(city__isnull=True)
+            .values('city', 'state')
             .annotate(total=Count('id'))
-            .order_by('-total')[:16]
+            .filter(total__gt=0)
+            .order_by('-total')[:50]
         )
         states_agg = (
-            College.objects.values('state')
+            College.objects.exclude(state='').exclude(state__isnull=True)
+            .values('state')
             .annotate(total=Count('id'))
-            .order_by('-total')[:16]
+            .filter(total__gt=0)
+            .order_by('-total')[:50]
         )
         cities_by_section = {
             'management': list(
                 College.objects.filter(sections__contains=['management'])
-                .values('city', 'state').annotate(total=Count('id')).order_by('-total')[:16]
+                .exclude(city='').exclude(city__isnull=True)
+                .values('city', 'state').annotate(total=Count('id')).filter(total__gt=0).order_by('-total')[:50]
             ),
             'engineering': list(
                 College.objects.filter(sections__contains=['engineering'])
-                .values('city', 'state').annotate(total=Count('id')).order_by('-total')[:16]
+                .exclude(city='').exclude(city__isnull=True)
+                .values('city', 'state').annotate(total=Count('id')).filter(total__gt=0).order_by('-total')[:50]
             ),
             'boarding_school': list(
-                BoardingSchool.objects.values('city', 'state').annotate(total=Count('id')).order_by('-total')[:16]
+                BoardingSchool.objects.exclude(city='').exclude(city__isnull=True)
+                .values('city', 'state').annotate(total=Count('id')).filter(total__gt=0).order_by('-total')[:50]
             ),
         }
         states_by_section = {
             'management': list(
                 College.objects.filter(sections__contains=['management'])
-                .values('state').annotate(total=Count('id')).order_by('-total')[:16]
+                .exclude(state='').exclude(state__isnull=True)
+                .values('state').annotate(total=Count('id')).filter(total__gt=0).order_by('-total')[:50]
             ),
             'engineering': list(
                 College.objects.filter(sections__contains=['engineering'])
-                .values('state').annotate(total=Count('id')).order_by('-total')[:16]
+                .exclude(state='').exclude(state__isnull=True)
+                .values('state').annotate(total=Count('id')).filter(total__gt=0).order_by('-total')[:50]
             ),
             'boarding_school': list(
-                BoardingSchool.objects.values('state').annotate(total=Count('id')).order_by('-total')[:16]
+                BoardingSchool.objects.exclude(state='').exclude(state__isnull=True)
+                .values('state').annotate(total=Count('id')).filter(total__gt=0).order_by('-total')[:50]
             ),
         }
 
         # Popular courses
         courses_agg = (
-            CollegeCourse.objects.values('degree', 'stream')
+            CollegeCourse.objects.exclude(degree='').exclude(degree__isnull=True)
+            .values('degree', 'stream')
             .annotate(total=Count('college_id', distinct=True))
-            .order_by('-total')[:12]
+            .filter(total__gt=0)
+            .order_by('-total')[:20]
         )
 
         # Packages

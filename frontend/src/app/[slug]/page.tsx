@@ -116,6 +116,54 @@ function resolveBuiltInListingSlug(slug: string) {
       seo_description:
         'Compare undergraduate BBA colleges across India by annual tuition fees, specializations and campus facilities.',
     },
+    'bbm-colleges': {
+      institution_type: 'management',
+      course: 'BBM',
+      h1: 'Best BBM Colleges in India',
+      seo_title: 'Best BBM Colleges in India 2026: Fees, Eligibility & Placements',
+      seo_description:
+        'Compare Bachelor of Business Management (BBM) colleges across India by annual tuition fees and placements.',
+    },
+    'executive-mba-colleges': {
+      institution_type: 'management',
+      course: 'Executive MBA',
+      h1: 'Best Executive MBA Colleges in India',
+      seo_title: 'Best Executive MBA Colleges in India 2026: Fees & Placements',
+      seo_description:
+        'Compare Executive MBA programmes in India by fees, eligibility, and career outcomes.',
+    },
+    'bca-colleges': {
+      institution_type: 'engineering',
+      course: 'BCA',
+      h1: 'Best BCA Colleges in India',
+      seo_title: 'Best BCA Colleges in India 2026: Fees, Eligibility & Placements',
+      seo_description:
+        'Explore top Bachelor of Computer Applications (BCA) colleges in India with verified fees and placements.',
+    },
+    'mca-colleges': {
+      institution_type: 'engineering',
+      course: 'MCA',
+      h1: 'Best MCA Colleges in India',
+      seo_title: 'Best MCA Colleges in India 2026: Fees, Entrance & Placements',
+      seo_description:
+        'Explore top Master of Computer Applications (MCA) colleges in India with verified fees and placements.',
+    },
+    'me-colleges': {
+      institution_type: 'engineering',
+      course: 'M.E.',
+      h1: 'Best M.E. Engineering Colleges in India',
+      seo_title: 'Best M.E. Colleges in India 2026: Fees, Cutoffs & Placements',
+      seo_description:
+        'Explore top Master of Engineering (M.E.) colleges in India with verified fees and placement records.',
+    },
+    'meng-colleges': {
+      institution_type: 'engineering',
+      course: 'M.Eng',
+      h1: 'Best M.Eng Colleges in India',
+      seo_title: 'Best M.Eng Colleges in India 2026: Fees & Admissions',
+      seo_description:
+        'Explore top M.Eng engineering colleges in India with verified fees and admissions.',
+    },
     'cbse-boarding-schools': {
       institution_type: 'boarding_school',
       board: 'CBSE',
