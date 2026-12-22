@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BookOpen, GraduationCap } from 'lucide-react';
@@ -73,6 +73,37 @@ export const TicketCard: React.FC<TicketCardProps> = ({
   const router = useRouter();
   const [saved, setSaved] = useState(false);
   const [showFavAuth, setShowFavAuth] = useState(false);
+  const [cachedViews, setCachedViews] = useState<number | null>(null);
+
+  useEffect(() => {
+    const syncCachedViews = () => {
+      try {
+        const raw = sessionStorage.getItem('aq_views_cache');
+        if (!raw) return;
+        const map = JSON.parse(raw);
+        if (typeof map?.[slug] === 'number') {
+          setCachedViews(map[slug]);
+        }
+      } catch {}
+    };
+    syncCachedViews();
+    const onViewEvt = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail?.slug === slug && typeof detail?.count === 'number') {
+        setCachedViews(detail.count);
+      }
+    };
+    window.addEventListener('pageshow', syncCachedViews);
+    window.addEventListener('focus', syncCachedViews);
+    window.addEventListener('aq-view-updated', onViewEvt);
+    return () => {
+      window.removeEventListener('pageshow', syncCachedViews);
+      window.removeEventListener('focus', syncCachedViews);
+      window.removeEventListener('aq-view-updated', onViewEvt);
+    };
+  }, [slug]);
+
+  const effectiveViewCount = Math.max(Number(viewCount ?? 0), cachedViews ?? 0);
 
   const isBoardingCard = href.startsWith('/boarding-school/');
   const enquireHref = `${href}?enquire=1#profile-counselling-form`;
@@ -190,7 +221,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             )}
             <span
               className="tk-views-chip shrink-0"
-              title={`${(viewCount ?? 0).toLocaleString()} views`}
+              title={`${effectiveViewCount.toLocaleString()} views`}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -205,8 +236,8 @@ export const TicketCard: React.FC<TicketCardProps> = ({
                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
-              {(viewCount ?? 0) >= 1000 ? `${((viewCount ?? 0) / 1000).toFixed(1)}k` : (viewCount ?? 0)}{' '}
-              {(viewCount ?? 0) === 1 ? 'view' : 'views'}
+              {effectiveViewCount >= 1000 ? `${(effectiveViewCount / 1000).toFixed(1)}k` : effectiveViewCount}{' '}
+              {effectiveViewCount === 1 ? 'view' : 'views'}
             </span>
           </div>
           {metaParts.length > 0 && (

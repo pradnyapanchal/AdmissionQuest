@@ -207,9 +207,43 @@ export const HomeClient: React.FC<{
     };
     tryInit();
 
+    const restoreScrollIfReturning = () => {
+      try {
+        const shouldRestore = sessionStorage.getItem('aq_home_restore_scroll') === '1';
+        const savedY = Number(sessionStorage.getItem('aq_home_scroll_y') || 0);
+        if (shouldRestore && savedY > 0) {
+          sessionStorage.removeItem('aq_home_restore_scroll');
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: savedY, behavior: 'auto' });
+            document.querySelectorAll('.rv:not(.in), .rl:not(.in), .rr:not(.in), .rz:not(.in)').forEach((el) => {
+              if (el.getBoundingClientRect().top < window.innerHeight + 120) {
+                el.classList.add('in');
+              }
+            });
+          });
+        }
+      } catch {}
+    };
+    restoreScrollIfReturning();
+
+    const saveScrollOnLinkClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const link = target?.closest?.('a[href]');
+      if (!link) return;
+      const href = link.getAttribute('href') || '';
+      if (href.startsWith('/') && !href.startsWith('/#')) {
+        try {
+          sessionStorage.setItem('aq_home_scroll_y', String(window.scrollY || 0));
+          sessionStorage.setItem('aq_home_restore_scroll', '1');
+        } catch {}
+      }
+    };
+    document.addEventListener('click', saveScrollOnLinkClick, true);
+
     const onRestore = () => {
       if (cancelled || document.hidden) return;
       document.body.classList.add('aq-home-light');
+      restoreScrollIfReturning();
       setTimeout(() => {
         if (cancelled || document.hidden) return;
         document.body.classList.add('aq-home-light');
@@ -230,6 +264,7 @@ export const HomeClient: React.FC<{
     return () => {
       cancelled = true;
       if (cleanupGirlFx) cleanupGirlFx();
+      document.removeEventListener('click', saveScrollOnLinkClick, true);
       window.removeEventListener('popstate', onRestore);
       window.removeEventListener('pageshow', onRestore);
       document.removeEventListener('visibilitychange', onRestore);

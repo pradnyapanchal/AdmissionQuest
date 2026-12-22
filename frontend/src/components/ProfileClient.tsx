@@ -206,6 +206,13 @@ export const ProfileClient: React.FC<{
     reqPromise.then((nextCount) => {
       if (active && typeof nextCount === 'number') {
         setViewCount(nextCount);
+        try {
+          const raw = sessionStorage.getItem('aq_views_cache');
+          const map = raw ? JSON.parse(raw) : {};
+          map[slug] = nextCount;
+          sessionStorage.setItem('aq_views_cache', JSON.stringify(map));
+          window.dispatchEvent(new CustomEvent('aq-view-updated', { detail: { slug, count: nextCount } }));
+        } catch {}
       }
     });
 
