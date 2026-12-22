@@ -2994,7 +2994,7 @@ export const ProfileClient: React.FC<{
                           const mapQuery = hasCoords
                             ? `${data.latitude},${data.longitude}`
                             : encodeURIComponent(`${data.name} ${data.city || ''} ${data.state || ''}`);
-                          const embedSrc = `https://maps.google.com/maps?q=${mapQuery}&z=15&output=embed`;
+                          const embedSrc = `https://maps.google.com/maps?width=100%25&height=300&hl=en&q=${mapQuery}&t=&z=14&ie=UTF8&iwloc=B&output=embed`;
                           const fullUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
                           return (
                             <>
@@ -3003,8 +3003,13 @@ export const ProfileClient: React.FC<{
                                 style={{ width: '100%', height: '300px' }}
                               >
                                 <iframe
+                                  key={embedSrc}
                                   title={`${data.name} Map`}
                                   src={embedSrc}
+                                  width="100%"
+                                  height="300"
+                                  frameBorder="0"
+                                  scrolling="no"
                                   style={{ width: '100%', height: '300px', border: 0, display: 'block' }}
                                   allowFullScreen
                                   referrerPolicy="no-referrer-when-downgrade"
