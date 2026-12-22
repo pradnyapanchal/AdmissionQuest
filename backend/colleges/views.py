@@ -305,6 +305,7 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
         result = record_institution_view(request, 'college', obj)
         clear_aq_request_display_cache()
         actual_views = int(result['actual_views'])
+        obj.view_count = actual_views
         rep = _apply_aq_display_counts({'view_count': actual_views}, 'college', obj.pk, instance=obj)
         resp = Response({
             'view_count': int(rep.get('view_count') or 0),
@@ -831,6 +832,7 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         result = record_institution_view(request, 'boarding_school', obj)
         clear_aq_request_display_cache()
         actual_views = int(result['actual_views'])
+        obj.view_count = actual_views
         rep = _apply_aq_display_counts({'view_count': actual_views}, 'boarding_school', obj.pk, instance=obj)
         resp = Response({
             'view_count': int(rep.get('view_count') or 0),
