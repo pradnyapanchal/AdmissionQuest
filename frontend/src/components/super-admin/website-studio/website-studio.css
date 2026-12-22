@@ -119,9 +119,6 @@
 }
 
 .aq-studio-topnav {
-  position: sticky;
-  top: 68px;
-  z-index: 19;
   background: var(--studio-card);
   border: 1px solid var(--studio-card-border);
   border-radius: 16px;

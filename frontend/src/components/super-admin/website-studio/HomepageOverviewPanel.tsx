@@ -165,16 +165,6 @@ export const HomepageOverviewPanel: React.FC<HomepageOverviewPanelProps> = ({ cm
     },
     {
       num: '12',
-      title: 'Colors, Fonts & Theme Presets',
-      where: 'Global Website Palette (Navbar, Primary, Accent, Page BG, Fonts)',
-      whatToFill: 'Theme preset or custom hex colors, heading/body Google fonts, button radius.',
-      currentValue: `Preset: ${sc.theme?.preset || 'royal-blue'} · Fonts: ${sc.theme?.headingFont || 'Fraunces'} / ${sc.theme?.bodyFont || 'Plus Jakarta Sans'}`,
-      group: 'theme',
-      fieldId: 'field-theme-colors',
-      accent: '#9333ea',
-    },
-    {
-      num: '13',
       title: 'Footer, Contact Info & Social Links',
       where: 'Bottom Footer Across Entire Website',
       whatToFill: 'Social URLs (FB, IG, LinkedIn, YouTube, X, WhatsApp), Support Email, Phone, Office Address & Copyright.',

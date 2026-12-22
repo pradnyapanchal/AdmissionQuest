@@ -12,7 +12,6 @@ import {
   ListOrdered,
   MapPin,
   MessageCircle,
-  Palette,
   RotateCcw,
   Save,
   Search,
@@ -26,14 +25,11 @@ import {
 import {
   AQ_DEFAULT_THEME,
   AQ_SECTION_META,
-  AQ_THEME_PRESETS,
-  getContrastRatio,
   type AQThemeConfig,
 } from '@/lib/site-studio-defaults';
 import { ImageUploadField } from '@/components/ImageUploadField';
 import { ColorPaletteButton } from '@/components/ColorPaletteButton';
 import { SiteThemeSectionsStudio } from '../SiteThemeSectionsStudio';
-import { ColorField } from './ColorField';
 import { HomepageOverviewPanel } from './HomepageOverviewPanel';
 import { LivePreviewPanel } from './LivePreviewPanel';
 import { SectionCard } from './SectionCard';
@@ -69,8 +65,6 @@ const SEARCH_INDEX: SearchEntry[] = [
   { key: 'about', label: 'About & FAQ Section Copy', group: 'text', fieldId: 'field-text-about' },
   { key: 'journey', label: 'Your Admission Journey (Discover, Compare, Shortlist, Apply, Join)', group: 'text', fieldId: 'field-text-headings' },
   { key: 'section headings', label: 'All Section Headings, Stats & Editorial Story', group: 'text', fieldId: 'field-text-headings' },
-  { key: 'colors', label: 'Colors, Presets, Fonts & Contrast Checker', group: 'theme', fieldId: 'field-theme-colors' },
-  { key: 'fonts', label: 'Heading & Body Fonts, Button Roundness', group: 'theme', fieldId: 'field-theme-fonts' },
   { key: 'hero banner', label: 'Hero Background Banner Image', group: 'banners', fieldId: 'field-banners-hero' },
   { key: 'counselling image', label: 'Counselling Section Photo', group: 'banners', fieldId: 'field-banners-counselling' },
   { key: 'section order', label: 'Reorder & Toggle Homepage Sections', group: 'order', fieldId: 'field-order-list' },
@@ -167,7 +161,6 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
           prev.about_title !== cms.about_title ||
           JSON.stringify(pSc.section_headings || {}) !== JSON.stringify(siteConfig.section_headings || {}) ||
           JSON.stringify(pSc.journey_steps || []) !== JSON.stringify(siteConfig.journey_steps || []),
-        theme: JSON.stringify(pSc.theme || {}) !== JSON.stringify(siteConfig.theme || {}),
         banners:
           pSc.hero_banner_url !== siteConfig.hero_banner_url ||
           pSc.counselling_image_url !== siteConfig.counselling_image_url ||
@@ -353,22 +346,28 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
         </div>
       </div>
 
-      {/* Sticky Unsaved Changes Bar */}
-      {hasUnsaved && (
-        <div className="sticky top-[62px] z-20 rounded-xl border border-amber-500/50 bg-amber-500/15 backdrop-blur-xs px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
-          <div className="flex items-center gap-2 text-xs font-bold text-amber-500">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>You have unsaved changes in Website Studio.</span>
-          </div>
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold cursor-pointer"
+      {/* Single Sticky Bar Wrapper (Unsaved Bar + One-Line Top Nav — never overlaps) */}
+      <div className="sticky top-[62px] z-20 space-y-2 py-1" style={{ background: 'var(--studio-bg)' }}>
+        {hasUnsaved && (
+          <div
+            className="rounded-xl border border-amber-500 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm"
+            style={{ background: 'var(--studio-header)' }}
           >
-            {saving ? 'Saving...' : 'Save All Changes Now'}
-          </button>
-        </div>
-      )}
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-500">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>You have unsaved changes in Website Studio.</span>
+            </div>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold cursor-pointer"
+            >
+              {saving ? 'Saving...' : 'Save All Changes Now'}
+            </button>
+          </div>
+        )}
+        <SettingsSidebar activeId={activeGroup} onSelect={setActiveGroup} dirtyMap={dirtyMap} />
+      </div>
 
       {/* Full-Site Iframe Modal */}
       {siteModalOpen && (
@@ -425,9 +424,6 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
           </div>
         </div>
       )}
-
-      {/* Top Horizontal Section Navigation */}
-      <SettingsSidebar activeId={activeGroup} onSelect={setActiveGroup} dirtyMap={dirtyMap} />
 
       {/* 2-Column Studio Workspace Grid: Flexible Main | 380px Live Preview */}
       <div className={`aq-studio-grid ${previewCollapsed ? 'is-preview-collapsed' : ''}`}>
@@ -746,125 +742,6 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
                   saving={saving}
                   onSaveNow={() => void saveSectionNow('Section Headings & Steps')}
                 />
-              </div>
-            </SectionCard>
-          )}
-
-          {/* C. COLORS & THEME */}
-          {activeGroup === 'theme' && (
-            <SectionCard
-              accent="purple"
-              icon={<Palette className="w-4 h-4" />}
-              title="Colors & Theme"
-              description="Palette presets, hex color pickers, typography, button roundness & accessibility contrast."
-              dirty={dirtyMap.theme}
-              saving={saving}
-              onSaveSection={() => void saveSectionNow('Colors & Theme')}
-              onResetSection={() => updateTheme(AQ_DEFAULT_THEME)}
-            >
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(AQ_THEME_PRESETS).map(([k, p]) => {
-                  const selected = theme.preset === k;
-                  return (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => updateTheme(p.theme)}
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer transition"
-                      style={{
-                        background: selected ? 'var(--studio-accent-soft)' : 'var(--studio-subcard)',
-                        border: `1px solid ${selected ? 'var(--studio-accent)' : 'var(--studio-border)'}`,
-                        color: 'var(--studio-text)',
-                      }}
-                    >
-                      <span className="w-3.5 h-3.5 rounded-full border border-white shadow-xs" style={{ backgroundColor: p.theme.primary }} />
-                      {p.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div id="field-theme-colors" className={`aq-studio-fields-grid-3 ${hl('field-theme-colors')}`}>
-                {[
-                  ['headerBg', 'Navbar Background', AQ_DEFAULT_THEME.headerBg],
-                  ['headerText', 'Navbar Text', AQ_DEFAULT_THEME.headerText],
-                  ['heroBg', 'Hero Background', AQ_DEFAULT_THEME.heroBg],
-                  ['pageBg', 'Page Background', AQ_DEFAULT_THEME.pageBg],
-                  ['primary', 'Primary Button & Links', AQ_DEFAULT_THEME.primary],
-                  ['accent', 'Accent / Teal Highlight', AQ_DEFAULT_THEME.accent],
-                  ['cardBg', 'Card Background', AQ_DEFAULT_THEME.cardBg],
-                  ['headingText', 'Heading Text', AQ_DEFAULT_THEME.headingText],
-                  ['bodyText', 'Body Text', AQ_DEFAULT_THEME.bodyText],
-                  ['footerBg', 'Footer Background', AQ_DEFAULT_THEME.footerBg],
-                  ['footerText', 'Footer Text', AQ_DEFAULT_THEME.footerText],
-                ].map(([key, label, defVal]) => (
-                  <ColorField
-                    key={key}
-                    label={label}
-                    value={(theme as unknown as Record<string, string>)[key] || ''}
-                    defaultValue={defVal}
-                    onChange={(hex) => updateTheme({ [key]: hex } as Partial<AQThemeConfig>)}
-                  />
-                ))}
-              </div>
-
-              <div id="field-theme-fonts" className={`aq-studio-fields-grid-3 ${hl('field-theme-fonts')}`}>
-                <div className="aq-studio-field-wrap">
-                  <label>Heading Font</label>
-                  <select value={theme.headingFont} onChange={(e) => updateTheme({ headingFont: e.target.value })}>
-                    <option value="Fraunces">Fraunces (Current)</option>
-                    <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
-                    <option value="Inter">Inter</option>
-                    <option value="Source Serif 4">Source Serif 4</option>
-                    <option value="Poppins">Poppins</option>
-                    <option value="Merriweather">Merriweather</option>
-                  </select>
-                </div>
-                <div className="aq-studio-field-wrap">
-                  <label>Body Font</label>
-                  <select value={theme.bodyFont} onChange={(e) => updateTheme({ bodyFont: e.target.value })}>
-                    <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
-                    <option value="Inter">Inter</option>
-                    <option value="Poppins">Poppins</option>
-                    <option value="System UI">System UI</option>
-                  </select>
-                </div>
-                <div className="aq-studio-field-wrap">
-                  <label>Button Roundness</label>
-                  <select value={theme.btnRadius} onChange={(e) => updateTheme({ btnRadius: e.target.value })}>
-                    <option value="4px">Sharp (4px)</option>
-                    <option value="10px">Rounded (10px)</option>
-                    <option value="9999px">Pill (Full)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="aq-studio-subcard space-y-2.5">
-                <div className="text-xs font-bold" style={{ color: 'var(--studio-text)' }}>
-                  WCAG Contrast Checker (Target ≥ 4.5:1)
-                </div>
-                <div className="aq-studio-fields-grid">
-                  {contrastChecks.map((c) => {
-                    const ratio = getContrastRatio(c.fg, c.bg);
-                    const ok = ratio >= 4.5;
-                    return (
-                      <div
-                        key={c.label}
-                        className="flex items-center justify-between px-3 py-2 rounded-lg text-xs"
-                        style={{
-                          background: 'var(--studio-input)',
-                          border: '1px solid var(--studio-border)',
-                          color: 'var(--studio-text)',
-                        }}
-                      >
-                        <span className="truncate">{c.label}</span>
-                        <span className={`font-bold px-2 py-0.5 rounded-full text-[10px] shrink-0 ${ok ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
-                          {ratio}:1 {ok ? 'PASS' : 'LOW'}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
               </div>
             </SectionCard>
           )}

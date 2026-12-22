@@ -5,7 +5,6 @@ import {
   LayoutGrid,
   Sparkles,
   Type,
-  Palette,
   Image as ImageIcon,
   ListOrdered,
   MapPin,
@@ -17,7 +16,6 @@ export type StudioGroupId =
   | 'overview'
   | 'brand'
   | 'text'
-  | 'theme'
   | 'banners'
   | 'order'
   | 'cities_courses'
@@ -35,7 +33,6 @@ export const STUDIO_GROUPS: StudioGroupDef[] = [
   { id: 'overview', label: 'All Homepage Sections', shortDesc: 'Complete section-by-section map', accent: 'blue' },
   { id: 'brand', label: 'Brand Identity', shortDesc: 'Logo, favicon & site name', accent: 'blue' },
   { id: 'text', label: 'Homepage Text', shortDesc: 'Hero, paths, steps & headings', accent: 'emerald' },
-  { id: 'theme', label: 'Colors & Theme', shortDesc: 'Palettes, swatches & fonts', accent: 'purple' },
   { id: 'banners', label: 'Hero Banners & Images', shortDesc: 'Banners & section photos', accent: 'orange' },
   { id: 'order', label: 'Sections & Order', shortDesc: 'Drag to reorder & toggle', accent: 'teal' },
   { id: 'cities_courses', label: 'Cities & Courses', shortDesc: 'City & course card images', accent: 'pink' },
@@ -47,7 +44,6 @@ const ICONS: Record<StudioGroupId, React.ReactNode> = {
   overview: <LayoutGrid className="w-4 h-4 shrink-0" />,
   brand: <Sparkles className="w-4 h-4 shrink-0" />,
   text: <Type className="w-4 h-4 shrink-0" />,
-  theme: <Palette className="w-4 h-4 shrink-0" />,
   banners: <ImageIcon className="w-4 h-4 shrink-0" />,
   order: <ListOrdered className="w-4 h-4 shrink-0" />,
   cities_courses: <MapPin className="w-4 h-4 shrink-0" />,
