@@ -121,6 +121,8 @@ body.aq-listing-light .tk-p {
 body.aq-listing-light .tk-i {
   position: relative;
   z-index: 1;
+  min-width: 0 !important;
+  overflow: hidden !important;
   padding: 16px 16px 14px !important;
 }
 body.aq-listing-light .tk-i h4 {
@@ -130,7 +132,11 @@ body.aq-listing-light .tk-i h4 {
   font-weight: 600 !important;
   line-height: 1.35 !important;
   padding-top: 2px !important;
-  overflow: visible !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  word-break: break-word !important;
 }
 body.aq-listing-light .tk-i .lc,
 body.aq-listing-light .tk p,
