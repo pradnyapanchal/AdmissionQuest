@@ -368,15 +368,19 @@ export const ProfileClient: React.FC<{
 
   const currentTab: TabKey = availableTabs.some((t) => t.id === activeTab) ? activeTab : 'overview';
 
-  const selectTab = (id: TabKey) => {
+  const selectTab = (id: TabKey, tabEl?: HTMLElement | null) => {
     setActiveTab(id);
     if (typeof window !== 'undefined') {
       const basePath = kind === 'boarding_school' ? `/boarding-school/${slug}` : `/college/${slug}`;
       const nextPath = id === 'overview' ? basePath : `${basePath}-${id}`;
       window.history.replaceState(null, '', nextPath);
+      if (tabEl) {
+        tabEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
       const targetEl = document.getElementById(`sec-${id}`);
       if (targetEl) {
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const y = targetEl.getBoundingClientRect().top + window.scrollY - 128;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
       }
     }
   };
@@ -1258,7 +1262,7 @@ export const ProfileClient: React.FC<{
               onClick={handleBack}
               aria-label="Go back to listing"
               title="Go back to listing"
-              className="inline-flex items-center justify-center w-8 h-8 mr-1 rounded-full border border-[#bfdbfe] bg-[#eff6ff] hover:bg-[#1d4ed8] text-[#0b1e4d] hover:text-white transition cursor-pointer shrink-0"
+              className="pf-tab-back inline-flex items-center justify-center w-8 h-8 mr-1 rounded-full border border-[#bfdbfe] bg-[#eff6ff] hover:bg-[#1d4ed8] text-[#0b1e4d] hover:text-white transition cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -1272,7 +1276,7 @@ export const ProfileClient: React.FC<{
                 onMouseEnter={(e) => updateTabIndicator(e.currentTarget)}
                 onFocus={(e) => updateTabIndicator(e.currentTarget)}
                 onClick={(e) => {
-                  selectTab(t.id);
+                  selectTab(t.id, e.currentTarget);
                   updateTabIndicator(e.currentTarget);
                 }}
               >
