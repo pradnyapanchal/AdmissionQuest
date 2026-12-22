@@ -143,7 +143,7 @@ const FOOTER_COLUMNS = [
       { label: 'BBA Colleges in India', href: '/bba-colleges' },
       { label: 'Pune Management Hub', href: '/management-college-in-pune' },
       { label: 'Mumbai Tier-1 B-Schools', href: '/management-college-in-mumbai' },
-      { label: 'Delhi NCR Institutions', href: '/management-college-available-in-delhi-ncr' },
+      { label: 'Delhi NCR Institutions', href: '/management-college-available-in-delhi' },
       { label: 'Bengaluru B-Schools', href: '/management-college-in-bengaluru' },
       { label: 'Hyderabad Management', href: '/management-college-in-hyderabad' },
       { label: 'Chennai B-Schools', href: '/management-college-in-chennai' },
@@ -155,7 +155,7 @@ const FOOTER_COLUMNS = [
     links: [
       { label: 'Maharashtra (MHT-CET)', href: '/engineering-college-available-in-maharashtra' },
       { label: 'Karnataka (KEA)', href: '/engineering-college-available-in-karnataka' },
-      { label: 'Delhi NCR (JAC)', href: '/engineering-college-available-in-delhi-ncr' },
+      { label: 'Delhi NCR (JAC)', href: '/engineering-college-available-in-delhi' },
       { label: 'Tamil Nadu (TNEA)', href: '/engineering-college-available-in-tamil-nadu' },
       { label: 'Uttar Pradesh (UPTAC)', href: '/engineering-college-available-in-uttar-pradesh' },
       { label: 'Telangana (TS-EAMCET)', href: '/engineering-college-available-in-telangana' },

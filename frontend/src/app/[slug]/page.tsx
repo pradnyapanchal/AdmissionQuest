@@ -351,11 +351,14 @@ function resolveBuiltInListingSlug(slug: string) {
   );
   if (locMatch) {
     const [, prefix, rawLoc] = locMatch;
-    const locName = rawLoc
-      .split('-')
-      .filter(Boolean)
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(' ');
+    const locName =
+      rawLoc === 'delhi-ncr'
+        ? 'Delhi'
+        : rawLoc
+            .split('-')
+            .filter(Boolean)
+            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(' ');
     const institution_type =
       prefix.startsWith('boarding-school')
         ? 'boarding_school'
