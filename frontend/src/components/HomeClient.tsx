@@ -648,7 +648,7 @@ export const HomeClient: React.FC<{
           ? '/engineering-colleges'
           : searchSec === 'management'
             ? '/mba-colleges'
-            : `/colleges?section=${searchSec}`;
+            : '/colleges';
       if (!q) {
         router.push(base);
       } else {
@@ -1162,7 +1162,7 @@ export const HomeClient: React.FC<{
                 return (
                   <Link
                     key={deg}
-                    href={slugMap[deg] || `/engineering-colleges?course=${encodeURIComponent(deg)}`}
+                    href={slugMap[deg] || '/engineering-colleges'}
                     className="px-3 py-1 rounded-full text-xs font-semibold border border-[#1d4ed8]/25 bg-white/80 text-[#0e2140] hover:bg-[#1d4ed8] hover:text-white transition no-underline"
                   >
                     {deg} Colleges →
@@ -1583,10 +1583,10 @@ export const HomeClient: React.FC<{
                         className="feat-glass-cta"
                         href={
                           featTab === 'boarding_school'
-                            ? '/boarding-schools?featured=true'
+                            ? '/featured-boarding-schools'
                             : featTab === 'management'
-                              ? '/mba-colleges?featured=true'
-                              : '/engineering-colleges?featured=true'
+                              ? '/featured-mba-colleges'
+                              : '/featured-engineering-colleges'
                         }
                       >
                         <span>{featTab === 'boarding_school' ? 'View Featured Schools' : 'View Featured Colleges'}</span>
@@ -1914,7 +1914,7 @@ export const HomeClient: React.FC<{
               {renderSteppedTitle(secHead('rankings', 'Best in India', 'Best Boarding Schools & Colleges in India', 'Ranked by profile completeness, verified rating, results and popularity across India.').title)}
               <p className="sub">{secHead('rankings', 'Best in India', 'Best Boarding Schools & Colleges in India', 'Ranked by profile completeness, verified rating, results and popularity across India.').sub}</p>
             </div>
-            <Link className="btn o" href={rankTab === 'boarding_school' ? '/boarding-schools?ordering=-rating' : rankTab === 'management' ? '/mba-colleges?ordering=-rating' : '/engineering-colleges?ordering=-rating'}>
+            <Link className="btn o" href={rankTab === 'boarding_school' ? '/top-schools' : rankTab === 'management' ? '/mba-colleges' : '/engineering-colleges'}>
               Best {rankTab === 'boarding_school' ? 'Boarding Schools' : rankTab === 'engineering' ? 'Engineering Colleges' : 'Management Colleges'} in India →
             </Link>
           </div>
@@ -2211,7 +2211,7 @@ export const HomeClient: React.FC<{
                     bca: '/bca-colleges',
                     mca: '/mca-colleges',
                   };
-                  const courseHref = courseSlugMap[String(c.degree || '').trim().toLowerCase()] || (cat.toLowerCase().includes('manage') ? `/mba-colleges?course=${encodeURIComponent(c.degree)}` : `/engineering-colleges?course=${encodeURIComponent(c.degree)}`);
+                  const courseHref = courseSlugMap[String(c.degree || '').trim().toLowerCase()] || (cat.toLowerCase().includes('manage') ? '/mba-colleges' : '/engineering-colleges');
                   return (
                     <Link
                       key={`${c.degree}-${idx}`}
@@ -2295,16 +2295,23 @@ export const HomeClient: React.FC<{
                   cmat: '/cmat-colleges',
                   xat: '/xat-colleges',
                   mat: '/mat-colleges',
+                  gate: '/gate-colleges',
+                  bitsat: '/bitsat-colleges',
+                  viteee: '/viteee-colleges',
+                  comedk: '/comedk-colleges',
+                  snap: '/snap-colleges',
+                  nmat: '/nmat-colleges',
+                  gmat: '/gmat-colleges',
                 };
                 const examHref = ex.is_highlight
                   ? '/exams'
                   : examPathMap[tLower]
                     ? examPathMap[tLower]
                     : streamLower.includes('manage') || streamLower.includes('mba')
-                      ? `/mba-colleges?exam=${encodeURIComponent(ex.title || '')}`
+                      ? '/mba-colleges'
                       : streamLower.includes('eng')
-                        ? `/engineering-colleges?exam=${encodeURIComponent(ex.title || '')}`
-                        : `/colleges?exam=${encodeURIComponent(ex.title || '')}`;
+                        ? '/engineering-colleges'
+                        : '/exams';
                 return (
                   <Link
                     key={ex.id}
@@ -2595,8 +2602,10 @@ export const HomeClient: React.FC<{
                 className="btn o"
                 href={
                   budgetTab === 'boarding_school'
-                    ? `/boarding-schools?budget=${budgetFilter}&board=${encodeURIComponent(budgetBoardFilter)}&gender=${encodeURIComponent(budgetGenderFilter)}`
-                    : `/colleges?section=${budgetTab}&budget=${budgetFilter}&course=${encodeURIComponent(budgetBoardFilter)}&ownership=${encodeURIComponent(budgetCategoryFilter)}`
+                    ? '/boarding-schools'
+                    : budgetTab === 'management'
+                      ? '/mba-colleges'
+                      : '/engineering-colleges'
                 }
               >
                 Open full filter view →

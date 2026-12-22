@@ -44,8 +44,89 @@ function resolveBuiltInListingSlug(slug: string) {
       course?: string;
       board?: string;
       exam?: string;
+      featured?: boolean;
     }
   > = {
+    'featured-boarding-schools': {
+      institution_type: 'boarding_school',
+      featured: true,
+      h1: 'Featured Boarding Schools in India',
+      seo_title: 'Featured Boarding Schools in India 2026: Verified Admissions & Fees',
+      seo_description:
+        'Explore featured residential and boarding schools across India with verified fee structures, campus facilities, and admission timelines.',
+    },
+    'featured-mba-colleges': {
+      institution_type: 'management',
+      featured: true,
+      h1: 'Featured MBA & Management Colleges in India',
+      seo_title: 'Featured MBA & Management Colleges in India 2026: Fees & Placements',
+      seo_description:
+        'Explore featured MBA and PGDM business schools across India with verified fee structures, cutoffs, and placement records.',
+    },
+    'featured-engineering-colleges': {
+      institution_type: 'engineering',
+      featured: true,
+      h1: 'Featured Engineering Colleges in India',
+      seo_title: 'Featured Engineering Colleges in India 2026: B.Tech Fees & Placements',
+      seo_description:
+        'Explore featured engineering colleges across India with verified B.Tech/M.Tech fee structures, cutoffs, and placement records.',
+    },
+    'gate-colleges': {
+      institution_type: 'engineering',
+      exam: 'GATE',
+      h1: 'Top Engineering Colleges Accepting GATE',
+      seo_title: 'Top GATE Accepting Colleges in India 2026: M.Tech Fees & Cutoffs',
+      seo_description:
+        'Compare verified M.Tech and engineering colleges accepting GATE scores across India.',
+    },
+    'bitsat-colleges': {
+      institution_type: 'engineering',
+      exam: 'BITSAT',
+      h1: 'Top Engineering Colleges Accepting BITSAT',
+      seo_title: 'Top BITSAT Accepting Colleges in India 2026: Fees & Cutoffs',
+      seo_description:
+        'Compare verified engineering campuses accepting BITSAT scores across India.',
+    },
+    'viteee-colleges': {
+      institution_type: 'engineering',
+      exam: 'VITEEE',
+      h1: 'Top Engineering Colleges Accepting VITEEE',
+      seo_title: 'Top VITEEE Accepting Colleges in India 2026: Fees & Cutoffs',
+      seo_description:
+        'Compare verified engineering campuses accepting VITEEE scores across India.',
+    },
+    'comedk-colleges': {
+      institution_type: 'engineering',
+      exam: 'COMEDK',
+      h1: 'Top Engineering Colleges Accepting COMEDK',
+      seo_title: 'Top COMEDK Accepting Colleges in India 2026: Fees & Cutoffs',
+      seo_description:
+        'Compare verified engineering colleges accepting COMEDK scores across India.',
+    },
+    'snap-colleges': {
+      institution_type: 'management',
+      exam: 'SNAP',
+      h1: 'Top Management Colleges Accepting SNAP',
+      seo_title: 'Top SNAP Accepting Colleges in India 2026: Fees & Placements',
+      seo_description:
+        'Compare verified MBA and PGDM colleges accepting SNAP scores across India.',
+    },
+    'nmat-colleges': {
+      institution_type: 'management',
+      exam: 'NMAT',
+      h1: 'Top Management Colleges Accepting NMAT',
+      seo_title: 'Top NMAT Accepting Colleges in India 2026: Fees & Placements',
+      seo_description:
+        'Compare verified MBA and PGDM colleges accepting NMAT scores across India.',
+    },
+    'gmat-colleges': {
+      institution_type: 'management',
+      exam: 'GMAT',
+      h1: 'Top Management Colleges Accepting GMAT',
+      seo_title: 'Top GMAT Accepting Colleges in India 2026: Fees & Placements',
+      seo_description:
+        'Compare verified MBA and PGDM colleges accepting GMAT scores across India.',
+    },
     'engineering-colleges': {
       institution_type: 'engineering',
       h1: 'Best Engineering Colleges in India',
@@ -387,6 +468,7 @@ export default async function DynamicLandingPage({
     board: page.board || undefined,
     course: page.course || undefined,
     exam: page.exam || undefined,
+    featured: page.featured ? 'true' : undefined,
   });
 
   // If clean -in-<location> URL matched 0 results as a state, treat <location> as a city
@@ -443,6 +525,7 @@ export default async function DynamicLandingPage({
           defaultCourse={page.course || ''}
           defaultBoard={page.board || ''}
           defaultExam={page.exam || ''}
+          defaultFeatured={Boolean(page.featured)}
           initialItems={initialData.items}
           initialCount={initialData.count}
           initialFacets={initialData.facets}

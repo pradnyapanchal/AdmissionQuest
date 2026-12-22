@@ -56,15 +56,22 @@ export default function ExamsDirectoryPage() {
       cmat: '/cmat-colleges',
       xat: '/xat-colleges',
       mat: '/mat-colleges',
+      gate: '/gate-colleges',
+      bitsat: '/bitsat-colleges',
+      viteee: '/viteee-colleges',
+      comedk: '/comedk-colleges',
+      snap: '/snap-colleges',
+      nmat: '/nmat-colleges',
+      gmat: '/gmat-colleges',
     };
     if (map[low]) return map[low];
     if (streams.includes('management') && !streams.includes('engineering')) {
-      return `/management-colleges?exam=${encodeURIComponent(exName)}`;
+      return '/mba-colleges';
     }
     if (streams.includes('engineering')) {
-      return `/engineering-colleges?exam=${encodeURIComponent(exName)}`;
+      return '/engineering-colleges';
     }
-    return `/colleges?exam=${encodeURIComponent(exName)}`;
+    return '/colleges';
   };
 
   return (

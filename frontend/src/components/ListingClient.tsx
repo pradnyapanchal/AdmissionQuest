@@ -27,6 +27,7 @@ export const ListingClient: React.FC<{
   defaultCourse?: string;
   defaultBoard?: string;
   defaultExam?: string;
+  defaultFeatured?: boolean;
   initialItems?: (CollegeItem | BoardingSchoolItem)[];
   initialCount?: number;
   initialFacets?: any;
@@ -40,6 +41,7 @@ export const ListingClient: React.FC<{
   defaultCourse = '',
   defaultBoard = '',
   defaultExam = '',
+  defaultFeatured = false,
   initialItems = [],
   initialCount = 0,
   initialFacets = {},
@@ -140,7 +142,7 @@ export const ListingClient: React.FC<{
   const maxFee = searchParams.get('max_fee') || '';
   const budget = searchParams.get('budget') || '';
   const featured = searchParams.get('featured') || searchParams.get('is_featured') || '';
-  const isFeaturedOnly = featured === 'true' || featured === '1';
+  const isFeaturedOnly = featured === 'true' || featured === '1' || (defaultFeatured && featured !== 'false');
   const ordering = searchParams.get('ordering') || '';
   const page = Number(searchParams.get('page') || 1);
   const totalPages = Math.max(1, Math.ceil(count / 20));
@@ -334,11 +336,7 @@ export const ListingClient: React.FC<{
 
   const updateParam = (key: string, val: string) => {
     const target = buildParamHref(key, val);
-    if (key === 'page') {
-      router.push(target, { scroll: false });
-    } else {
-      router.replace(target, { scroll: false });
-    }
+    router.replace(target, { scroll: false });
   };
 
   useEffect(() => {
@@ -532,7 +530,14 @@ export const ListingClient: React.FC<{
                 : section === 'engineering'
                   ? 'Engineering Colleges'
                   : 'All Colleges',
-            href: state || city ? `/colleges${section ? `?section=${section}` : ''}` : undefined,
+            href:
+              state || city
+                ? section === 'engineering'
+                  ? '/engineering-colleges'
+                  : section === 'management'
+                    ? '/mba-colleges'
+                    : '/colleges'
+                : undefined,
           },
         ]),
     ...(state ? [{ label: state, href: city ? getLocationHref({ mode, section, state }) : undefined }] : []),
@@ -1562,39 +1567,47 @@ export const ListingClient: React.FC<{
               </div>
 
               {/* CRAWLABLE PAGINATION */}
-              <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-2 pt-6">
-                {page > 1 ? (
-                  <Link href={buildParamHref('page', String(page - 1))} scroll={false} className="btn o no-underline">
-                    &larr; Previous
-                  </Link>
-                ) : (
-                  <span className="btn o opacity-40 pointer-events-none" aria-disabled="true">
-                    &larr; Previous
-                  </span>
-                )}
-                {Array.from({ length: Math.min(7, totalPages) }, (_, i) => i + 1).map((p) => (
-                  <Link
-                    key={p}
-                    href={buildParamHref('page', String(p))}
-                    scroll={false}
-                    aria-current={p === page ? 'page' : undefined}
-                    className={`px-3.5 py-2 rounded-lg text-sm font-medium tabular-nums no-underline ${
-                      p === page ? 'bg-[#3d7bff] text-white' : 'bg-[#10284f] border border-[#8cafeb]/20 text-[#9db0ca] hover:text-white'
-                    }`}
-                  >
-                    {p}
-                  </Link>
-                ))}
-                {page < totalPages ? (
-                  <Link href={buildParamHref('page', String(page + 1))} scroll={false} className="btn o no-underline">
-                    Next →
-                  </Link>
-                ) : (
-                  <span className="btn o opacity-40 pointer-events-none" aria-disabled="true">
-                    Next →
-                  </span>
-                )}
-              </nav>
+              {(() => {
+                const startPage = Math.max(1, Math.min(page - 3, Math.max(1, totalPages - 6)));
+                const endPage = Math.min(totalPages, startPage + 6);
+                const pageNumbers = Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i);
+                return (
+                  <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-2 pt-6">
+                    {page > 1 ? (
+                      <Link href={buildParamHref('page', String(page - 1))} replace scroll={false} className="btn o no-underline">
+                        &larr; Previous
+                      </Link>
+                    ) : (
+                      <span className="btn o opacity-40 pointer-events-none" aria-disabled="true">
+                        &larr; Previous
+                      </span>
+                    )}
+                    {pageNumbers.map((p) => (
+                      <Link
+                        key={p}
+                        href={buildParamHref('page', String(p))}
+                        replace
+                        scroll={false}
+                        aria-current={p === page ? 'page' : undefined}
+                        className={`px-3.5 py-2 rounded-lg text-sm font-medium tabular-nums no-underline ${
+                          p === page ? 'bg-[#3d7bff] text-white' : 'bg-[#10284f] border border-[#8cafeb]/20 text-[#9db0ca] hover:text-white'
+                        }`}
+                      >
+                        {p}
+                      </Link>
+                    ))}
+                    {page < totalPages ? (
+                      <Link href={buildParamHref('page', String(page + 1))} replace scroll={false} className="btn o no-underline">
+                        Next →
+                      </Link>
+                    ) : (
+                      <span className="btn o opacity-40 pointer-events-none" aria-disabled="true">
+                        Next →
+                      </span>
+                    )}
+                  </nav>
+                );
+              })()}
             </div>
           </div>
         </div>
