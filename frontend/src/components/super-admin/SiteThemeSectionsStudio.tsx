@@ -415,6 +415,90 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
           })}
         </div>
 
+        {/* Admission Journey 5 Steps */}
+        <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                Your Admission Journey — 5 Steps (Discover · Compare · Shortlist · Apply · Join)
+              </h4>
+              <p className="text-[11px] text-slate-500">
+                Edit the section eyebrow/heading/subtitle and all 5 step labels, titles, and descriptions.
+              </p>
+            </div>
+            {onSaveNow && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={onSaveNow}
+                className="px-3 py-1.5 rounded-lg bg-[#1d4ed8] hover:bg-[#0b1e4d] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {saving ? 'Applying...' : 'Save & Apply Live Now'}
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <input
+              value={siteConfig.journey_eyebrow || ''}
+              onChange={(e) => updateSiteKey('journey_eyebrow', e.target.value)}
+              placeholder="Eyebrow (Your admission journey)"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <input
+              value={siteConfig.journey_heading || ''}
+              onChange={(e) => updateSiteKey('journey_heading', e.target.value)}
+              placeholder="Heading (From first search to first day.)"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+            <input
+              value={siteConfig.journey_desc || ''}
+              onChange={(e) => updateSiteKey('journey_desc', e.target.value)}
+              placeholder="Subtitle (Five clear steps from exploring...)"
+              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+            />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5">
+            {[
+              { step: 'Step 1', title: 'Discover', desc: 'Choose a category, then a state and city. Read verified overviews, facilities and photos.' },
+              { step: 'Step 2', title: 'Compare', desc: 'Place institutions side by side on fees, location, accreditation and entrance exams.' },
+              { step: 'Step 3', title: 'Shortlist', desc: 'Narrow down to a few that suit your budget and goals. Save favourites with a click.' },
+              { step: 'Step 4', title: 'Apply', desc: 'Send enquiries from one place. Keep documents ready for counselling and admission rounds.' },
+              { step: 'Step 5', title: 'Join', desc: 'Confirm the fee structure and key dates directly with the institution and begin term.' },
+            ].map((def, idx) => {
+              const curArr = Array.isArray(siteConfig.journey_steps) ? [...siteConfig.journey_steps] : [{}, {}, {}, {}, {}];
+              const cur = curArr[idx] || {};
+              const updateStep = (patch: Record<string, string>) => {
+                const next = [0, 1, 2, 3, 4].map((i) => ({ ...(curArr[i] || {}) }));
+                next[idx] = { ...cur, ...patch };
+                updateSiteKey('journey_steps', next);
+              };
+              return (
+                <div key={def.step} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                  <input
+                    value={cur.step || ''}
+                    onChange={(e) => updateStep({ step: e.target.value })}
+                    placeholder={def.step}
+                    className="w-full border border-slate-300 rounded px-2 py-1 text-[11px] font-bold bg-white"
+                  />
+                  <input
+                    value={cur.title || ''}
+                    onChange={(e) => updateStep({ title: e.target.value })}
+                    placeholder={def.title}
+                    className="w-full border border-slate-300 rounded px-2 py-1 text-xs font-semibold bg-white"
+                  />
+                  <textarea
+                    rows={3}
+                    value={cur.desc || ''}
+                    onChange={(e) => updateStep({ desc: e.target.value })}
+                    placeholder={def.desc}
+                    className="w-full border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Stat Labels & CTA Buttons */}
         <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3">
           <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">

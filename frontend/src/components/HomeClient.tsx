@@ -1304,62 +1304,67 @@ export const HomeClient: React.FC<{
       <section id="journey" className="pin alt" data-pin>
         <div className="stick">
           <div className="w jr">
-            <div>
-              <span className="eb">{siteConfig.journey_eyebrow || 'Your admission journey'}</span>
-              <h2>{siteConfig.journey_heading || 'From first search to first day.'}</h2>
-              <p className="sub">{siteConfig.journey_desc || 'Five clear steps from exploring options to joining your chosen campus.'}</p>
-              <div className="rail"><i id="railf"></i></div>
-              <ol className="dots">
-                {['Discover', 'Compare', 'Shortlist', 'Apply', 'Join'].map((label, idx) => (
-                  <li
-                    key={label}
-                    role="button"
-                    tabIndex={0}
-                    style={{ cursor: 'pointer' }}
-                    className={idx <= activeJourneyStep ? 'on' : ''}
-                    onClick={() => handleJourneyStepSelect(idx)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleJourneyStepSelect(idx);
-                      }
-                    }}
-                  >
-                    {label}
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <div className="jr-r">
-              <div className="bn" id="jrn">
-                0{activeJourneyStep + 1}
-              </div>
-              <article className={`st ${activeJourneyStep === 0 ? 'on' : 'p'}`}>
-                <small>Step 1</small>
-                <h3>Discover</h3>
-                <p>Choose a category, then a state and city. Read verified overviews, facilities and photos.</p>
-              </article>
-              <article className={`st ${activeJourneyStep === 1 ? 'on' : activeJourneyStep > 1 ? 'p' : ''}`}>
-                <small>Step 2</small>
-                <h3>Compare</h3>
-                <p>Place institutions side by side on fees, location, accreditation and entrance exams.</p>
-              </article>
-              <article className={`st ${activeJourneyStep === 2 ? 'on' : activeJourneyStep > 2 ? 'p' : ''}`}>
-                <small>Step 3</small>
-                <h3>Shortlist</h3>
-                <p>Narrow down to a few that suit your budget and goals. Save favourites with a click.</p>
-              </article>
-              <article className={`st ${activeJourneyStep === 3 ? 'on' : activeJourneyStep > 3 ? 'p' : ''}`}>
-                <small>Step 4</small>
-                <h3>Apply</h3>
-                <p>Send enquiries from one place. Keep documents ready for counselling and admission rounds.</p>
-              </article>
-              <article className={`st ${activeJourneyStep === 4 ? 'on' : ''}`}>
-                <small>Step 5</small>
-                <h3>Join</h3>
-                <p>Confirm the fee structure and key dates directly with the institution and begin term.</p>
-              </article>
-            </div>
+            {(() => {
+              const defaultSteps = [
+                { step: 'Step 1', title: 'Discover', desc: 'Choose a category, then a state and city. Read verified overviews, facilities and photos.' },
+                { step: 'Step 2', title: 'Compare', desc: 'Place institutions side by side on fees, location, accreditation and entrance exams.' },
+                { step: 'Step 3', title: 'Shortlist', desc: 'Narrow down to a few that suit your budget and goals. Save favourites with a click.' },
+                { step: 'Step 4', title: 'Apply', desc: 'Send enquiries from one place. Keep documents ready for counselling and admission rounds.' },
+                { step: 'Step 5', title: 'Join', desc: 'Confirm the fee structure and key dates directly with the institution and begin term.' },
+              ];
+              const customSteps = Array.isArray(siteConfig.journey_steps) ? siteConfig.journey_steps : [];
+              const steps = defaultSteps.map((def, idx) => ({
+                step: (customSteps[idx]?.step || '').trim() || def.step,
+                title: (customSteps[idx]?.title || '').trim() || def.title,
+                desc: (customSteps[idx]?.desc || '').trim() || def.desc,
+              }));
+              const jHead = secHead('journey', 'Your admission journey', 'From first search to first day.', 'Five clear steps from exploring options to joining your chosen campus.');
+              return (
+                <>
+                  <div>
+                    <span className="eb">{siteConfig.journey_eyebrow || jHead.eb}</span>
+                    <h2>{siteConfig.journey_heading || jHead.title}</h2>
+                    <p className="sub">{siteConfig.journey_desc || jHead.sub}</p>
+                    <div className="rail"><i id="railf"></i></div>
+                    <ol className="dots">
+                      {steps.map((s, idx) => (
+                        <li
+                          key={`${idx}-${s.title}`}
+                          role="button"
+                          tabIndex={0}
+                          style={{ cursor: 'pointer' }}
+                          className={idx <= activeJourneyStep ? 'on' : ''}
+                          onClick={() => handleJourneyStepSelect(idx)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleJourneyStepSelect(idx);
+                            }
+                          }}
+                        >
+                          {s.title}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                  <div className="jr-r">
+                    <div className="bn" id="jrn">
+                      0{activeJourneyStep + 1}
+                    </div>
+                    {steps.map((s, idx) => (
+                      <article
+                        key={`${idx}-${s.title}`}
+                        className={`st ${activeJourneyStep === idx ? 'on' : activeJourneyStep > idx ? 'p' : ''}`}
+                      >
+                        <small>{s.step}</small>
+                        <h3>{s.title}</h3>
+                        <p>{s.desc}</p>
+                      </article>
+                    ))}
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       </section>
