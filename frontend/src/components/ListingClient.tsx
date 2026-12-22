@@ -418,24 +418,56 @@ export const ListingClient: React.FC<{
     cityScrollPosRef.current = el.scrollLeft;
     let rafId = 0;
     let lastTime = performance.now();
+    let lastTick = 0;
+    let inView = true;
+    let half = el.scrollWidth / 2;
+    let canScroll = el.scrollWidth > el.clientWidth + 4;
+
+    const recalc = () => {
+      half = el.scrollWidth / 2;
+      canScroll = el.scrollWidth > el.clientWidth + 4;
+    };
 
     const tick = (now: number) => {
-      const dt = Math.min(0.08, Math.max(0, (now - lastTime) / 1000));
-      lastTime = now;
-      if (!document.hidden && !cityHoveredRef.current && el.scrollWidth > el.clientWidth + 4) {
-        // Constant smooth continuous marquee, pauses on hover
-        cityScrollPosRef.current += dt * 42;
-        const half = el.scrollWidth / 2;
-        if (half > 0 && cityScrollPosRef.current >= half) {
-          cityScrollPosRef.current -= half;
+      if (!inView) return;
+      if (now - lastTick >= 32) {
+        const dt = Math.min(0.08, Math.max(0, (now - lastTime) / 1000));
+        lastTime = now;
+        lastTick = now;
+        if (!document.hidden && !cityHoveredRef.current && canScroll) {
+          cityScrollPosRef.current += dt * 42;
+          if (half > 0 && cityScrollPosRef.current >= half) {
+            cityScrollPosRef.current -= half;
+          }
+          el.scrollLeft = cityScrollPosRef.current;
         }
-        el.scrollLeft = cityScrollPosRef.current;
       }
       rafId = window.requestAnimationFrame(tick);
     };
 
+    const io =
+      'IntersectionObserver' in window
+        ? new IntersectionObserver((entries) => {
+            const vis = Boolean(entries[0]?.isIntersecting);
+            if (vis === inView) return;
+            inView = vis;
+            if (vis) {
+              lastTime = performance.now();
+              window.cancelAnimationFrame(rafId);
+              rafId = window.requestAnimationFrame(tick);
+            } else {
+              window.cancelAnimationFrame(rafId);
+            }
+          })
+        : null;
+    if (io) io.observe(el);
+    window.addEventListener('resize', recalc);
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', recalc);
+      if (io) io.disconnect();
+    };
   }, [facets.cities, state, city]);
 
   const breadcrumbItems = [
@@ -705,7 +737,7 @@ export const ListingClient: React.FC<{
           </div>
 
           {/* STICKY UPPER FILTER BAR — USER-FRIENDLY, MOBILE-RESPONSIVE PILL LAYOUT */}
-          <div className="sticky top-[58px] sm:top-[64px] z-30 rounded-2xl bg-white/95 backdrop-blur-md border border-[#bfdbfe] shadow-[0_8px_24px_-12px_rgba(11,30,77,0.22)] px-3 sm:px-4 py-2.5 sm:py-3 space-y-2">
+          <div className="sticky top-[58px] sm:top-[64px] z-30 rounded-2xl bg-white border border-[#bfdbfe] shadow-[0_8px_24px_-12px_rgba(11,30,77,0.22)] px-3 sm:px-4 py-2.5 sm:py-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
               {/* Enhanced Search Pill with High-Contrast Search Button */}
               <form

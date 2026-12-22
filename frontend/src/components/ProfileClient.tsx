@@ -197,40 +197,49 @@ export const ProfileClient: React.FC<{
     };
   }, [kind, slug]);
 
-  // Fetch Similar Colleges/Schools (strictly 6 from the same region: city first, then same state) and Recommended
+  // Fetch Similar Colleges/Schools (deferred slightly so main profile paints/hydrates first)
   useEffect(() => {
-    if (!data) return;
-    const basePath = kind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
-    const cityEp = data.city
-      ? `${basePath}?city=${encodeURIComponent(data.city)}&page_size=8`
-      : null;
-    const stateEp = data.state
-      ? `${basePath}?state=${encodeURIComponent(data.state)}&page_size=8`
-      : null;
+    if (!data?.id) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      const basePath = kind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
+      const cityEp = data.city
+        ? `${basePath}?city=${encodeURIComponent(data.city)}&page_size=8`
+        : null;
+      const stateEp = data.state
+        ? `${basePath}?state=${encodeURIComponent(data.state)}&page_size=8`
+        : null;
 
-    Promise.all([
-      cityEp ? api.get(cityEp).catch(() => ({ data: { results: [] } })) : Promise.resolve({ data: { results: [] } }),
-      stateEp ? api.get(stateEp).catch(() => ({ data: { results: [] } })) : Promise.resolve({ data: { results: [] } }),
-      api.get('/sections/homepage/').catch(() => ({ data: null })),
-    ]).then(([cityRes, stateRes, hpRes]) => {
-      const cityList = (cityRes.data?.results || cityRes.data || []).filter((x: any) => x.slug !== slug);
-      const stateList = (stateRes.data?.results || stateRes.data || []).filter((x: any) => x.slug !== slug);
-      const seen = new Set<string>();
-      const regional: any[] = [];
-      for (const item of [...cityList, ...stateList]) {
-        if (!item?.slug || seen.has(item.slug)) continue;
-        seen.add(item.slug);
-        regional.push(item);
-        if (regional.length >= 6) break;
-      }
-      setSimilarItems(regional);
+      Promise.all([
+        cityEp ? api.get(cityEp).catch(() => ({ data: { results: [] } })) : Promise.resolve({ data: { results: [] } }),
+        stateEp ? api.get(stateEp).catch(() => ({ data: { results: [] } })) : Promise.resolve({ data: { results: [] } }),
+        api.get('/sections/homepage/').catch(() => ({ data: null })),
+      ]).then(([cityRes, stateRes, hpRes]) => {
+        if (cancelled) return;
+        const cityList = (cityRes.data?.results || cityRes.data || []).filter((x: any) => x.slug !== slug);
+        const stateList = (stateRes.data?.results || stateRes.data || []).filter((x: any) => x.slug !== slug);
+        const seen = new Set<string>();
+        const regional: any[] = [];
+        for (const item of [...cityList, ...stateList]) {
+          if (!item?.slug || seen.has(item.slug)) continue;
+          seen.add(item.slug);
+          regional.push(item);
+          if (regional.length >= 6) break;
+        }
+        setSimilarItems(regional);
 
-      const recEntries = (hpRes.data?.recommended || [])
-        .map((r: any) => (kind === 'boarding_school' ? r.boarding_school_data : r.college_data))
-        .filter((x: any) => x && x.slug !== slug);
-      setRecommendedItems(recEntries.slice(0, 3));
-    });
-  }, [data, kind, slug]);
+        const recEntries = (hpRes.data?.recommended || [])
+          .map((r: any) => (kind === 'boarding_school' ? r.boarding_school_data : r.college_data))
+          .filter((x: any) => x && x.slug !== slug);
+        setRecommendedItems(recEntries.slice(0, 3));
+      });
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [data?.id, data?.city, data?.state, kind, slug]);
 
   const inr = (n?: number | null) => (n == null ? '–' : `₹${Number(n).toLocaleString('en-IN')}`);
 
