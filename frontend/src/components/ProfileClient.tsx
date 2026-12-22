@@ -1012,22 +1012,22 @@ export const ProfileClient: React.FC<{
         className="relative overflow-hidden text-[#0B1B3F]"
         style={{
           background:
-            'radial-gradient(900px 460px at 88% 18%, rgba(37, 99, 235, 0.16), transparent 62%), radial-gradient(820px 480px at 10% 88%, rgba(13, 148, 136, 0.13), transparent 60%), linear-gradient(135deg, #dbeafe 0%, #ebf3ff 48%, #f6faff 100%)',
+            'radial-gradient(760px 440px at 14% 22%, rgba(37, 99, 235, 0.18), transparent 62%), radial-gradient(680px 420px at 88% 78%, rgba(13, 148, 136, 0.2), transparent 62%), linear-gradient(135deg, #d8e9ff 0%, #ebf4ff 48%, #d7f1f0 100%)',
           minHeight: '580px',
           padding: '28px 5% 48px',
           boxSizing: 'border-box',
         }}
       >
-        {/* Subtle Editorial Decorative Glows & Architectural Grid */}
+        {/* Subtle Editorial Decorative Glows & Architectural Grid (Matches Free Counselling #help) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-20 w-[420px] h-[360px] rounded-full blur-3xl opacity-70"
-          style={{ background: 'radial-gradient(circle, rgba(37,99,235,0.22), transparent 70%)' }}
+          className="pointer-events-none absolute -top-[110px] -right-[90px] w-[360px] h-[360px] rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(37, 99, 235, 0.18) 0%, rgba(14, 165, 233, 0.06) 55%, transparent 72%)' }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-20 w-[380px] h-[320px] rounded-full blur-3xl opacity-70"
-          style={{ background: 'radial-gradient(circle, rgba(13,148,136,0.18), transparent 70%)' }}
+          className="pointer-events-none absolute -bottom-[95px] -left-[80px] w-[300px] h-[300px] rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(13, 148, 136, 0.18) 0%, rgba(56, 189, 248, 0.05) 58%, transparent 74%)' }}
         />
         <div
           aria-hidden="true"
