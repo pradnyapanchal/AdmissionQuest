@@ -610,17 +610,23 @@ export const ListingClient: React.FC<{
               const seoIntro = String(activeSeoOverride?.seo_description || initialSeo?.intro_paragraph || '').trim();
               const descText = seoIntro || computedDescription;
               const helplinePhone =
-                aqCat === 'boarding'
+                guideCfg?.categories?.[aqCat]?.contact_phone ||
+                guideCfg?.contact_phone ||
+                (aqCat === 'boarding'
                   ? '+91 98100 22001'
                   : aqCat === 'engineering'
                     ? '+91 98100 22002'
                     : aqCat === 'management'
                       ? '+91 98100 22003'
-                      : '+91 98100 22000';
+                      : '+91 98100 22000');
               const replaceLoc = (s?: string) =>
                 String(s || '')
                   .replace(/\{location\}/gi, loc)
-                  .replace(/\{place\}/gi, loc);
+                  .replace(/\{place\}/gi, loc)
+                  .replace(/\{city\}/gi, city || loc)
+                  .replace(/\{state\}/gi, state || loc)
+                  .replace(/\{count\}/gi, count.toLocaleString('en-IN'))
+                  .replace(/\{phone\}/gi, helplinePhone);
               const customCatSections = guideCfg?.categories?.[aqCat]?.sections;
               const guideSections: AQGuideSection[] =
                 Array.isArray(customCatSections) && customCatSections.length > 0

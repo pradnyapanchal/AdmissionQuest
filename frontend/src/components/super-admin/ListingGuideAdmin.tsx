@@ -6,6 +6,7 @@ import {
   AQCategory,
   AQFaqItem,
   AQGuideSection,
+  getAdmissionQuestBottomGuide,
   getAdmissionQuestFaqs,
   getAdmissionQuestGuideSections,
   getSharedUniversalFaqs,
@@ -18,6 +19,7 @@ interface HighlightItem {
 
 interface CategoryGuideConfig {
   sections: AQGuideSection[];
+  bottom_sections?: AQGuideSection[];
   faqs?: AQFaqItem[];
   key_highlights?: HighlightItem[];
   key_highlights_title?: string;
@@ -63,6 +65,7 @@ const DEFAULT_CFG: GuideConfigState = {
 export const ListingGuideAdmin: React.FC = () => {
   const [cfg, setCfg] = useState<GuideConfigState>(DEFAULT_CFG);
   const [cat, setCat] = useState<AQCategory>('boarding');
+  const [guidePlacement, setGuidePlacement] = useState<'above' | 'below'>('above');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
@@ -107,8 +110,9 @@ export const ListingGuideAdmin: React.FC = () => {
     loadHistory();
   }, []);
 
-  const activeCatCfg: CategoryGuideConfig = cfg.categories[cat] || { sections: [] };
-  const sections: AQGuideSection[] = activeCatCfg.sections || [];
+  const activeCatCfg: CategoryGuideConfig = cfg.categories[cat] || { sections: [], bottom_sections: [] };
+  const sections: AQGuideSection[] =
+    guidePlacement === 'below' ? activeCatCfg.bottom_sections || [] : activeCatCfg.sections || [];
   const catFaqs: AQFaqItem[] = activeCatCfg.faqs || [];
   const catHighlights: HighlightItem[] = activeCatCfg.key_highlights || [];
 
@@ -126,7 +130,11 @@ export const ListingGuideAdmin: React.FC = () => {
   };
 
   const setCatSections = (next: AQGuideSection[]) => {
-    updateCatCfg({ sections: next });
+    if (guidePlacement === 'below') {
+      updateCatCfg({ bottom_sections: next });
+    } else {
+      updateCatCfg({ sections: next });
+    }
   };
 
   const loadDefaultFaqs = () => {
@@ -150,9 +158,15 @@ export const ListingGuideAdmin: React.FC = () => {
   };
 
   const loadDefaultTemplate = () => {
-    const tpl = getAdmissionQuestGuideSections(cat, '{location}', '+91 98100 22001');
+    const phone = activeCatCfg.contact_phone || cfg.contact_phone || '+91 98100 22001';
+    const tpl =
+      guidePlacement === 'below'
+        ? getAdmissionQuestBottomGuide(cat, '{location}', phone)?.sections || []
+        : getAdmissionQuestGuideSections(cat, '{location}', phone);
     setCatSections(tpl);
-    setMsg(`Loaded default ${cat} guide template with {location} placeholder. Click Save Guide Settings to publish.`);
+    setMsg(
+      `Loaded default ${cat} ${guidePlacement === 'below' ? 'below-listing' : 'above-listing'} template with {location} & {phone} variables. Click Save Guide Settings to publish.`
+    );
   };
 
   const addSection = () => {
@@ -408,6 +422,35 @@ export const ListingGuideAdmin: React.FC = () => {
       </div>
 
       {/* Sections List */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setGuidePlacement('above')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${
+              guidePlacement === 'above'
+                ? 'bg-[#0b1e4d] text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            Above-Listing Guide Sections
+          </button>
+          <button
+            type="button"
+            onClick={() => setGuidePlacement('below')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${
+              guidePlacement === 'below'
+                ? 'bg-[#0b1e4d] text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            Below-Listing Guide Sections
+          </button>
+        </div>
+        <span className="text-[11px] text-slate-500">
+          Variables: <code>{'{location}'}</code>, <code>{'{city}'}</code>, <code>{'{state}'}</code>, <code>{'{count}'}</code>, <code>{'{phone}'}</code>
+        </span>
+      </div>
       {sections.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">
           No custom sections saved for <strong>{cat}</strong> (currently using built-in AdmissionQuest template). Click{' '}

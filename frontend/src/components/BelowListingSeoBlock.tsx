@@ -7,6 +7,7 @@ import { BUNDLED_CORE_SEO, findBundledLocationSEO, findBundledSEOBySlug, sanitiz
 import {
   AQCategory,
   AQGuideSection,
+  getAdmissionQuestBottomGuide,
   getAdmissionQuestFaqs,
   getAdmissionQuestGuideIntro,
   getAdmissionQuestGuideSections,
@@ -186,10 +187,10 @@ export const BelowListingSeoBlock: React.FC<{
       .replace(/\{ownership\}/gi, ownershipSummary)
       .replace(/\{phone\}/gi, helplinePhone);
 
-  const customCatSections = guideCfg?.categories?.[aqCategory]?.sections;
+  const customBottomSections = guideCfg?.categories?.[aqCategory]?.bottom_sections;
   const guideSections: AQGuideSection[] =
-    Array.isArray(customCatSections) && customCatSections.length > 0
-      ? customCatSections.map((cs: any) => ({
+    Array.isArray(customBottomSections) && customBottomSections.length > 0
+      ? customBottomSections.map((cs: any) => ({
           title: replaceLoc(cs.title),
           intro: cs.intro ? replaceLoc(cs.intro) : undefined,
           paragraphs: Array.isArray(cs.paragraphs) ? cs.paragraphs.map((p: string) => replaceLoc(p)).filter(Boolean) : undefined,
@@ -200,7 +201,7 @@ export const BelowListingSeoBlock: React.FC<{
               }))
             : undefined,
         }))
-      : getAdmissionQuestGuideSections(aqCategory, locLabel, helplinePhone);
+      : (getAdmissionQuestBottomGuide(aqCategory, locLabel, helplinePhone)?.sections || getAdmissionQuestGuideSections(aqCategory, locLabel, helplinePhone));
 
   const guideAlign =
     guideCfg?.alignment === 'center'
