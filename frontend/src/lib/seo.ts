@@ -883,6 +883,7 @@ export function buildListingJsonLd({
       '@type': ['Organization', 'EducationalOrganization'],
       '@id': `${SITE_URL}/#organization`,
       name: 'AdmissionQuest',
+      description: 'Verified directory of Engineering Colleges, Management B-Schools, and Residential Boarding Schools across India.',
       url: `${SITE_URL}/`,
       logo: {
         '@type': 'ImageObject',
@@ -956,14 +957,20 @@ export function buildListingJsonLd({
           item: {
             '@type': itemType,
             name: it.name,
+            description:
+              (it.short_description || '').trim() ||
+              `${it.name} in ${[it.city, it.state].filter(Boolean).join(', ') || 'India'} — verified fees, admissions, and campus details on AdmissionQuest.`,
             url: itemUrl,
+            logo: absMedia(it.logo || it.logo_url) || `${SITE_URL}/logo.png`,
             image: absMedia(it.cover_image || it.cover_image_url || it.logo || it.logo_url) || `${SITE_URL}/logo.png`,
-            ...(it.city || it.state
+            ...(it.city || it.state || it.address
               ? {
                   address: {
                     '@type': 'PostalAddress',
+                    ...(it.address || it.city ? { streetAddress: it.address || it.city } : {}),
                     ...(it.city ? { addressLocality: it.city } : {}),
                     ...(it.state ? { addressRegion: it.state } : {}),
+                    ...(it.pincode ? { postalCode: String(it.pincode) } : {}),
                     addressCountry: 'IN',
                   },
                 }
