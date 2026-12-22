@@ -418,6 +418,11 @@ export const ListingClient: React.FC<{
         if (/lateral entry|second shift|part-time|ssc cgl|iitgn|doeacc|\+/i.test(d)) return false;
         return true;
       });
+    const isMgmtDeg = (v: string) =>
+      /\b(mba|pgdm|bba|bbm|bms|mms|pgp|pgpex|mbe|mbm|mfm|mhrm|mim|mmm|mpm|emba|management|business)\b/i.test(v);
+    const isEngDeg = (v: string) =>
+      /\b(b\.?tech|b\.?e\.?|m\.?tech|m\.?e\.?|m\.?eng|polytechnic|diploma in engineering|engineering)\b/i.test(v);
+
     const priority =
       section === 'management'
         ? ['MBA', 'PGDM', 'BBA', 'BBM', 'Executive MBA', 'MMS', 'PGP']
@@ -427,13 +432,19 @@ export const ListingClient: React.FC<{
     const seen = new Set<string>();
     const out: string[] = [];
     const add = (val: string) => {
+      if (section === 'engineering' && isMgmtDeg(val)) return;
+      if (section === 'management' && isEngDeg(val)) return;
       const k = val.toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
       if (!k || seen.has(k)) return;
       seen.add(k);
       out.push(val);
     };
     priority.forEach(add);
-    raw.forEach(add);
+    raw.forEach((d) => {
+      if (section === 'engineering' && !isEngDeg(d)) return;
+      if (section === 'management' && !isMgmtDeg(d)) return;
+      add(d);
+    });
     return out;
   }, [facets.degrees, section]);
 
