@@ -51,17 +51,6 @@ const ICONS: Record<StudioGroupId, React.ReactNode> = {
   seo: <SearchCode className="w-4 h-4 shrink-0" />,
 };
 
-const ACTIVE_PILL: Record<StudioGroupDef['accent'], string> = {
-  blue: 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-800',
-  emerald: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800',
-  purple: 'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/60 dark:text-purple-200 dark:border-purple-800',
-  orange: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/60 dark:text-orange-200 dark:border-orange-800',
-  teal: 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/60 dark:text-teal-200 dark:border-teal-800',
-  pink: 'bg-pink-50 text-pink-800 border-pink-200 dark:bg-pink-950/60 dark:text-pink-200 dark:border-pink-800',
-  slate: 'bg-slate-100 text-slate-900 border-slate-300 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700',
-  red: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800',
-};
-
 export const SettingsSidebar: React.FC<{
   activeId: StudioGroupId;
   onSelect: (id: StudioGroupId) => void;
@@ -69,8 +58,8 @@ export const SettingsSidebar: React.FC<{
 }> = ({ activeId, onSelect, dirtyMap }) => {
   return (
     <>
-      {/* Mobile / Tablet Horizontal Scroller */}
-      <div className="lg:hidden flex flex-nowrap overflow-x-auto gap-1.5 pb-1.5 no-scrollbar">
+      {/* Mobile / Tablet (< 900px) Horizontal Scroller */}
+      <div className="aq-studio-sidebar-mobile no-scrollbar">
         {STUDIO_GROUPS.map((g) => {
           const active = g.id === activeId;
           const dirty = Boolean(dirtyMap[g.id]);
@@ -79,11 +68,20 @@ export const SettingsSidebar: React.FC<{
               key={g.id}
               type="button"
               onClick={() => onSelect(g.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition ${
+              className={`aq-studio-accent-${g.accent} inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition`}
+              style={
                 active
-                  ? ACTIVE_PILL[g.accent]
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
-              }`}
+                  ? {
+                      background: 'var(--studio-accent-soft)',
+                      borderColor: 'var(--studio-accent)',
+                      color: 'var(--studio-accent)',
+                    }
+                  : {
+                      background: 'var(--studio-card)',
+                      borderColor: 'var(--studio-card-border)',
+                      color: 'var(--studio-label)',
+                    }
+              }
             >
               {ICONS[g.id]}
               <span>{g.label}</span>
@@ -93,12 +91,12 @@ export const SettingsSidebar: React.FC<{
         })}
       </div>
 
-      {/* Desktop Sticky Left Vertical Sub-Nav */}
-      <nav
-        aria-label="Website Studio Sections"
-        className="hidden lg:flex flex-col gap-1 w-56 shrink-0 sticky top-20 self-start rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 shadow-2xs"
-      >
-        <div className="px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+      {/* Desktop Sticky Left Vertical Sub-Nav (280px) */}
+      <nav aria-label="Website Studio Sections" className="aq-studio-sidebar-desktop flex flex-col gap-1">
+        <div
+          className="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider"
+          style={{ color: 'var(--studio-muted)' }}
+        >
           Studio Sections
         </div>
         {STUDIO_GROUPS.map((g) => {
@@ -109,17 +107,35 @@ export const SettingsSidebar: React.FC<{
               key={g.id}
               type="button"
               onClick={() => onSelect(g.id)}
-              className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-left transition cursor-pointer ${
+              className={`aq-studio-accent-${g.accent} w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border text-left transition cursor-pointer`}
+              style={
                 active
-                  ? ACTIVE_PILL[g.accent]
-                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
-              }`}
+                  ? {
+                      background: 'var(--studio-accent-soft)',
+                      borderColor: 'var(--studio-accent)',
+                      color: 'var(--studio-text)',
+                    }
+                  : {
+                      background: 'transparent',
+                      borderColor: 'transparent',
+                      color: 'var(--studio-label)',
+                    }
+              }
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                {ICONS[g.id]}
+                <span style={{ color: active ? 'var(--studio-accent)' : 'var(--studio-muted)' }}>
+                  {ICONS[g.id]}
+                </span>
                 <div className="min-w-0">
-                  <div className="text-xs font-bold truncate">{g.label}</div>
-                  <div className="text-[10px] opacity-75 truncate">{g.shortDesc}</div>
+                  <div
+                    className="text-xs font-bold truncate"
+                    style={{ color: active ? 'var(--studio-accent)' : 'var(--studio-text)' }}
+                  >
+                    {g.label}
+                  </div>
+                  <div className="text-[10.5px] truncate" style={{ color: 'var(--studio-muted)' }}>
+                    {g.shortDesc}
+                  </div>
                 </div>
               </div>
               {dirty && (

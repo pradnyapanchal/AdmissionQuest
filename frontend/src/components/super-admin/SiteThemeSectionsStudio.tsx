@@ -329,14 +329,14 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
     const eligResults = siteConfig.eligibility_results || {};
 
     return (
-      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-5">
+      <div className="aq-studio-subcard space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider m-0" style={{ color: 'var(--studio-accent)' }}>
               All Section Headings, Eyebrows &amp; Subtitles
             </h3>
-            <p className="text-[11px] text-slate-500">
-              Customize every homepage section heading, stage card, stat label, CTA button, and editorial story, then click &ldquo;Save All Homepage Settings&rdquo;.
+            <p className="aq-studio-helper mt-1">
+              Customize every homepage section heading, stage card, stat label, CTA button, and editorial story, then click &ldquo;Save this section&rdquo;.
             </p>
           </div>
           <button
@@ -350,64 +350,68 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
                 },
               })
             }
-            className="text-xs text-rose-600 hover:underline cursor-pointer"
+            className="text-xs text-rose-400 hover:underline cursor-pointer"
           >
             Reset All Headings
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="aq-studio-fields-grid">
           {AQ_SECTION_META.map((meta) => {
             const h = sectionHeadings[meta.id] || {};
             return (
-              <div key={meta.id} className="p-3 rounded-lg bg-white border border-slate-200 space-y-2">
+              <div
+                key={meta.id}
+                className="p-3.5 rounded-xl space-y-2.5"
+                style={{ background: 'var(--studio-card)', border: '1px solid var(--studio-card-border)' }}
+              >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800">{meta.label}</span>
+                  <span className="text-xs font-bold" style={{ color: 'var(--studio-text)' }}>{meta.label}</span>
                   <button
                     type="button"
                     onClick={() => updateHeading(meta.id, { eyebrow: '', title: '', subtitle: '' })}
-                    className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                    className="text-[11px] text-rose-400 hover:underline cursor-pointer"
                   >
                     Reset
                   </button>
                 </div>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[10px] text-slate-400">
-                    <span>Eyebrow</span>
-                    <span>{(h.eyebrow || '').length}/45</span>
+                <div className="aq-studio-field-wrap">
+                  <div className="aq-studio-label-row">
+                    <label>Eyebrow</label>
+                    <span className="aq-studio-counter">{(h.eyebrow || '').length}/45</span>
                   </div>
                   <input
+                    type="text"
                     maxLength={45}
                     value={h.eyebrow || ''}
                     onChange={(e) => updateHeading(meta.id, { eyebrow: e.target.value })}
                     placeholder="Eyebrow label (leave blank for default)"
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
                   />
                 </div>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[10px] text-slate-400">
-                    <span>Heading</span>
-                    <span>{(h.title || '').length}/75</span>
+                <div className="aq-studio-field-wrap">
+                  <div className="aq-studio-label-row">
+                    <label>Heading</label>
+                    <span className="aq-studio-counter">{(h.title || '').length}/75</span>
                   </div>
                   <input
+                    type="text"
                     maxLength={75}
                     value={h.title || ''}
                     onChange={(e) => updateHeading(meta.id, { title: e.target.value })}
                     placeholder="Section Heading (leave blank for default)"
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
                   />
                 </div>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[10px] text-slate-400">
-                    <span>Description / Subtitle</span>
-                    <span>{(h.subtitle || '').length}/160</span>
+                <div className="aq-studio-field-wrap">
+                  <div className="aq-studio-label-row">
+                    <label>Description / Subtitle</label>
+                    <span className="aq-studio-counter">{(h.subtitle || '').length}/160</span>
                   </div>
                   <input
+                    type="text"
                     maxLength={160}
                     value={h.subtitle || ''}
                     onChange={(e) => updateHeading(meta.id, { subtitle: e.target.value })}
                     placeholder="Section Subtitle (leave blank for default)"
-                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
                   />
                 </div>
               </div>
@@ -416,48 +420,46 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
         </div>
 
         {/* Admission Journey 5 Steps */}
-        <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3">
+        <div
+          className="p-4 rounded-xl space-y-3"
+          style={{ background: 'var(--studio-card)', border: '1px solid var(--studio-card-border)' }}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider m-0" style={{ color: 'var(--studio-accent)' }}>
                 Your Admission Journey — 5 Steps (Discover · Compare · Shortlist · Apply · Join)
               </h4>
-              <p className="text-[11px] text-slate-500">
+              <p className="aq-studio-helper mt-0.5">
                 Edit the section eyebrow/heading/subtitle and all 5 step labels, titles, and descriptions.
               </p>
             </div>
             {onSaveNow && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={onSaveNow}
-                className="px-3 py-1.5 rounded-lg bg-[#1d4ed8] hover:bg-[#0b1e4d] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-              >
+              <button type="button" disabled={saving} onClick={onSaveNow} className="aq-studio-btn-save">
                 {saving ? 'Applying...' : 'Save & Apply Live Now'}
               </button>
             )}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          <div className="aq-studio-fields-grid-3">
             <input
+              type="text"
               value={siteConfig.journey_eyebrow || ''}
               onChange={(e) => updateSiteKey('journey_eyebrow', e.target.value)}
               placeholder="Eyebrow (Your admission journey)"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
             />
             <input
+              type="text"
               value={siteConfig.journey_heading || ''}
               onChange={(e) => updateSiteKey('journey_heading', e.target.value)}
               placeholder="Heading (From first search to first day.)"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
             />
             <input
+              type="text"
               value={siteConfig.journey_desc || ''}
               onChange={(e) => updateSiteKey('journey_desc', e.target.value)}
               placeholder="Subtitle (Five clear steps from exploring...)"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
             />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             {[
               { step: 'Step 1', title: 'Discover', desc: 'Choose a category, then a state and city. Read verified overviews, facilities and photos.' },
               { step: 'Step 2', title: 'Compare', desc: 'Place institutions side by side on fees, location, accreditation and entrance exams.' },
@@ -473,25 +475,28 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
                 updateSiteKey('journey_steps', next);
               };
               return (
-                <div key={def.step} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                <div
+                  key={def.step}
+                  className="p-2.5 rounded-xl space-y-2"
+                  style={{ background: 'var(--studio-subcard)', border: '1px solid var(--studio-card-border)' }}
+                >
                   <input
+                    type="text"
                     value={cur.step || ''}
                     onChange={(e) => updateStep({ step: e.target.value })}
                     placeholder={def.step}
-                    className="w-full border border-slate-300 rounded px-2 py-1 text-[11px] font-bold bg-white"
                   />
                   <input
+                    type="text"
                     value={cur.title || ''}
                     onChange={(e) => updateStep({ title: e.target.value })}
                     placeholder={def.title}
-                    className="w-full border border-slate-300 rounded px-2 py-1 text-xs font-semibold bg-white"
                   />
                   <textarea
                     rows={3}
                     value={cur.desc || ''}
                     onChange={(e) => updateStep({ desc: e.target.value })}
                     placeholder={def.desc}
-                    className="w-full border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
                   />
                 </div>
               );
@@ -500,11 +505,14 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
         </div>
 
         {/* Stat Labels & CTA Buttons */}
-        <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3">
-          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+        <div
+          className="p-4 rounded-xl space-y-3"
+          style={{ background: 'var(--studio-card)', border: '1px solid var(--studio-card-border)' }}
+        >
+          <h4 className="text-xs font-extrabold uppercase tracking-wider m-0" style={{ color: 'var(--studio-accent)' }}>
             Live Database Stat Labels &amp; Action Button Texts
           </h4>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
+          <div className="aq-studio-fields-grid-3">
             {[
               ['stat_label_listed', 'Stat 1 Label (Listed)'],
               ['stat_label_cities', 'Stat 2 Label (Cities)'],
@@ -519,13 +527,13 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
               ['about_cta_label', 'About CTA Button'],
               ['eligibility_cta_label', 'Eligibility CTA Button'],
             ].map(([k, lbl]) => (
-              <div key={k}>
-                <label className="block text-[10px] font-semibold text-slate-500 mb-0.5">{lbl}</label>
+              <div key={k} className="aq-studio-field-wrap">
+                <label>{lbl}</label>
                 <input
+                  type="text"
                   value={siteConfig[k] || ''}
                   onChange={(e) => updateSiteKey(k, e.target.value)}
                   placeholder="Default"
-                  className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
                 />
               </div>
             ))}
@@ -533,31 +541,19 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
         </div>
 
         {/* Eligibility / Where Are You Starting From */}
-        <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3">
-          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+        <div
+          className="p-4 rounded-xl space-y-3"
+          style={{ background: 'var(--studio-card)', border: '1px solid var(--studio-card-border)' }}
+        >
+          <h4 className="text-xs font-extrabold uppercase tracking-wider m-0" style={{ color: 'var(--studio-accent)' }}>
             Academic Stage Section (&ldquo;Where are you starting from?&rdquo;)
           </h4>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-            <input
-              value={siteConfig.eligibility_eyebrow || ''}
-              onChange={(e) => updateSiteKey('eligibility_eyebrow', e.target.value)}
-              placeholder="Eyebrow (Find your path)"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
-            <input
-              value={siteConfig.eligibility_heading || ''}
-              onChange={(e) => updateSiteKey('eligibility_heading', e.target.value)}
-              placeholder="Heading (Where are you starting from?)"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
-            <input
-              value={siteConfig.eligibility_desc || ''}
-              onChange={(e) => updateSiteKey('eligibility_desc', e.target.value)}
-              placeholder="Subtitle (Choose your current academic stage...)"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
+          <div className="aq-studio-fields-grid-3">
+            <input type="text" value={siteConfig.eligibility_eyebrow || ''} onChange={(e) => updateSiteKey('eligibility_eyebrow', e.target.value)} placeholder="Eyebrow (Find your path)" />
+            <input type="text" value={siteConfig.eligibility_heading || ''} onChange={(e) => updateSiteKey('eligibility_heading', e.target.value)} placeholder="Heading (Where are you starting from?)" />
+            <input type="text" value={siteConfig.eligibility_desc || ''} onChange={(e) => updateSiteKey('eligibility_desc', e.target.value)} placeholder="Subtitle (Choose your current academic stage...)" />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="aq-studio-fields-grid">
             {[
               { id: '10', label: 'Stage 1: Class 10 & Foundation', defResBadge: 'Foundation & Boarding', defResTitle: 'Senior Secondary & Boarding Schools' },
               { id: '12', label: 'Stage 2: Class 12 & Diploma', defResBadge: 'Undergraduate Admissions', defResTitle: 'B.Tech, B.E. & BBA Programmes' },
@@ -567,48 +563,22 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
               const card = eligCards[st.id] || {};
               const res = eligResults[st.id] || {};
               return (
-                <div key={st.id} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
-                  <div className="text-[11px] font-bold text-slate-800">{st.label}</div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <input
-                      value={card.badge || ''}
-                      onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, badge: e.target.value } })}
-                      placeholder="Card Pill Badge"
-                      className="border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
-                    />
-                    <input
-                      value={card.title || ''}
-                      onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, title: e.target.value } })}
-                      placeholder="Card Title"
-                      className="border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
-                    />
+                <div
+                  key={st.id}
+                  className="p-3 rounded-xl space-y-2"
+                  style={{ background: 'var(--studio-subcard)', border: '1px solid var(--studio-card-border)' }}
+                >
+                  <div className="text-xs font-bold" style={{ color: 'var(--studio-text)' }}>{st.label}</div>
+                  <div className="aq-studio-fields-grid">
+                    <input type="text" value={card.badge || ''} onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, badge: e.target.value } })} placeholder="Card Pill Badge" />
+                    <input type="text" value={card.title || ''} onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, title: e.target.value } })} placeholder="Card Title" />
                   </div>
-                  <input
-                    value={card.desc || ''}
-                    onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, desc: e.target.value } })}
-                    placeholder="Card Description"
-                    className="w-full border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
-                  />
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <input
-                      value={res.badge || ''}
-                      onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, badge: e.target.value } })}
-                      placeholder={`Result Badge (${st.defResBadge})`}
-                      className="border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
-                    />
-                    <input
-                      value={res.title || ''}
-                      onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, title: e.target.value } })}
-                      placeholder={`Result Title (${st.defResTitle})`}
-                      className="border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
-                    />
+                  <input type="text" value={card.desc || ''} onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, desc: e.target.value } })} placeholder="Card Description" />
+                  <div className="aq-studio-fields-grid">
+                    <input type="text" value={res.badge || ''} onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, badge: e.target.value } })} placeholder={`Result Badge (${st.defResBadge})`} />
+                    <input type="text" value={res.title || ''} onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, title: e.target.value } })} placeholder={`Result Title (${st.defResTitle})`} />
                   </div>
-                  <input
-                    value={res.desc || ''}
-                    onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, desc: e.target.value } })}
-                    placeholder="Result Summary Description"
-                    className="w-full border border-slate-300 rounded px-2 py-1 text-[11px] bg-white"
-                  />
+                  <input type="text" value={res.desc || ''} onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, desc: e.target.value } })} placeholder="Result Summary Description" />
                 </div>
               );
             })}
@@ -616,73 +586,24 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
         </div>
 
         {/* Homepage Editorial Story */}
-        <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-3">
-          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+        <div
+          className="p-4 rounded-xl space-y-3"
+          style={{ background: 'var(--studio-card)', border: '1px solid var(--studio-card-border)' }}
+        >
+          <h4 className="text-xs font-extrabold uppercase tracking-wider m-0" style={{ color: 'var(--studio-accent)' }}>
             Homepage Editorial Story (&ldquo;Welcome to AdmissionQuest.com — Where Education Choices Get Clear&rdquo;)
           </h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            <input
-              value={ed.badge || ''}
-              onChange={(e) => updateEditorial({ badge: e.target.value })}
-              placeholder="Badge (AdmissionQuest.com)"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
-            <input
-              value={ed.welcome_heading || ''}
-              onChange={(e) => updateEditorial({ welcome_heading: e.target.value })}
-              placeholder="Welcome Heading"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
-            <textarea
-              rows={2}
-              value={ed.welcome_p1 || ''}
-              onChange={(e) => updateEditorial({ welcome_p1: e.target.value })}
-              placeholder="Welcome Paragraph 1"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
-            <textarea
-              rows={2}
-              value={ed.welcome_p2 || ''}
-              onChange={(e) => updateEditorial({ welcome_p2: e.target.value })}
-              placeholder="Welcome Paragraph 2"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
-            <input
-              value={ed.trust_heading || ''}
-              onChange={(e) => updateEditorial({ trust_heading: e.target.value })}
-              placeholder="Trust Heading (Why Parents and Students Trust AdmissionQuest)"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
-            <input
-              value={ed.trust_sub || ''}
-              onChange={(e) => updateEditorial({ trust_sub: e.target.value })}
-              placeholder="Trust Subtitle"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
-            <input
-              value={ed.how_heading || ''}
-              onChange={(e) => updateEditorial({ how_heading: e.target.value })}
-              placeholder="How It Works Heading"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
-            <input
-              value={ed.gain_heading || ''}
-              onChange={(e) => updateEditorial({ gain_heading: e.target.value })}
-              placeholder="What You Gain Heading"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
-            <input
-              value={ed.closing_heading || ''}
-              onChange={(e) => updateEditorial({ closing_heading: e.target.value })}
-              placeholder="Closing Heading (Education Decisions Should Feel Empowering)"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
-            <input
-              value={ed.closing_p1 || ''}
-              onChange={(e) => updateEditorial({ closing_p1: e.target.value })}
-              placeholder="Closing Paragraph"
-              className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-            />
+          <div className="aq-studio-fields-grid">
+            <input type="text" value={ed.badge || ''} onChange={(e) => updateEditorial({ badge: e.target.value })} placeholder="Badge (AdmissionQuest.com)" />
+            <input type="text" value={ed.welcome_heading || ''} onChange={(e) => updateEditorial({ welcome_heading: e.target.value })} placeholder="Welcome Heading" />
+            <textarea rows={2} value={ed.welcome_p1 || ''} onChange={(e) => updateEditorial({ welcome_p1: e.target.value })} placeholder="Welcome Paragraph 1" />
+            <textarea rows={2} value={ed.welcome_p2 || ''} onChange={(e) => updateEditorial({ welcome_p2: e.target.value })} placeholder="Welcome Paragraph 2" />
+            <input type="text" value={ed.trust_heading || ''} onChange={(e) => updateEditorial({ trust_heading: e.target.value })} placeholder="Trust Heading (Why Parents and Students Trust AdmissionQuest)" />
+            <input type="text" value={ed.trust_sub || ''} onChange={(e) => updateEditorial({ trust_sub: e.target.value })} placeholder="Trust Subtitle" />
+            <input type="text" value={ed.how_heading || ''} onChange={(e) => updateEditorial({ how_heading: e.target.value })} placeholder="How It Works Heading" />
+            <input type="text" value={ed.gain_heading || ''} onChange={(e) => updateEditorial({ gain_heading: e.target.value })} placeholder="What You Gain Heading" />
+            <input type="text" value={ed.closing_heading || ''} onChange={(e) => updateEditorial({ closing_heading: e.target.value })} placeholder="Closing Heading (Education Decisions Should Feel Empowering)" />
+            <input type="text" value={ed.closing_p1 || ''} onChange={(e) => updateEditorial({ closing_p1: e.target.value })} placeholder="Closing Paragraph" />
           </div>
         </div>
       </div>

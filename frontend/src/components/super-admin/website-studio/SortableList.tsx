@@ -18,7 +18,7 @@ export const SortableList: React.FC<{
   const [dragIdx, setDragIdx] = useState<number | null>(null);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       {items.map((item, idx) => (
         <div
           key={item.id}
@@ -30,22 +30,35 @@ export const SortableList: React.FC<{
             setDragIdx(null);
           }}
           onDragEnd={() => setDragIdx(null)}
-          className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 transition ${
-            dragIdx === idx
-              ? 'border-teal-400 bg-teal-50/70 dark:bg-teal-950/40'
-              : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70'
-          }`}
+          className="p-3 rounded-xl flex flex-wrap items-center justify-between gap-2 transition"
+          style={{
+            background: dragIdx === idx ? 'var(--studio-accent-soft)' : 'var(--studio-subcard)',
+            border: `1px solid ${dragIdx === idx ? 'var(--studio-accent)' : 'var(--studio-card-border)'}`,
+          }}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="cursor-grab text-slate-400 hover:text-slate-600 shrink-0" title="Drag to reorder">
+            <span className="cursor-grab shrink-0" style={{ color: 'var(--studio-muted)' }} title="Drag to reorder">
               <GripVertical className="w-4 h-4" />
             </span>
-            <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300 shrink-0">
+            <span
+              className="inline-flex items-center justify-center w-6 h-6 rounded-md text-[11px] font-bold shrink-0"
+              style={{
+                background: 'var(--studio-input)',
+                border: '1px solid var(--studio-border)',
+                color: 'var(--studio-text)',
+              }}
+            >
               {idx + 1}
             </span>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{item.label}</div>
-              {item.sublabel && <div className="text-[10px] text-slate-500 truncate">{item.sublabel}</div>}
+              <div className="text-xs font-bold truncate" style={{ color: 'var(--studio-text)' }}>
+                {item.label}
+              </div>
+              {item.sublabel && (
+                <div className="text-[11px] truncate" style={{ color: 'var(--studio-muted)' }}>
+                  {item.sublabel}
+                </div>
+              )}
             </div>
           </div>
 
@@ -55,7 +68,12 @@ export const SortableList: React.FC<{
               disabled={idx === 0}
               onClick={() => onMove(idx, idx - 1)}
               aria-label={`Move ${item.label} up`}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 disabled:opacity-35 cursor-pointer"
+              className="p-1.5 rounded-lg disabled:opacity-35 cursor-pointer"
+              style={{
+                background: 'var(--studio-input)',
+                border: '1px solid var(--studio-border)',
+                color: 'var(--studio-text)',
+              }}
             >
               <ArrowUp className="w-3.5 h-3.5" />
             </button>
@@ -64,7 +82,12 @@ export const SortableList: React.FC<{
               disabled={idx === items.length - 1}
               onClick={() => onMove(idx, idx + 1)}
               aria-label={`Move ${item.label} down`}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 disabled:opacity-35 cursor-pointer"
+              className="p-1.5 rounded-lg disabled:opacity-35 cursor-pointer"
+              style={{
+                background: 'var(--studio-input)',
+                border: '1px solid var(--studio-border)',
+                color: 'var(--studio-text)',
+              }}
             >
               <ArrowDown className="w-3.5 h-3.5" />
             </button>
@@ -74,9 +97,9 @@ export const SortableList: React.FC<{
                   type="checkbox"
                   checked={item.enabled !== false}
                   onChange={(e) => onToggle(item.id, e.target.checked)}
-                  className="accent-teal-600"
+                  className="accent-teal-500"
                 />
-                <span className={item.enabled !== false ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-400'}>
+                <span style={{ color: item.enabled !== false ? '#10b981' : 'var(--studio-muted)' }}>
                   {item.enabled !== false ? 'Visible' : 'Hidden'}
                 </span>
               </label>
