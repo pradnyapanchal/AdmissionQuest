@@ -222,10 +222,10 @@ export const ProfileClient: React.FC<{
       if (cancelled) return;
       const basePath = kind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
       const cityEp = data.city
-        ? `${basePath}?city=${encodeURIComponent(data.city)}&page_size=8`
+        ? `${basePath}?city=${encodeURIComponent(data.city)}&page_size=24`
         : null;
       const stateEp = data.state
-        ? `${basePath}?state=${encodeURIComponent(data.state)}&page_size=8`
+        ? `${basePath}?state=${encodeURIComponent(data.state)}&page_size=24`
         : null;
 
       Promise.all([
@@ -237,14 +237,27 @@ export const ProfileClient: React.FC<{
         const cityList = (cityRes.data?.results || cityRes.data || []).filter((x: any) => x.slug !== slug);
         const stateList = (stateRes.data?.results || stateRes.data || []).filter((x: any) => x.slug !== slug);
         const seen = new Set<string>();
-        const regional: any[] = [];
+        const pool: any[] = [];
         for (const item of [...cityList, ...stateList]) {
           if (!item?.slug || seen.has(item.slug)) continue;
           seen.add(item.slug);
-          regional.push(item);
-          if (regional.length >= 6) break;
+          pool.push(item);
         }
-        setSimilarItems(regional);
+        const dataScore = (it: any) => {
+          let s = 0;
+          if (it.cover_image || it.cover_image_url) s += 30;
+          if (it.logo || it.logo_url) s += 20;
+          const desc = String(it.short_description || it.description || it.about || '').trim();
+          if (desc.length >= 80) s += 20;
+          else if (desc.length > 0) s += 8;
+          if (Number(it.rating) > 0) s += 15;
+          if (it.annual_fee_min_inr || it.min_fee_inr || it.highest_package_lpa) s += 10;
+          if (Number(it.courses_count || 0) > 0 || (Array.isArray(it.boards) && it.boards.length > 0)) s += 8;
+          if (Number(it.view_count || 0) > 0) s += 4;
+          return s;
+        };
+        pool.sort((a, b) => dataScore(b) - dataScore(a));
+        setSimilarItems(pool.slice(0, 6));
 
         const recEntries = (hpRes.data?.recommended || [])
           .map((r: any) => (kind === 'boarding_school' ? r.boarding_school_data : r.college_data))
