@@ -950,7 +950,7 @@ class HomepageAggregateView(views.APIView):
         bs_count = BoardingSchool.objects.count()
         total_colleges = College.objects.count()
 
-        # Places breakdown
+        # Places breakdown (overall + per-category)
         cities_agg = (
             College.objects.values('city', 'state')
             .annotate(total=Count('id'))
@@ -961,6 +961,32 @@ class HomepageAggregateView(views.APIView):
             .annotate(total=Count('id'))
             .order_by('-total')[:16]
         )
+        cities_by_section = {
+            'management': list(
+                College.objects.filter(sections__contains=['management'])
+                .values('city', 'state').annotate(total=Count('id')).order_by('-total')[:16]
+            ),
+            'engineering': list(
+                College.objects.filter(sections__contains=['engineering'])
+                .values('city', 'state').annotate(total=Count('id')).order_by('-total')[:16]
+            ),
+            'boarding_school': list(
+                BoardingSchool.objects.values('city', 'state').annotate(total=Count('id')).order_by('-total')[:16]
+            ),
+        }
+        states_by_section = {
+            'management': list(
+                College.objects.filter(sections__contains=['management'])
+                .values('state').annotate(total=Count('id')).order_by('-total')[:16]
+            ),
+            'engineering': list(
+                College.objects.filter(sections__contains=['engineering'])
+                .values('state').annotate(total=Count('id')).order_by('-total')[:16]
+            ),
+            'boarding_school': list(
+                BoardingSchool.objects.values('state').annotate(total=Count('id')).order_by('-total')[:16]
+            ),
+        }
 
         # Popular courses
         courses_agg = (
@@ -1055,6 +1081,8 @@ class HomepageAggregateView(views.APIView):
             'places': {
                 'cities': list(cities_agg),
                 'states': list(states_agg),
+                'cities_by_section': cities_by_section,
+                'states_by_section': states_by_section,
             },
             'popular_courses': list(courses_agg),
             'top_packages': top_packages,

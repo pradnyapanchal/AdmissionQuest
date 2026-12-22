@@ -7,7 +7,7 @@ export const API_ORIGIN =
   (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8000');
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3000';
 
-const PROFILE_TABS = ['overview', 'courses', 'fees', 'admission', 'cutoffs', 'placements', 'rankings', 'campus'] as const;
+const PROFILE_TABS = ['overview', 'courses', 'fees', 'admission', 'cutoffs', 'placements', 'rankings', 'scholarships', 'reviews', 'campus'] as const;
 export type ProfileTabKey = (typeof PROFILE_TABS)[number];
 
 export function parseProfileSlug(rawSlug: string): { slug: string; tab: ProfileTabKey } {

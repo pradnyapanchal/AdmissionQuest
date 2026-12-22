@@ -2040,7 +2040,10 @@ export const HomeClient: React.FC<{
                 '/cities/hyderabad.jpg',
                 '/cities/pune.jpg',
               ];
-              const cities: any[] = homepage?.places?.cities || [];
+              const cities: any[] =
+                (homepage?.places?.cities_by_section?.[locTab]?.length
+                  ? homepage.places.cities_by_section[locTab]
+                  : homepage?.places?.cities) || [];
               const loopCities = cities.length > 0 ? [...cities, ...cities] : [];
               return (
                 <div className="aq-marquee" id="hx-city">
@@ -2070,7 +2073,9 @@ export const HomeClient: React.FC<{
                           <img src={img} alt={`${c.city} ${locTypeLabel}`} />
                           <div className="aq-city-meta">
                             <strong>{c.city}</strong>
-                            <span>{locTab === 'boarding_school' ? 'Boarding Schools' : `${c.total} colleges`}</span>
+                            <span>
+                              {c.total} {locTab === 'boarding_school' ? 'schools' : 'colleges'}
+                            </span>
                           </div>
                         </Link>
                       );
@@ -2102,7 +2107,10 @@ export const HomeClient: React.FC<{
                 '/states/andhra-pradesh.jpg',
                 '/states/madhya-pradesh.jpg',
               ];
-              const statesList: any[] = homepage.places.states;
+              const statesList: any[] =
+                (homepage?.places?.states_by_section?.[locTab]?.length
+                  ? homepage.places.states_by_section[locTab]
+                  : homepage?.places?.states) || [];
               const loopStates = [...statesList, ...statesList, ...statesList];
               return (
                 <div className="aq-marquee" id="hx-state">
@@ -2128,7 +2136,9 @@ export const HomeClient: React.FC<{
                           <img src={img} alt={`${s.state} ${locTypeLabel}`} />
                           <div className="aq-city-meta">
                             <strong>{s.state}</strong>
-                            <span>{locTab === 'boarding_school' ? 'Boarding Schools' : `${s.total} colleges`}</span>
+                            <span>
+                              {s.total} {locTab === 'boarding_school' ? 'schools' : 'colleges'}
+                            </span>
                           </div>
                         </Link>
                       );
@@ -2348,7 +2358,7 @@ export const HomeClient: React.FC<{
               })()}
             </div>
           </div>
-          <div className={`hx-g ${showAllScholarships ? 'show-all' : ''}`} id="hx-scholarships">
+          <div id="hx-scholarships">
             {(() => {
               const allSch = (homepage?.scholarships || []) as any[];
               const filterQ = String(siteConfig.scholarships_filter_college || '').trim().toLowerCase();
@@ -2357,17 +2367,37 @@ export const HomeClient: React.FC<{
                     String(s.college__name || s.college_name || s.name || '').toLowerCase().includes(filterQ)
                   )
                 : allSch;
-              return filteredSch.length > 0 ? (
-                filteredSch
-                  .slice(0, showAllScholarships ? undefined : 6)
-                  .map((s: any) => (
-                  <Link key={s.id} className="hx-card" href={`/college/${s.college__slug}-scholarships`}>
-                    <small>{s.college__city}</small>
-                    <h4>{s.name}</h4>
-                    <p>{s.college__name}</p>
-                    <em>{s.amount_raw || 'View scholarship details →'}</em>
-                  </Link>
-                ))
+              const visibleSch = filteredSch.slice(0, showAllScholarships ? undefined : 10);
+              return visibleSch.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                  {visibleSch.map((s: any, idx: number) => (
+                    <Link
+                      key={s.id || idx}
+                      href={`/college/${s.college__slug}-scholarships`}
+                      className={`group relative rounded-2xl bg-white p-4 border-[1.5px] border-[#93c5fd]/75 shadow-[0_6px_18px_-10px_rgba(11,30,77,0.18)] hover:border-[#1d4ed8] hover:shadow-md transition no-underline flex flex-col justify-between gap-2.5 ${
+                        idx % 2 === 1 ? 'lg:translate-y-2' : ''
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <strong className="text-sm font-bold text-[#0b2249] line-clamp-2 group-hover:text-[#1d4ed8] transition">
+                          {s.name}
+                        </strong>
+                        <span className="text-[#1d4ed8] font-bold text-sm shrink-0">→</span>
+                      </div>
+                      <p className="text-xs text-[#334e7b] line-clamp-1 m-0">
+                        {s.college__name}
+                      </p>
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#eff6ff] text-[#1d4ed8] text-[10.5px] font-bold truncate max-w-[65%]">
+                          {s.amount_raw || 'View Scholarship'}
+                        </span>
+                        <span className="text-[11px] font-medium text-[#64748b] truncate">
+                          {s.college__city || 'India'}
+                        </span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
               ) : (
                 <div className="empty">Scholarship details will appear once college data is added.</div>
               );

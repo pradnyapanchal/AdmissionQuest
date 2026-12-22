@@ -335,7 +335,7 @@ export const ListingClient: React.FC<{
   const updateParam = (key: string, val: string) => {
     const target = buildParamHref(key, val);
     if (key === 'page') {
-      router.push(target, { scroll: true });
+      router.push(target, { scroll: false });
     } else {
       router.replace(target, { scroll: false });
     }
@@ -1540,7 +1540,7 @@ export const ListingClient: React.FC<{
               {/* CRAWLABLE PAGINATION */}
               <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-2 pt-6">
                 {page > 1 ? (
-                  <Link href={buildParamHref('page', String(page - 1))} className="btn o no-underline">
+                  <Link href={buildParamHref('page', String(page - 1))} scroll={false} className="btn o no-underline">
                     &larr; Previous
                   </Link>
                 ) : (
@@ -1552,6 +1552,7 @@ export const ListingClient: React.FC<{
                   <Link
                     key={p}
                     href={buildParamHref('page', String(p))}
+                    scroll={false}
                     aria-current={p === page ? 'page' : undefined}
                     className={`px-3.5 py-2 rounded-lg text-sm font-medium tabular-nums no-underline ${
                       p === page ? 'bg-[#3d7bff] text-white' : 'bg-[#10284f] border border-[#8cafeb]/20 text-[#9db0ca] hover:text-white'
@@ -1561,7 +1562,7 @@ export const ListingClient: React.FC<{
                   </Link>
                 ))}
                 {page < totalPages ? (
-                  <Link href={buildParamHref('page', String(page + 1))} className="btn o no-underline">
+                  <Link href={buildParamHref('page', String(page + 1))} scroll={false} className="btn o no-underline">
                     Next →
                   </Link>
                 ) : (
