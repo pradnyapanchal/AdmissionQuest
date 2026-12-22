@@ -1059,9 +1059,9 @@ export const ProfileClient: React.FC<{
 
         <div className="relative z-20 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7 lg:gap-10">
           {/* Info Column (2nd on mobile, 1st on desktop) */}
-          <div className="order-2 lg:order-1 w-full lg:w-[45%] flex flex-col gap-5" ref={infoRef}>
+          <div className="order-2 lg:order-1 w-full lg:w-[45%] flex flex-col items-center text-center lg:items-start lg:text-left gap-4 sm:gap-5" ref={infoRef}>
           {/* Overlapping Logo + Campus Mini-Photo / Icon Stack */}
-          <div className="relative w-fit">
+          <div className="relative w-fit mx-auto lg:mx-0">
             <div className="w-[76px] h-[76px] rounded-[18px] bg-white p-1.5 flex items-center justify-center shadow-[0_8px_20px_rgba(10,53,120,.15)] overflow-hidden">
               {data.logo || data.logo_url ? (
                 <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
@@ -1091,7 +1091,7 @@ export const ProfileClient: React.FC<{
           </h1>
 
           {/* White Pill Badges */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 sm:gap-2.5">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#9FC6EA] text-[13px] font-bold text-[#0B1B3F]">
               <MapPin className="w-3.5 h-3.5 text-[#0A3578] shrink-0" />
               <span>{[data.city, data.state].filter(Boolean).join(', ')}</span>
@@ -1119,25 +1119,25 @@ export const ProfileClient: React.FC<{
           </div>
 
           {shortDesc && (
-            <div className="space-y-1.5 max-w-[560px]">
-              <p className="text-[16px] sm:text-[17px] leading-[1.65] font-medium text-[#1F3559] line-clamp-3 m-0">
+            <div className="space-y-1.5 max-w-[560px] mx-auto lg:mx-0 text-center lg:text-left">
+              <p className="text-[15px] sm:text-[17px] leading-[1.65] font-medium text-[#1F3559] line-clamp-3 m-0">
                 {shortDesc}
               </p>
               <button
                 type="button"
                 onClick={() => selectTab('overview')}
-                className="inline-flex items-center gap-1 text-[13px] font-bold text-[#0A3578] hover:text-[#08214F] underline underline-offset-4 cursor-pointer"
+                className="inline-flex items-center justify-center lg:justify-start gap-1 text-[13px] font-bold text-[#0A3578] hover:text-[#08214F] underline underline-offset-4 cursor-pointer"
               >
                 Read Full About &amp; Highlights ↓
               </button>
             </div>
           )}
 
-          {/* 3-Column Bold Key Stats (only real values) */}
+          {/* Key Stats (centered on mobile, left-aligned on desktop) */}
           {topStats.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 max-w-[540px] pt-1">
+            <div className="flex flex-wrap items-start justify-center lg:justify-start gap-6 sm:gap-8 w-full max-w-[540px] mx-auto lg:mx-0 pt-1">
               {topStats.slice(0, 3).map((s) => (
-                <div key={s.label}>
+                <div key={s.label} className="text-center lg:text-left">
                   <div className="text-[13px] font-semibold text-[#2B466E] mb-1">
                     {s.label}
                   </div>
@@ -1150,7 +1150,7 @@ export const ProfileClient: React.FC<{
           )}
 
           {/* Executive Pill/Rounded-Rectangle Action Buttons Row with Icons */}
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-3 pt-1">
             <button
               type="button"
               onClick={() => document.getElementById('profile-counselling-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
@@ -1203,9 +1203,9 @@ export const ProfileClient: React.FC<{
           </div>
         </div>
 
-          {/* Cover Image with Large Arched-Top Rectangular Cutout (1st on mobile, right on desktop) */}
+          {/* Cover Image with Clean Rectangular Frame & Crisp Borders (1st on mobile, right on desktop) */}
           <div className="order-1 lg:order-2 relative w-full lg:w-[53%] flex justify-center lg:justify-end">
-            <div className="relative w-full max-w-[680px] h-[280px] sm:h-[380px] lg:h-[470px] rounded-t-[180px] sm:rounded-t-[260px] rounded-b-3xl overflow-hidden bg-[#DCEEFB] border-[4px] border-white/95 shadow-[0_28px_64px_-16px_rgba(8,33,79,0.28)]">
+            <div className="relative w-full max-w-[680px] h-[230px] sm:h-[360px] lg:h-[450px] rounded-2xl overflow-hidden bg-[#DCEEFB] border-[3px] border-white ring-1 ring-[#9FC6EA]/75 shadow-[0_24px_56px_-14px_rgba(8,33,79,0.26)]">
               {coverImg ? (
                 <img
                   src={coverImg}
@@ -2638,7 +2638,7 @@ export const ProfileClient: React.FC<{
 
             {/* SECTION 7B: VERIFIED REVIEWS */}
             {Boolean(data?.id) && (
-              <div id="sec-reviews" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-5 sm:p-7">
+              <div id="sec-reviews" className="scroll-mt-[132px] divide-y divide-[#c7d8f5] bg-white rounded-2xl border border-slate-200/85 shadow-sm p-3.5 sm:p-7 overflow-hidden">
                 <ProfileReviewsSection
                   kind={kind}
                   institutionId={data.id}
@@ -2673,7 +2673,7 @@ export const ProfileClient: React.FC<{
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
                         {uniqueFacs.map((fac: any, idx: number) => {
                           const raw = String(fac.facility || '').trim();
                           const colonIdx = raw.indexOf(':');
@@ -2711,13 +2711,13 @@ export const ProfileClient: React.FC<{
                           return (
                             <div
                               key={fac.id || `${raw}-${idx}`}
-                              className={`group flex items-start gap-3 p-3.5 rounded-2xl border ${palette.bg} ${palette.border} shadow-xs hover:shadow-md transition-all`}
+                              className={`group flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border min-w-0 ${palette.bg} ${palette.border} shadow-xs hover:shadow-md transition-all`}
                             >
                               <span
-                                className={`w-9 h-9 rounded-xl ${palette.iconBg} text-white flex items-center justify-center shrink-0 shadow-xs`}
+                                className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl ${palette.iconBg} text-white flex items-center justify-center shrink-0 shadow-xs`}
                                 aria-hidden="true"
                               >
-                                <IconComp className="w-4 h-4" />
+                                <IconComp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                               </span>
                               <div className="min-w-0">
                                 <h3 className={`text-sm font-bold leading-snug ${palette.titleColor}`}>

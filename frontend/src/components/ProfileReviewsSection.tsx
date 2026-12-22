@@ -385,7 +385,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
         onClick={() => {
           if (!isLoggedIn) setLoginModalOpen(true);
         }}
-        className="p-5 rounded-2xl border border-[#bfdbfe] bg-white space-y-4 shadow-sm"
+        className="p-3.5 sm:p-5 rounded-2xl border border-[#bfdbfe] bg-white space-y-3.5 sm:space-y-4 shadow-sm overflow-hidden"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-[#0f1f3d]">Write Your Review for {institutionName}</h3>
@@ -396,11 +396,11 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
           {PARAM_KEYS.map(({ key, label }) => (
-            <div key={key} className="p-2.5 rounded-xl border border-[#dbeafe]" style={{ backgroundColor: '#f8fbff' }}>
-              <div className="text-[11px] font-bold text-[#0f1f3d] mb-1">{label}</div>
-              <div className="flex gap-0.5">
+            <div key={key} className="min-w-0 p-2 sm:p-2.5 rounded-xl border border-[#dbeafe] overflow-hidden" style={{ backgroundColor: '#f8fbff' }}>
+              <div className="text-[11px] font-bold text-[#0f1f3d] mb-1 truncate">{label}</div>
+              <div className="flex items-center justify-between sm:justify-start gap-0.5">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
@@ -410,10 +410,10 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
                       if (!requireLogin()) return;
                       setParams((prev) => ({ ...prev, [key]: n }));
                     }}
-                    className="cursor-pointer"
+                    className="cursor-pointer shrink-0 p-0.5 sm:p-0"
                   >
                     <Star
-                      className={`w-4 h-4 ${n <= (params[key] || 5) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
+                      className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${n <= (params[key] || 5) ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
                     />
                   </button>
                 ))}
@@ -470,11 +470,11 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
           required
           readOnly={!isLoggedIn}
           onFocus={() => requireLogin()}
-          rows={3}
+          rows={4}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           placeholder="Write your detailed review about Academics, Infrastructure, Facilities, Faculty, Placements / Hostel, and Value for Money..."
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-900 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 min-h-[104px]"
         />
 
         <button
@@ -512,7 +512,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
       ) : (
         <div className="space-y-3 max-h-[520px] overflow-y-auto pr-1">
           {sortedReviews.map((rv) => (
-            <article key={rv.id} className="p-4 rounded-2xl border border-[#bfdbfe] bg-white space-y-2 shadow-2xs">
+            <article key={rv.id} className="p-3.5 sm:p-4 rounded-2xl border border-[#bfdbfe] bg-white space-y-2 shadow-2xs min-w-0 break-words overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-sm text-[#0f1f3d]">{rv.reviewer_name}</span>
