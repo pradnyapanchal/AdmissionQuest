@@ -143,7 +143,8 @@ export const ListingClient: React.FC<{
   const budget = searchParams.get('budget') || '';
   const featured = searchParams.get('featured') || searchParams.get('is_featured') || '';
   const isFeaturedOnly = featured === 'true' || featured === '1' || (defaultFeatured && featured !== 'false');
-  const ordering = searchParams.get('ordering') || '';
+  const [sortOrder, setSortOrder] = useState(searchParams.get('ordering') || '');
+  const ordering = sortOrder || searchParams.get('ordering') || '';
   const page = Number(searchParams.get('page') || 1);
   const totalPages = Math.max(1, Math.ceil(count / 20));
 
@@ -258,12 +259,23 @@ export const ListingClient: React.FC<{
 
     const courseSlugMap: Record<string, string> = {
       'b.tech': 'btech-colleges',
+      btech: 'btech-colleges',
       'b.e.': 'be-colleges',
+      be: 'be-colleges',
       'm.tech': 'mtech-colleges',
+      mtech: 'mtech-colleges',
+      'm.e.': 'me-colleges',
+      me: 'me-colleges',
+      'm.eng': 'meng-colleges',
+      meng: 'meng-colleges',
       'diploma in engineering': 'diploma-in-engineering-colleges',
       mba: 'mba-colleges',
       pgdm: 'pgdm-colleges',
       bba: 'bba-colleges',
+      bbm: 'bbm-colleges',
+      'executive mba': 'executive-mba-colleges',
+      bca: 'bca-colleges',
+      mca: 'mca-colleges',
     };
     const examSlugMap: Record<string, string> = {
       'jee main': 'jee-main-colleges',
@@ -272,6 +284,13 @@ export const ListingClient: React.FC<{
       cmat: 'cmat-colleges',
       xat: 'xat-colleges',
       mat: 'mat-colleges',
+      gate: 'gate-colleges',
+      bitsat: 'bitsat-colleges',
+      viteee: 'viteee-colleges',
+      comedk: 'comedk-colleges',
+      snap: 'snap-colleges',
+      nmat: 'nmat-colleges',
+      gmat: 'gmat-colleges',
     };
     const boardSlugMap: Record<string, string> = {
       cbse: 'cbse-boarding-schools',
@@ -279,6 +298,7 @@ export const ListingClient: React.FC<{
       ib: 'ib-boarding-schools',
       igcse: 'igcse-boarding-schools',
       state: 'state-boarding-schools',
+      'state board': 'state-boarding-schools',
     };
 
     const singularPrefix =
@@ -328,6 +348,20 @@ export const ListingClient: React.FC<{
     } else if (!targetState && !targetCity && mode !== 'boarding_school' && targetExam && examSlugMap[targetExam.toLowerCase()]) {
       base = `/${examSlugMap[targetExam.toLowerCase()]}`;
       next.delete('exam');
+    } else if (key === 'featured' && !targetState && !targetCity && !targetCourse && !targetExam && !targetBoard) {
+      if (val === 'true') {
+        base =
+          mode === 'boarding_school'
+            ? '/featured-boarding-schools'
+            : targetSection === 'management'
+              ? '/featured-management-colleges'
+              : targetSection === 'engineering'
+                ? '/featured-engineering-colleges'
+                : base;
+        if (base.startsWith('/featured-')) next.delete('featured');
+      } else {
+        next.delete('featured');
+      }
     }
 
     const qs = next.toString();
@@ -1114,7 +1148,7 @@ export const ListingClient: React.FC<{
                 />
               </div>
 
-              {/* Featured Only Filter Toggle */}
+              {/* Spotlight / Featured Toggle */}
               <div className="border-b border-slate-200 pb-4">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
                   Spotlight
@@ -1131,6 +1165,137 @@ export const ListingClient: React.FC<{
                   </span>
                 </label>
               </div>
+
+              {/* CATEGORY / STREAM LINKS */}
+              <div className="border-b border-slate-200 pb-4 space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Category
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    { label: 'All Colleges', href: '/colleges', active: mode !== 'boarding_school' && !section },
+                    { label: 'Engineering', href: '/engineering-colleges', active: mode !== 'boarding_school' && section === 'engineering' },
+                    { label: 'Management', href: '/management-colleges', active: mode !== 'boarding_school' && section === 'management' },
+                    { label: 'Boarding Schools', href: '/boarding-schools', active: mode === 'boarding_school' },
+                  ].map((cat) => (
+                    <Link
+                      key={cat.href}
+                      href={cat.href}
+                      className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold text-center no-underline transition ${
+                        cat.active
+                          ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
+                          : 'bg-[#f8fbff] border-slate-200 text-[#1e293b] hover:border-[#1d4ed8] hover:text-[#1d4ed8]'
+                      }`}
+                    >
+                      {cat.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              {/* SORT BY / RATING */}
+              <div className="border-b border-slate-200 pb-4 space-y-1.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Sort By
+                </label>
+                <select
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(e.target.value)}
+                  className="w-full rounded-xl bg-[#f8fbff] border border-slate-200 px-3 py-2 text-xs sm:text-sm text-[#0b1e4d] outline-none focus:border-[#1d4ed8] cursor-pointer"
+                >
+                  <option value="">Recommended</option>
+                  <option value="-rating">High Rating (High to Low)</option>
+                  <option value="rating">Low Rating (Low to High)</option>
+                  <option value="annual_fee">Fees (Low to High)</option>
+                  <option value="-annual_fee">Fees (High to Low)</option>
+                  <option value="-views_count">Most Viewed</option>
+                  <option value="name">Name (A–Z)</option>
+                </select>
+              </div>
+
+              {/* COURSES / DEGREES (CLEAN SEO LINKS) */}
+              {mode !== 'boarding_school' && facets.degrees && facets.degrees.length > 0 && (
+                <div className="border-b border-slate-200 pb-4 space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Courses & Degrees
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {facets.degrees.slice(0, 14).map((deg) => {
+                      const active = course.toLowerCase() === deg.toLowerCase();
+                      return (
+                        <button
+                          key={deg}
+                          type="button"
+                          onClick={() => updateParam('course', active ? '' : deg)}
+                          className={`px-2.5 py-1 rounded-lg border text-xs font-semibold transition cursor-pointer ${
+                            active
+                              ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
+                              : 'bg-[#f8fbff] border-slate-200 text-[#1e293b] hover:border-[#1d4ed8]'
+                          }`}
+                        >
+                          {deg}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* ENTRANCE EXAMS (CLEAN SEO LINKS) */}
+              {mode !== 'boarding_school' && facets.exams && facets.exams.length > 0 && (
+                <div className="border-b border-slate-200 pb-4 space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Entrance Exams
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {facets.exams.slice(0, 12).map((ex) => {
+                      const active = exam.toLowerCase() === ex.toLowerCase();
+                      return (
+                        <button
+                          key={ex}
+                          type="button"
+                          onClick={() => updateParam('exam', active ? '' : ex)}
+                          className={`px-2.5 py-1 rounded-lg border text-xs font-semibold transition cursor-pointer ${
+                            active
+                              ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
+                              : 'bg-[#f8fbff] border-slate-200 text-[#1e293b] hover:border-[#1d4ed8]'
+                          }`}
+                        >
+                          {ex}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* BOARDING SCHOOL BOARDS (CLEAN SEO LINKS) */}
+              {mode === 'boarding_school' && facets.boards && facets.boards.length > 0 && (
+                <div className="border-b border-slate-200 pb-4 space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    School Board
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {facets.boards.map((bd) => {
+                      const active = board.toLowerCase() === bd.toLowerCase();
+                      return (
+                        <button
+                          key={bd}
+                          type="button"
+                          onClick={() => updateParam('board', active ? '' : bd)}
+                          className={`px-2.5 py-1 rounded-lg border text-xs font-semibold transition cursor-pointer ${
+                            active
+                              ? 'bg-[#1d4ed8] border-[#1d4ed8] text-white'
+                              : 'bg-[#f8fbff] border-slate-200 text-[#1e293b] hover:border-[#1d4ed8]'
+                          }`}
+                        >
+                          {bd}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* STATES RADIO LIST FROM DB */}
               {facets.states && facets.states.length > 0 && (() => {
