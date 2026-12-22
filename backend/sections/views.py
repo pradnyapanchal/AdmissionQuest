@@ -1614,15 +1614,31 @@ class WatermarkBatchView(views.APIView):
         obj, _ = WatermarkSettings.objects.get_or_create(id=1)
         media_root = Path(settings.MEDIA_ROOT)
         rel_targets = []
+        seen_rel = set()
 
-        for c in College.objects.exclude(cover_image='').exclude(cover_image__isnull=True).only('cover_image'):
-            rel_targets.append(str(c.cover_image))
-        for b in BoardingSchool.objects.exclude(cover_image='').exclude(cover_image__isnull=True).only('cover_image'):
-            rel_targets.append(str(b.cover_image))
-        for ci in CollegeImage.objects.exclude(image='').exclude(image__isnull=True).exclude(kind='logo').only('image'):
-            rel_targets.append(str(ci.image))
-        for bi in BoardingSchoolImage.objects.exclude(image='').exclude(image__isnull=True).exclude(kind='logo').only('image'):
-            rel_targets.append(str(bi.image))
+        def _add_rel(raw_val):
+            s = str(raw_val or '').strip()
+            if not s or s.startswith('http://') or s.startswith('https://'):
+                return
+            if s.startswith('/media/'):
+                s = s[len('/media/'):]
+            s = s.lstrip('/')
+            if s and s not in seen_rel:
+                seen_rel.add(s)
+                rel_targets.append(s)
+
+        for c in College.objects.only('cover_image', 'cover_image_url'):
+            _add_rel(c.cover_image)
+            _add_rel(c.cover_image_url)
+        for b in BoardingSchool.objects.only('cover_image', 'cover_image_url'):
+            _add_rel(b.cover_image)
+            _add_rel(b.cover_image_url)
+        for ci in CollegeImage.objects.exclude(kind='logo').only('image', 'url'):
+            _add_rel(ci.image)
+            _add_rel(ci.url)
+        for bi in BoardingSchoolImage.objects.exclude(kind='logo').only('image', 'url'):
+            _add_rel(bi.image)
+            _add_rel(bi.url)
 
         if target_mode != 'all':
             rel_targets = rel_targets[:limit]
