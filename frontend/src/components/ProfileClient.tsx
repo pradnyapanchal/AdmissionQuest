@@ -3002,12 +3002,16 @@ export const ProfileClient: React.FC<{
                           const fullUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
                           return (
                             <>
-                              <div className="relative w-full h-[280px] sm:h-[340px] overflow-hidden bg-[#e8eef7]">
+                              <div
+                                className="relative w-full h-[280px] sm:h-[340px] overflow-hidden bg-[#e8eef7]"
+                                style={{ width: '100%', height: '300px', position: 'relative' }}
+                              >
                                 <iframe
                                   title={`${data.name} Map`}
                                   width="100%"
                                   height="100%"
                                   className="absolute inset-0 w-full h-full border-0 block"
+                                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', minWidth: '100%', minHeight: '100%', border: 0, display: 'block' }}
                                   allowFullScreen
                                   referrerPolicy="no-referrer-when-downgrade"
                                   src={embedSrc}
