@@ -791,9 +791,42 @@ export function buildListingJsonLd({
   description?: string;
   faqs?: { question?: string; q?: string; answer?: string; a?: string }[];
 }) {
+  const absMedia = (u?: string | null) => {
+    if (!u) return undefined;
+    if (u.startsWith('http://') || u.startsWith('https://')) return u;
+    return `${SITE_URL}${u.startsWith('/') ? '' : '/'}${u}`;
+  };
+  const itemType = mode === 'boarding_school' ? 'School' : 'CollegeOrUniversity';
+
   const graph: any[] = [
     {
+      '@type': ['Organization', 'EducationalOrganization'],
+      '@id': `${SITE_URL}/#organization`,
+      name: 'AdmissionQuest',
+      url: `${SITE_URL}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${SITE_URL}/logo.png`,
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      name: 'AdmissionQuest',
+      url: `${SITE_URL}/`,
+      publisher: { '@id': `${SITE_URL}/#organization` },
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: `${SITE_URL}/colleges?search={search_term_string}`,
+        },
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    {
       '@type': 'BreadcrumbList',
+      '@id': `${canonicalUrl}#breadcrumb`,
       itemListElement: breadcrumbs.map((b, idx) => ({
         '@type': 'ListItem',
         position: idx + 1,
@@ -802,23 +835,64 @@ export function buildListingJsonLd({
       })),
     },
     {
-      '@type': 'CollectionPage',
+      '@type': 'WebPage',
+      '@id': `${canonicalUrl}#webpage`,
       name: title,
       ...(description ? { description } : {}),
       url: canonicalUrl,
-      isPartOf: { '@type': 'WebSite', name: 'AdmissionQuest', url: `${SITE_URL}/` },
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+    },
+    {
+      '@type': 'Article',
+      headline: title,
+      ...(description ? { description } : {}),
+      url: canonicalUrl,
+      image: `${SITE_URL}/logo.png`,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': `${canonicalUrl}#webpage` },
+      author: { '@type': 'Organization', name: 'AdmissionQuest Editorial', url: `${SITE_URL}/` },
+      publisher: { '@id': `${SITE_URL}/#organization` },
     },
     {
       '@type': 'ItemList',
       name: title,
       url: canonicalUrl,
       numberOfItems: items.length,
-      itemListElement: items.slice(0, 20).map((it, idx) => ({
-        '@type': 'ListItem',
-        position: idx + 1,
-        name: it.name,
-        url: `${SITE_URL}/${mode === 'boarding_school' ? 'boarding-school' : 'college'}/${it.slug}`,
-      })),
+      itemListElement: items.slice(0, 25).map((it, idx) => {
+        const itemUrl = `${SITE_URL}/${mode === 'boarding_school' ? 'boarding-school' : 'college'}/${it.slug}`;
+        const hasRating = Number(it.rating) > 0 && Number(it.reviews_count) > 0;
+        return {
+          '@type': 'ListItem',
+          position: idx + 1,
+          item: {
+            '@type': itemType,
+            name: it.name,
+            url: itemUrl,
+            image: absMedia(it.cover_image || it.cover_image_url || it.logo || it.logo_url) || `${SITE_URL}/logo.png`,
+            ...(it.city || it.state
+              ? {
+                  address: {
+                    '@type': 'PostalAddress',
+                    ...(it.city ? { addressLocality: it.city } : {}),
+                    ...(it.state ? { addressRegion: it.state } : {}),
+                    addressCountry: 'IN',
+                  },
+                }
+              : {}),
+            ...(hasRating
+              ? {
+                  aggregateRating: {
+                    '@type': 'AggregateRating',
+                    ratingValue: Number(it.rating).toFixed(1),
+                    reviewCount: Number(it.reviews_count),
+                    bestRating: '5',
+                    worstRating: '1',
+                  },
+                }
+              : {}),
+          },
+        };
+      }),
     },
   ];
 
