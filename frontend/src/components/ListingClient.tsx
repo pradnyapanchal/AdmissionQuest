@@ -557,7 +557,7 @@ export const ListingClient: React.FC<{
         ].join(', '),
         backgroundSize: 'cover',
         backgroundPosition: 'center top',
-        backgroundAttachment: 'fixed',
+        backgroundAttachment: 'scroll',
       }}
     >
       <SiteHeader />

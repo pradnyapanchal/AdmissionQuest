@@ -316,7 +316,7 @@ body.aq-listing-light {
     url('/hero/choose-path-crystal-bg.jpg') !important;
   background-size: cover !important;
   background-position: center top !important;
-  background-attachment: fixed !important;
+  background-attachment: scroll !important;
 }
 
 /* Ensure shared SiteHeader keeps its exact navy-blue homepage design */

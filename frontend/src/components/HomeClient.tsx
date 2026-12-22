@@ -326,14 +326,24 @@ export const HomeClient: React.FC<{
 
     let rafId = 0;
     let lastTs = performance.now();
+    let lastTick = 0;
+    let inView = true;
+    let half = el.scrollWidth / 2;
+    let canScroll = half > el.clientWidth;
     const speedPxPerSec = 34;
 
+    const recalc = () => {
+      half = el.scrollWidth / 2;
+      canScroll = half > el.clientWidth;
+    };
+
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-      if (!featPausedRef.current && !document.hidden) {
-        const half = el.scrollWidth / 2;
-        if (half > el.clientWidth) {
+      if (!inView) return;
+      if (now - lastTick >= 32) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        lastTick = now;
+        if (!featPausedRef.current && !document.hidden && canScroll) {
           el.scrollLeft += speedPxPerSec * dt;
           if (el.scrollLeft >= half) {
             el.scrollLeft -= half;
@@ -342,9 +352,28 @@ export const HomeClient: React.FC<{
       }
       rafId = window.requestAnimationFrame(tick);
     };
+    const io =
+      'IntersectionObserver' in window
+        ? new IntersectionObserver((entries) => {
+            const vis = Boolean(entries[0]?.isIntersecting);
+            if (vis === inView) return;
+            inView = vis;
+            if (vis) {
+              lastTs = performance.now();
+              window.cancelAnimationFrame(rafId);
+              rafId = window.requestAnimationFrame(tick);
+            } else {
+              window.cancelAnimationFrame(rafId);
+            }
+          })
+        : null;
+    if (io) io.observe(el);
+    window.addEventListener('resize', recalc);
     rafId = window.requestAnimationFrame(tick);
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', recalc);
+      if (io) io.disconnect();
       if (featResumeTimerRef.current) window.clearTimeout(featResumeTimerRef.current);
     };
   }, [featuredItems.length, featTab]);
