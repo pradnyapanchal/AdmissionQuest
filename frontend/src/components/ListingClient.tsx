@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Building2, SlidersHorizontal } from 'lucide-react';
 import CategoryContactBar from '@/components/CategoryContactBar';
 import Link from 'next/link';
@@ -408,6 +408,97 @@ export const ListingClient: React.FC<{
             : '/colleges';
     router.replace(base, { scroll: false });
   };
+
+  const cleanDegrees = useMemo(() => {
+    const raw = (facets.degrees || [])
+      .map((d) => String(d || '').replace(/^[?\uFFFD\s]+/, '').trim())
+      .filter((d) => {
+        if (!d || d.length > 42) return false;
+        if (/[?\uFFFD]|â€/.test(d)) return false;
+        if (/lateral entry|second shift|part-time|ssc cgl|iitgn|doeacc|\+/i.test(d)) return false;
+        return true;
+      });
+    const priority =
+      section === 'management'
+        ? ['MBA', 'PGDM', 'BBA', 'BBM', 'Executive MBA', 'MMS', 'PGP']
+        : section === 'engineering'
+          ? ['B.Tech', 'B.E.', 'M.Tech', 'M.E.', 'M.Eng', 'Diploma in Engineering']
+          : ['B.Tech', 'B.E.', 'M.Tech', 'Diploma in Engineering', 'MBA', 'PGDM', 'BBA', 'BBM', 'BCA', 'MCA'];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    const add = (val: string) => {
+      const k = val.toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      out.push(val);
+    };
+    priority.forEach(add);
+    raw.forEach(add);
+    return out;
+  }, [facets.degrees, section]);
+
+  const cleanExams = useMemo(() => {
+    const raw = (facets.exams || [])
+      .map((e) => String(e || '').replace(/^[?\uFFFD\s]+/, '').trim())
+      .filter((e) => Boolean(e) && !/[?\uFFFD]|â€/.test(e));
+    const mgmtPriority = ['CAT', 'CMAT', 'XAT', 'MAT', 'MAH MBA CET', 'GMAT', 'SNAP', 'NMAT', 'ATMA', 'IIFT', 'TANCET', 'TSICET'];
+    const engPriority = ['JEE Main', 'JEE Advanced', 'MHT-CET', 'GATE', 'BITSAT', 'VITEEE', 'COMEDK', 'KCET', 'KEAM', 'WBJEE', 'AP EAMCET', 'TS EAMCET', 'GUJCET', 'UPSEE'];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    const add = (val: string) => {
+      const k = val.toLowerCase().replace(/[^a-z0-9]+/g, '');
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      out.push(val);
+    };
+    if (section === 'management') {
+      mgmtPriority.forEach((p) => {
+        if (raw.some((r) => r.toLowerCase() === p.toLowerCase()) || ['CAT', 'CMAT', 'XAT', 'MAT'].includes(p)) add(p);
+      });
+      return out;
+    }
+    if (section === 'engineering') {
+      engPriority.forEach((p) => {
+        if (raw.some((r) => r.toLowerCase() === p.toLowerCase()) || ['JEE Main', 'MHT-CET', 'GATE'].includes(p)) add(p);
+      });
+      return out;
+    }
+    [...engPriority, ...mgmtPriority, ...raw].forEach(add);
+    return out;
+  }, [facets.exams, section]);
+
+  const cleanBoards = useMemo(() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    (facets.boards || []).forEach((b) => {
+      let clean = String(b || '').replace(/^[?\uFFFD\s]+/, '').trim();
+      if (!clean || /[?\uFFFD]/.test(clean)) return;
+      if (/^ib board$/i.test(clean)) clean = 'IB';
+      const k = clean.toLowerCase();
+      if (seen.has(k)) return;
+      seen.add(k);
+      out.push(clean);
+    });
+    return out;
+  }, [facets.boards]);
+
+  const cleanClasses = useMemo(() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    (facets.classes || []).forEach((c) => {
+      const raw = String(c || '').trim();
+      if (!raw || /[?\uFFFD]/.test(raw)) return;
+      const norm = raw
+        .replace(/\s*class$/i, '')
+        .replace(/\s*-\s*/g, ' - ')
+        .trim()
+        .toLowerCase();
+      if (seen.has(norm)) return;
+      seen.add(norm);
+      out.push(raw);
+    });
+    return out;
+  }, [facets.classes]);
 
   const activeFilters: [string, string][] = [
     ['search', search],
@@ -1228,7 +1319,7 @@ export const ListingClient: React.FC<{
               </div>
 
               {/* COURSES / DEGREES DROPDOWN (CLEAN SEO LINKS) */}
-              {mode !== 'boarding_school' && facets.degrees && facets.degrees.length > 0 && (
+              {mode !== 'boarding_school' && cleanDegrees.length > 0 && (
                 <div className="border-b border-slate-200 pb-4 space-y-1.5">
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Courses & Degrees
@@ -1239,7 +1330,7 @@ export const ListingClient: React.FC<{
                     className="w-full rounded-xl bg-[#f8fbff] border border-slate-200 px-3 py-2 text-xs sm:text-sm text-[#0b1e4d] outline-none focus:border-[#1d4ed8] cursor-pointer"
                   >
                     <option value="">All Courses & Degrees</option>
-                    {facets.degrees.map((deg) => (
+                    {cleanDegrees.map((deg) => (
                       <option key={deg} value={deg}>
                         {deg}
                       </option>
@@ -1249,7 +1340,7 @@ export const ListingClient: React.FC<{
               )}
 
               {/* ENTRANCE EXAMS DROPDOWN (CLEAN SEO LINKS) */}
-              {mode !== 'boarding_school' && facets.exams && facets.exams.length > 0 && (
+              {mode !== 'boarding_school' && cleanExams.length > 0 && (
                 <div className="border-b border-slate-200 pb-4 space-y-1.5">
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Entrance Exams
@@ -1260,7 +1351,7 @@ export const ListingClient: React.FC<{
                     className="w-full rounded-xl bg-[#f8fbff] border border-slate-200 px-3 py-2 text-xs sm:text-sm text-[#0b1e4d] outline-none focus:border-[#1d4ed8] cursor-pointer"
                   >
                     <option value="">All Entrance Exams</option>
-                    {facets.exams.map((ex) => (
+                    {cleanExams.map((ex) => (
                       <option key={ex} value={ex}>
                         {ex}
                       </option>
@@ -1270,7 +1361,7 @@ export const ListingClient: React.FC<{
               )}
 
               {/* BOARDING SCHOOL BOARDS DROPDOWN (CLEAN SEO LINKS) */}
-              {mode === 'boarding_school' && facets.boards && facets.boards.length > 0 && (
+              {mode === 'boarding_school' && cleanBoards.length > 0 && (
                 <div className="border-b border-slate-200 pb-4 space-y-1.5">
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     School Board
@@ -1281,7 +1372,7 @@ export const ListingClient: React.FC<{
                     className="w-full rounded-xl bg-[#f8fbff] border border-slate-200 px-3 py-2 text-xs sm:text-sm text-[#0b1e4d] outline-none focus:border-[#1d4ed8] cursor-pointer"
                   >
                     <option value="">All Boards</option>
-                    {facets.boards.map((bd) => (
+                    {cleanBoards.map((bd) => (
                       <option key={bd} value={bd}>
                         {bd}
                       </option>
@@ -1466,7 +1557,7 @@ export const ListingClient: React.FC<{
                     </div>
                   )}
 
-                  {facets.classes && facets.classes.length > 0 && (
+                  {cleanClasses.length > 0 && (
                     <div className="border-b border-slate-200 pb-4 space-y-1.5">
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Classes / Grades</label>
                       <select
@@ -1475,7 +1566,7 @@ export const ListingClient: React.FC<{
                         className="w-full rounded-xl bg-[#f8fbff] border border-slate-200 px-3 py-2 text-xs sm:text-sm text-[#0b1e4d] outline-none focus:border-[#1d4ed8] cursor-pointer"
                       >
                         <option value="">All Classes</option>
-                        {facets.classes.map((cl) => (
+                        {cleanClasses.map((cl) => (
                           <option key={cl} value={cl}>
                             {cl}
                           </option>
