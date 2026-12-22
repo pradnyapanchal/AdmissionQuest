@@ -1149,8 +1149,8 @@ export const ProfileClient: React.FC<{
             </div>
           )}
 
-          {/* Executive Pill/Rounded-Rectangle Action Buttons Row with Icons (single row) */}
-          <div className="flex flex-nowrap items-center justify-start gap-2 sm:gap-2.5 pt-1 w-full overflow-x-auto no-scrollbar pb-1">
+          {/* Executive Pill/Rounded-Rectangle Action Buttons Row (2 per row on mobile, 1 row on desktop) */}
+          <div className="grid grid-cols-2 sm:flex sm:flex-nowrap items-center justify-start gap-2 sm:gap-2.5 pt-1 w-full sm:overflow-x-auto no-scrollbar pb-1">
             <button
               type="button"
               onClick={() => document.getElementById('profile-counselling-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
