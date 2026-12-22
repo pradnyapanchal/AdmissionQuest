@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     '/',
     '/colleges',
     '/engineering-colleges',
-    '/management-colleges',
+    '/mba-colleges',
     '/boarding-schools',
     '/college/',
     '/boarding-school/',

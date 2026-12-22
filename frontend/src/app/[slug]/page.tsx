@@ -1,6 +1,6 @@
 import React, { cache, Suspense } from 'react';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ListingClient } from '@/components/ListingClient';
 import {
   API_ORIGIN,
@@ -94,11 +94,10 @@ function resolveBuiltInListingSlug(slug: string) {
     },
     'mba-colleges': {
       institution_type: 'management',
-      course: 'MBA',
-      h1: 'Best MBA Colleges in India',
-      seo_title: 'Best MBA Colleges in India 2026: Fees, CAT Cutoffs & Placements',
+      h1: 'Best MBA & Management Colleges in India',
+      seo_title: 'Best MBA & Management Colleges in India 2026: Fees, CAT Cutoffs & Placements',
       seo_description:
-        'Discover top MBA colleges in India with verified fee breakdowns, accepted entrance exams and placement reports.',
+        'Discover top MBA and management colleges in India with verified fee breakdowns, accepted entrance exams and placement reports.',
     },
     'pgdm-colleges': {
       institution_type: 'management',
@@ -258,7 +257,7 @@ function resolveBuiltInListingSlug(slug: string) {
   }
 
   const locMatch = clean.match(
-    /^(engineering-colleges?|engineering-college-available|management-colleges?|management-college-available|boarding-schools?|boarding-school-available)-in-(.+)$/,
+    /^(engineering-colleges?|engineering-college-available|management-colleges?|management-college-available|mba-colleges?|mba-college-available|boarding-schools?|boarding-school-available)-in-(.+)$/,
   );
   if (locMatch) {
     const [, prefix, rawLoc] = locMatch;
@@ -270,7 +269,7 @@ function resolveBuiltInListingSlug(slug: string) {
     const institution_type =
       prefix.startsWith('boarding-school')
         ? 'boarding_school'
-        : prefix.startsWith('management-college')
+        : prefix.startsWith('management-college') || prefix.startsWith('mba-college')
           ? 'management'
           : 'engineering';
     const label =
@@ -327,6 +326,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const cleanSlug = decodeURIComponent(slug || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+  if (cleanSlug === 'management-colleges') {
+    redirect('/mba-colleges');
+  }
   const page = await resolveCustomLandingPage(slug);
   if (!page) return { title: 'Page Not Found | AdmissionQuest' };
   const title = page.seo_title || page.h1 || `${page.page_key} | AdmissionQuest`;
@@ -359,6 +362,10 @@ export default async function DynamicLandingPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const cleanSlug = decodeURIComponent(slug || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+  if (cleanSlug === 'management-colleges') {
+    redirect('/mba-colleges');
+  }
   const page = await resolveCustomLandingPage(slug);
   if (!page) notFound();
 

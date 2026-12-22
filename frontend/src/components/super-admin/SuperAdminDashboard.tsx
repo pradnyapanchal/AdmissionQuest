@@ -856,7 +856,7 @@ export const SuperAdminDashboard: React.FC = () => {
     e.preventDefault();
     if (!cms?.id) return;
     await api.patch(`/sections/content/${cms.id}/`, cms);
-    await triggerInstantRevalidate(['/', '/colleges', '/engineering-colleges', '/management-colleges', '/boarding-schools', '/blogs']);
+    await triggerInstantRevalidate(['/', '/colleges', '/engineering-colleges', '/mba-colleges', '/boarding-schools', '/blogs']);
     addToast('Homepage settings saved & synced live!');
     setMsg('Homepage content saved to PostgreSQL!');
     loadAll();
@@ -2016,7 +2016,7 @@ export const SuperAdminDashboard: React.FC = () => {
               if (!cms?.id) return;
               try {
                 await api.patch(`/sections/content/${cms.id}/`, cms);
-                await triggerInstantRevalidate(['/', '/colleges', '/engineering-colleges', '/management-colleges', '/boarding-schools', '/blogs']);
+                await triggerInstantRevalidate(['/', '/colleges', '/engineering-colleges', '/mba-colleges', '/boarding-schools', '/blogs']);
                 addToast(successMsg);
                 setMsg(successMsg);
                 loadAll();

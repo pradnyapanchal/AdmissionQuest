@@ -49,7 +49,7 @@ const ELIGIBILITY_RESULTS: Record<string, { badge: string; title: string; desc: 
     title: 'MBA & PGDM B-Schools',
     desc: 'Compare CAT, XAT, CMAT and MAT accepting institutes by median package, ROI, accreditation and city.',
     pills: ['MBA', 'PGDM', 'CAT / XAT', 'Executive'],
-    to: '/management-colleges',
+    to: '/mba-colleges',
   },
   bs: {
     badge: 'Residential Schools',
@@ -647,7 +647,7 @@ export const HomeClient: React.FC<{
         searchSec === 'engineering'
           ? '/engineering-colleges'
           : searchSec === 'management'
-            ? '/management-colleges'
+            ? '/mba-colleges'
             : `/colleges?section=${searchSec}`;
       if (!q) {
         router.push(base);
@@ -1069,7 +1069,7 @@ export const HomeClient: React.FC<{
               ))}
             </ul>
             <div className="pn-a">
-              <Link className="btn" href="/management-colleges">
+              <Link className="btn" href="/mba-colleges">
                 Browse management <i>→</i>
               </Link>
               <small>
@@ -1444,7 +1444,7 @@ export const HomeClient: React.FC<{
                 desc: 'Compare CAT, XAT, CMAT and MAT business schools by ROI, packages and cities.',
                 cta: 'Explore B-Schools',
                 img: '/cities/mumbai.jpg',
-                to: '/management-colleges',
+                to: '/mba-colleges',
               },
               {
                 id: 'bs',
@@ -1585,7 +1585,7 @@ export const HomeClient: React.FC<{
                           featTab === 'boarding_school'
                             ? '/boarding-schools?featured=true'
                             : featTab === 'management'
-                              ? '/management-colleges?featured=true'
+                              ? '/mba-colleges?featured=true'
                               : '/engineering-colleges?featured=true'
                         }
                       >
@@ -1889,7 +1889,7 @@ export const HomeClient: React.FC<{
               {renderSteppedTitle(secHead('recommended', 'Recommended', 'Recommended for you', 'Top-rated institutions taking admissions right now.').title)}
               <p className="sub">{secHead('recommended', 'Recommended', 'Recommended for you', 'Top-rated institutions taking admissions right now.').sub}</p>
             </div>
-            <Link className="btn o" href={recTab === 'boarding_school' ? '/boarding-schools' : recTab === 'management' ? '/management-colleges' : '/engineering-colleges'}>
+            <Link className="btn o" href={recTab === 'boarding_school' ? '/boarding-schools' : recTab === 'management' ? '/mba-colleges' : '/engineering-colleges'}>
               View all {recTab === 'boarding_school' ? 'Boarding Schools' : recTab === 'engineering' ? 'Engineering' : 'Management'} →
             </Link>
           </div>
@@ -1914,7 +1914,7 @@ export const HomeClient: React.FC<{
               {renderSteppedTitle(secHead('rankings', 'Best in India', 'Best Boarding Schools & Colleges in India', 'Ranked by profile completeness, verified rating, results and popularity across India.').title)}
               <p className="sub">{secHead('rankings', 'Best in India', 'Best Boarding Schools & Colleges in India', 'Ranked by profile completeness, verified rating, results and popularity across India.').sub}</p>
             </div>
-            <Link className="btn o" href={rankTab === 'boarding_school' ? '/boarding-schools?ordering=-rating' : rankTab === 'management' ? '/management-colleges?ordering=-rating' : '/engineering-colleges?ordering=-rating'}>
+            <Link className="btn o" href={rankTab === 'boarding_school' ? '/boarding-schools?ordering=-rating' : rankTab === 'management' ? '/mba-colleges?ordering=-rating' : '/engineering-colleges?ordering=-rating'}>
               Best {rankTab === 'boarding_school' ? 'Boarding Schools' : rankTab === 'engineering' ? 'Engineering Colleges' : 'Management Colleges'} in India →
             </Link>
           </div>
@@ -1993,7 +1993,7 @@ export const HomeClient: React.FC<{
                 locTab === 'boarding_school'
                   ? '/boarding-schools'
                   : locTab === 'management'
-                    ? '/management-colleges'
+                    ? '/mba-colleges'
                     : '/engineering-colleges'
               }
             >
@@ -2211,7 +2211,7 @@ export const HomeClient: React.FC<{
                     bca: '/bca-colleges',
                     mca: '/mca-colleges',
                   };
-                  const courseHref = courseSlugMap[String(c.degree || '').trim().toLowerCase()] || (cat.toLowerCase().includes('manage') ? `/management-colleges?course=${encodeURIComponent(c.degree)}` : `/engineering-colleges?course=${encodeURIComponent(c.degree)}`);
+                  const courseHref = courseSlugMap[String(c.degree || '').trim().toLowerCase()] || (cat.toLowerCase().includes('manage') ? `/mba-colleges?course=${encodeURIComponent(c.degree)}` : `/engineering-colleges?course=${encodeURIComponent(c.degree)}`);
                   return (
                     <Link
                       key={`${c.degree}-${idx}`}
@@ -2301,7 +2301,7 @@ export const HomeClient: React.FC<{
                   : examPathMap[tLower]
                     ? examPathMap[tLower]
                     : streamLower.includes('manage') || streamLower.includes('mba')
-                      ? `/management-colleges?exam=${encodeURIComponent(ex.title || '')}`
+                      ? `/mba-colleges?exam=${encodeURIComponent(ex.title || '')}`
                       : streamLower.includes('eng')
                         ? `/engineering-colleges?exam=${encodeURIComponent(ex.title || '')}`
                         : `/colleges?exam=${encodeURIComponent(ex.title || '')}`;
@@ -2944,7 +2944,7 @@ export const HomeClient: React.FC<{
               'Practical value assessment, not hype',
             ],
             footer: 'With AdmissionQuest, you judge colleges by substance, not slogans.',
-            href: '/management-colleges',
+            href: '/mba-colleges',
             cta: 'Explore Management Colleges →',
           },
         ];

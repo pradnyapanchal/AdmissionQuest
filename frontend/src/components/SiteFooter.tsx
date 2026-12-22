@@ -51,7 +51,7 @@ const DIRECTORY_ACCORDIONS = [
     title: 'Management Colleges (MBA / PGDM)',
     sub: 'Explore top B-Schools by city, state, UG/PG programs',
     links: [
-      { label: 'All Management Colleges', href: '/management-colleges' },
+      { label: 'All Management Colleges', href: '/mba-colleges' },
       { label: 'MBA Programmes', href: '/mba-colleges' },
       { label: 'PGDM Institutes', href: '/pgdm-colleges' },
       { label: 'BBA Colleges', href: '/bba-colleges' },
@@ -136,7 +136,7 @@ const FOOTER_COLUMNS = [
   {
     title: 'Management MBA',
     links: [
-      { label: 'Top 50 B-Schools', href: '/management-colleges' },
+      { label: 'Top 50 B-Schools', href: '/mba-colleges' },
       { label: 'NIRF Ranked Institutes', href: '/top-schools' },
       { label: 'MBA Colleges in India', href: '/mba-colleges' },
       { label: 'PGDM Programmes', href: '/pgdm-colleges' },

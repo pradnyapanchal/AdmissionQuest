@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=location.pathname||'/';if(p==='/'){document.body.classList.add('aq-home-light');}else if(p.indexOf('/colleges')===0||p.indexOf('/boarding-schools')===0||p.indexOf('/top-schools')===0){document.body.classList.add('aq-listing-light');}}catch(e){}})();`,
+            __html: `(function(){try{var p=location.pathname||'/';if(p==='/'){document.body.classList.add('aq-home-light');}else if(p.indexOf('/colleges')===0||p.indexOf('/boarding-schools')===0||p.indexOf('/top-schools')===0||p.indexOf('/mba-colleges')===0||p.indexOf('/engineering-colleges')===0||p.indexOf('/management-colleges')===0||p.indexOf('-colleges')!==-1||p.indexOf('-boarding-schools')!==-1||p.indexOf('-in-')!==-1){document.body.classList.add('aq-listing-light');}}catch(e){}})();`,
           }}
         />
         <DynamicFavicon />

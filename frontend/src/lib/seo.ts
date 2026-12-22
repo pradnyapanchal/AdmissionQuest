@@ -243,7 +243,7 @@ export function getLocationHref({
   if (!slug) {
     if (mode === 'boarding_school') return '/boarding-schools';
     if (section === 'engineering') return '/engineering-colleges';
-    if (section === 'management') return '/management-colleges';
+    if (section === 'management') return '/mba-colleges';
     return '/colleges';
   }
   if (city) {
@@ -791,7 +791,7 @@ export function buildOrganizationAndWebsiteJsonLd({
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Boarding Schools in India', url: `${SITE_URL}/boarding-schools` },
         { '@type': 'ListItem', position: 2, name: 'Engineering Colleges in India', url: `${SITE_URL}/engineering-colleges` },
-        { '@type': 'ListItem', position: 3, name: 'Management Colleges in India', url: `${SITE_URL}/management-colleges` },
+        { '@type': 'ListItem', position: 3, name: 'MBA & Management Colleges in India', url: `${SITE_URL}/mba-colleges` },
       ],
     },
   ];
@@ -877,14 +877,35 @@ export function buildListingJsonLd({
 
   const graph: any[] = [
     {
-      '@type': ['Organization', 'EducationalOrganization'],
+      '@type': ['Organization', 'EducationalOrganization', 'LocalBusiness'],
       '@id': `${SITE_URL}/#organization`,
       name: 'AdmissionQuest',
+      alternateName: 'AdmissionQuest.com',
       description: 'Verified directory of Engineering Colleges, Management B-Schools, and Residential Boarding Schools across India.',
       url: `${SITE_URL}/`,
+      image: `${SITE_URL}/logo.png`,
       logo: {
         '@type': 'ImageObject',
         url: `${SITE_URL}/logo.png`,
+      },
+      telephone: '+91 98100 22001',
+      email: 'admissions@admissionquest.com',
+      priceRange: '₹₹',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: 'AdmissionQuest Education Advisory Desk',
+        addressLocality: 'New Delhi',
+        addressRegion: 'Delhi',
+        postalCode: '110001',
+        addressCountry: 'IN',
+      },
+      contactPoint: {
+        '@type': 'ContactPoint',
+        telephone: '+91 98100 22001',
+        email: 'admissions@admissionquest.com',
+        contactType: 'admissions support',
+        areaServed: 'IN',
+        availableLanguage: ['English', 'Hindi'],
       },
     },
     {
@@ -913,6 +934,7 @@ export function buildListingJsonLd({
     },
     {
       '@type': 'WebPage',
+      '@id': `${canonicalUrl}#webpage`,
       name: title,
       ...(description ? { description } : {}),
       url: canonicalUrl,
@@ -951,8 +973,11 @@ export function buildListingJsonLd({
         return {
           '@type': 'ListItem',
           position: idx + 1,
+          name: it.name,
+          url: itemUrl,
           item: {
             '@type': itemType,
+            '@id': itemUrl,
             name: it.name,
             description:
               (it.short_description || '').trim() ||
@@ -1020,13 +1045,35 @@ export function buildSimplePageJsonLd({
 
   const graph: Record<string, any>[] = [
     {
-      '@type': ['Organization', 'EducationalOrganization'],
+      '@type': ['Organization', 'EducationalOrganization', 'LocalBusiness'],
       '@id': orgId,
       name: 'AdmissionQuest',
+      alternateName: 'AdmissionQuest.com',
+      description: 'Verified directory of Engineering Colleges, Management B-Schools, and Residential Boarding Schools across India.',
       url: `${SITE_URL}/`,
+      image: `${SITE_URL}/logo.png`,
       logo: {
         '@type': 'ImageObject',
         url: `${SITE_URL}/logo.png`,
+      },
+      telephone: '+91 98100 22001',
+      email: 'admissions@admissionquest.com',
+      priceRange: '₹₹',
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: 'AdmissionQuest Education Advisory Desk',
+        addressLocality: 'New Delhi',
+        addressRegion: 'Delhi',
+        postalCode: '110001',
+        addressCountry: 'IN',
+      },
+      contactPoint: {
+        '@type': 'ContactPoint',
+        telephone: '+91 98100 22001',
+        email: 'admissions@admissionquest.com',
+        contactType: 'admissions support',
+        areaServed: 'IN',
+        availableLanguage: ['English', 'Hindi'],
       },
     },
     {
