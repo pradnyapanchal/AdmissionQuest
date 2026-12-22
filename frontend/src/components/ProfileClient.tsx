@@ -11,6 +11,7 @@ import { SiteHeader } from './SiteHeader';
 import { SiteFooter } from './SiteFooter';
 import { MobileBottomNav } from './MobileBottomNav';
 import { ProfileReviewsSection } from './ProfileReviewsSection';
+import { InstitutionMapEmbed } from './InstitutionMapEmbed';
 import { PortalLoadingLogo } from './PortalLoadingLogo';
 import { getLocationHref } from '@/lib/seo';
 import '@/styles/profile-ribbon.css';
@@ -2994,27 +2995,17 @@ export const ProfileClient: React.FC<{
                           const mapQuery = hasCoords
                             ? `${data.latitude},${data.longitude}`
                             : encodeURIComponent(`${data.name} ${data.city || ''} ${data.state || ''}`);
-                          const embedSrc = `https://maps.google.com/maps?width=100%25&height=300&hl=en&q=${mapQuery}&t=&z=14&ie=UTF8&iwloc=B&output=embed`;
                           const fullUrl = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
                           return (
                             <>
-                              <div
-                                className="w-full overflow-hidden bg-[#e8eef7]"
-                                style={{ width: '100%', height: '300px' }}
-                              >
-                                <iframe
-                                  key={embedSrc}
-                                  title={`${data.name} Map`}
-                                  src={embedSrc}
-                                  width="100%"
-                                  height="300"
-                                  frameBorder="0"
-                                  scrolling="no"
-                                  style={{ width: '100%', height: '300px', border: 0, display: 'block' }}
-                                  allowFullScreen
-                                  referrerPolicy="no-referrer-when-downgrade"
-                                />
-                              </div>
+                              <InstitutionMapEmbed
+                                name={data.name}
+                                city={data.city}
+                                state={data.state}
+                                latitude={data.latitude}
+                                longitude={data.longitude}
+                                fullUrl={fullUrl}
+                              />
                               <div className="px-3.5 py-2.5 bg-white border-t border-[#c7d8f5] flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <span className="text-slate-500 tabular-nums">
                                   {hasCoords ? `${data.latitude}, ${data.longitude}` : [data.city, data.state].filter(Boolean).join(', ')}
