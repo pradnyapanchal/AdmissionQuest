@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import staticRedirects from './data/redirects_301.json';
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ||
-  process.env.API_URL ||
-  'https://admissionquest-production.up.railway.app/api';
+const rawApiUrl = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || '';
+const rawOrigin = process.env.NEXT_PUBLIC_API_ORIGIN || 'http://127.0.0.1:8000';
+const API_BASE = rawApiUrl.startsWith('http')
+  ? rawApiUrl.replace(/\/+$/, '')
+  : `${rawOrigin.replace(/\/+$/, '')}/api`;
 
 type RedirectRule = { new_path: string; status_code: number };
 
@@ -32,6 +33,7 @@ async function getRedirectMap(): Promise<Record<string, RedirectRule>> {
   try {
     const res = await fetch(`${API_BASE}/sections/redirect-map/`, {
       next: { revalidate: 30 },
+      signal: AbortSignal.timeout(1500),
     });
     if (res.ok) {
       const data = await res.json();
@@ -42,7 +44,9 @@ async function getRedirectMap(): Promise<Record<string, RedirectRule>> {
       }
     }
   } catch {
-    // Fail open: fall back to bundled 301/302 redirect rules
+    // Fail open immediately and cache fallback for 30s so requests never hang
+    cachedMap = cachedMap || STATIC_REDIRECT_MAP;
+    cachedAt = now;
   }
   return cachedMap || STATIC_REDIRECT_MAP;
 }
