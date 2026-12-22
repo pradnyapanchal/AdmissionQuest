@@ -68,11 +68,13 @@ export const MobileGalaxyOverlay: React.FC = () => {
     let H = 0;
     let dpr = 1;
     let alive = true;
+    let inView = true;
     let rafId = 0;
+    let lastDraw = 0;
 
     const resize = () => {
       const r = cv.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       W = Math.max(1, r.width);
       H = Math.max(1, r.height);
       cv.width = Math.round(W * dpr);
@@ -129,7 +131,12 @@ export const MobileGalaxyOverlay: React.FC = () => {
 
     let last = performance.now();
     const draw = (now: number) => {
-      if (!alive) return;
+      if (!alive || !inView) return;
+      if (now - lastDraw < 32) {
+        if (!prefersReduced) rafId = window.requestAnimationFrame(draw);
+        return;
+      }
+      lastDraw = now;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (!document.hidden && W > 40) {
@@ -261,6 +268,21 @@ export const MobileGalaxyOverlay: React.FC = () => {
 
     const ro = 'ResizeObserver' in window ? new ResizeObserver(resize) : null;
     if (ro) ro.observe(cv);
+    const io =
+      'IntersectionObserver' in window
+        ? new IntersectionObserver((entries) => {
+            const vis = Boolean(entries[0]?.isIntersecting);
+            if (vis === inView) return;
+            inView = vis;
+            if (vis && !prefersReduced) {
+              window.cancelAnimationFrame(rafId);
+              rafId = window.requestAnimationFrame(draw);
+            } else if (!vis) {
+              window.cancelAnimationFrame(rafId);
+            }
+          })
+        : null;
+    if (io) io.observe(cv);
     window.addEventListener('resize', resize);
     draw(performance.now());
     return () => {
@@ -268,6 +290,7 @@ export const MobileGalaxyOverlay: React.FC = () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       if (ro) ro.disconnect();
+      if (io) io.disconnect();
     };
   }, []);
 
@@ -302,11 +325,13 @@ export const ExactHeroBackdrop: React.FC = () => {
     let dpr = 1;
     let vis = true;
     let alive = true;
+    let inView = true;
     let rafId = 0;
+    let lastDraw = 0;
 
     const resize = () => {
       const r = cv.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       W = Math.max(1, r.width);
       H = Math.max(1, r.height);
       cv.width = Math.round(W * dpr);
@@ -841,7 +866,12 @@ export const ExactHeroBackdrop: React.FC = () => {
     let trailAcc = 0;
 
     const draw = (now: number) => {
-      if (!alive) return;
+      if (!alive || !inView) return;
+      if (now - lastDraw < 32) {
+        if (!prefersReduced) rafId = window.requestAnimationFrame(draw);
+        return;
+      }
+      lastDraw = now;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
