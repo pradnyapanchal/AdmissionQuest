@@ -409,6 +409,9 @@ export const ListingClient: React.FC<{
           : 'all';
 
   const computedHeading = (() => {
+    if (activeSeoOverride?.h1 && !board && !course && !exam && !search) {
+      return activeSeoOverride.h1;
+    }
     const loc = city && state ? `${city}, ${state}` : city || state || '';
     const base = getAdmissionQuestListingHeader(aqCat, loc).heading;
     if (mode === 'boarding_school' && board) {
@@ -599,23 +602,10 @@ export const ListingClient: React.FC<{
             >
               {computedHeading}
             </h1>
-            <svg className="mx-auto w-44 h-3" viewBox="0 0 180 12" fill="none" aria-hidden="true">
-              <path d="M4 9 C54 2, 126 2, 176 9" stroke="url(#aqListHeadCurve)" strokeWidth="2.8" strokeLinecap="round" />
-              <defs>
-                <linearGradient id="aqListHeadCurve" x1="0" y1="0" x2="180" y2="0" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.25" />
-                  <stop offset="50%" stopColor="#1d4ed8" />
-                  <stop offset="100%" stopColor="#0d9488" stopOpacity="0.45" />
-                </linearGradient>
-              </defs>
-            </svg>
             {(() => {
               const loc = city && state ? `${city}, ${state}` : city || state || 'India';
-              const seoIntro = String(initialSeo?.intro_paragraph || '').trim();
-              const descText =
-                !city && !state && !board && !course && !exam && seoIntro.length >= 180
-                  ? seoIntro
-                  : computedDescription;
+              const seoIntro = String(activeSeoOverride?.seo_description || initialSeo?.intro_paragraph || '').trim();
+              const descText = seoIntro || computedDescription;
               const helplinePhone =
                 aqCat === 'boarding'
                   ? '+91 98100 22001'
@@ -666,8 +656,24 @@ export const ListingClient: React.FC<{
                   : 'bg-white border-[#bfdbfe]';
 
               return (
-                <div
-                  id="aq-listing-guide"
+                <>
+                  {descText && (
+                    <p className="max-w-4xl mx-auto text-center text-sm sm:text-base text-[#2c4466] leading-relaxed px-2">
+                      {descText}
+                    </p>
+                  )}
+                  <svg className="mx-auto w-44 h-3" viewBox="0 0 180 12" fill="none" aria-hidden="true">
+                    <path d="M4 9 C54 2, 126 2, 176 9" stroke="url(#aqListHeadCurve)" strokeWidth="2.8" strokeLinecap="round" />
+                    <defs>
+                      <linearGradient id="aqListHeadCurve" x1="0" y1="0" x2="180" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stopColor="#2563eb" stopOpacity="0.25" />
+                        <stop offset="50%" stopColor="#1d4ed8" />
+                        <stop offset="100%" stopColor="#0d9488" stopOpacity="0.45" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                  <div
+                    id="aq-listing-guide"
                   className={`w-full rounded-2xl border shadow-[0_12px_32px_-16px_rgba(11,30,77,0.2)] overflow-hidden ${guideCardSurface}`}
                 >
                   {/* Top Bar */}
@@ -764,6 +770,7 @@ export const ListingClient: React.FC<{
                     </span>
                   </div>
                 </div>
+                </>
               );
             })()}
             <CategoryContactBar

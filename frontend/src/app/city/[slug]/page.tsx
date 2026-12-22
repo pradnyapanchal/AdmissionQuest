@@ -42,6 +42,7 @@ export default async function CityListingPage({
 }) {
   const { slug } = await params;
   const cityName = formatCityFromSlug(slug);
+  const seo = buildListingSEO({ mode: 'colleges', city: cityName });
   const initialData = await fetchListingInitialData('colleges', { city: cityName });
   const canonicalUrl = `${SITE_URL}/city/${encodeURIComponent(slug)}`;
   const jsonLd = buildListingJsonLd({
@@ -49,6 +50,7 @@ export default async function CityListingPage({
     items: initialData.items,
     canonicalUrl,
     title: `Educational Institutions in ${cityName}`,
+    description: seo.description,
     breadcrumbs: [
       { name: 'Home', item: `${SITE_URL}/` },
       { name: 'Cities', item: `${SITE_URL}/colleges` },
@@ -66,6 +68,7 @@ export default async function CityListingPage({
         <ListingClient
           mode="colleges"
           defaultCity={cityName}
+          initialSeo={{ city: cityName, h1: `Educational Institutions in ${cityName}`, seo_title: seo.title, seo_description: seo.description }}
           initialItems={initialData.items}
           initialCount={initialData.count}
           initialFacets={initialData.facets}
