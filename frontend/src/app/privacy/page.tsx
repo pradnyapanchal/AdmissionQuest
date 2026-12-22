@@ -19,7 +19,7 @@ async function fetchLegalDoc(slug: string) {
     process.env.NEXT_PUBLIC_API_ORIGIN ||
     (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8000');
   try {
-    const res = await fetch(`${origin}/api/sections/editorial/?kind=legal`, { cache: 'no-store' });
+    const res = await fetch(`${origin}/api/sections/editorial/?kind=legal`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
     const raw = await res.json();
     const rows = Array.isArray(raw) ? raw : raw?.results || [];

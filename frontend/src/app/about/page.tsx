@@ -18,8 +18,8 @@ async function fetchAboutSSR() {
     (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8000');
   try {
     const [stRes, edRes] = await Promise.allSettled([
-      fetch(`${origin}/api/sections/about-stats/`, { cache: 'no-store' }),
-      fetch(`${origin}/api/sections/editorial-content/`, { cache: 'no-store' }),
+      fetch(`${origin}/api/sections/about-stats/`, { next: { revalidate: 60 } }),
+      fetch(`${origin}/api/sections/editorial-content/`, { next: { revalidate: 60 } }),
     ]);
     const stats = stRes.status === 'fulfilled' && stRes.value.ok ? await stRes.value.json() : null;
     const edRaw = edRes.status === 'fulfilled' && edRes.value.ok ? await edRes.value.json() : null;

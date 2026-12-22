@@ -1,8 +1,9 @@
-import React, { Suspense } from 'react';
+import React, { cache, Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ListingClient } from '@/components/ListingClient';
 import {
+  API_ORIGIN,
   buildListingJsonLd,
   fetchListingInitialData,
   findBundledLocationSEO,
@@ -252,13 +253,13 @@ function resolveBuiltInListingSlug(slug: string) {
   return null;
 }
 
-async function resolveCustomLandingPage(slug: string) {
+const resolveCustomLandingPage = cache(async function resolveCustomLandingPage(slug: string) {
   const clean = decodeURIComponent(slug || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
   if (!clean) return null;
   try {
     const res = await fetch(
-      `${API_BASE}/sections/seo-pages/resolve/?slug=${encodeURIComponent(clean)}&_t=${Date.now()}`,
-      { cache: 'no-store' },
+      `${API_ORIGIN}/api/sections/seo-pages/resolve/?slug=${encodeURIComponent(clean)}`,
+      { next: { revalidate: 60 } },
     );
     if (res.ok) {
       const data = await res.json();
@@ -268,7 +269,7 @@ async function resolveCustomLandingPage(slug: string) {
     // Fallback to built-in clean URLs below
   }
   return findBundledSEOBySlug(clean) || resolveBuiltInListingSlug(clean);
-}
+});
 
 export async function generateMetadata({
   params,

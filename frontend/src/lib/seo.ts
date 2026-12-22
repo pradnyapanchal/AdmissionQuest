@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import bundledSeoPages from '@/data/seo_pages_867.json';
 
@@ -257,10 +258,10 @@ export function getLocationHref({
   return `/engineering-college-available-in-${slug}`;
 }
 
-export async function fetchListingSEO(pageKey: string) {
+export const fetchListingSEO = cache(async function fetchListingSEO(pageKey: string) {
   try {
     const res = await fetch(`${API_ORIGIN}/api/sections/seo-pages/?page_key=${encodeURIComponent(pageKey)}`, {
-      cache: 'no-store',
+      next: { revalidate: 60 },
     });
     if (res.ok) {
       const data = await res.json();
@@ -271,7 +272,7 @@ export async function fetchListingSEO(pageKey: string) {
     // Fall back to bundled 867 SEO dataset
   }
   return findBundledSEOBySlug(pageKey) || BUNDLED_CORE_SEO[pageKey] || null;
-}
+});
 
 function toLocationSlug(val?: string): string {
   return String(val || '')
@@ -329,16 +330,19 @@ export async function fetchLocationListingSEO({
   return fetchListingSEO(defaultKey);
 }
 
-export async function fetchInstitutionSEO(kind: 'college' | 'boarding_school', slug: string) {
+export const fetchInstitutionSEO = cache(async function fetchInstitutionSEO(
+  kind: 'college' | 'boarding_school',
+  slug: string,
+) {
   try {
     const ep = kind === 'boarding_school' ? `/api/boarding-schools/${slug}/` : `/api/colleges/${slug}/`;
-    const res = await fetch(`${API_ORIGIN}${ep}`, { cache: 'no-store' });
+    const res = await fetch(`${API_ORIGIN}${ep}`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
     return await res.json();
   } catch {
     return null;
   }
-}
+});
 
 export function buildListingSEO({
   mode,
@@ -607,8 +611,8 @@ export async function fetchListingInitialData(
 
   try {
     const [listRes, facetRes] = await Promise.allSettled([
-      fetch(`${API_ORIGIN}${endpoint}?${params.toString()}`, { cache: 'no-store' }),
-      fetch(`${API_ORIGIN}${facetEp}?${facetParams.toString()}`, { cache: 'no-store' }),
+      fetch(`${API_ORIGIN}${endpoint}?${params.toString()}`, { next: { revalidate: 60 } }),
+      fetch(`${API_ORIGIN}${facetEp}?${facetParams.toString()}`, { next: { revalidate: 60 } }),
     ]);
     const listJson = listRes.status === 'fulfilled' && listRes.value.ok ? await listRes.value.json() : null;
     const facetJson = facetRes.status === 'fulfilled' && facetRes.value.ok ? await facetRes.value.json() : {};

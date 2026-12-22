@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import { HomeClient } from '@/components/HomeClient';
 import { buildHreflang, buildOrganizationAndWebsiteJsonLd, BUNDLED_CORE_SEO, fetchListingSEO, parseMetaRobots, SITE_URL } from '@/lib/seo';
@@ -50,16 +51,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const revalidate = 60;
 
-async function fetchInitialHomeData() {
+const fetchInitialHomeData = cache(async function fetchInitialHomeData() {
   const origin =
     process.env.NEXT_PUBLIC_API_ORIGIN ||
     (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8000');
   try {
     const [hpRes, colRes, bsRes, brdRes] = await Promise.allSettled([
-      fetch(`${origin}/api/sections/homepage/`, { cache: 'no-store' }),
-      fetch(`${origin}/api/colleges/?page_size=24`, { cache: 'no-store' }),
-      fetch(`${origin}/api/boarding-schools/?page_size=12`, { cache: 'no-store' }),
-      fetch(`${origin}/api/boarding-schools/affiliated-summary/`, { cache: 'no-store' }),
+      fetch(`${origin}/api/sections/homepage/`, { next: { revalidate: 60 } }),
+      fetch(`${origin}/api/colleges/?page_size=24`, { next: { revalidate: 60 } }),
+      fetch(`${origin}/api/boarding-schools/?page_size=12`, { next: { revalidate: 60 } }),
+      fetch(`${origin}/api/boarding-schools/affiliated-summary/`, { next: { revalidate: 60 } }),
     ]);
     const homepage = hpRes.status === 'fulfilled' && hpRes.value.ok ? await hpRes.value.json() : null;
     const colJson = colRes.status === 'fulfilled' && colRes.value.ok ? await colRes.value.json() : null;
@@ -74,7 +75,7 @@ async function fetchInitialHomeData() {
   } catch {
     return { homepage: null, colleges: [], schools: [], boards: [] };
   }
-}
+});
 
 export default async function Page() {
   const initial = await fetchInitialHomeData();
