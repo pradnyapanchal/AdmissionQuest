@@ -101,6 +101,10 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
 
     if (prevPathRef.current === pathname) return;
     prevPathRef.current = pathname;
+    if (typeof window !== 'undefined' && (window as any).__aqSkipNextScrollTop) {
+      (window as any).__aqSkipNextScrollTop = false;
+      return;
+    }
     if (isPopRef.current) {
       isPopRef.current = false;
       restoreSaved();

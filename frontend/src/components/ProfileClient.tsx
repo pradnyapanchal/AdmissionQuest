@@ -386,9 +386,14 @@ export const ProfileClient: React.FC<{
     if (typeof window !== 'undefined') {
       const basePath = kind === 'boarding_school' ? `/boarding-school/${slug}` : `/college/${slug}`;
       const nextPath = id === 'overview' ? basePath : `${basePath}-${id}`;
-      window.history.replaceState(null, '', nextPath);
-      if (tabEl) {
-        tabEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      if (window.location.pathname !== nextPath) {
+        (window as any).__aqSkipNextScrollTop = true;
+        window.history.replaceState(null, '', nextPath);
+      }
+      if (tabEl && tabEl.parentElement) {
+        const container = tabEl.parentElement;
+        const targetLeft = tabEl.offsetLeft - container.clientWidth / 2 + tabEl.clientWidth / 2;
+        container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
       }
       const targetEl = document.getElementById(`sec-${id}`);
       if (targetEl) {
