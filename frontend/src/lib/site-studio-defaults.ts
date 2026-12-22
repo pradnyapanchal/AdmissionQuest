@@ -20,26 +20,26 @@ export interface AQThemeConfig {
 
 export const AQ_DEFAULT_THEME: AQThemeConfig = {
   preset: 'royal-blue',
-  primary: '#2563eb',
-  accent: '#f5c542',
-  heroBg: '#061026',
-  topbarBg: '#040d1a',
-  topbarText: '#e2e8f0',
-  headerBg: '#081734',
-  headerText: '#e8f0fb',
-  pageBg: '#040d1a',
+  primary: '#1d4ed8',
+  accent: '#0d9488',
+  heroBg: '#e8f1ff',
+  topbarBg: '#0b1e4d',
+  topbarText: '#ffffff',
+  headerBg: '#0b1e4d',
+  headerText: '#ffffff',
+  pageBg: '#f3f7ff',
   cardBg: '#ffffff',
-  headingText: '#0f172a',
-  bodyText: '#475569',
-  footerBg: '#081734',
-  footerText: '#e8f0fb',
-  headingFont: 'Plus Jakarta Sans',
-  bodyFont: 'Inter',
+  headingText: '#0b1e4d',
+  bodyText: '#334e7b',
+  footerBg: '#0a1d52',
+  footerText: '#ffffff',
+  headingFont: 'Fraunces',
+  bodyFont: 'Plus Jakarta Sans',
   btnRadius: '10px',
 };
 
 export const AQ_THEME_PRESETS: Record<string, { label: string; theme: AQThemeConfig }> = {
-  'royal-blue': { label: 'Royal Blue (Default)', theme: { ...AQ_DEFAULT_THEME } },
+  'royal-blue': { label: 'AdmissionQuest Light Blue (Current)', theme: { ...AQ_DEFAULT_THEME } },
   'super-light-purple': {
     label: 'Super Light Purple',
     theme: {

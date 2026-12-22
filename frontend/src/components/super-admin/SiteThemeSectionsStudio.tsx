@@ -13,9 +13,11 @@ interface StudioProps {
   cms: any;
   setCms: (next: any) => void;
   mode: 'theme' | 'sections' | 'headings';
+  onSaveNow?: () => void;
+  saving?: boolean;
 }
 
-export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mode }) => {
+export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mode, onSaveNow, saving }) => {
   const [dragIdx, setDragIdx] = useState<number | null>(null);
 
   const siteConfig = cms?.site_config || {};
@@ -80,33 +82,138 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
   };
 
   const contrastChecks = [
-    { label: 'Top Bar Text / Background', fg: theme.topbarText, bg: theme.topbarBg },
-    { label: 'Header Menu Text / Background', fg: theme.headerText, bg: theme.headerBg },
+    { label: 'Navbar Text / Navbar Background', fg: theme.headerText, bg: theme.headerBg },
     { label: 'Primary Button (#fff) / Primary Color', fg: '#ffffff', bg: theme.primary },
-    { label: 'Accent Button (#0f172a) / Accent Color', fg: '#0f172a', bg: theme.accent },
-    { label: 'Heading Text / Card Background', fg: theme.headingText, bg: theme.cardBg },
+    { label: 'Accent Pill (#fff) / Accent Color', fg: '#ffffff', bg: theme.accent },
+    { label: 'Heading Text / Hero Background', fg: theme.headingText, bg: theme.heroBg },
+    { label: 'Body Text / Card Background', fg: theme.bodyText, bg: theme.cardBg },
     { label: 'Footer Text / Footer Background', fg: theme.footerText, bg: theme.footerBg },
   ];
 
   if (mode === 'theme') {
+    const brandName = siteConfig.logo_name || 'AdmissionQuest';
+    const logoUrl = siteConfig.logo_url || '/logo.png';
     return (
       <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-              Theme Colors, Presets, Fonts, Roundness &amp; Contrast Checker
+              Theme Colors, Live Website Preview, Fonts &amp; Contrast Checker
             </h3>
             <p className="text-[11px] text-slate-500">
-              Button colors &amp; roundness follow your theme even though core button labels and links remain locked.
+              Matches your live light-blue &amp; royal-navy AdmissionQuest design. Changes preview instantly below and apply live on Save.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => updateTheme(AQ_DEFAULT_THEME)}
-            className="text-xs text-rose-600 hover:underline cursor-pointer"
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => updateTheme(AQ_DEFAULT_THEME)}
+              className="text-xs text-rose-600 hover:underline cursor-pointer"
+            >
+              Reset to Current Design
+            </button>
+            {onSaveNow && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={onSaveNow}
+                className="px-3 py-1.5 rounded-lg bg-[#1d4ed8] hover:bg-[#0b1e4d] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {saving ? 'Applying...' : 'Save & Apply Live Now'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Live Matching Website Design Preview */}
+        <div className="rounded-2xl border border-slate-300 overflow-hidden shadow-sm bg-white">
+          {/* Navbar Preview */}
+          <div
+            className="px-4 py-2.5 flex items-center justify-between gap-3"
+            style={{ background: theme.headerBg, color: theme.headerText }}
           >
-            Reset Theme to Default
-          </button>
+            <div className="flex items-center gap-2">
+              <img src={logoUrl} alt={brandName} className="h-6 w-auto object-contain" />
+              <span className="text-xs font-bold" style={{ color: siteConfig.logo_name_color || theme.headerText }}>
+                {brandName}
+              </span>
+            </div>
+            <div className="hidden sm:flex items-center gap-3 text-[10px] opacity-90">
+              <span>Home</span>
+              <span>About Us</span>
+              <span>Top Schools</span>
+              <span>Compare</span>
+              <span>Blogs</span>
+            </div>
+            <span
+              className="px-2.5 py-1 text-[10px] font-bold bg-white"
+              style={{ color: theme.primary, borderRadius: theme.btnRadius }}
+            >
+              Get Started →
+            </span>
+          </div>
+
+          {/* Hero + Card Preview */}
+          <div
+            className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
+            style={{ background: `linear-gradient(180deg, ${theme.heroBg} 0%, ${theme.pageBg} 100%)` }}
+          >
+            <div className="md:col-span-7 space-y-2">
+              <span
+                className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white border"
+                style={{ color: theme.primary, borderColor: `${theme.primary}44` }}
+              >
+                {cms?.hero_tag || 'Admissions open 2027–28'}
+              </span>
+              <div
+                className="text-base sm:text-lg font-bold leading-snug"
+                style={{ color: theme.headingText, fontFamily: theme.headingFont }}
+              >
+                {cms?.hero_title || 'Choose the campus that shapes your'}{' '}
+                <span style={{ color: theme.primary }}>{cms?.hero_title_em || 'future.'}</span>
+              </div>
+              <p className="text-[11px] leading-relaxed m-0" style={{ color: theme.bodyText, fontFamily: theme.bodyFont }}>
+                {cms?.hero_subtitle || 'Compare verified fees, admission dates and rankings across Management, Engineering & Boarding Schools.'}
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <span
+                  className="px-3 py-1 text-[10px] font-bold text-white"
+                  style={{ background: theme.primary, borderRadius: theme.btnRadius }}
+                >
+                  Explore Colleges →
+                </span>
+                <span
+                  className="px-3 py-1 text-[10px] font-bold text-white"
+                  style={{ background: theme.accent, borderRadius: theme.btnRadius }}
+                >
+                  Boarding Schools
+                </span>
+              </div>
+            </div>
+            <div
+              className="md:col-span-5 rounded-xl p-3 border border-slate-200 shadow-xs space-y-1.5"
+              style={{ background: theme.cardBg }}
+            >
+              <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: theme.accent }}>
+                Sample Institution Card
+              </div>
+              <div className="text-xs font-bold" style={{ color: theme.headingText, fontFamily: theme.headingFont }}>
+                Indian Institute of Technology
+              </div>
+              <div className="text-[10px]" style={{ color: theme.bodyText }}>
+                Verified Fees · ★ 4.8 · Highest Package
+              </div>
+            </div>
+          </div>
+
+          {/* Footer Preview */}
+          <div
+            className="px-4 py-2 flex items-center justify-between text-[10px]"
+            style={{ background: theme.footerBg, color: theme.footerText }}
+          >
+            <span>{siteConfig.footer_copyright || '© 2026 AdmissionQuest. All rights reserved.'}</span>
+            <span>{siteConfig.support_email || 'admissions@admissionquest.in'}</span>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -127,14 +234,12 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
           {[
-            ['primary', 'Primary Color'],
-            ['accent', 'Accent Color'],
+            ['headerBg', 'Navbar Background'],
+            ['headerText', 'Navbar Text'],
             ['heroBg', 'Hero Background'],
-            ['topbarBg', 'Top Bar Background'],
-            ['topbarText', 'Top Bar Text'],
-            ['headerBg', 'Header Background'],
-            ['headerText', 'Header Menu Text'],
             ['pageBg', 'Page Background'],
+            ['primary', 'Primary Button & Links'],
+            ['accent', 'Accent / Teal Highlight'],
             ['cardBg', 'Card Background'],
             ['headingText', 'Heading Text'],
             ['bodyText', 'Body Text'],
@@ -157,6 +262,7 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
           <div>
             <label className="block text-[11px] font-semibold text-slate-700 mb-1">Heading Font</label>
             <select value={theme.headingFont} onChange={(e) => updateTheme({ headingFont: e.target.value })} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs">
+              <option value="Fraunces">Fraunces (Current)</option>
               <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
               <option value="Inter">Inter</option>
               <option value="Source Serif 4">Source Serif 4</option>
@@ -168,6 +274,7 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
             <label className="block text-[11px] font-semibold text-slate-700 mb-1">Body Font</label>
             <select value={theme.bodyFont} onChange={(e) => updateTheme({ bodyFont: e.target.value })} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs">
               <option value="Inter">Inter</option>
+              <option value="Fraunces">Fraunces (Current)</option>
               <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
               <option value="Poppins">Poppins</option>
               <option value="System UI">System UI</option>

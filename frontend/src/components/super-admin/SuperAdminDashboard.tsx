@@ -2094,9 +2094,9 @@ export const SuperAdminDashboard: React.FC = () => {
               ))}
             </div>
 
-            {cmsSection === 'theme' && <SiteThemeSectionsStudio cms={cms} setCms={setCms} mode="theme" />}
-            {cmsSection === 'order' && <SiteThemeSectionsStudio cms={cms} setCms={setCms} mode="sections" />}
-            {cmsSection === 'headings' && <SiteThemeSectionsStudio cms={cms} setCms={setCms} mode="headings" />}
+            {cmsSection === 'theme' && <SiteThemeSectionsStudio cms={cms} setCms={setCms} mode="theme" onSaveNow={() => handleSaveCms({ preventDefault: () => {} } as React.FormEvent)} />}
+            {cmsSection === 'order' && <SiteThemeSectionsStudio cms={cms} setCms={setCms} mode="sections" onSaveNow={() => handleSaveCms({ preventDefault: () => {} } as React.FormEvent)} />}
+            {cmsSection === 'headings' && <SiteThemeSectionsStudio cms={cms} setCms={setCms} mode="headings" onSaveNow={() => handleSaveCms({ preventDefault: () => {} } as React.FormEvent)} />}
 
             {/* 1. Brand, Logo, Favicon & Homepage SEO */}
             <div className={cmsSection === 'brand' ? 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3' : 'hidden'}>
@@ -2107,6 +2107,8 @@ export const SuperAdminDashboard: React.FC = () => {
                   onClick={async () => {
                     if (!cms?.id) return;
                     await api.patch(`/sections/content/${cms.id}/`, cms);
+                    await triggerInstantRevalidate(['/', '/colleges', '/engineering-colleges', '/management-colleges', '/boarding-schools', '/blogs']);
+                    addToast('Logo & Brand changes applied live immediately!');
                     setMsg('Logo & Brand changes applied live immediately!');
                     loadAll();
                   }}
@@ -2115,7 +2117,14 @@ export const SuperAdminDashboard: React.FC = () => {
                   Save &amp; Apply Logo Now
                 </button>
               </div>
-              <div className="p-3 rounded-xl bg-slate-900 text-white flex items-center gap-3">
+              <div
+                className="p-3 rounded-xl text-white flex items-center gap-3 border border-blue-300/30"
+                style={{
+                  background: cms.site_config?.theme?.headerBg && cms.site_config.theme.headerBg !== '#081734'
+                    ? cms.site_config.theme.headerBg
+                    : 'linear-gradient(90deg, #0b1e4d 0%, #132d6e 52%, #0e245c 100%)',
+                }}
+              >
                 <img src={cms.site_config?.logo_url || '/logo.png'} alt="Logo preview" className="h-9 w-auto object-contain" />
                 <span className="text-sm font-bold" style={{ color: cms.site_config?.logo_name_color || '#ffffff' }}>
                   {cms.site_config?.logo_name || 'AdmissionQuest'}
@@ -2285,17 +2294,23 @@ export const SuperAdminDashboard: React.FC = () => {
                 </span>
               </div>
 
-              {/* Live Hero Preview */}
-              <div className="rounded-xl bg-[#09152b] p-4 text-white border border-slate-800 space-y-1.5">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300">Live Hero Banner Preview</div>
-                <span className="inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-sky-300">
+              {/* Live Hero Preview (Matches Current Light Sky-Ice Design) */}
+              <div
+                className="rounded-xl p-4 border border-[#bfdbfe] space-y-1.5"
+                style={{
+                  background: `linear-gradient(180deg, ${cms.site_config?.theme?.heroBg || '#e8f1ff'} 0%, #f5f9ff 100%)`,
+                  color: cms.site_config?.theme?.headingText || '#0b1e4d',
+                }}
+              >
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#1d4ed8]">Live Hero Banner Preview</div>
+                <span className="inline-block rounded-full border border-[#bfdbfe] bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#1d4ed8]">
                   {cms.hero_tag || 'Admissions open 2027–28'}
                 </span>
-                <div className="text-lg font-extrabold leading-tight">
+                <div className="text-lg font-extrabold leading-tight" style={{ fontFamily: "'Fraunces', serif" }}>
                   {cms.hero_title || 'Choose the campus that shapes your'}{' '}
-                  <span className="text-sky-400 italic">{cms.hero_title_em || 'future.'}</span>
+                  <span className="text-[#1d4ed8] italic">{cms.hero_title_em || 'future.'}</span>
                 </div>
-                <p className="text-xs text-slate-300 line-clamp-2">
+                <p className="text-xs text-[#334e7b] line-clamp-2 m-0">
                   {cms.hero_subtitle || 'Compare verified fees, admission dates and rankings across 6,000+ management and engineering colleges.'}
                 </p>
               </div>
