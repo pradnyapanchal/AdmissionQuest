@@ -1059,9 +1059,11 @@ export const ProfileClient: React.FC<{
 
         <div className="relative z-20 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7 lg:gap-10">
           {/* Info Column (2nd on mobile, 1st on desktop) */}
-          <div className="order-2 lg:order-1 w-full lg:w-[48%] flex flex-col items-start text-left gap-4 sm:gap-5" ref={infoRef}>
+          <div className="order-2 lg:order-1 w-full lg:w-[48%] flex flex-col items-start sm:items-center lg:items-start text-left sm:text-center lg:text-left gap-4 sm:gap-5" ref={infoRef}>
+          {/* Header Block: stacked left on mobile, centered on tablet, side-by-side (Logo left, Title+Meta right) on desktop */}
+          <div className="flex flex-col items-start sm:items-center lg:flex-row lg:items-start gap-4 w-full">
           {/* Overlapping Logo + Campus Mini-Photo / Icon Stack */}
-          <div className="relative w-fit">
+          <div className="relative w-fit sm:mx-auto lg:mx-0 shrink-0">
             <div className="w-[76px] h-[76px] rounded-[18px] bg-white p-1.5 flex items-center justify-center shadow-[0_8px_20px_rgba(10,53,120,.15)] overflow-hidden">
               {data.logo || data.logo_url ? (
                 <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
@@ -1083,15 +1085,16 @@ export const ProfileClient: React.FC<{
             </div>
           </div>
 
+          <div className="flex flex-col items-start sm:items-center lg:items-start gap-2.5 min-w-0 flex-1">
           <h1
-            className="font-bold text-[30px] sm:text-[38px] lg:text-[44px] leading-[1.16] tracking-[-0.01em] m-0"
+            className="font-bold text-[30px] sm:text-[36px] lg:text-[40px] leading-[1.15] tracking-[-0.01em] m-0"
             style={{ color: '#08214F', fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
           >
             {data.name}
           </h1>
 
           {/* White Pill Badges */}
-          <div className="flex flex-wrap items-center justify-start gap-2 sm:gap-2.5">
+          <div className="flex flex-wrap items-center justify-start sm:justify-center lg:justify-start gap-2">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#9FC6EA] text-[13px] font-bold text-[#0B1B3F]">
               <MapPin className="w-3.5 h-3.5 text-[#0A3578] shrink-0" />
               <span>{[data.city, data.state].filter(Boolean).join(', ')}</span>
@@ -1117,6 +1120,8 @@ export const ProfileClient: React.FC<{
               </span>
             )}
           </div>
+          </div>
+          </div>
 
           {shortDesc && (
             <div className="space-y-1.5 max-w-[560px] mx-auto lg:mx-0 text-center lg:text-left">
@@ -1133,11 +1138,11 @@ export const ProfileClient: React.FC<{
             </div>
           )}
 
-          {/* Key Stats (left-aligned on mobile and desktop) */}
+          {/* Key Stats (left-aligned on mobile, centered on tablet, left-aligned on desktop) */}
           {topStats.length > 0 && (
-            <div className="flex flex-wrap items-start justify-start gap-6 sm:gap-8 w-full max-w-[540px] pt-1">
+            <div className="flex flex-wrap items-start justify-start sm:justify-center lg:justify-start gap-6 sm:gap-8 w-full max-w-[540px] sm:mx-auto lg:mx-0 pt-1">
               {topStats.slice(0, 3).map((s) => (
-                <div key={s.label} className="text-left">
+                <div key={s.label} className="text-left sm:text-center lg:text-left">
                   <div className="text-[13px] font-semibold text-[#2B466E] mb-1">
                     {s.label}
                   </div>
@@ -1149,8 +1154,8 @@ export const ProfileClient: React.FC<{
             </div>
           )}
 
-          {/* Executive Pill/Rounded-Rectangle Action Buttons Row (2 per row on mobile, 1 row on desktop) */}
-          <div className="grid grid-cols-2 sm:flex sm:flex-nowrap items-center justify-start gap-2 sm:gap-2.5 pt-1 w-full sm:overflow-x-auto no-scrollbar pb-1">
+          {/* Executive Pill/Rounded-Rectangle Action Buttons Row (2 per row on mobile, 1 row centered on tablet, 1 row left on desktop) */}
+          <div className="grid grid-cols-2 sm:flex sm:flex-nowrap items-center justify-start sm:justify-center lg:justify-start gap-2 sm:gap-2.5 pt-1 w-full sm:overflow-x-auto no-scrollbar pb-1">
             <button
               type="button"
               onClick={() => document.getElementById('profile-counselling-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
