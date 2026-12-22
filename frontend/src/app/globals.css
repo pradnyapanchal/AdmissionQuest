@@ -132,6 +132,45 @@ header#nv.aq-shared-nv a.gs .ar {
 header#nv.aq-shared-nv a.gs .ar svg {
   stroke: #ffffff !important;
 }
+@media (max-width: 639px) {
+  header#nv.aq-shared-nv {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    gap: 4px !important;
+    height: 52px !important;
+  }
+  header#nv.aq-shared-nv .logo {
+    gap: 4px !important;
+    min-width: 0 !important;
+  }
+  header#nv.aq-shared-nv .logo img.lg-mark {
+    height: 20px !important;
+    width: auto !important;
+  }
+  header#nv.aq-shared-nv .brand-txt {
+    font-size: 12px !important;
+    line-height: 1.1 !important;
+  }
+  header#nv.aq-shared-nv .nv-actions {
+    gap: 4px !important;
+  }
+  header#nv.aq-shared-nv .nv-actions .av,
+  header#nv.aq-shared-nv .nv-actions .ar {
+    display: none !important;
+  }
+  header#nv.aq-shared-nv .nv-actions a.hl,
+  header#nv.aq-shared-nv .nv-actions a.gs {
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 7px !important;
+    font-size: 10.5px !important;
+    border-radius: 7px !important;
+  }
+  header#nv.aq-shared-nv #mb {
+    width: 28px !important;
+    height: 28px !important;
+  }
+}
 
 /* Highlighted Views Badge on All Cards across Mobile & Desktop (AdmissionQuest Navy-Blue Vibe) */
 .tk .tk-c span.tk-views-chip,
