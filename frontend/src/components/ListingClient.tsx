@@ -409,6 +409,9 @@ export const ListingClient: React.FC<{
           : 'all';
 
   const computedHeading = (() => {
+    if (mode === 'boarding_school' && isFeaturedOnly && !city && !state && !board && !search) {
+      return 'Featured & Best Boarding Schools in India';
+    }
     if (activeSeoOverride?.h1 && !board && !course && !exam && !search) {
       return activeSeoOverride.h1;
     }

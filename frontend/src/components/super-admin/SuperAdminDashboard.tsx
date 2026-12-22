@@ -1580,7 +1580,7 @@ export const SuperAdminDashboard: React.FC = () => {
         <div className={tab === 'showcase' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-5 space-y-6' : 'hidden'}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h2 className="text-sm font-bold text-slate-900">Homepage Showcase Manager (Featured · Top Ranked · Recommended)</h2>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {(['featured', 'rankings', 'recommended'] as const).map((t) => (
                   <button
                     key={t}
@@ -1596,6 +1596,26 @@ export const SuperAdminDashboard: React.FC = () => {
                     {t === 'rankings' ? 'Top Ranked' : t}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowcaseTarget('featured');
+                    setShowcaseForm((prev) => ({
+                      ...prev,
+                      kind: 'boarding_school',
+                      section: 'boarding_school',
+                      badge: 'Best Boarding School in India',
+                    }));
+                    setShowcaseSelectedIds(new Set());
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    showcaseTarget === 'featured' && showcaseForm.kind === 'boarding_school' && showcaseForm.section === 'boarding_school'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-emerald-50 border border-emerald-300 text-emerald-700 hover:bg-emerald-100'
+                  }`}
+                >
+                  ★ Best Boarding Schools in India (Featured)
+                </button>
               </div>
             </div>
 

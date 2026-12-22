@@ -75,6 +75,7 @@ export const HomeClient: React.FC<{
   const [featTab, setFeatTab] = useState<SectionTab>('management');
   const [recTab, setRecTab] = useState<SectionTab>('management');
   const [rankTab, setRankTab] = useState<SectionTab>('management');
+  const [locTab, setLocTab] = useState<SectionTab>('management');
   const [eligChoice, setEligChoice] = useState<string>('12');
   const [budgetTab, setBudgetTab] = useState<SectionTab>('management');
   const [budgetFilter, setBudgetFilter] = useState('');
@@ -1957,7 +1958,20 @@ export const HomeClient: React.FC<{
               {renderSteppedTitle(secHead('locations', 'Explore', 'Colleges by location', 'Pick a city or state. Each group reflects live database counts.').title, 'hx-pt')}
               <p className="sub">{secHead('locations', 'Explore', 'Colleges by location', 'Pick a city or state. Each group reflects live database counts.').sub}</p>
             </div>
+            <Link
+              className="btn o"
+              href={
+                locTab === 'boarding_school'
+                  ? '/boarding-schools'
+                  : locTab === 'management'
+                    ? '/management-colleges'
+                    : '/engineering-colleges'
+              }
+            >
+              Explore {locTab === 'boarding_school' ? 'Boarding Schools' : locTab === 'management' ? 'Management' : 'Engineering'} →
+            </Link>
           </div>
+          {renderTabBar(locTab, setLocTab)}
           <div className="hx-grp" data-g="city">
             <h3>Popular cities</h3>
             {(() => {
@@ -2010,19 +2024,24 @@ export const HomeClient: React.FC<{
                         customCityImages[cName.toLowerCase()] ||
                         cityPhotos[cName.toLowerCase()] ||
                         fallbackPool[idx % fallbackPool.length];
-                      const cityHref = getLocationHref({ mode: 'colleges', city: cName });
+                      const cityHref = getLocationHref({
+                        mode: locTab === 'boarding_school' ? 'boarding_school' : 'colleges',
+                        section: locTab === 'boarding_school' ? undefined : locTab,
+                        city: cName,
+                      });
+                      const locTypeLabel = locTab === 'boarding_school' ? 'boarding schools' : `${locTab} colleges`;
                       return (
                         <Link
-                          key={`${c.city}-${idx}`}
+                          key={`${c.city}-${locTab}-${idx}`}
                           aria-hidden={isClone || undefined}
                           tabIndex={isClone ? -1 : undefined}
                           className="aq-city-card"
                           href={cityHref}
                         >
-                          <img src={img} alt={`${c.city} colleges`} />
+                          <img src={img} alt={`${c.city} ${locTypeLabel}`} />
                           <div className="aq-city-meta">
                             <strong>{c.city}</strong>
-                            <span>{c.total} colleges</span>
+                            <span>{locTab === 'boarding_school' ? 'Boarding Schools' : `${c.total} colleges`}</span>
                           </div>
                         </Link>
                       );
@@ -2062,19 +2081,25 @@ export const HomeClient: React.FC<{
                     {loopStates.map((s: any, idx: number) => {
                       const isClone = idx >= statesList.length;
                       const img = statePhotos[String(s.state || '').toLowerCase()] || fallbackStates[idx % fallbackStates.length];
-                      const stateHref = getLocationHref({ mode: 'colleges', state: String(s.state || '') });
+                      const stateName = String(s.state || '');
+                      const stateHref = getLocationHref({
+                        mode: locTab === 'boarding_school' ? 'boarding_school' : 'colleges',
+                        section: locTab === 'boarding_school' ? undefined : locTab,
+                        state: stateName,
+                      });
+                      const locTypeLabel = locTab === 'boarding_school' ? 'boarding schools' : `${locTab} colleges`;
                       return (
                         <Link
-                          key={`${s.state}-${idx}`}
+                          key={`${s.state}-${locTab}-${idx}`}
                           aria-hidden={isClone || undefined}
                           tabIndex={isClone ? -1 : undefined}
                           className="aq-city-card aq-state-photo-card"
                           href={stateHref}
                         >
-                          <img src={img} alt={`${s.state} colleges`} />
+                          <img src={img} alt={`${s.state} ${locTypeLabel}`} />
                           <div className="aq-city-meta">
                             <strong>{s.state}</strong>
-                            <span>{s.total} colleges</span>
+                            <span>{locTab === 'boarding_school' ? 'Boarding Schools' : `${s.total} colleges`}</span>
                           </div>
                         </Link>
                       );
