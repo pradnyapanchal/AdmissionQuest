@@ -561,6 +561,7 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
       name: data.name,
       legalName: data.name,
       alternateName: data.popular_name || undefined,
+      ...(data.established_year ? { foundingDate: String(data.established_year) } : {}),
       url: profileUrl,
       logo: {
         '@type': 'ImageObject',
@@ -588,7 +589,7 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
         addressLocality: data.city || 'India',
         addressRegion: data.state || 'India',
         postalCode: data.pincode || undefined,
-        addressCountry: data.country || 'IN',
+        addressCountry: !data.country || data.country.toLowerCase() === 'india' ? 'IN' : data.country,
       },
       ...(data.latitude && data.longitude
         ? {
