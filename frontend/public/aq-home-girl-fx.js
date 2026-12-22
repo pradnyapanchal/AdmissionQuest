@@ -62,13 +62,28 @@
           x.fillStyle = 'rgba(37,99,235,' + (0.6 + 0.35 * tw) + ')'; x.beginPath(); x.arc(p.x, p.y, 1.8, 0, 6.3); x.fill();
         }
       }
-      function loop(t) { if (!alive) return; if (vis && !document.hidden) draw(t); if (!RM) rafId = requestAnimationFrame(loop); }
+      var lastPlx = 0;
+      function loop(t) {
+        if (!alive || !vis) return;
+        if (!document.hidden && t - lastPlx >= 36) { lastPlx = t; draw(t); }
+        if (!RM) rafId = requestAnimationFrame(loop);
+      }
       var onResize = function () { size(); draw(2000); };
       size(); draw(2000); if (!RM) rafId = requestAnimationFrame(loop);
       window.addEventListener('resize', onResize);
       var io = null;
       if ('IntersectionObserver' in window && cv.parentNode) {
-        io = new IntersectionObserver(function (en) { vis = en[0].isIntersecting; });
+        io = new IntersectionObserver(function (en) {
+          var nextVis = en[0].isIntersecting;
+          if (nextVis === vis) return;
+          vis = nextVis;
+          if (vis && !RM && alive) {
+            cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(loop);
+          } else if (!vis) {
+            cancelAnimationFrame(rafId);
+          }
+        });
         io.observe(cv.parentNode);
       }
       cleanups.push(function () {
@@ -339,15 +354,25 @@
           cx.fill();
         });
       }
-      var io = null;
-      if ('IntersectionObserver' in window) {
-        io = new IntersectionObserver(function (en) { vis = en[0].isIntersecting; });
-        io.observe(sec);
-      }
+      var io = null, lastHexT = 0;
       function loop(n) {
-        if (!alive) return;
-        if (vis && !document.hidden) draw(n / 1000);
+        if (!alive || !vis) return;
+        if (!document.hidden && n - lastHexT >= 36) { lastHexT = n; draw(n / 1000); }
         if (!RM) rafId = requestAnimationFrame(loop);
+      }
+      if ('IntersectionObserver' in window) {
+        io = new IntersectionObserver(function (en) {
+          var nextVis = en[0].isIntersecting;
+          if (nextVis === vis) return;
+          vis = nextVis;
+          if (vis && !RM && alive) {
+            cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(loop);
+          } else if (!vis) {
+            cancelAnimationFrame(rafId);
+          }
+        });
+        io.observe(sec);
       }
       draw(2);
       if (!RM) rafId = requestAnimationFrame(loop);

@@ -204,15 +204,15 @@ export const HomeClient: React.FC<{
     tryInit();
 
     const onRestore = () => {
-      if (cancelled) return;
+      if (cancelled || document.hidden) return;
       document.body.classList.add('aq-home-light');
       setTimeout(() => {
-        if (cancelled) return;
+        if (cancelled || document.hidden) return;
         document.body.classList.add('aq-home-light');
         if (typeof window.initAQHomeFX === 'function') {
           window.initAQHomeFX();
         }
-        document.querySelectorAll('.rv, .rl, .rr, .rz').forEach((el) => {
+        document.querySelectorAll('.rv:not(.in), .rl:not(.in), .rr:not(.in), .rz:not(.in)').forEach((el) => {
           if (el.getBoundingClientRect().top < window.innerHeight) {
             el.classList.add('in');
           }
@@ -420,10 +420,8 @@ export const HomeClient: React.FC<{
     );
     els.forEach((el) => io.observe(el));
     revealVisible();
-    window.addEventListener('scroll', revealVisible, { passive: true });
     return () => {
       io.disconnect();
-      window.removeEventListener('scroll', revealVisible);
     };
   }, [homepage]);
 
