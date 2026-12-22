@@ -621,9 +621,18 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
                       style={{ background: 'var(--studio-card)', border: '1px solid var(--studio-card-border)' }}
                     >
                       <div className="text-xs font-bold" style={{ color: 'var(--studio-accent)' }}>{card.title}</div>
-                      <input type="text" maxLength={28} value={cms[card.ebKey] || ''} onChange={(e) => setCms({ ...cms, [card.ebKey]: e.target.value })} placeholder="Eyebrow (max 28)" />
-                      <input type="text" maxLength={38} value={cms[card.tKey] || ''} onChange={(e) => setCms({ ...cms, [card.tKey]: e.target.value })} placeholder="Title (max 38)" />
-                      <textarea rows={2} maxLength={120} value={cms[card.dKey] || ''} onChange={(e) => setCms({ ...cms, [card.dKey]: e.target.value })} placeholder="Description (max 120)" />
+                      <div className="aq-studio-field-wrap">
+                        <label>Card Eyebrow</label>
+                        <input type="text" maxLength={28} value={cms[card.ebKey] || ''} onChange={(e) => setCms({ ...cms, [card.ebKey]: e.target.value })} placeholder="Eyebrow (max 28)" />
+                      </div>
+                      <div className="aq-studio-field-wrap">
+                        <label>Card Title</label>
+                        <input type="text" maxLength={38} value={cms[card.tKey] || ''} onChange={(e) => setCms({ ...cms, [card.tKey]: e.target.value })} placeholder="Title (max 38)" />
+                      </div>
+                      <div className="aq-studio-field-wrap">
+                        <label>Card Description</label>
+                        <textarea rows={2} maxLength={120} value={cms[card.dKey] || ''} onChange={(e) => setCms({ ...cms, [card.dKey]: e.target.value })} placeholder="Description (max 120)" />
+                      </div>
                     </div>
                   ))}
                 </div>

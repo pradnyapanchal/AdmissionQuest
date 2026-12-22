@@ -439,25 +439,42 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
               </button>
             )}
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-xs font-extrabold uppercase tracking-wider m-0" style={{ color: 'var(--studio-accent)' }}>
+              Your Admission Journey (5 Steps)
+            </h4>
+            <span className="text-[11px] font-semibold" style={{ color: 'var(--studio-muted)' }}>
+              📍 Appears at: Homepage Section #4 (Discover → Compare → Shortlist → Apply → Join)
+            </span>
+          </div>
           <div className="aq-studio-fields-grid-3">
-            <input
-              type="text"
-              value={siteConfig.journey_eyebrow || ''}
-              onChange={(e) => updateSiteKey('journey_eyebrow', e.target.value)}
-              placeholder="Eyebrow (Your admission journey)"
-            />
-            <input
-              type="text"
-              value={siteConfig.journey_heading || ''}
-              onChange={(e) => updateSiteKey('journey_heading', e.target.value)}
-              placeholder="Heading (From first search to first day.)"
-            />
-            <input
-              type="text"
-              value={siteConfig.journey_desc || ''}
-              onChange={(e) => updateSiteKey('journey_desc', e.target.value)}
-              placeholder="Subtitle (Five clear steps from exploring...)"
-            />
+            <div className="aq-studio-field-wrap">
+              <label>Journey Eyebrow</label>
+              <input
+                type="text"
+                value={siteConfig.journey_eyebrow || ''}
+                onChange={(e) => updateSiteKey('journey_eyebrow', e.target.value)}
+                placeholder="Your admission journey"
+              />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>Journey Heading</label>
+              <input
+                type="text"
+                value={siteConfig.journey_heading || ''}
+                onChange={(e) => updateSiteKey('journey_heading', e.target.value)}
+                placeholder="From first search to first day."
+              />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>Journey Subtitle</label>
+              <input
+                type="text"
+                value={siteConfig.journey_desc || ''}
+                onChange={(e) => updateSiteKey('journey_desc', e.target.value)}
+                placeholder="Five clear steps from exploring..."
+              />
+            </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             {[
@@ -480,24 +497,33 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
                   className="p-2.5 rounded-xl space-y-2"
                   style={{ background: 'var(--studio-subcard)', border: '1px solid var(--studio-card-border)' }}
                 >
-                  <input
-                    type="text"
-                    value={cur.step || ''}
-                    onChange={(e) => updateStep({ step: e.target.value })}
-                    placeholder={def.step}
-                  />
-                  <input
-                    type="text"
-                    value={cur.title || ''}
-                    onChange={(e) => updateStep({ title: e.target.value })}
-                    placeholder={def.title}
-                  />
-                  <textarea
-                    rows={3}
-                    value={cur.desc || ''}
-                    onChange={(e) => updateStep({ desc: e.target.value })}
-                    placeholder={def.desc}
-                  />
+                  <div className="aq-studio-field-wrap">
+                    <label>Step Badge</label>
+                    <input
+                      type="text"
+                      value={cur.step || ''}
+                      onChange={(e) => updateStep({ step: e.target.value })}
+                      placeholder={def.step}
+                    />
+                  </div>
+                  <div className="aq-studio-field-wrap">
+                    <label>Step Title</label>
+                    <input
+                      type="text"
+                      value={cur.title || ''}
+                      onChange={(e) => updateStep({ title: e.target.value })}
+                      placeholder={def.title}
+                    />
+                  </div>
+                  <div className="aq-studio-field-wrap">
+                    <label>Step Description</label>
+                    <textarea
+                      rows={3}
+                      value={cur.desc || ''}
+                      onChange={(e) => updateStep({ desc: e.target.value })}
+                      placeholder={def.desc}
+                    />
+                  </div>
                 </div>
               );
             })}
@@ -509,9 +535,14 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
           className="p-4 rounded-xl space-y-3"
           style={{ background: 'var(--studio-card)', border: '1px solid var(--studio-card-border)' }}
         >
-          <h4 className="text-xs font-extrabold uppercase tracking-wider m-0" style={{ color: 'var(--studio-accent)' }}>
-            Live Database Stat Labels &amp; Action Button Texts
-          </h4>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-xs font-extrabold uppercase tracking-wider m-0" style={{ color: 'var(--studio-accent)' }}>
+              Live Database Stat Labels &amp; Action Button Texts
+            </h4>
+            <span className="text-[11px] font-semibold" style={{ color: 'var(--studio-muted)' }}>
+              📍 Appears at: &ldquo;Why parents &amp; students trust us&rdquo; Stats &amp; CTA Buttons
+            </span>
+          </div>
           <div className="aq-studio-fields-grid-3">
             {[
               ['stat_label_listed', 'Stat 1 Label (Listed)'],
@@ -545,13 +576,27 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
           className="p-4 rounded-xl space-y-3"
           style={{ background: 'var(--studio-card)', border: '1px solid var(--studio-card-border)' }}
         >
-          <h4 className="text-xs font-extrabold uppercase tracking-wider m-0" style={{ color: 'var(--studio-accent)' }}>
-            Academic Stage Section (&ldquo;Where are you starting from?&rdquo;)
-          </h4>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-xs font-extrabold uppercase tracking-wider m-0" style={{ color: 'var(--studio-accent)' }}>
+              Academic Stage Section (&ldquo;Where are you starting from?&rdquo;)
+            </h4>
+            <span className="text-[11px] font-semibold" style={{ color: 'var(--studio-muted)' }}>
+              📍 Appears at: Homepage Section #3 — Interactive 4-Stage Filter Cards
+            </span>
+          </div>
           <div className="aq-studio-fields-grid-3">
-            <input type="text" value={siteConfig.eligibility_eyebrow || ''} onChange={(e) => updateSiteKey('eligibility_eyebrow', e.target.value)} placeholder="Eyebrow (Find your path)" />
-            <input type="text" value={siteConfig.eligibility_heading || ''} onChange={(e) => updateSiteKey('eligibility_heading', e.target.value)} placeholder="Heading (Where are you starting from?)" />
-            <input type="text" value={siteConfig.eligibility_desc || ''} onChange={(e) => updateSiteKey('eligibility_desc', e.target.value)} placeholder="Subtitle (Choose your current academic stage...)" />
+            <div className="aq-studio-field-wrap">
+              <label>Section Eyebrow</label>
+              <input type="text" value={siteConfig.eligibility_eyebrow || ''} onChange={(e) => updateSiteKey('eligibility_eyebrow', e.target.value)} placeholder="Find your path" />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>Section Heading</label>
+              <input type="text" value={siteConfig.eligibility_heading || ''} onChange={(e) => updateSiteKey('eligibility_heading', e.target.value)} placeholder="Where are you starting from?" />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>Section Subtitle</label>
+              <input type="text" value={siteConfig.eligibility_desc || ''} onChange={(e) => updateSiteKey('eligibility_desc', e.target.value)} placeholder="Choose your current academic stage..." />
+            </div>
           </div>
           <div className="aq-studio-fields-grid">
             {[
@@ -565,20 +610,38 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
               return (
                 <div
                   key={st.id}
-                  className="p-3 rounded-xl space-y-2"
+                  className="p-3 rounded-xl space-y-2.5"
                   style={{ background: 'var(--studio-subcard)', border: '1px solid var(--studio-card-border)' }}
                 >
                   <div className="text-xs font-bold" style={{ color: 'var(--studio-text)' }}>{st.label}</div>
                   <div className="aq-studio-fields-grid">
-                    <input type="text" value={card.badge || ''} onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, badge: e.target.value } })} placeholder="Card Pill Badge" />
-                    <input type="text" value={card.title || ''} onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, title: e.target.value } })} placeholder="Card Title" />
+                    <div className="aq-studio-field-wrap">
+                      <label>Card Pill Badge</label>
+                      <input type="text" value={card.badge || ''} onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, badge: e.target.value } })} placeholder="e.g. After 12th" />
+                    </div>
+                    <div className="aq-studio-field-wrap">
+                      <label>Card Title</label>
+                      <input type="text" value={card.title || ''} onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, title: e.target.value } })} placeholder={st.label} />
+                    </div>
                   </div>
-                  <input type="text" value={card.desc || ''} onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, desc: e.target.value } })} placeholder="Card Description" />
+                  <div className="aq-studio-field-wrap">
+                    <label>Card Description</label>
+                    <input type="text" value={card.desc || ''} onChange={(e) => updateSiteKey('eligibility_cards', { ...eligCards, [st.id]: { ...card, desc: e.target.value } })} placeholder="Short description shown on the stage card" />
+                  </div>
                   <div className="aq-studio-fields-grid">
-                    <input type="text" value={res.badge || ''} onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, badge: e.target.value } })} placeholder={`Result Badge (${st.defResBadge})`} />
-                    <input type="text" value={res.title || ''} onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, title: e.target.value } })} placeholder={`Result Title (${st.defResTitle})`} />
+                    <div className="aq-studio-field-wrap">
+                      <label>Selected Result Badge</label>
+                      <input type="text" value={res.badge || ''} onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, badge: e.target.value } })} placeholder={st.defResBadge} />
+                    </div>
+                    <div className="aq-studio-field-wrap">
+                      <label>Selected Result Title</label>
+                      <input type="text" value={res.title || ''} onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, title: e.target.value } })} placeholder={st.defResTitle} />
+                    </div>
                   </div>
-                  <input type="text" value={res.desc || ''} onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, desc: e.target.value } })} placeholder="Result Summary Description" />
+                  <div className="aq-studio-field-wrap">
+                    <label>Selected Result Summary</label>
+                    <input type="text" value={res.desc || ''} onChange={(e) => updateSiteKey('eligibility_results', { ...eligResults, [st.id]: { ...res, desc: e.target.value } })} placeholder="Shown below when user clicks this stage" />
+                  </div>
                 </div>
               );
             })}
@@ -590,20 +653,60 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
           className="p-4 rounded-xl space-y-3"
           style={{ background: 'var(--studio-card)', border: '1px solid var(--studio-card-border)' }}
         >
-          <h4 className="text-xs font-extrabold uppercase tracking-wider m-0" style={{ color: 'var(--studio-accent)' }}>
-            Homepage Editorial Story (&ldquo;Welcome to AdmissionQuest.com — Where Education Choices Get Clear&rdquo;)
-          </h4>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider m-0" style={{ color: 'var(--studio-accent)' }}>
+                Homepage Editorial Story (&ldquo;Welcome to AdmissionQuest.com — Where Education Choices Get Clear&rdquo;)
+              </h4>
+              <span className="text-[11px] font-semibold" style={{ color: 'var(--studio-muted)' }}>
+                📍 Appears at: Bottom of Homepage (Below FAQs &amp; Above Footer Directory)
+              </span>
+            </div>
+            <p className="aq-studio-helper m-0">
+              This is the long-form SEO &amp; brand story block at the bottom of the homepage. It introduces AdmissionQuest, explains why parents &amp; students trust the platform, how it works, what families gain, and closes with Compare &amp; Counselling buttons.
+            </p>
+          </div>
           <div className="aq-studio-fields-grid">
-            <input type="text" value={ed.badge || ''} onChange={(e) => updateEditorial({ badge: e.target.value })} placeholder="Badge (AdmissionQuest.com)" />
-            <input type="text" value={ed.welcome_heading || ''} onChange={(e) => updateEditorial({ welcome_heading: e.target.value })} placeholder="Welcome Heading" />
-            <textarea rows={2} value={ed.welcome_p1 || ''} onChange={(e) => updateEditorial({ welcome_p1: e.target.value })} placeholder="Welcome Paragraph 1" />
-            <textarea rows={2} value={ed.welcome_p2 || ''} onChange={(e) => updateEditorial({ welcome_p2: e.target.value })} placeholder="Welcome Paragraph 2" />
-            <input type="text" value={ed.trust_heading || ''} onChange={(e) => updateEditorial({ trust_heading: e.target.value })} placeholder="Trust Heading (Why Parents and Students Trust AdmissionQuest)" />
-            <input type="text" value={ed.trust_sub || ''} onChange={(e) => updateEditorial({ trust_sub: e.target.value })} placeholder="Trust Subtitle" />
-            <input type="text" value={ed.how_heading || ''} onChange={(e) => updateEditorial({ how_heading: e.target.value })} placeholder="How It Works Heading" />
-            <input type="text" value={ed.gain_heading || ''} onChange={(e) => updateEditorial({ gain_heading: e.target.value })} placeholder="What You Gain Heading" />
-            <input type="text" value={ed.closing_heading || ''} onChange={(e) => updateEditorial({ closing_heading: e.target.value })} placeholder="Closing Heading (Education Decisions Should Feel Empowering)" />
-            <input type="text" value={ed.closing_p1 || ''} onChange={(e) => updateEditorial({ closing_p1: e.target.value })} placeholder="Closing Paragraph" />
+            <div className="aq-studio-field-wrap">
+              <label>Top Pill Badge</label>
+              <input type="text" value={ed.badge || ''} onChange={(e) => updateEditorial({ badge: e.target.value })} placeholder="AdmissionQuest.com" />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>Main Welcome Heading</label>
+              <input type="text" value={ed.welcome_heading || ''} onChange={(e) => updateEditorial({ welcome_heading: e.target.value })} placeholder="Welcome to AdmissionQuest.com — Where Education Choices Get Clear" />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>Welcome Paragraph 1 (Problem Statement)</label>
+              <textarea rows={2} value={ed.welcome_p1 || ''} onChange={(e) => updateEditorial({ welcome_p1: e.target.value })} placeholder="This decision carries weight. Yet instead of clarity..." />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>Welcome Paragraph 2 (Platform Purpose)</label>
+              <textarea rows={2} value={ed.welcome_p2 || ''} onChange={(e) => updateEditorial({ welcome_p2: e.target.value })} placeholder="AdmissionQuest.com cuts through that noise..." />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>&ldquo;Why Trust Us&rdquo; Section Heading</label>
+              <input type="text" value={ed.trust_heading || ''} onChange={(e) => updateEditorial({ trust_heading: e.target.value })} placeholder="Why Parents and Students Trust AdmissionQuest" />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>&ldquo;Why Trust Us&rdquo; Subtitle</label>
+              <input type="text" value={ed.trust_sub || ''} onChange={(e) => updateEditorial({ trust_sub: e.target.value })} placeholder="Every feature on AdmissionQuest.com serves a practical purpose." />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>&ldquo;How It Works&rdquo; Section Heading</label>
+              <input type="text" value={ed.how_heading || ''} onChange={(e) => updateEditorial({ how_heading: e.target.value })} placeholder="How AdmissionQuest.com Actually Works" />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>&ldquo;What You Gain&rdquo; Section Heading</label>
+              <input type="text" value={ed.gain_heading || ''} onChange={(e) => updateEditorial({ gain_heading: e.target.value })} placeholder="What You Gain by Using AdmissionQuest" />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>Final Closing CTA Heading</label>
+              <input type="text" value={ed.closing_heading || ''} onChange={(e) => updateEditorial({ closing_heading: e.target.value })} placeholder="Education Decisions Should Feel Empowering" />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>Final Closing CTA Paragraph</label>
+              <input type="text" value={ed.closing_p1 || ''} onChange={(e) => updateEditorial({ closing_p1: e.target.value })} placeholder="Parents want reassurance. Students want direction..." />
+            </div>
           </div>
         </div>
       </div>
