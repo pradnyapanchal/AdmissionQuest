@@ -67,6 +67,7 @@ const SEARCH_INDEX: SearchEntry[] = [
   { key: 'section headings', label: 'All Section Headings, Stats & Editorial Story', group: 'text', fieldId: 'field-text-headings' },
   { key: 'hero banner', label: 'Hero Background Banner Image', group: 'banners', fieldId: 'field-banners-hero' },
   { key: 'counselling image', label: 'Counselling Section Photo', group: 'banners', fieldId: 'field-banners-counselling' },
+  { key: 'why us trust background clarity', label: 'Why Parents & Students Trust Us — Background Image', group: 'banners', fieldId: 'field-banners-why-us' },
   { key: 'section order', label: 'Reorder & Toggle Homepage Sections', group: 'order', fieldId: 'field-order-list' },
   { key: 'cities', label: 'Popular Cities — Card Images', group: 'cities_courses', fieldId: 'field-cities-images' },
   { key: 'courses', label: 'Popular Courses — Card Images', group: 'cities_courses', fieldId: 'field-courses-images' },
@@ -164,6 +165,7 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
         banners:
           pSc.hero_banner_url !== siteConfig.hero_banner_url ||
           pSc.counselling_image_url !== siteConfig.counselling_image_url ||
+          pSc.why_us_bg_image !== siteConfig.why_us_bg_image ||
           pSc.office_address_icon_url !== siteConfig.office_address_icon_url,
         order:
           JSON.stringify(pSc.section_order || []) !== JSON.stringify(siteConfig.section_order || []) ||
@@ -765,7 +767,7 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
               dirty={dirtyMap.banners}
               saving={saving}
               onSaveSection={() => void saveSectionNow('Hero Banners & Images')}
-              onResetSection={() => updateSiteConfig({ hero_banner_url: '', counselling_image_url: '', office_address_icon_url: '' })}
+              onResetSection={() => updateSiteConfig({ hero_banner_url: '', counselling_image_url: '', why_us_bg_image: '', office_address_icon_url: '' })}
             >
               <div className="aq-studio-fields-grid">
                 <div id="field-banners-hero" className={`aq-studio-subcard space-y-2 ${hl('field-banners-hero')}`}>
@@ -786,6 +788,15 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
                   />
                   <p className="aq-studio-helper">Recommended: 900×700px · WebP or JPG.</p>
                 </div>
+              </div>
+              <div id="field-banners-why-us" className={`aq-studio-subcard space-y-2 ${hl('field-banners-why-us')}`}>
+                <ImageUploadField
+                  label='Why Parents & Students Trust Us ("Clarity you can check.") — Background Image'
+                  value={siteConfig.why_us_bg_image || ''}
+                  onChange={(url) => updateSiteConfig({ why_us_bg_image: url })}
+                  placeholder="Upload background photo or paste URL (blank = default)"
+                />
+                <p className="aq-studio-helper">Recommended: 1920×1080px · WebP or JPG. Changes the background photo while keeping the default blue overlay.</p>
               </div>
               <div className="aq-studio-subcard space-y-2">
                 <ImageUploadField

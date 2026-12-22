@@ -2429,7 +2429,20 @@ export const HomeClient: React.FC<{
 
       <section id="why" className="zm" data-zoom>
         <div className="stick">
-          <div className="zbg" id="zbg"></div>
+          <div
+            className="zbg"
+            id="zbg"
+            style={
+              siteConfig.why_us_bg_image
+                ? {
+                    backgroundImage: `linear-gradient(rgba(4,13,26,.6),rgba(4,13,26,.82)), url("${String(siteConfig.why_us_bg_image).replace(/"/g, '\\"')}")`,
+                    backgroundPosition: 'center',
+                    backgroundSize: 'cover',
+                    backgroundRepeat: 'no-repeat',
+                  }
+                : undefined
+            }
+          ></div>
           <div className="w zc" id="zc">
             <span className="eb">{secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').eb}</span>
             {renderSteppedTitle(secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').title)}
