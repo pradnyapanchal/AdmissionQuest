@@ -1,5 +1,6 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { ListingClient } from '@/components/ListingClient';
 import {
   buildHreflang,
@@ -85,6 +86,42 @@ export default async function CollegesPage({
   searchParams: Promise<CollegesSearchParams>;
 }) {
   const sp = await searchParams;
+  if (
+    sp.course &&
+    !sp.city &&
+    !sp.state &&
+    !sp.search &&
+    !sp.ownership &&
+    !sp.exam &&
+    !sp.budget &&
+    !sp.max_fee &&
+    !sp.page
+  ) {
+    const courseSlugMap: Record<string, string> = {
+      mba: '/mba-colleges',
+      pgdm: '/pgdm-colleges',
+      bba: '/bba-colleges',
+      bbm: '/bbm-colleges',
+      'executive mba': '/executive-mba-colleges',
+      'b.tech': '/btech-colleges',
+      btech: '/btech-colleges',
+      'b.e.': '/be-colleges',
+      be: '/be-colleges',
+      'm.tech': '/mtech-colleges',
+      mtech: '/mtech-colleges',
+      'm.e.': '/me-colleges',
+      me: '/me-colleges',
+      'm.eng': '/meng-colleges',
+      meng: '/meng-colleges',
+      'diploma in engineering': '/diploma-in-engineering-colleges',
+      bca: '/bca-colleges',
+      mca: '/mca-colleges',
+    };
+    const cleanTarget = courseSlugMap[String(sp.course).trim().toLowerCase()];
+    if (cleanTarget) {
+      redirect(cleanTarget);
+    }
+  }
   const [seo, initialData] = await Promise.all([
     fetchLocationListingSEO({
       mode: 'colleges',

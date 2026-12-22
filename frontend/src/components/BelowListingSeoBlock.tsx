@@ -38,6 +38,7 @@ export const BelowListingSeoBlock: React.FC<{
   const [liveStats, setLiveStats] = useState<any>(null);
   const [guideCfg, setGuideCfg] = useState<any>(null);
   const [seoExpanded, setSeoExpanded] = useState(false);
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
 
   useEffect(() => {
     const cat =
@@ -436,24 +437,39 @@ export const BelowListingSeoBlock: React.FC<{
               {faqs.length} Answered Questions
             </span>
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            {faqs.map((faq: any, idx: number) => (
-              <details
-                key={idx}
-                open={idx < 2}
-                className="group bg-white border border-[#c7daf6] rounded-xl p-4 shadow-xs open:border-[#1d4ed8] transition"
-              >
-                <summary className="text-[14.5px] sm:text-[15.5px] font-bold text-[#0c1e3d] cursor-pointer list-none flex items-start justify-between gap-3">
-                  <span>{faq.question}</span>
-                  <span className="shrink-0 w-6 h-6 rounded-full bg-[#eff6ff] text-[#1d4ed8] flex items-center justify-center text-xs font-extrabold group-open:rotate-45 transition-transform">
-                    +
-                  </span>
-                </summary>
-                <p className="text-[14px] sm:text-[15px] text-[#334155] mt-2.5 pt-2.5 border-t border-[#eff6ff] leading-relaxed mb-0">
-                  {faq.answer}
-                </p>
-              </details>
-            ))}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+            {faqs.map((faq: any, idx: number) => {
+              const isOpen = openFaqIdx === idx;
+              return (
+                <div
+                  key={idx}
+                  className={`bg-white border rounded-xl p-4 shadow-xs transition ${
+                    isOpen ? 'border-[#1d4ed8]' : 'border-[#c7daf6]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaqIdx((prev) => (prev === idx ? null : idx))}
+                    className="w-full text-left text-[14.5px] sm:text-[15.5px] font-bold text-[#0c1e3d] cursor-pointer flex items-start justify-between gap-3 bg-transparent border-0 p-0"
+                  >
+                    <span>{faq.question}</span>
+                    <span
+                      className={`shrink-0 w-6 h-6 rounded-full bg-[#eff6ff] text-[#1d4ed8] flex items-center justify-center text-xs font-extrabold transition-transform ${
+                        isOpen ? 'rotate-45' : ''
+                      }`}
+                    >
+                      +
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <p className="text-[14px] sm:text-[15px] text-[#334155] mt-2.5 pt-2.5 border-t border-[#eff6ff] leading-relaxed mb-0">
+                      {faq.answer}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 

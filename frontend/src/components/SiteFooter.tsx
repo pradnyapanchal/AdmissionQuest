@@ -403,6 +403,11 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
   return (
     <footer
       id="footer"
+      onClickCapture={(e) => {
+        if ((e.target as HTMLElement | null)?.closest('a')) {
+          window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        }
+      }}
       className="bg-gradient-to-b from-[#0a1d52] to-[#051238] text-white pt-14 pb-8 px-4 md:px-8 border-t border-white/10"
       style={{
         background: siteConfig?.theme?.footerBg && siteConfig.theme.footerBg !== '#081734' ? siteConfig.theme.footerBg : undefined,
