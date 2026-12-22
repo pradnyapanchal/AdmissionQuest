@@ -610,7 +610,16 @@ export const HomeClient: React.FC<{
       }
     };
     loadRecs();
-    return () => { active = false; };
+    const onBackRecs = () => {
+      if (!document.hidden) loadRecs();
+    };
+    window.addEventListener('pageshow', onBackRecs);
+    window.addEventListener('popstate', onBackRecs);
+    return () => {
+      active = false;
+      window.removeEventListener('pageshow', onBackRecs);
+      window.removeEventListener('popstate', onBackRecs);
+    };
   }, [recTab]);
 
   const recommendedItems = useMemo(() => {
