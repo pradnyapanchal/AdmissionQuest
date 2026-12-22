@@ -1187,10 +1187,6 @@ export const ProfileClient: React.FC<{
                   )}
                 </>
               )}
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/90 border border-[#9FC6EA] text-[12px] font-bold text-[#08214F]">
-                <Eye className="w-3.5 h-3.5 text-[#0A3578]" />
-                <span>{viewCount.toLocaleString('en-IN')} {viewCount === 1 ? 'view' : 'views'}</span>
-              </span>
               {Number(data.rating) > 0 && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F97316] text-white text-[12px] font-bold shadow-xs">
                   ★ {Number(data.rating).toFixed(1)}
@@ -3003,18 +2999,15 @@ export const ProfileClient: React.FC<{
                           return (
                             <>
                               <div
-                                className="relative w-full h-[280px] sm:h-[340px] overflow-hidden bg-[#e8eef7]"
-                                style={{ width: '100%', height: '300px', position: 'relative' }}
+                                className="w-full overflow-hidden bg-[#e8eef7]"
+                                style={{ width: '100%', height: '300px' }}
                               >
                                 <iframe
                                   title={`${data.name} Map`}
-                                  width="100%"
-                                  height="100%"
-                                  className="absolute inset-0 w-full h-full border-0 block"
-                                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', minWidth: '100%', minHeight: '100%', border: 0, display: 'block' }}
+                                  src={embedSrc}
+                                  style={{ width: '100%', height: '300px', border: 0, display: 'block' }}
                                   allowFullScreen
                                   referrerPolicy="no-referrer-when-downgrade"
-                                  src={embedSrc}
                                 />
                               </div>
                               <div className="px-3.5 py-2.5 bg-white border-t border-[#c7d8f5] flex flex-wrap items-center justify-between gap-2 text-xs">
