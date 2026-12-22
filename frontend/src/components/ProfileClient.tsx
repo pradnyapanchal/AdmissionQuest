@@ -1066,8 +1066,8 @@ export const ProfileClient: React.FC<{
         <div className="relative z-20 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7 lg:gap-10">
           {/* Info Column (2nd on mobile, 1st on desktop) */}
           <div className="order-2 lg:order-1 w-full lg:w-[48%] flex flex-col items-start sm:items-center lg:items-start text-left sm:text-center lg:text-left gap-4 sm:gap-5" ref={infoRef}>
-          {/* Header Block: stacked left on mobile, centered on tablet, side-by-side (Logo left, Title+Meta right) on desktop */}
-          <div className="flex flex-col items-start sm:items-center lg:flex-row lg:items-start gap-4 w-full">
+          {/* Header Block: stacked left on mobile, centered on tablet, side-by-side (Logo left, Title right) on desktop */}
+          <div className="flex flex-col items-start sm:items-center lg:flex-row lg:items-center gap-4 w-full">
           {/* Overlapping Logo + Campus Mini-Photo / Icon Stack */}
           <div className="relative w-fit sm:mx-auto lg:mx-0 shrink-0">
             <div className="w-[76px] h-[76px] rounded-[18px] bg-white p-1.5 flex items-center justify-center shadow-[0_8px_20px_rgba(10,53,120,.15)] overflow-hidden">
@@ -1126,8 +1126,10 @@ export const ProfileClient: React.FC<{
               </span>
             )}
           </div>
+          </div>
+          </div>
 
-          {/* Desktop Address + Inline Meta Row (Accord School style) */}
+          {/* Desktop Address + Inline Meta Row (flush left on desktop) */}
           <div className="hidden lg:flex flex-col gap-2 w-full">
             <div className="flex items-start gap-1.5 text-[14px] font-medium text-[#1F3559]">
               <MapPin className="w-4 h-4 text-[#F97316] shrink-0 mt-0.5" />
@@ -1200,8 +1202,6 @@ export const ProfileClient: React.FC<{
                   : 'No reviews yet'}
               </span>
             </div>
-          </div>
-          </div>
           </div>
 
           {shortDesc && (
