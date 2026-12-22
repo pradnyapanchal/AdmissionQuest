@@ -92,6 +92,9 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
 
     if (!didMountRef.current) {
       didMountRef.current = true;
+      try {
+        sessionStorage.setItem('aq_in_app', '1');
+      } catch {}
       const navEntry = performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined;
       if (navEntry?.type === 'reload' || navEntry?.type === 'back_forward') {
         restoreSaved();

@@ -576,10 +576,16 @@ export const ListingClient: React.FC<{
               <button
                 type="button"
                 onClick={() => {
-                  if (canGoBackRef.current && typeof window !== 'undefined' && window.history.length > 1) {
+                  if (typeof window !== 'undefined' && canGoBackRef.current && window.history.length > 1) {
+                    const before = window.location.href;
                     router.back();
+                    window.setTimeout(() => {
+                      if (window.location.href === before) {
+                        router.push('/');
+                      }
+                    }, 180);
                   } else {
-                    router.replace('/');
+                    router.push('/');
                   }
                 }}
                 aria-label="Go back"

@@ -971,10 +971,16 @@ export const ProfileClient: React.FC<{
   const backHref = kind === 'boarding_school' ? '/boarding-schools' : '/colleges';
   const backLabel = kind === 'boarding_school' ? 'Back to boarding schools' : 'Back to colleges';
   const handleBack = useCallback(() => {
-    if (canGoBackRef.current && typeof window !== 'undefined' && window.history.length > 1) {
+    if (typeof window !== 'undefined' && canGoBackRef.current && window.history.length > 1) {
+      const before = window.location.href;
       router.back();
+      window.setTimeout(() => {
+        if (window.location.href === before) {
+          router.push(backHref);
+        }
+      }, 180);
     } else {
-      router.replace(backHref);
+      router.push(backHref);
     }
   }, [router, backHref]);
 
