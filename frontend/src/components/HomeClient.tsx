@@ -165,6 +165,9 @@ export const HomeClient: React.FC<{
     if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'auto';
     }
+    try {
+      sessionStorage.setItem('aq_in_app', '1');
+    } catch {}
     return () => {
       document.body.classList.remove('aq-home-light');
     };
