@@ -425,9 +425,11 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
         </div>
       )}
 
-      {/* 3-Column Studio Workspace Grid: 280px Sidebar | Flexible Main | 380px Live Preview */}
+      {/* Top Horizontal Section Navigation */}
+      <SettingsSidebar activeId={activeGroup} onSelect={setActiveGroup} dirtyMap={dirtyMap} />
+
+      {/* 2-Column Studio Workspace Grid: Flexible Main | 380px Live Preview */}
       <div className={`aq-studio-grid ${previewCollapsed ? 'is-preview-collapsed' : ''}`}>
-        <SettingsSidebar activeId={activeGroup} onSelect={setActiveGroup} dirtyMap={dirtyMap} />
 
         <div className="min-w-0 w-full space-y-5">
           {/* A. BRAND IDENTITY */}

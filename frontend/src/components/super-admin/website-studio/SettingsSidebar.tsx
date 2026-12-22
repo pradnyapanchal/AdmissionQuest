@@ -57,97 +57,42 @@ export const SettingsSidebar: React.FC<{
   dirtyMap: Partial<Record<StudioGroupId, boolean>>;
 }> = ({ activeId, onSelect, dirtyMap }) => {
   return (
-    <>
-      {/* Mobile / Tablet (< 900px) Horizontal Scroller */}
-      <div className="aq-studio-sidebar-mobile no-scrollbar">
-        {STUDIO_GROUPS.map((g) => {
-          const active = g.id === activeId;
-          const dirty = Boolean(dirtyMap[g.id]);
-          return (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => onSelect(g.id)}
-              className={`aq-studio-accent-${g.accent} inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition`}
-              style={
-                active
-                  ? {
-                      background: 'var(--studio-accent-soft)',
-                      borderColor: 'var(--studio-accent)',
-                      color: 'var(--studio-accent)',
-                    }
-                  : {
-                      background: 'var(--studio-card)',
-                      borderColor: 'var(--studio-card-border)',
-                      color: 'var(--studio-label)',
-                    }
-              }
-            >
-              {ICONS[g.id]}
-              <span>{g.label}</span>
-              {dirty && <span className="w-2 h-2 rounded-full bg-amber-500" title="Unsaved changes" />}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Desktop Sticky Left Vertical Sub-Nav (280px) */}
-      <nav aria-label="Website Studio Sections" className="aq-studio-sidebar-desktop flex flex-col gap-1">
-        <div
-          className="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider"
-          style={{ color: 'var(--studio-muted)' }}
-        >
-          Studio Sections
-        </div>
-        {STUDIO_GROUPS.map((g) => {
-          const active = g.id === activeId;
-          const dirty = Boolean(dirtyMap[g.id]);
-          return (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => onSelect(g.id)}
-              className={`aq-studio-accent-${g.accent} w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border text-left transition cursor-pointer`}
-              style={
-                active
-                  ? {
-                      background: 'var(--studio-accent-soft)',
-                      borderColor: 'var(--studio-accent)',
-                      color: 'var(--studio-text)',
-                    }
-                  : {
-                      background: 'transparent',
-                      borderColor: 'transparent',
-                      color: 'var(--studio-label)',
-                    }
-              }
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span style={{ color: active ? 'var(--studio-accent)' : 'var(--studio-muted)' }}>
-                  {ICONS[g.id]}
-                </span>
-                <div className="min-w-0">
-                  <div
-                    className="text-xs font-bold truncate"
-                    style={{ color: active ? 'var(--studio-accent)' : 'var(--studio-text)' }}
-                  >
-                    {g.label}
-                  </div>
-                  <div className="text-[10.5px] truncate" style={{ color: 'var(--studio-muted)' }}>
-                    {g.shortDesc}
-                  </div>
-                </div>
-              </div>
-              {dirty && (
-                <span
-                  className="w-2 h-2 rounded-full bg-amber-500 shrink-0"
-                  title="Unsaved changes in this section"
-                />
-              )}
-            </button>
-          );
-        })}
-      </nav>
-    </>
+    <nav aria-label="Website Studio Sections" className="aq-studio-topnav no-scrollbar">
+      {STUDIO_GROUPS.map((g) => {
+        const active = g.id === activeId;
+        const dirty = Boolean(dirtyMap[g.id]);
+        return (
+          <button
+            key={g.id}
+            type="button"
+            onClick={() => onSelect(g.id)}
+            title={g.shortDesc}
+            className={`aq-studio-accent-${g.accent} inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition`}
+            style={
+              active
+                ? {
+                    background: 'var(--studio-accent-soft)',
+                    borderColor: 'var(--studio-accent)',
+                    color: 'var(--studio-accent)',
+                  }
+                : {
+                    background: 'transparent',
+                    borderColor: 'transparent',
+                    color: 'var(--studio-label)',
+                  }
+            }
+          >
+            {ICONS[g.id]}
+            <span>{g.label}</span>
+            {dirty && (
+              <span
+                className="w-2 h-2 rounded-full bg-amber-500 shrink-0"
+                title="Unsaved changes in this section"
+              />
+            )}
+          </button>
+        );
+      })}
+    </nav>
   );
 };
