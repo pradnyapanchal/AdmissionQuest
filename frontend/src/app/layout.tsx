@@ -25,8 +25,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Fraunces:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..600&display=swap"
+          id="aq-gfonts"
+          href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..600&display=swap"
           rel="stylesheet"
+          media="print"
         />
         <link rel="icon" type="image/png" href="/logo.png" />
       </head>
@@ -39,9 +41,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <DynamicFavicon />
         {children}
         <WebVitalsReporter />
-        <Script src="/three.min.js" strategy="lazyOnload" />
-        <Script src="/home-fx.js" strategy="lazyOnload" />
-        <Script src="/aq-home-girl-fx.js" strategy="lazyOnload" />
+        <Script id="aq-gfonts-activate" strategy="afterInteractive">
+          {`(function(){var l=document.getElementById('aq-gfonts');if(l)l.media='all';})();`}
+        </Script>
       </body>
     </html>
   );

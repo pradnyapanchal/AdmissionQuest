@@ -79,6 +79,7 @@ export const ListingClient: React.FC<{
   }>(initialFacets || {});
   const [feeTiers, setFeeTiers] = useState<FeeTierOption[]>(DEFAULT_FEE_TIERS);
   const [guideCfg, setGuideCfg] = useState<any>(null);
+  const facetsMountRef = React.useRef(Boolean(initialFacets && Object.keys(initialFacets).length > 0));
   useEffect(() => {
     document.body.classList.add('aq-listing-light');
     if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
@@ -126,6 +127,10 @@ export const ListingClient: React.FC<{
   const totalPages = Math.max(1, Math.ceil(count / 20));
 
   useEffect(() => {
+    if (facetsMountRef.current) {
+      facetsMountRef.current = false;
+      return;
+    }
     const facetEp = mode === 'boarding_school' ? '/boarding-schools/facets/' : '/colleges/facets/';
     const fp = new URLSearchParams();
     if (section && mode !== 'boarding_school') fp.set('section', section);

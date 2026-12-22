@@ -2,6 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import Script from 'next/script';
 import { useRouter } from 'next/navigation';
 import { api, CollegeItem, BoardingSchoolItem } from '../lib/api';
 import { TicketCard } from '../components/TicketCard';
@@ -3072,6 +3073,9 @@ export const HomeClient: React.FC<{
         floatingCtaLabel={siteConfig.floating_cta_label}
         floatingCtaShortLabel={siteConfig.floating_cta_short_label}
       />
+      <Script src="/three.min.js" strategy="lazyOnload" />
+      <Script src="/home-fx.js" strategy="lazyOnload" />
+      <Script src="/aq-home-girl-fx.js" strategy="lazyOnload" />
     </>
   );
 };
