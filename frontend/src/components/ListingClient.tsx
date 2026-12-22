@@ -399,12 +399,24 @@ export const ListingClient: React.FC<{
     seoOverride: activeSeoOverride,
   });
 
+  const inferredSectionFromCourse = (() => {
+    const cLow = String(course || '').trim().toLowerCase();
+    const eLow = String(exam || '').trim().toLowerCase();
+    if (/^(mba|pgdm|bba|bbm|bms|mms|executive mba)$/.test(cLow) || /^(cat|xat|cmat|mat|gmat|nmat|snap)$/.test(eLow)) {
+      return 'management';
+    }
+    if (/^(b\.?tech|b\.?e\.?|m\.?tech|m\.?e\.?|m\.?eng|bca|mca|diploma)/.test(cLow) || /^(jee|gate|mht-cet|kcet|comedk|wbjee|viteee)/.test(eLow)) {
+      return 'engineering';
+    }
+    return '';
+  })();
+
   const aqCat: AQCategory =
     mode === 'boarding_school'
       ? 'boarding'
-      : section === 'engineering'
+      : section === 'engineering' || (!section && inferredSectionFromCourse === 'engineering')
         ? 'engineering'
-        : section === 'management'
+        : section === 'management' || (!section && inferredSectionFromCourse === 'management')
           ? 'management'
           : 'all';
 

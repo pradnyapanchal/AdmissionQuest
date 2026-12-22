@@ -2191,13 +2191,34 @@ export const HomeClient: React.FC<{
                   const level = isDip ? 'Diploma' : isPG ? 'Postgraduate' : 'Undergraduate';
                   const duration = isPG ? '2 Years' : upper.includes('B.TECH') || upper.includes('B.E') ? '4 Years' : '3 Years';
                   const cat = c.stream || (upper.includes('MBA') || upper.includes('BBA') || upper.includes('BMS') || upper.includes('MMS') ? 'Management' : 'Engineering');
+                  const courseSlugMap: Record<string, string> = {
+                    mba: '/mba-colleges',
+                    pgdm: '/pgdm-colleges',
+                    bba: '/bba-colleges',
+                    bbm: '/bbm-colleges',
+                    'executive mba': '/executive-mba-colleges',
+                    'b.tech': '/btech-colleges',
+                    btech: '/btech-colleges',
+                    'b.e.': '/be-colleges',
+                    be: '/be-colleges',
+                    'm.tech': '/mtech-colleges',
+                    mtech: '/mtech-colleges',
+                    'm.e.': '/me-colleges',
+                    me: '/me-colleges',
+                    'm.eng': '/meng-colleges',
+                    meng: '/meng-colleges',
+                    'diploma in engineering': '/diploma-in-engineering-colleges',
+                    bca: '/bca-colleges',
+                    mca: '/mca-colleges',
+                  };
+                  const courseHref = courseSlugMap[String(c.degree || '').trim().toLowerCase()] || (cat.toLowerCase().includes('manage') ? `/management-colleges?course=${encodeURIComponent(c.degree)}` : `/engineering-colleges?course=${encodeURIComponent(c.degree)}`);
                   return (
                     <Link
                       key={`${c.degree}-${idx}`}
                       aria-hidden={isClone || undefined}
                       tabIndex={isClone ? -1 : undefined}
                       className="aq-course-fold-card aq-course-fold-marquee-card"
-                      href={`/colleges?course=${encodeURIComponent(c.degree)}`}
+                      href={courseHref}
                     >
                       <div className="aq-course-fold-cat">
                         <span className="aq-course-fold-dot" aria-hidden="true" />
