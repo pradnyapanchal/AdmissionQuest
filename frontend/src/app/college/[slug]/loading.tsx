@@ -1,5 +1,5 @@
-import { ProfileSkeleton } from '@/components/RouteSkeletons';
+import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 
-export default function Loading() {
-  return <ProfileSkeleton />;
+export default function CollegeProfileLoading() {
+  return <PortalLoadingLogo label="Loading Institution Profile..." />;
 }

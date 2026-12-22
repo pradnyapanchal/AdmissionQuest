@@ -80,25 +80,10 @@ export const ListingClient: React.FC<{
   const [feeTiers, setFeeTiers] = useState<FeeTierOption[]>(DEFAULT_FEE_TIERS);
   const [guideCfg, setGuideCfg] = useState<any>(null);
   const facetsMountRef = React.useRef(Boolean(initialFacets && Object.keys(initialFacets).length > 0));
-  const canGoBackRef = React.useRef(false);
   useEffect(() => {
     document.body.classList.add('aq-listing-light');
     if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'auto';
-    }
-    if (typeof window !== 'undefined') {
-      let hadInApp = false;
-      try {
-        hadInApp = sessionStorage.getItem('aq_in_app') === '1';
-        sessionStorage.setItem('aq_in_app', '1');
-      } catch {}
-      let sameOriginRef = false;
-      try {
-        if (document.referrer) {
-          sameOriginRef = new URL(document.referrer).origin === window.location.origin;
-        }
-      } catch {}
-      canGoBackRef.current = window.history.length > 1 && (hadInApp || sameOriginRef);
     }
     return () => {
       document.body.classList.remove('aq-listing-light');
@@ -122,10 +107,6 @@ export const ListingClient: React.FC<{
 
   const section = mode === 'boarding_school' ? 'boarding_school' : (searchParams.get('section') || defaultSection || '');
   const search = searchParams.get('search') || '';
-  const [searchDraft, setSearchDraft] = useState(search);
-  useEffect(() => {
-    setSearchDraft(search);
-  }, [search]);
   const state = searchParams.get('state') || defaultState || '';
   const city = searchParams.get('city') || defaultCity || '';
   const ownership = searchParams.get('ownership') || '';
@@ -333,16 +314,8 @@ export const ListingClient: React.FC<{
   };
 
   const updateParam = (key: string, val: string) => {
-    router.replace(buildParamHref(key, val), { scroll: false });
+    router.push(buildParamHref(key, val), { scroll: false });
   };
-
-  useEffect(() => {
-    if (searchDraft === search) return;
-    const t = window.setTimeout(() => {
-      router.replace(buildParamHref('search', searchDraft), { scroll: false });
-    }, 300);
-    return () => window.clearTimeout(t);
-  }, [searchDraft, search]);
 
   const clearAllFilters = () => {
     const base =
@@ -353,7 +326,7 @@ export const ListingClient: React.FC<{
           : section === 'management'
             ? '/management-colleges'
             : '/colleges';
-    router.replace(base, { scroll: false });
+    router.push(base, { scroll: false });
   };
 
   const activeFilters: [string, string][] = [
@@ -564,13 +537,7 @@ export const ListingClient: React.FC<{
               />
               <button
                 type="button"
-                onClick={() => {
-                  if (canGoBackRef.current && typeof window !== 'undefined' && window.history.length > 1) {
-                    router.back();
-                  } else {
-                    router.replace('/');
-                  }
-                }}
+                onClick={() => router.back()}
                 aria-label="Go back"
                 title="Go back"
                 style={{ background: '#1d4ed8', color: '#ffffff' }}
@@ -783,18 +750,15 @@ export const ListingClient: React.FC<{
                 </svg>
                 <input
                   type="search"
-                  value={searchDraft}
-                  onChange={(e) => setSearchDraft(e.target.value)}
+                  value={search}
+                  onChange={(e) => updateParam('search', e.target.value)}
                   placeholder={mode === 'boarding_school' ? 'Search boarding school, board, or city...' : 'Search college, course, exam, or city...'}
                   className="w-full min-w-0 bg-transparent rounded-full pl-2.5 pr-1.5 py-2 text-xs sm:text-sm text-[#0b2249] placeholder-[#64748b] outline-none"
                 />
-                {searchDraft && (
+                {search && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setSearchDraft('');
-                      updateParam('search', '');
-                    }}
+                    onClick={() => updateParam('search', '')}
                     aria-label="Clear search"
                     className="mr-1 px-2 py-1 text-xs font-bold text-[#64748b] hover:text-[#0b1e4d] cursor-pointer"
                   >
@@ -1130,7 +1094,7 @@ export const ListingClient: React.FC<{
                                 next.set('state', st);
                               }
                               const qs = next.toString();
-                              router.replace(qs ? `${base}?${qs}` : base, { scroll: false });
+                              router.push(qs ? `${base}?${qs}` : base, { scroll: false });
                             }}
                             className="w-full flex items-center gap-2.5 py-1 text-left text-sm text-[#1e293b] hover:text-[#1d4ed8] transition cursor-pointer"
                           >
