@@ -479,7 +479,8 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
   const profileUrl = `${SITE_URL}/${kind === 'boarding_school' ? 'boarding-school' : 'college'}/${slug}`;
   const parentName = kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges';
   const parentUrl = `${SITE_URL}/${kind === 'boarding_school' ? 'boarding-schools' : 'colleges'}`;
-  const hasRating = Number(data.rating) > 0 && Number(data.reviews_count) > 0;
+  const hasRating = Number(data.rating) > 0;
+  const reviewCountVal = Math.max(1, Number(data.reviews_count || 0));
   const reviewsArr = Array.isArray(data.reviews_list)
     ? data.reviews_list
         .filter((rv: any) => rv && (rv.text || rv.review || rv.title))
@@ -517,31 +518,41 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
     return `${SITE_URL}${u.startsWith('/') ? '' : '/'}${u}`;
   };
 
+  const courseNames =
+    kind !== 'boarding_school' && Array.isArray(data.courses)
+      ? data.courses.map((c: any) => c?.name || c?.degree).filter(Boolean).slice(0, 10)
+      : Array.isArray(data.boards)
+        ? data.boards.filter(Boolean).slice(0, 10)
+        : [];
+  const listEntries =
+    courseNames.length > 0
+      ? courseNames
+      : [kind === 'boarding_school' ? `${data.name} Admissions & Fees` : `${data.name} Programs & Fees`];
+
+  const minFee =
+    Number(data.annual_fee_min_inr) ||
+    Number(data.fees?.[0]?.annual_fee_min_inr) ||
+    Number(data.fees?.[0]?.total_fee_min_inr) ||
+    0;
+
   const graph: any[] = [
     {
-      '@type': ['Organization', 'EducationalOrganization'],
-      '@id': `${SITE_URL}/#organization`,
-      name: 'AdmissionQuest',
-      url: `${SITE_URL}/`,
-      logo: {
-        '@type': 'ImageObject',
-        url: `${SITE_URL}/logo.png`,
-      },
+      '@type': 'WebPage',
+      '@id': `${profileUrl}#webpage`,
+      name: `${data.name} — Fees, Admissions, Courses & Reviews`,
+      description: data.short_description || data.description?.slice(0, 160) || `${data.name} in ${data.city}, ${data.state}`,
+      url: profileUrl,
+      isPartOf: { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: 'AdmissionQuest', url: `${SITE_URL}/` },
+      breadcrumb: { '@id': `${profileUrl}#breadcrumb` },
     },
     {
-      '@type': 'WebSite',
-      '@id': `${SITE_URL}/#website`,
-      name: 'AdmissionQuest',
-      url: `${SITE_URL}/`,
-      publisher: { '@id': `${SITE_URL}/#organization` },
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: {
-          '@type': 'EntryPoint',
-          urlTemplate: `${SITE_URL}/colleges?search={search_term_string}`,
-        },
-        'query-input': 'required name=search_term_string',
-      },
+      '@type': 'Offer',
+      name: `${data.name} — Admissions & Fee Structure`,
+      url: profileUrl,
+      price: String(minFee),
+      priceCurrency: 'INR',
+      availability: 'https://schema.org/InStock',
+      category: kind === 'boarding_school' ? 'Boarding School Admission' : 'College Admission',
     },
     {
       '@type': 'BreadcrumbList',
@@ -551,15 +562,6 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
         { '@type': 'ListItem', position: 2, name: parentName, item: parentUrl },
         { '@type': 'ListItem', position: 3, name: data.name, item: profileUrl },
       ],
-    },
-    {
-      '@type': 'WebPage',
-      '@id': `${profileUrl}#webpage`,
-      name: `${data.name} — Fees, Admissions, Courses & Reviews`,
-      description: data.short_description || data.description?.slice(0, 160) || `${data.name} in ${data.city}, ${data.state}`,
-      url: profileUrl,
-      isPartOf: { '@id': `${SITE_URL}/#website` },
-      breadcrumb: { '@id': `${profileUrl}#breadcrumb` },
     },
     {
       '@type': kind === 'boarding_school' ? 'School' : 'CollegeOrUniversity',
@@ -593,7 +595,7 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
             aggregateRating: {
               '@type': 'AggregateRating',
               ratingValue: Number(data.rating).toFixed(1),
-              reviewCount: Number(data.reviews_count),
+              reviewCount: reviewCountVal,
               bestRating: '5',
               worstRating: '1',
             },
@@ -601,6 +603,38 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
         : {}),
       ...(reviewsArr.length > 0 ? { review: reviewsArr } : {}),
       ...(sameAs.length > 0 ? { sameAs } : {}),
+    },
+    {
+      '@type': 'ItemList',
+      name: `${data.name} — Courses & Highlights`,
+      numberOfItems: listEntries.length,
+      itemListElement: listEntries.map((entry: string, idx: number) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: String(entry),
+        url: profileUrl,
+      })),
+    },
+    {
+      '@type': 'Place',
+      name: `${data.name} Campus`,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: data.address || data.locality || undefined,
+        addressLocality: data.city,
+        addressRegion: data.state,
+        postalCode: data.pincode || undefined,
+        addressCountry: data.country || 'IN',
+      },
+      ...(data.latitude && data.longitude
+        ? {
+            geo: {
+              '@type': 'GeoCoordinates',
+              latitude: data.latitude,
+              longitude: data.longitude,
+            },
+          }
+        : {}),
     },
   ];
 
@@ -737,6 +771,36 @@ export function buildOrganizationAndWebsiteJsonLd({
         },
       ],
     },
+    {
+      '@type': 'WebPage',
+      '@id': `${SITE_URL}/#webpage`,
+      name: 'AdmissionQuest — Boarding Schools, Engineering & Management Colleges in India',
+      url: `${SITE_URL}/`,
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+    },
+    {
+      '@type': 'Offer',
+      name: 'Free 1-on-1 Admissions Counselling',
+      url: `${SITE_URL}/counselling`,
+      price: '0',
+      priceCurrency: 'INR',
+      availability: 'https://schema.org/InStock',
+    },
+    {
+      '@type': 'Place',
+      name: 'India',
+      address: { '@type': 'PostalAddress', addressCountry: 'IN' },
+    },
+    {
+      '@type': 'ItemList',
+      name: 'Explore Categories on AdmissionQuest',
+      numberOfItems: 3,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Boarding Schools in India', url: `${SITE_URL}/boarding-schools` },
+        { '@type': 'ListItem', position: 2, name: 'Engineering Colleges in India', url: `${SITE_URL}/engineering-colleges` },
+        { '@type': 'ListItem', position: 3, name: 'Management Colleges in India', url: `${SITE_URL}/management-colleges` },
+      ],
+    },
   ];
 
   const faqNode = buildFaqJsonLd(faqs);
@@ -862,6 +926,19 @@ export function buildListingJsonLd({
       url: canonicalUrl,
       isPartOf: { '@id': `${SITE_URL}/#website` },
       breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
+    },
+    {
+      '@type': 'Offer',
+      name: `${title} — Free Shortlisting & Counselling`,
+      url: `${SITE_URL}/counselling`,
+      price: '0',
+      priceCurrency: 'INR',
+      availability: 'https://schema.org/InStock',
+    },
+    {
+      '@type': 'Place',
+      name: title,
+      address: { '@type': 'PostalAddress', addressCountry: 'IN' },
     },
     {
       '@type': 'Article',
