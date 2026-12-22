@@ -262,7 +262,6 @@ export const fetchListingSEO = cache(async function fetchListingSEO(pageKey: str
   try {
     const res = await fetch(`${API_ORIGIN}/api/sections/seo-pages/?page_key=${encodeURIComponent(pageKey)}`, {
       next: { revalidate: 60 },
-      signal: AbortSignal.timeout(4000),
     });
     if (res.ok) {
       const data = await res.json();
@@ -337,10 +336,7 @@ export const fetchInstitutionSEO = cache(async function fetchInstitutionSEO(
 ) {
   try {
     const ep = kind === 'boarding_school' ? `/api/boarding-schools/${slug}/` : `/api/colleges/${slug}/`;
-    const res = await fetch(`${API_ORIGIN}${ep}`, {
-      next: { revalidate: 60 },
-      signal: AbortSignal.timeout(5000),
-    });
+    const res = await fetch(`${API_ORIGIN}${ep}`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -615,8 +611,8 @@ export async function fetchListingInitialData(
 
   try {
     const [listRes, facetRes] = await Promise.allSettled([
-      fetch(`${API_ORIGIN}${endpoint}?${params.toString()}`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) }),
-      fetch(`${API_ORIGIN}${facetEp}?${facetParams.toString()}`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(5000) }),
+      fetch(`${API_ORIGIN}${endpoint}?${params.toString()}`, { next: { revalidate: 60 } }),
+      fetch(`${API_ORIGIN}${facetEp}?${facetParams.toString()}`, { next: { revalidate: 60 } }),
     ]);
     const listJson = listRes.status === 'fulfilled' && listRes.value.ok ? await listRes.value.json() : null;
     const facetJson = facetRes.status === 'fulfilled' && facetRes.value.ok ? await facetRes.value.json() : {};
