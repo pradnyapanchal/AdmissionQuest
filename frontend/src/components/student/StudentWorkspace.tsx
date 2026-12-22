@@ -318,7 +318,7 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
             <div className="flex flex-wrap gap-2 text-[11px]">
               <Link href="/enquire" className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white font-bold">+ Submit School / College Enquiry</Link>
               <Link href="/engineering-colleges" className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Engineering Colleges</Link>
-              <Link href="/mba-colleges" className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Management Colleges</Link>
+              <Link href="/management-colleges" className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Management Colleges</Link>
               <Link href="/boarding-schools" className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Boarding Schools</Link>
               <Link href="/compare" className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-semibold">Compare Institutions</Link>
               <Link href="/account/apply" className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">+ Apply Now</Link>

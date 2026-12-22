@@ -1,6 +1,6 @@
 import React, { cache, Suspense } from 'react';
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { ListingClient } from '@/components/ListingClient';
 import {
   API_ORIGIN,
@@ -54,6 +54,14 @@ function resolveBuiltInListingSlug(slug: string) {
       seo_title: 'Featured Boarding Schools in India 2026: Verified Admissions & Fees',
       seo_description:
         'Explore featured residential and boarding schools across India with verified fee structures, campus facilities, and admission timelines.',
+    },
+    'featured-management-colleges': {
+      institution_type: 'management',
+      featured: true,
+      h1: 'Featured Management & MBA Colleges in India',
+      seo_title: 'Featured Management & MBA Colleges in India 2026: Fees & Placements',
+      seo_description:
+        'Explore featured management and PGDM/MBA business schools across India with verified fee structures, cutoffs, and placement records.',
     },
     'featured-mba-colleges': {
       institution_type: 'management',
@@ -175,10 +183,11 @@ function resolveBuiltInListingSlug(slug: string) {
     },
     'mba-colleges': {
       institution_type: 'management',
-      h1: 'Best MBA & Management Colleges in India',
-      seo_title: 'Best MBA & Management Colleges in India 2026: Fees, CAT Cutoffs & Placements',
+      course: 'MBA',
+      h1: 'Best MBA Colleges in India',
+      seo_title: 'Best MBA Colleges in India 2026: Fees, CAT Cutoffs & Placements',
       seo_description:
-        'Discover top MBA and management colleges in India with verified fee breakdowns, accepted entrance exams and placement reports.',
+        'Discover top MBA colleges in India with verified fee breakdowns, accepted entrance exams and placement reports.',
     },
     'pgdm-colleges': {
       institution_type: 'management',
@@ -407,10 +416,6 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const cleanSlug = decodeURIComponent(slug || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
-  if (cleanSlug === 'management-colleges') {
-    redirect('/mba-colleges');
-  }
   const page = await resolveCustomLandingPage(slug);
   if (!page) return { title: 'Page Not Found | AdmissionQuest' };
   const title = page.seo_title || page.h1 || `${page.page_key} | AdmissionQuest`;
@@ -443,10 +448,6 @@ export default async function DynamicLandingPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const cleanSlug = decodeURIComponent(slug || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
-  if (cleanSlug === 'management-colleges') {
-    redirect('/mba-colleges');
-  }
   const page = await resolveCustomLandingPage(slug);
   if (!page) notFound();
 

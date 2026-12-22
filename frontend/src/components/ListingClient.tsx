@@ -250,7 +250,7 @@ export const ListingClient: React.FC<{
         : targetSection === 'engineering'
           ? 'engineering-colleges'
           : targetSection === 'management'
-            ? 'mba-colleges'
+            ? 'management-colleges'
             : 'colleges';
 
     next.delete('section');
@@ -354,7 +354,7 @@ export const ListingClient: React.FC<{
         : section === 'engineering'
           ? '/engineering-colleges'
           : section === 'management'
-            ? '/mba-colleges'
+            ? '/management-colleges'
             : '/colleges';
     router.replace(base, { scroll: false });
   };
@@ -535,7 +535,7 @@ export const ListingClient: React.FC<{
                 ? section === 'engineering'
                   ? '/engineering-colleges'
                   : section === 'management'
-                    ? '/mba-colleges'
+                    ? '/management-colleges'
                     : '/colleges'
                 : undefined,
           },
@@ -1165,7 +1165,7 @@ export const ListingClient: React.FC<{
                                   : section === 'engineering'
                                     ? 'engineering-colleges'
                                     : section === 'management'
-                                      ? 'mba-colleges'
+                                      ? 'management-colleges'
                                       : 'colleges';
                               let base = `/${prefix}`;
                               if (!checked && prefix !== 'colleges') {

@@ -389,7 +389,7 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
                   <option value="/">Homepage (/)</option>
                   <option value="/boarding-schools">Boarding Schools (/boarding-schools)</option>
                   <option value="/engineering-colleges">Engineering Colleges (/engineering-colleges)</option>
-                  <option value="/mba-colleges">Management / MBA Colleges (/mba-colleges)</option>
+                  <option value="/management-colleges">Management Colleges (/management-colleges)</option>
                 </select>
               </div>
               <div className="flex items-center gap-2">

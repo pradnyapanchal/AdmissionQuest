@@ -243,7 +243,7 @@ export function getLocationHref({
   if (!slug) {
     if (mode === 'boarding_school') return '/boarding-schools';
     if (section === 'engineering') return '/engineering-colleges';
-    if (section === 'management') return '/mba-colleges';
+    if (section === 'management') return '/management-colleges';
     return '/colleges';
   }
   if (city) {
@@ -791,7 +791,7 @@ export function buildOrganizationAndWebsiteJsonLd({
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Boarding Schools in India', url: `${SITE_URL}/boarding-schools` },
         { '@type': 'ListItem', position: 2, name: 'Engineering Colleges in India', url: `${SITE_URL}/engineering-colleges` },
-        { '@type': 'ListItem', position: 3, name: 'MBA & Management Colleges in India', url: `${SITE_URL}/mba-colleges` },
+        { '@type': 'ListItem', position: 3, name: 'Management Colleges in India', url: `${SITE_URL}/management-colleges` },
       ],
     },
   ];

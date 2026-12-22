@@ -66,7 +66,7 @@ export default function ExamsDirectoryPage() {
     };
     if (map[low]) return map[low];
     if (streams.includes('management') && !streams.includes('engineering')) {
-      return '/mba-colleges';
+      return '/management-colleges';
     }
     if (streams.includes('engineering')) {
       return '/engineering-colleges';

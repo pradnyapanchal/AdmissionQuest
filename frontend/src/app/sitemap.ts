@@ -54,7 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   pushEntry('/', 'daily', 1.0);
   pushEntry('/colleges', 'daily', 0.9);
   pushEntry('/engineering-colleges', 'daily', 0.9);
-  pushEntry('/mba-colleges', 'daily', 0.9);
+  pushEntry('/management-colleges', 'daily', 0.9);
   pushEntry('/boarding-schools', 'daily', 0.9);
   pushEntry('/exams', 'weekly', 0.85);
   pushEntry('/scholarships', 'weekly', 0.85);
