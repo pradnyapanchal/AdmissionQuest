@@ -109,6 +109,7 @@ export async function POST(req: NextRequest) {
       const data = await upstream.json().catch(() => ({}));
       const res = NextResponse.json(data, { status: upstream.status });
       res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      if (data?.reason) res.headers.set('X-View-Reason', String(data.reason));
 
       const forwardedProto = (req.headers.get('x-forwarded-proto') || '').split(',')[0]?.trim().toLowerCase();
       const isHttps = req.nextUrl.protocol === 'https:' || forwardedProto === 'https';

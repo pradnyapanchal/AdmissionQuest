@@ -178,7 +178,6 @@ export const ProfileClient: React.FC<{
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       try {
         const token =
-          localStorage.getItem('aq_admin_access_token') ||
           localStorage.getItem('aq_owner_access_token') ||
           localStorage.getItem('aq_access_token');
         if (token) {
