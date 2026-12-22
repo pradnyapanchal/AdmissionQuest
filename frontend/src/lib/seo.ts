@@ -525,6 +525,12 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
         }))
     : [];
 
+  const absMedia = (u?: string | null) => {
+    if (!u) return undefined;
+    if (u.startsWith('http://') || u.startsWith('https://')) return u;
+    return `${SITE_URL}${u.startsWith('/') ? '' : '/'}${u}`;
+  };
+
   const graph: any[] = [
     {
       '@type': 'BreadcrumbList',
@@ -539,8 +545,8 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
       name: data.name,
       alternateName: data.popular_name || undefined,
       url: profileUrl,
-      logo: data.logo || data.logo_url || undefined,
-      image: data.cover_image || data.cover_image_url || undefined,
+      logo: absMedia(data.logo || data.logo_url),
+      image: absMedia(data.cover_image || data.cover_image_url) || `${SITE_URL}/logo.png`,
       description: data.description || data.short_description || undefined,
       telephone: data.phone || undefined,
       email: data.email || undefined,
