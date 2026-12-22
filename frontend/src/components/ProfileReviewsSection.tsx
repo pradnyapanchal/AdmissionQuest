@@ -114,7 +114,9 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
       const tok = getAnyAccessToken();
       if (tok) {
         try {
-          const me = await api.get('/auth/me/');
+          const me = await api.get('/auth/me/', {
+            headers: { Authorization: `Bearer ${tok}` },
+          });
           if (me.data) {
             setUser(me.data);
             return;

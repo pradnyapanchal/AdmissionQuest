@@ -333,9 +333,18 @@ def record_institution_view(request: Any, entity_type: str, obj: Any) -> dict[st
                     actual_views = int(locked.view_count or 0)
 
     except (ProgrammingError, OperationalError):
-        reason = 'migration_pending'
-        actual_views = int(obj.view_count or 0)
-        counted = False
+        try:
+            model_cls.objects.filter(pk=obj.pk).update(
+                view_count=Coalesce(F('view_count'), Value(0)) + 1
+            )
+            obj.refresh_from_db(fields=['view_count'])
+            actual_views = int(obj.view_count or 0)
+            counted = True
+            reason = 'counted_fallback'
+        except Exception:
+            reason = 'migration_pending'
+            actual_views = int(obj.view_count or 0)
+            counted = False
 
     if counted:
         try:

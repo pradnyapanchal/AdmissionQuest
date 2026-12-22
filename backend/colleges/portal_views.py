@@ -528,7 +528,7 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
             avg_r = round(float(agg.get('avg') or 0.0), 1) if cnt > 0 else 0.0
             College.objects.filter(id=rv.college_id).update(rating=avg_r)
         clear_aq_request_display_cache()
-        cache.delete('aq_homepage_aggregate')
+        cache.clear()
         inst = rv.college or rv.boarding_school
         inst_name = inst.name if inst else f'Institution #{rv.college_id or rv.boarding_school_id}'
         owner_ids = []

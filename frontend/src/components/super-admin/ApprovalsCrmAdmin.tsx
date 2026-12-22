@@ -1468,7 +1468,7 @@ export const ApprovalsCrmAdmin: React.FC = () => {
       )}
 
       {subTab === 'reviews' && (
-        <ViewsAndReviewsPanel reviews={reviews} onRefresh={loadAll} setMsg={setMsg} />
+        <ViewsAndReviewsPanel initialSection="reviews" />
       )}
 
       {subTab === 'users' && (
