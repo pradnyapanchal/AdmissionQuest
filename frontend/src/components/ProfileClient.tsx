@@ -1059,9 +1059,9 @@ export const ProfileClient: React.FC<{
 
         <div className="relative z-20 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7 lg:gap-10">
           {/* Info Column (2nd on mobile, 1st on desktop) */}
-          <div className="order-2 lg:order-1 w-full lg:w-[45%] flex flex-col items-center text-center lg:items-start lg:text-left gap-4 sm:gap-5" ref={infoRef}>
+          <div className="order-2 lg:order-1 w-full lg:w-[48%] flex flex-col items-start text-left gap-4 sm:gap-5" ref={infoRef}>
           {/* Overlapping Logo + Campus Mini-Photo / Icon Stack */}
-          <div className="relative w-fit mx-auto lg:mx-0">
+          <div className="relative w-fit">
             <div className="w-[76px] h-[76px] rounded-[18px] bg-white p-1.5 flex items-center justify-center shadow-[0_8px_20px_rgba(10,53,120,.15)] overflow-hidden">
               {data.logo || data.logo_url ? (
                 <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
@@ -1091,7 +1091,7 @@ export const ProfileClient: React.FC<{
           </h1>
 
           {/* White Pill Badges */}
-          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 sm:gap-2.5">
+          <div className="flex flex-wrap items-center justify-start gap-2 sm:gap-2.5">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#9FC6EA] text-[13px] font-bold text-[#0B1B3F]">
               <MapPin className="w-3.5 h-3.5 text-[#0A3578] shrink-0" />
               <span>{[data.city, data.state].filter(Boolean).join(', ')}</span>
@@ -1133,11 +1133,11 @@ export const ProfileClient: React.FC<{
             </div>
           )}
 
-          {/* Key Stats (centered on mobile, left-aligned on desktop) */}
+          {/* Key Stats (left-aligned on mobile and desktop) */}
           {topStats.length > 0 && (
-            <div className="flex flex-wrap items-start justify-center lg:justify-start gap-6 sm:gap-8 w-full max-w-[540px] mx-auto lg:mx-0 pt-1">
+            <div className="flex flex-wrap items-start justify-start gap-6 sm:gap-8 w-full max-w-[540px] pt-1">
               {topStats.slice(0, 3).map((s) => (
-                <div key={s.label} className="text-center lg:text-left">
+                <div key={s.label} className="text-left">
                   <div className="text-[13px] font-semibold text-[#2B466E] mb-1">
                     {s.label}
                   </div>
@@ -1149,14 +1149,14 @@ export const ProfileClient: React.FC<{
             </div>
           )}
 
-          {/* Executive Pill/Rounded-Rectangle Action Buttons Row with Icons */}
-          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-3 pt-1">
+          {/* Executive Pill/Rounded-Rectangle Action Buttons Row with Icons (single row) */}
+          <div className="flex flex-nowrap items-center justify-start gap-2 sm:gap-2.5 pt-1 w-full overflow-x-auto no-scrollbar pb-1">
             <button
               type="button"
               onClick={() => document.getElementById('profile-counselling-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-xl bg-gradient-to-r from-[#f97316] to-[#ea580c] hover:brightness-105 text-white text-[14.5px] font-bold shadow-[0_10px_22px_rgba(249,115,22,.32)] transition cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 sm:px-4 rounded-xl bg-gradient-to-r from-[#f97316] to-[#ea580c] hover:brightness-105 text-white text-[13px] sm:text-[13.5px] font-bold shadow-[0_10px_22px_rgba(249,115,22,.32)] transition cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Mail className="w-4 h-4 shrink-0" />
+              <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Enquire now</span>
             </button>
 
@@ -1164,29 +1164,29 @@ export const ProfileClient: React.FC<{
               type="button"
               aria-pressed={shortlisted}
               onClick={toggleShortlist}
-              className={`inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl border-[1.5px] text-[14.5px] font-bold transition shadow-xs cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 sm:px-4 rounded-xl border-[1.5px] text-[13px] sm:text-[13.5px] font-bold transition shadow-xs cursor-pointer whitespace-nowrap shrink-0 ${
                 shortlisted
                   ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white'
                   : 'bg-white border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff]'
               }`}
             >
-              <Heart className={`w-4 h-4 shrink-0 ${shortlisted ? 'fill-white' : ''}`} />
+              <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${shortlisted ? 'fill-white' : ''}`} />
               <span>{shortlisted ? 'Shortlisted' : 'Shortlist'}</span>
             </button>
 
             <Link
               href={`${backHref}?search=${encodeURIComponent(data.city || '')}`}
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[14.5px] font-bold shadow-xs transition no-underline"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 sm:px-4 rounded-xl bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[13px] sm:text-[13.5px] font-bold shadow-xs transition no-underline whitespace-nowrap shrink-0"
             >
-              <BarChart3 className="w-4 h-4 shrink-0" />
+              <BarChart3 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Compare</span>
             </Link>
 
             <Link
               href={`/institution/register?claim=1&id=${encodeURIComponent(String(data.id || ''))}&institution=${encodeURIComponent(data.name || '')}&slug=${encodeURIComponent(slug)}&kind=${encodeURIComponent(kind)}&city=${encodeURIComponent(data.city || '')}&state=${encodeURIComponent(data.state || '')}`}
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[14.5px] font-bold shadow-xs transition no-underline"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 sm:px-4 rounded-xl bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[13px] sm:text-[13.5px] font-bold shadow-xs transition no-underline whitespace-nowrap shrink-0"
             >
-              <Award className="w-4 h-4 shrink-0" />
+              <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Claim {kind === 'boarding_school' ? 'school' : 'college'}</span>
             </Link>
 
@@ -1194,9 +1194,9 @@ export const ProfileClient: React.FC<{
               <button
                 type="button"
                 onClick={() => window.open(brochureUrl, '_blank', 'noopener,noreferrer')}
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[14.5px] font-bold shadow-xs transition cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 sm:px-4 rounded-xl bg-white border-[1.5px] border-[#0A3578] text-[#0A3578] hover:bg-[#eff6ff] text-[13px] sm:text-[13.5px] font-bold shadow-xs transition cursor-pointer whitespace-nowrap shrink-0"
               >
-                <BookOpen className="w-4 h-4 shrink-0" />
+                <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 <span>Brochure</span>
               </button>
             )}
@@ -1204,7 +1204,7 @@ export const ProfileClient: React.FC<{
         </div>
 
           {/* Cover Image with Clean Rectangular Frame & Crisp Borders (1st on mobile, right on desktop) */}
-          <div className="order-1 lg:order-2 relative w-full lg:w-[53%] flex justify-center lg:justify-end">
+          <div className="order-1 lg:order-2 relative w-full lg:w-[50%] flex justify-center lg:justify-end">
             <div className="relative w-full max-w-[680px] h-[230px] sm:h-[360px] lg:h-[450px] rounded-2xl overflow-hidden bg-[#DCEEFB] border-[3px] border-white ring-1 ring-[#9FC6EA]/75 shadow-[0_24px_56px_-14px_rgba(8,33,79,0.26)]">
               {coverImg ? (
                 <img
