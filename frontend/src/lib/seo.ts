@@ -993,3 +993,84 @@ export function buildListingJsonLd({
     '@graph': graph,
   };
 }
+
+export function buildSimplePageJsonLd({
+  title,
+  description,
+  path,
+  breadcrumbName,
+  pageType = 'WebPage',
+  items,
+}: {
+  title: string;
+  description: string;
+  path: string;
+  breadcrumbName?: string;
+  pageType?: 'WebPage' | 'AboutPage' | 'CollectionPage' | 'FAQPage' | 'ContactPage';
+  items?: Array<{ name: string; url: string }>;
+}) {
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  const pageUrl = `${SITE_URL}${cleanPath === '/' ? '' : cleanPath}`;
+  const orgId = `${SITE_URL}/#organization`;
+  const siteId = `${SITE_URL}/#website`;
+
+  const graph: Record<string, any>[] = [
+    {
+      '@type': ['Organization', 'EducationalOrganization'],
+      '@id': orgId,
+      name: 'AdmissionQuest',
+      url: `${SITE_URL}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${SITE_URL}/logo.png`,
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': siteId,
+      name: 'AdmissionQuest',
+      url: `${SITE_URL}/`,
+      publisher: { '@id': orgId },
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${SITE_URL}/colleges?search={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    {
+      '@type': pageType,
+      '@id': `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: title,
+      description,
+      isPartOf: { '@id': siteId },
+      about: { '@id': orgId },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: breadcrumbName || title, item: pageUrl },
+      ],
+    },
+  ];
+
+  if (Array.isArray(items) && items.length > 0) {
+    graph.push({
+      '@type': 'ItemList',
+      name: title,
+      numberOfItems: items.length,
+      itemListElement: items.slice(0, 25).map((it, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: it.name,
+        url: it.url.startsWith('http') ? it.url : `${SITE_URL}${it.url.startsWith('/') ? '' : '/'}${it.url}`,
+      })),
+    });
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  };
+}

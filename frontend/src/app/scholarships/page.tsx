@@ -6,6 +6,7 @@ import { Award, MapPin, Search } from 'lucide-react';
 import { api } from '@/lib/api';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
+import { buildSimplePageJsonLd } from '@/lib/seo';
 
 interface ScholarshipRow {
   id: number;
@@ -53,6 +54,25 @@ export default function ScholarshipsDirectoryPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#f0f6ff] via-[#f8fbff] to-white text-[#0b1e4d]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            buildSimplePageJsonLd({
+              title: 'College Scholarships & Merit Financial Aid in India | AdmissionQuest',
+              description:
+                'Discover verified college scholarships, merit waivers, and financial aid across Engineering and Management institutes in India.',
+              path: '/scholarships',
+              breadcrumbName: 'Scholarships',
+              pageType: 'CollectionPage',
+              items: items.slice(0, 20).map((it) => ({
+                name: `${it.name}${it.college__name ? ` - ${it.college__name}` : ''}`,
+                url: `/college/${it.college__slug}-scholarships`,
+              })),
+            })
+          ),
+        }}
+      />
       <SiteHeader />
 
       <main className="flex-1 pt-24 pb-16 px-4 sm:px-6 lg:px-10 max-w-7xl mx-auto w-full space-y-8">

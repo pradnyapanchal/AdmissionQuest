@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { AboutClient } from '@/components/AboutClient';
-import { SITE_URL } from '@/lib/seo';
+import { buildSimplePageJsonLd, SITE_URL } from '@/lib/seo';
 
 export const revalidate = 60;
 
@@ -45,5 +45,18 @@ async function fetchAboutSSR() {
 
 export default async function AboutPage() {
   const { stats, cfg, entries } = await fetchAboutSSR();
-  return <AboutClient initialStats={stats} initialCfg={cfg} initialEntries={entries} />;
+  const jsonLd = buildSimplePageJsonLd({
+    title: 'About AdmissionQuest – Verified Boarding Schools & Colleges in India',
+    description:
+      'Learn how AdmissionQuest helps students and parents compare verified Engineering Colleges, Management B-Schools, and Residential Boarding Schools across India.',
+    path: '/about',
+    breadcrumbName: 'About Us',
+    pageType: 'AboutPage',
+  });
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <AboutClient initialStats={stats} initialCfg={cfg} initialEntries={entries} />
+    </>
+  );
 }

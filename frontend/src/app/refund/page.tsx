@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { LegalDocumentClient } from '@/components/LegalDocumentClient';
-import { SITE_URL } from '@/lib/seo';
+import { buildSimplePageJsonLd, SITE_URL } from '@/lib/seo';
 
 export const revalidate = 60;
 
@@ -40,8 +40,16 @@ async function fetchLegalDoc(slug: string) {
 
 export default async function RefundPage() {
   const ssr = await fetchLegalDoc('legal-refund');
+  const jsonLd = buildSimplePageJsonLd({
+    title: ssr?.title || 'Refund & Cancellation Policy – AdmissionQuest',
+    description: 'Subscription billing, cancellation, and refund rules for AdmissionQuest partner institutions.',
+    path: '/refund',
+    breadcrumbName: 'Refund Policy',
+  });
   return (
-    <LegalDocumentClient
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <LegalDocumentClient
       slug="legal-refund"
       defaultTitle="Refund & Cancellation Policy"
       subtitle="Subscription billing, cancellation, and refund rules for AdmissionQuest partner institutions."
@@ -59,5 +67,6 @@ export default async function RefundPage() {
         },
       ]}
     />
+    </>
   );
 }

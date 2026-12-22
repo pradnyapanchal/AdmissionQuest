@@ -10,6 +10,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { FeaturedListingCarousel } from '@/components/FeaturedListingCarousel';
 import { NotificationBell } from '@/components/NotificationBell';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
+import { buildSimplePageJsonLd } from '@/lib/seo';
 import '@/styles/listing-light-theme.css';
 
 interface TopList {
@@ -54,6 +55,22 @@ export default function TopSchoolsPage() {
     >
       {/* Unified Shared AdmissionQuest Navigation Header */}
       <SiteHeader />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            buildSimplePageJsonLd({
+              title: 'Top Ranked Colleges & Boarding Schools in India | AdmissionQuest',
+              description:
+                'Data-driven rankings evaluated by verified fee structures, placement packages, faculty ratios, campus infrastructure, and genuine reviews.',
+              path: '/top-schools',
+              breadcrumbName: 'Top Schools & Colleges',
+              pageType: 'CollectionPage',
+              items: lists.slice(0, 20).map((l) => ({ name: l.title, url: `/top-schools/${l.slug}` })),
+            })
+          ),
+        }}
+      />
 
       {/* Band 1: Light Ice-Blue Hero Banner Matching Homepage Theme */}
       <header className="w-full relative overflow-hidden py-5 sm:py-7 bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] border-b border-[#bfdbfe] text-[#0b1e4d]">

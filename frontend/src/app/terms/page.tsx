@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { LegalDocumentClient } from '@/components/LegalDocumentClient';
-import { SITE_URL } from '@/lib/seo';
+import { buildSimplePageJsonLd, SITE_URL } from '@/lib/seo';
 
 export const revalidate = 60;
 
@@ -42,8 +42,16 @@ async function fetchLegalDoc(slug: string) {
 
 export default async function TermsPage() {
   const ssr = await fetchLegalDoc('legal-terms');
+  const jsonLd = buildSimplePageJsonLd({
+    title: ssr?.title || 'Terms of Use – AdmissionQuest',
+    description: 'Platform terms governing students, parents, and partner institutions on AdmissionQuest.',
+    path: '/terms',
+    breadcrumbName: 'Terms of Use',
+  });
   return (
-    <LegalDocumentClient
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <LegalDocumentClient
       slug="legal-terms"
       defaultTitle="Terms of Use"
       subtitle="Platform terms governing students, parents, and partner institutions on AdmissionQuest."
@@ -61,5 +69,6 @@ export default async function TermsPage() {
         },
       ]}
     />
+    </>
   );
 }

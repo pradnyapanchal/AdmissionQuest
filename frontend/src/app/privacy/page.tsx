@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { LegalDocumentClient } from '@/components/LegalDocumentClient';
-import { SITE_URL } from '@/lib/seo';
+import { buildSimplePageJsonLd, SITE_URL } from '@/lib/seo';
 
 export const revalidate = 60;
 
@@ -42,8 +42,16 @@ async function fetchLegalDoc(slug: string) {
 
 export default async function PrivacyPage() {
   const ssr = await fetchLegalDoc('legal-privacy');
+  const jsonLd = buildSimplePageJsonLd({
+    title: ssr?.title || 'Privacy Policy – AdmissionQuest',
+    description: 'How AdmissionQuest protects student, parent, and institution data.',
+    path: '/privacy',
+    breadcrumbName: 'Privacy Policy',
+  });
   return (
-    <LegalDocumentClient
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <LegalDocumentClient
       slug="legal-privacy"
       defaultTitle="Privacy Policy"
       subtitle="How AdmissionQuest protects student, parent, and institution data."
@@ -61,5 +69,6 @@ export default async function PrivacyPage() {
         },
       ]}
     />
+    </>
   );
 }

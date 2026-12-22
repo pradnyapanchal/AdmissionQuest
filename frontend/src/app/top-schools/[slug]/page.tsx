@@ -10,6 +10,7 @@ import { FeaturedListingCarousel } from '@/components/FeaturedListingCarousel';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
+import { buildSimplePageJsonLd } from '@/lib/seo';
 import '@/styles/listing-light-theme.css';
 
 interface RelatedTable {
@@ -79,6 +80,24 @@ export default function TopListDetailPage() {
       }}
     >
       <SiteHeader />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            buildSimplePageJsonLd({
+              title: list?.seo_title || list?.title || 'Top Ranked Institutions | AdmissionQuest',
+              description: seoParagraph || 'Curated ranking of verified colleges and boarding schools in India.',
+              path: `/top-schools/${slug}`,
+              breadcrumbName: list?.title || 'Top Schools List',
+              pageType: 'CollectionPage',
+              items: rankedInstitutions.slice(0, 20).map((inst: any) => ({
+                name: inst.name,
+                url: inst._kind === 'boarding_school' ? `/boarding-school/${inst.slug}` : `/college/${inst.slug}`,
+              })),
+            })
+          ),
+        }}
+      />
 
       {/* Compact Light Listing Hero Header */}
       <header className="border-b border-[#bfdbfe] bg-gradient-to-br from-[#eef4fd] via-[#f8fbff] to-[#e4efff] py-5 sm:py-6">

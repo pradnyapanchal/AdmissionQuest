@@ -73,11 +73,30 @@ export function PublicPageShell({
             '@context': 'https://schema.org',
             '@graph': [
               {
+                '@type': ['Organization', 'EducationalOrganization'],
+                '@id': `${SITE_URL}/#organization`,
+                name: 'AdmissionQuest',
+                url: `${SITE_URL}/`,
+                logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` },
+              },
+              {
+                '@type': 'WebSite',
+                '@id': `${SITE_URL}/#website`,
+                name: 'AdmissionQuest',
+                url: `${SITE_URL}/`,
+                publisher: { '@id': `${SITE_URL}/#organization` },
+                potentialAction: {
+                  '@type': 'SearchAction',
+                  target: `${SITE_URL}/colleges?search={search_term_string}`,
+                  'query-input': 'required name=search_term_string',
+                },
+              },
+              {
                 '@type': 'WebPage',
                 name: cmsTitle || title,
                 description: cmsSubtitle || subtitle || '',
                 url: `${SITE_URL}${pathname}`,
-                isPartOf: { '@type': 'WebSite', name: 'AdmissionQuest', url: `${SITE_URL}/` },
+                isPartOf: { '@id': `${SITE_URL}/#website` },
               },
               {
                 '@type': 'BreadcrumbList',
