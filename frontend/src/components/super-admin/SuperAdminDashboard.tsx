@@ -2250,13 +2250,12 @@ export const SuperAdminDashboard: React.FC = () => {
                   <input value={cms.site_config?.office_address_2 || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), office_address_2: e.target.value } })} placeholder="New Delhi — 110001, India" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">Office Address Pin / Logo Icon URL <span className="font-normal text-slate-400">(optional custom PNG/SVG icon; blank = default pin)</span></label>
-                  <div className="flex items-center gap-2">
-                    {cms.site_config?.office_address_icon_url && (
-                      <img src={cms.site_config.office_address_icon_url} alt="Address icon" className="h-7 w-7 rounded border border-slate-200 object-contain bg-slate-900 p-0.5 shrink-0" />
-                    )}
-                    <input value={cms.site_config?.office_address_icon_url || ''} onChange={(e) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), office_address_icon_url: e.target.value } })} placeholder="https://... or /pin.png (optional)" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs" />
-                  </div>
+                  <ImageUploadField
+                    label="Office Address Pin / Logo Icon (optional custom PNG/SVG; blank = default pin)"
+                    value={cms.site_config?.office_address_icon_url || ''}
+                    onChange={(url) => setCms({ ...cms, site_config: { ...(cms.site_config || {}), office_address_icon_url: url } })}
+                    placeholder="https://... or /pin.png or upload image"
+                  />
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">Footer Tagline</label>
@@ -2536,55 +2535,53 @@ export const SuperAdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* Popular Cities Custom Image URLs */}
+            {/* Popular Cities Custom Image Uploads */}
             <div className={cmsSection === 'sections' ? 'border-t border-slate-200 pt-5 space-y-3' : 'hidden'}>
               <h3 className="text-base font-semibold text-slate-900">Popular Cities — Card Images</h3>
-              <p className="text-xs text-slate-500">Set custom image URLs (or /cities/name.jpg) for any city card on the homepage.</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <p className="text-xs text-slate-500">Upload an image or set a custom image URL (or /cities/name.jpg) for any city card on the homepage.</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {Array.from(new Set([
                   'Bengaluru', 'Hyderabad', 'Indore', 'Bhopal', 'Lucknow',
                   'Greater Noida', 'Ghaziabad', 'Meerut', 'Mumbai', 'Delhi',
                   ...Object.keys(cms.city_images || {}),
                 ])).map((city) => (
-                  <div key={city} className="flex items-center gap-2">
-                    <span className="w-32 text-xs font-medium text-slate-700 shrink-0">{city}</span>
-                    <input
+                  <div key={city} className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <ImageUploadField
+                      label={city}
                       value={(cms.city_images || {})[city] || ''}
-                      onChange={(e) =>
+                      onChange={(url) =>
                         setCms({
                           ...cms,
-                          city_images: { ...(cms.city_images || {}), [city]: e.target.value },
+                          city_images: { ...(cms.city_images || {}), [city]: url },
                         })
                       }
-                      placeholder="Image URL (optional override)"
-                      className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+                      placeholder={`/cities/${city.toLowerCase().replace(/\s+/g, '-')}.jpg or upload`}
                     />
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Popular Courses Custom Image URLs */}
+            {/* Popular Courses Custom Image Uploads */}
             <div className={cmsSection === 'sections' ? 'border-t border-slate-200 pt-5 space-y-3' : 'hidden'}>
               <h3 className="text-base font-semibold text-slate-900">Popular Courses — Card Images</h3>
-              <p className="text-xs text-slate-500">Add optional thumbnail/banner image URLs for Popular Course cards on the homepage.</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <p className="text-xs text-slate-500">Upload an image or add an optional thumbnail/banner URL for Popular Course cards on the homepage.</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {Array.from(new Set([
                   'B.Tech', 'BBA', 'M.Tech', 'PGDM', 'MBA', 'B.E.', 'BCA', 'MCA', 'B.Com',
                   ...Object.keys(cms.course_images || {}).filter((k) => k !== '_site_config'),
                 ])).map((course) => (
-                  <div key={course} className="flex items-center gap-2">
-                    <span className="w-32 text-xs font-medium text-slate-700 shrink-0">{course}</span>
-                    <input
+                  <div key={course} className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <ImageUploadField
+                      label={course}
                       value={(cms.course_images || {})[course] || ''}
-                      onChange={(e) =>
+                      onChange={(url) =>
                         setCms({
                           ...cms,
-                          course_images: { ...(cms.course_images || {}), [course]: e.target.value },
+                          course_images: { ...(cms.course_images || {}), [course]: url },
                         })
                       }
-                      placeholder="Image URL (optional)"
-                      className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+                      placeholder="Upload image or paste URL (optional)"
                     />
                   </div>
                 ))}
