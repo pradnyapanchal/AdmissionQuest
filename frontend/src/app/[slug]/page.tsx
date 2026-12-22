@@ -295,7 +295,9 @@ function resolveBuiltInListingSlug(slug: string) {
       seo_title: bundled?.seo_title || `Best ${label} in ${locName} for 2027-28 Session | AdmissionQuest`,
       seo_description:
         bundled?.seo_description ||
-        `Find complete list of Best ${label} in ${locName}. Get detailed info on Admissions, Annual Fees, Address, Contact No., and Updates for 2027-28 Session.`,
+        (institution_type === 'boarding_school'
+          ? `Find Complete list of Best Boarding Schools in ${locName}. Get detailed info on Boarding Admissions, Annual Fees, Address, Contact No., Latest News and Admission Updates for 2027 - 2028.`
+          : `Find complete list of Best ${label} in ${locName}. Get detailed info on Admissions, Annual Fees, Address, Contact No., and Updates for 2027-28 Session.`),
     };
   }
   return null;

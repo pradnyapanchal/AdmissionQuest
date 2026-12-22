@@ -390,11 +390,8 @@ export function buildListingSEO({
   if (mode === 'boarding_school') {
     const loc = city && state ? `${city}, ${state}` : city || state || 'India';
     return {
-      title: `Best Boarding Schools in ${loc} 2026: Fees, Boards & Facilities`.slice(0, 68),
-      description: `Discover ${count > 0 ? count : 'verified'} boarding schools in ${loc}. Compare CBSE, ICSE, IB & IGCSE boards, annual fees, hostel facilities, and admissions.`.slice(
-        0,
-        160
-      ),
+      title: `Best Boarding Schools in ${loc} for 2027-28 Session | AdmissionQuest`,
+      description: `Find Complete list of Best Boarding Schools in ${loc}. Get detailed info on Boarding Admissions, Annual Fees, Address, Contact No., Latest News and Admission Updates for 2027 - 2028.`,
     };
   }
 
