@@ -967,50 +967,12 @@ export function buildListingJsonLd({
       name: title,
       url: canonicalUrl,
       numberOfItems: items.length,
-      itemListElement: items.slice(0, 25).map((it, idx) => {
-        const itemUrl = `${SITE_URL}/${mode === 'boarding_school' ? 'boarding-school' : 'college'}/${it.slug}`;
-        const hasRating = Number(it.rating) > 0 && Number(it.reviews_count) > 0;
-        return {
-          '@type': 'ListItem',
-          position: idx + 1,
-          name: it.name,
-          url: itemUrl,
-          item: {
-            '@type': itemType,
-            '@id': itemUrl,
-            name: it.name,
-            description:
-              (it.short_description || '').trim() ||
-              `${it.name} in ${[it.city, it.state].filter(Boolean).join(', ') || 'India'} — verified fees, admissions, and campus details on AdmissionQuest.`,
-            url: itemUrl,
-            logo: absMedia(it.logo || it.logo_url) || `${SITE_URL}/logo.png`,
-            image: absMedia(it.cover_image || it.cover_image_url || it.logo || it.logo_url) || `${SITE_URL}/logo.png`,
-            ...(it.city || it.state || it.address
-              ? {
-                  address: {
-                    '@type': 'PostalAddress',
-                    ...(it.address || it.city ? { streetAddress: it.address || it.city } : {}),
-                    ...(it.city ? { addressLocality: it.city } : {}),
-                    ...(it.state ? { addressRegion: it.state } : {}),
-                    ...(it.pincode ? { postalCode: String(it.pincode) } : {}),
-                    addressCountry: 'IN',
-                  },
-                }
-              : {}),
-            ...(hasRating
-              ? {
-                  aggregateRating: {
-                    '@type': 'AggregateRating',
-                    ratingValue: Number(it.rating).toFixed(1),
-                    reviewCount: Number(it.reviews_count),
-                    bestRating: '5',
-                    worstRating: '1',
-                  },
-                }
-              : {}),
-          },
-        };
-      }),
+      itemListElement: items.slice(0, 25).map((it, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: it.name,
+        url: `${SITE_URL}/${mode === 'boarding_school' ? 'boarding-school' : 'college'}/${it.slug}`,
+      })),
     },
   ];
 
