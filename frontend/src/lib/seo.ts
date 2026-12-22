@@ -497,20 +497,6 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
         }))
     : [];
 
-  const coursesArr =
-    kind !== 'boarding_school' && Array.isArray(data.courses)
-      ? data.courses
-          .filter((c: any) => c && (c.name || c.degree))
-          .slice(0, 10)
-          .map((c: any) => ({
-            '@type': 'Course',
-            name: c.name || c.degree,
-            description: c.specialization || c.eligibility || undefined,
-            provider: { '@type': 'CollegeOrUniversity', name: data.name, sameAs: profileUrl },
-            ...(c.duration ? { timeRequired: String(c.duration) } : {}),
-          }))
-      : [];
-
   const faqsArr = Array.isArray(data.faqs)
     ? data.faqs
         .filter((f: any) => f && (f.question || f.q) && (f.answer || f.a))
@@ -533,12 +519,47 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
 
   const graph: any[] = [
     {
+      '@type': ['Organization', 'EducationalOrganization'],
+      '@id': `${SITE_URL}/#organization`,
+      name: 'AdmissionQuest',
+      url: `${SITE_URL}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${SITE_URL}/logo.png`,
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      name: 'AdmissionQuest',
+      url: `${SITE_URL}/`,
+      publisher: { '@id': `${SITE_URL}/#organization` },
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: `${SITE_URL}/colleges?search={search_term_string}`,
+        },
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    {
       '@type': 'BreadcrumbList',
+      '@id': `${profileUrl}#breadcrumb`,
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
         { '@type': 'ListItem', position: 2, name: parentName, item: parentUrl },
         { '@type': 'ListItem', position: 3, name: data.name, item: profileUrl },
       ],
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${profileUrl}#webpage`,
+      name: `${data.name} — Fees, Admissions, Courses & Reviews`,
+      description: data.short_description || data.description?.slice(0, 160) || `${data.name} in ${data.city}, ${data.state}`,
+      url: profileUrl,
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      breadcrumb: { '@id': `${profileUrl}#breadcrumb` },
     },
     {
       '@type': kind === 'boarding_school' ? 'School' : 'CollegeOrUniversity',
@@ -579,7 +600,6 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
           }
         : {}),
       ...(reviewsArr.length > 0 ? { review: reviewsArr } : {}),
-      ...(coursesArr.length > 0 ? { hasCourse: coursesArr } : {}),
       ...(sameAs.length > 0 ? { sameAs } : {}),
     },
   ];
