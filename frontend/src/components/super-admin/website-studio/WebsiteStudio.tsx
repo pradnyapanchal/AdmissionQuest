@@ -34,6 +34,7 @@ import { ImageUploadField } from '@/components/ImageUploadField';
 import { ColorPaletteButton } from '@/components/ColorPaletteButton';
 import { SiteThemeSectionsStudio } from '../SiteThemeSectionsStudio';
 import { ColorField } from './ColorField';
+import { HomepageOverviewPanel } from './HomepageOverviewPanel';
 import { LivePreviewPanel } from './LivePreviewPanel';
 import { SectionCard } from './SectionCard';
 import { SettingsSidebar, type StudioGroupId } from './SettingsSidebar';
@@ -107,7 +108,7 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
   onOpenHistory,
   visible,
 }) => {
-  const [activeGroup, setActiveGroup] = useState<StudioGroupId>('brand');
+  const [activeGroup, setActiveGroup] = useState<StudioGroupId>('overview');
   const [previewCollapsed, setPreviewCollapsed] = useState(false);
   const [siteModalOpen, setSiteModalOpen] = useState(false);
   const [siteModalRoute, setSiteModalRoute] = useState('/');
@@ -432,6 +433,14 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
       <div className={`aq-studio-grid ${previewCollapsed ? 'is-preview-collapsed' : ''}`}>
 
         <div className="min-w-0 w-full space-y-5">
+          {/* OVERVIEW: ALL HOMEPAGE SECTIONS MAP */}
+          {activeGroup === 'overview' && (
+            <HomepageOverviewPanel
+              cms={cms}
+              onJump={(group, fieldId) => jumpToSetting({ key: '', label: '', group, fieldId })}
+            />
+          )}
+
           {/* A. BRAND IDENTITY */}
           {activeGroup === 'brand' && (
             <SectionCard
@@ -538,8 +547,13 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
             >
               {/* Sub-card 1: Hero Text */}
               <div id="field-text-hero" className={`aq-studio-subcard space-y-4 ${hl('field-text-hero')}`}>
-                <div className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--studio-accent)' }}>
-                  Hero Text
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--studio-accent)' }}>
+                    Hero Text
+                  </div>
+                  <span className="text-[11px] font-semibold" style={{ color: 'var(--studio-muted)' }}>
+                    📍 Appears at: Top of Homepage (Hero Banner)
+                  </span>
                 </div>
                 <div className="aq-studio-fields-grid-3">
                   <div className="aq-studio-field-wrap">
@@ -575,8 +589,13 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
 
               {/* Sub-card 2: Choose Your Path */}
               <div id="field-text-paths" className={`aq-studio-subcard space-y-4 ${hl('field-text-paths')}`}>
-                <div className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--studio-accent)' }}>
-                  &ldquo;Choose Your Path&rdquo; Text
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--studio-accent)' }}>
+                    &ldquo;Choose Your Path&rdquo; Text
+                  </div>
+                  <span className="text-[11px] font-semibold" style={{ color: 'var(--studio-muted)' }}>
+                    📍 Appears at: Section #2 (3 Category Cards)
+                  </span>
                 </div>
                 <div className="aq-studio-fields-grid">
                   <div className="aq-studio-field-wrap">
@@ -616,8 +635,13 @@ export const WebsiteStudio: React.FC<WebsiteStudioProps> = ({
 
               {/* Sub-card 3: Counselling, Browse, Exams, Scholarships, About & FAQ */}
               <div id="field-text-counselling" className={`aq-studio-subcard space-y-4 ${hl('field-text-counselling')}`}>
-                <div className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--studio-accent)' }}>
-                  Counselling, Browse, Exams, Scholarships, About &amp; FAQ Copy
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--studio-accent)' }}>
+                    Counselling, Browse, Exams, Scholarships, About &amp; FAQ Copy
+                  </div>
+                  <span className="text-[11px] font-semibold" style={{ color: 'var(--studio-muted)' }}>
+                    📍 Appears at: Mid &amp; Lower Homepage Sections
+                  </span>
                 </div>
                 <div className="aq-studio-fields-grid">
                   <div className="aq-studio-field-wrap">

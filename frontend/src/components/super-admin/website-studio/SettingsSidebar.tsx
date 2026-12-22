@@ -2,6 +2,7 @@
 
 import React from 'react';
 import {
+  LayoutGrid,
   Sparkles,
   Type,
   Palette,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 
 export type StudioGroupId =
+  | 'overview'
   | 'brand'
   | 'text'
   | 'theme'
@@ -30,6 +32,7 @@ export interface StudioGroupDef {
 }
 
 export const STUDIO_GROUPS: StudioGroupDef[] = [
+  { id: 'overview', label: 'All Homepage Sections', shortDesc: 'Complete section-by-section map', accent: 'blue' },
   { id: 'brand', label: 'Brand Identity', shortDesc: 'Logo, favicon & site name', accent: 'blue' },
   { id: 'text', label: 'Homepage Text', shortDesc: 'Hero, paths, steps & headings', accent: 'emerald' },
   { id: 'theme', label: 'Colors & Theme', shortDesc: 'Palettes, swatches & fonts', accent: 'purple' },
@@ -41,6 +44,7 @@ export const STUDIO_GROUPS: StudioGroupDef[] = [
 ];
 
 const ICONS: Record<StudioGroupId, React.ReactNode> = {
+  overview: <LayoutGrid className="w-4 h-4 shrink-0" />,
   brand: <Sparkles className="w-4 h-4 shrink-0" />,
   text: <Type className="w-4 h-4 shrink-0" />,
   theme: <Palette className="w-4 h-4 shrink-0" />,
