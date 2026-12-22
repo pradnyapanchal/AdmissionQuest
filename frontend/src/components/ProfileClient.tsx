@@ -1093,8 +1093,8 @@ export const ProfileClient: React.FC<{
             {data.name}
           </h1>
 
-          {/* White Pill Badges */}
-          <div className="flex flex-wrap items-center justify-start sm:justify-center lg:justify-start gap-2">
+          {/* Mobile & Tablet Pill Badges (unchanged) */}
+          <div className="flex lg:hidden flex-wrap items-center justify-start sm:justify-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#9FC6EA] text-[13px] font-bold text-[#0B1B3F]">
               <MapPin className="w-3.5 h-3.5 text-[#0A3578] shrink-0" />
               <span>{[data.city, data.state].filter(Boolean).join(', ')}</span>
@@ -1119,6 +1119,81 @@ export const ProfileClient: React.FC<{
                 {Number(data.reviews_count).toLocaleString('en-IN')} reviews
               </span>
             )}
+          </div>
+
+          {/* Desktop Address + Inline Meta Row (Accord School style) */}
+          <div className="hidden lg:flex flex-col gap-2 w-full">
+            <div className="flex items-start gap-1.5 text-[14px] font-medium text-[#1F3559]">
+              <MapPin className="w-4 h-4 text-[#F97316] shrink-0 mt-0.5" />
+              <span>
+                {[data.address, data.city, data.state, data.pincode].filter(Boolean).join(', ')}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-semibold text-[#0B1B3F]">
+              {kind === 'boarding_school' ? (
+                <>
+                  {Array.isArray(data.boards) && data.boards.length > 0 && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <BookOpen className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                      <span>{data.boards.join(', ')}</span>
+                    </span>
+                  )}
+                  {data.grades_offered && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <GraduationCap className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                      <span>{data.grades_offered}</span>
+                    </span>
+                  )}
+                  {data.gender_type && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                      <span>{data.gender_type}</span>
+                    </span>
+                  )}
+                  {data.boarding_type && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Home className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                      <span>{data.boarding_type}</span>
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  {data.ownership && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Building2 className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                      <span>{data.ownership}</span>
+                    </span>
+                  )}
+                  {(data.affiliation || (Array.isArray(data.accreditations) && data.accreditations.length > 0)) && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <GraduationCap className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                      <span>{data.affiliation || data.accreditations[0]}</span>
+                    </span>
+                  )}
+                  {data.established_year && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
+                      <span>Est. {data.established_year}</span>
+                    </span>
+                  )}
+                </>
+              )}
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/90 border border-[#9FC6EA] text-[12px] font-bold text-[#08214F]">
+                <Eye className="w-3.5 h-3.5 text-[#0A3578]" />
+                <span>{viewCount.toLocaleString('en-IN')} {viewCount === 1 ? 'view' : 'views'}</span>
+              </span>
+              {Number(data.rating) > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F97316] text-white text-[12px] font-bold shadow-xs">
+                  ★ {Number(data.rating).toFixed(1)}
+                </span>
+              )}
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/90 border border-[#9FC6EA] text-[12px] font-bold text-[#0d9488]">
+                {Number(data.reviews_count ?? 0) > 0
+                  ? `${Number(data.reviews_count).toLocaleString('en-IN')} reviews`
+                  : 'No reviews yet'}
+              </span>
+            </div>
           </div>
           </div>
           </div>
