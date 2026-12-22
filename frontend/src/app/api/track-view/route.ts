@@ -12,17 +12,24 @@ function pickAbsoluteUrl(candidate: string | undefined): string {
   return val.replace(/\/+$/, '');
 }
 
-function getBackendApiBase(): string {
+function getBackendApiCandidates(): string[] {
   // Prefer explicit server-side URLs or NEXT_PUBLIC_API_ORIGIN (matches next.config.ts & page.tsx); ignore relative "/api"
-  const raw =
-    pickAbsoluteUrl(process.env.BACKEND_API_URL) ||
-    pickAbsoluteUrl(process.env.BACKEND_URL) ||
-    pickAbsoluteUrl(process.env.NEXT_PUBLIC_API_ORIGIN) ||
-    pickAbsoluteUrl(process.env.NEXT_PUBLIC_API_URL) ||
-    (process.env.NODE_ENV === 'production' || process.env.VERCEL
-      ? 'https://admissionquest-backend.onrender.com/api'
-      : 'http://127.0.0.1:8000/api');
-  return raw.endsWith('/api') ? raw : `${raw}/api`;
+  const explicit = [
+    pickAbsoluteUrl(process.env.BACKEND_API_URL),
+    pickAbsoluteUrl(process.env.BACKEND_URL),
+    pickAbsoluteUrl(process.env.NEXT_PUBLIC_API_ORIGIN),
+    pickAbsoluteUrl(process.env.NEXT_PUBLIC_API_URL),
+  ]
+    .filter(Boolean)
+    .map((raw) => (raw.endsWith('/api') ? raw : `${raw}/api`));
+
+  if (explicit.length > 0) return Array.from(new Set(explicit));
+
+  if (process.env.VERCEL) {
+    return ['https://admissionquest-backend.onrender.com/api'];
+  }
+
+  return ['http://127.0.0.1:8002/api', 'http://127.0.0.1:8000/api'];
 }
 
 function extractForwardIp(req: NextRequest): string {
@@ -86,32 +93,38 @@ export async function POST(req: NextRequest) {
   headers['Cookie'] = buildCookieHeader(req.headers.get('cookie'), vid);
 
   const segment = kind === 'boarding_school' ? 'boarding-schools' : 'colleges';
-  const backendUrl = `${getBackendApiBase()}/${segment}/${encodeURIComponent(slug)}/view/`;
+  const candidates = getBackendApiCandidates();
 
-  try {
-    const upstream = await fetch(backendUrl, {
-      method: 'POST',
-      headers,
-      cache: 'no-store',
-      signal: AbortSignal.timeout(10_000),
-    });
+  for (const base of candidates) {
+    const backendUrl = `${base}/${segment}/${encodeURIComponent(slug)}/view/`;
+    try {
+      const upstream = await fetch(backendUrl, {
+        method: 'POST',
+        headers,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (upstream.status >= 500) continue;
 
-    const data = await upstream.json().catch(() => ({}));
-    const res = NextResponse.json(data, { status: upstream.status });
-    res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      const data = await upstream.json().catch(() => ({}));
+      const res = NextResponse.json(data, { status: upstream.status });
+      res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
 
-    const forwardedProto = (req.headers.get('x-forwarded-proto') || '').split(',')[0]?.trim().toLowerCase();
-    const isHttps = req.nextUrl.protocol === 'https:' || forwardedProto === 'https';
+      const forwardedProto = (req.headers.get('x-forwarded-proto') || '').split(',')[0]?.trim().toLowerCase();
+      const isHttps = req.nextUrl.protocol === 'https:' || forwardedProto === 'https';
 
-    res.cookies.set(VID_COOKIE_NAME, vid, {
-      httpOnly: true,
-      secure: isHttps,
-      sameSite: 'lax',
-      maxAge: VID_MAX_AGE,
-      path: '/',
-    });
-    return res;
-  } catch {
-    return NextResponse.json({ error: 'View tracking upstream unavailable' }, { status: 502 });
+      res.cookies.set(VID_COOKIE_NAME, vid, {
+        httpOnly: true,
+        secure: isHttps,
+        sameSite: 'lax',
+        maxAge: VID_MAX_AGE,
+        path: '/',
+      });
+      return res;
+    } catch {
+      // Try next backend candidate
+    }
   }
+
+  return NextResponse.json({ error: 'View tracking upstream unavailable' }, { status: 502 });
 }

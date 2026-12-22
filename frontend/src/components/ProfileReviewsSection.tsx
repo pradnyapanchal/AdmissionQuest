@@ -82,13 +82,23 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
 
   const loadReviews = async () => {
     setLoading(true);
+    const q = kind === 'boarding_school' ? `boarding_school=${institutionId}` : `college=${institutionId}`;
     try {
-      const q = kind === 'boarding_school' ? `boarding_school=${institutionId}` : `college=${institutionId}`;
       const res = await api.get(`/reviews/?${q}`);
       const list = Array.isArray(res.data) ? res.data : res.data?.results || [];
       setReviews(list);
     } catch {
-      setReviews([]);
+      try {
+        const fallbackRes = await fetch(`/api/reviews/?${q}`, { cache: 'no-store' });
+        if (fallbackRes.ok) {
+          const json = await fallbackRes.json();
+          setReviews(Array.isArray(json) ? json : json?.results || []);
+        } else {
+          setReviews([]);
+        }
+      } catch {
+        setReviews([]);
+      }
     } finally {
       setLoading(false);
     }
@@ -415,7 +425,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
             required
-            readOnly={!user}
+            readOnly={!isLoggedIn}
             onFocus={() => requireLogin()}
             value={title}
             onChange={(e) => setTitle(e.target.value)}

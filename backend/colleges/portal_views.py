@@ -491,15 +491,15 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = InstitutionReview.objects.select_related('college', 'boarding_school', 'user')
-        u = self.request.user
-        if u.is_authenticated and (u.is_superuser or u.is_staff):
-            return qs
         college_id = self.request.query_params.get('college')
         school_id = self.request.query_params.get('boarding_school')
         if college_id:
             qs = qs.filter(college_id=college_id)
         if school_id:
             qs = qs.filter(boarding_school_id=school_id)
+        u = self.request.user
+        if u.is_authenticated and (u.is_superuser or u.is_staff):
+            return qs
         if u.is_authenticated:
             owner = getattr(u, 'owner_account', None)
             if owner:
