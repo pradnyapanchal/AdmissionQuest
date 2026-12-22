@@ -538,12 +538,9 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
   const graph: any[] = [
     {
       '@type': 'WebPage',
-      '@id': `${profileUrl}#webpage`,
       name: `${data.name} — Fees, Admissions, Courses & Reviews`,
       description: data.short_description || data.description?.slice(0, 160) || `${data.name} in ${data.city}, ${data.state}`,
       url: profileUrl,
-      isPartOf: { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: 'AdmissionQuest', url: `${SITE_URL}/` },
-      breadcrumb: { '@id': `${profileUrl}#breadcrumb` },
     },
     {
       '@type': 'Offer',
@@ -556,7 +553,6 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': `${profileUrl}#breadcrumb`,
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
         { '@type': 'ListItem', position: 2, name: parentName, item: parentUrl },
@@ -910,7 +906,6 @@ export function buildListingJsonLd({
     },
     {
       '@type': 'BreadcrumbList',
-      '@id': `${canonicalUrl}#breadcrumb`,
       itemListElement: breadcrumbs.map((b, idx) => ({
         '@type': 'ListItem',
         position: idx + 1,
@@ -920,12 +915,9 @@ export function buildListingJsonLd({
     },
     {
       '@type': 'WebPage',
-      '@id': `${canonicalUrl}#webpage`,
       name: title,
       ...(description ? { description } : {}),
       url: canonicalUrl,
-      isPartOf: { '@id': `${SITE_URL}/#website` },
-      breadcrumb: { '@id': `${canonicalUrl}#breadcrumb` },
     },
     {
       '@type': 'Offer',
