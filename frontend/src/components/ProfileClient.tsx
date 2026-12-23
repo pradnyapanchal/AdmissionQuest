@@ -3235,7 +3235,7 @@ export const ProfileClient: React.FC<{
           <div className="mt-6 space-y-5">
             {similarItems.length > 0 && (
               <section
-                className="border rounded-2xl p-5 shadow-sm space-y-4"
+                className="border rounded-2xl p-2.5 sm:p-5 shadow-sm space-y-4"
                 style={{ backgroundColor: '#f8fbff', borderColor: '#c7d8f5' }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -3276,7 +3276,7 @@ export const ProfileClient: React.FC<{
 
             {recommendedItems.length > 0 && (
               <section
-                className="border rounded-2xl p-5 shadow-sm space-y-4"
+                className="border rounded-2xl p-2.5 sm:p-5 shadow-sm space-y-4"
                 style={{ backgroundColor: '#f8fbff', borderColor: '#c7d8f5' }}
               >
                 <h2 className="text-base font-bold border-l-2 border-[#0f766e] pl-3" style={{ color: '#0f1f3d' }}>

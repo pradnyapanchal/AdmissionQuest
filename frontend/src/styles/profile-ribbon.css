@@ -1636,95 +1636,95 @@
   .pf-ribbon .pg table td {
     padding: 8px 10px !important;
   }
-  .pf-ribbon .tk,
-  .pf-ribbon article.tk {
-    --ps: 35% !important;
+  .pf-ribbon .pg .tk,
+  .pf-ribbon .pg article.tk {
+    --ps: 36% !important;
     --n: 7px !important;
     display: grid !important;
-    grid-template-columns: 35% minmax(0, 1fr) !important;
+    grid-template-columns: 36% minmax(0, 1fr) !important;
     height: auto !important;
-    min-height: 150px !important;
+    min-height: 156px !important;
     max-height: none !important;
     border-radius: 14px !important;
   }
-  .pf-ribbon .tk-p {
+  .pf-ribbon .pg .tk-p {
     width: 100% !important;
     min-width: 0 !important;
     max-width: none !important;
     height: 100% !important;
-    min-height: 150px !important;
+    min-height: 156px !important;
     max-height: none !important;
     border-right: 2px dashed rgba(37, 99, 235, 0.28) !important;
     border-bottom: 0 !important;
   }
-  .pf-ribbon .tk-bd {
+  .pf-ribbon .pg .tk-bd {
     left: 6px !important;
     bottom: 6px !important;
     font-size: 0.56rem !important;
     padding: 2px 6px !important;
   }
-  .pf-ribbon .tk-i {
+  .pf-ribbon .pg .tk-i {
     min-width: 0 !important;
-    padding: 8px 9px 7px !important;
+    padding: 10px 10px 8px !important;
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
   }
-  .pf-ribbon .tk-h {
+  .pf-ribbon .pg .tk-h {
     top: 7px !important;
     right: 7px !important;
     width: 24px !important;
     height: 24px !important;
     font-size: 0.68rem !important;
   }
-  .pf-ribbon .tk-i h4 {
-    font-size: 0.84rem !important;
-    line-height: 1.22 !important;
+  .pf-ribbon .pg .tk-i h4 {
+    font-size: 0.86rem !important;
+    line-height: 1.24 !important;
     -webkit-line-clamp: 1 !important;
     padding-right: 26px !important;
-    margin-bottom: 1px !important;
+    margin-bottom: 2px !important;
   }
-  .pf-ribbon .tk-i .lc {
-    font-size: 0.68rem !important;
+  .pf-ribbon .pg .tk-i .lc {
+    font-size: 0.7rem !important;
     line-height: 1.2 !important;
   }
-  .pf-ribbon .tk-c {
+  .pf-ribbon .pg .tk-c {
     flex-wrap: wrap !important;
-    margin: 4px 0 !important;
-    gap: 3px !important;
+    margin: 5px 0 !important;
+    gap: 4px !important;
   }
-  .pf-ribbon .tk-c span {
-    font-size: 0.55rem !important;
-    padding: 2px 5px !important;
+  .pf-ribbon .pg .tk-c span {
+    font-size: 0.58rem !important;
+    padding: 2px 6px !important;
     white-space: nowrap !important;
     flex-shrink: 0 !important;
   }
-  .pf-ribbon .tk-i p:not(.lc) {
+  .pf-ribbon .pg .tk-i p:not(.lc) {
     display: -webkit-box !important;
     -webkit-line-clamp: 2 !important;
     -webkit-box-orient: vertical !important;
     overflow: hidden !important;
-    font-size: 0.68rem !important;
-    line-height: 1.28 !important;
+    font-size: 0.72rem !important;
+    line-height: 1.32 !important;
     margin-bottom: 4px !important;
   }
-  .pf-ribbon .tk-f {
+  .pf-ribbon .pg .tk-f {
     flex-wrap: nowrap !important;
     justify-content: space-between !important;
     gap: 4px !important;
-    padding-top: 5px !important;
+    padding-top: 6px !important;
     margin-top: auto !important;
   }
-  .pf-ribbon .tk-f .v {
-    font-size: 0.66rem !important;
+  .pf-ribbon .pg .tk-f .v {
+    font-size: 0.68rem !important;
     font-weight: 700 !important;
     white-space: nowrap !important;
   }
-  .pf-ribbon .tk-f .btn {
-    padding: 3px 7px !important;
-    font-size: 0.63rem !important;
-    min-height: 24px !important;
-    border-radius: 7px !important;
+  .pf-ribbon .pg .tk-f .btn {
+    padding: 4px 8px !important;
+    font-size: 0.66rem !important;
+    min-height: 26px !important;
+    border-radius: 8px !important;
     white-space: nowrap !important;
   }
 }
