@@ -384,15 +384,26 @@ export const ListingClient: React.FC<{
     return qs ? `${base}?${qs}` : base;
   };
 
+  const navigateFilterHref = (target: string) => {
+    if (typeof window !== 'undefined') {
+      const targetUrl = new URL(target, window.location.origin);
+      if (targetUrl.pathname === window.location.pathname) {
+        window.history.replaceState(null, '', `${targetUrl.pathname}${targetUrl.search}`);
+        return;
+      }
+    }
+    router.push(target, { scroll: false });
+  };
+
   const updateParam = (key: string, val: string) => {
     const target = buildParamHref(key, val);
-    router.replace(target, { scroll: false });
+    navigateFilterHref(target);
   };
 
   useEffect(() => {
     if (searchDraft === search) return;
     const t = window.setTimeout(() => {
-      router.replace(buildParamHref('search', searchDraft), { scroll: false });
+      navigateFilterHref(buildParamHref('search', searchDraft));
     }, 300);
     return () => window.clearTimeout(t);
   }, [searchDraft, search]);
@@ -872,9 +883,9 @@ export const ListingClient: React.FC<{
                     id="aq-listing-guide"
                   className={`w-full rounded-2xl border shadow-[0_12px_32px_-16px_rgba(11,30,77,0.2)] overflow-hidden ${guideCardSurface}`}
                 >
-                  {/* Top Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-2.5 bg-gradient-to-r from-[#eff6ff] via-[#f8fbff] to-[#ecfeff] border-b border-[#dbeafe]">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#dbeafe]/80 border border-[#93c5fd] text-[10.5px] font-extrabold uppercase tracking-wider text-[#1d4ed8]">
+                  {/* Top Bar — always single row */}
+                  <div className="flex flex-nowrap items-center justify-between gap-2 px-3 sm:px-6 py-2.5 bg-gradient-to-r from-[#eff6ff] via-[#f8fbff] to-[#ecfeff] border-b border-[#dbeafe]">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full bg-[#dbeafe]/80 border border-[#93c5fd] text-[10px] sm:text-[10.5px] font-extrabold uppercase tracking-wider text-[#1d4ed8] min-w-0 truncate">
                       {aqCat === 'boarding'
                         ? 'BOARDING SCHOOLS GUIDE'
                         : aqCat === 'engineering'
@@ -887,7 +898,7 @@ export const ListingClient: React.FC<{
                     <button
                       type="button"
                       onClick={() => setShowFullDesc((v) => !v)}
-                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#0b2249] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition cursor-pointer"
+                      className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#0b2249] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition cursor-pointer"
                     >
                       {showFullDesc ? 'Show Less ⌃' : 'Read More ⌄'}
                     </button>
@@ -1028,7 +1039,7 @@ export const ListingClient: React.FC<{
                   className="inline-flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-bold cursor-pointer shadow-xs whitespace-nowrap"
                 >
                   <SlidersHorizontal className="w-3 h-3 shrink-0" />
-                  <span>{mobileFiltersOpen ? 'Close ✕' : 'Filters'}</span>
+                  <span>{mobileFiltersOpen ? 'Close ✕' : activeFilters.length > 0 ? `Filters (${activeFilters.length})` : 'Filters'}</span>
                 </button>
 
                 {mode !== 'boarding_school' ? (
@@ -1037,7 +1048,7 @@ export const ListingClient: React.FC<{
                     onChange={(e) => {
                       const val = e.target.value;
                       if (val === 'boarding') router.push('/boarding-schools');
-                      else router.push(buildParamHref('section', val));
+                      else navigateFilterHref(buildParamHref('section', val));
                     }}
                     aria-label="Filter by Stream"
                     className="w-full min-w-0 truncate bg-[#eff6ff] border border-[#bfdbfe] rounded-xl px-2 py-2 text-[11px] font-bold text-[#0b1e4d] outline-none cursor-pointer"
@@ -1050,7 +1061,7 @@ export const ListingClient: React.FC<{
                 ) : (
                   <select
                     value={board}
-                    onChange={(e) => router.push(buildParamHref('board', e.target.value))}
+                    onChange={(e) => navigateFilterHref(buildParamHref('board', e.target.value))}
                     aria-label="Filter by Board"
                     className="w-full min-w-0 truncate bg-[#eff6ff] border border-[#bfdbfe] rounded-xl px-2 py-2 text-[11px] font-bold text-[#0b1e4d] outline-none cursor-pointer"
                   >
@@ -1299,7 +1310,7 @@ export const ListingClient: React.FC<{
             {/* MOBILE SLIDE-OVER DRAWER BACKDROP */}
             {mobileFiltersOpen && (
               <div
-                className="fixed inset-0 z-[55] bg-slate-950/60 backdrop-blur-xs lg:hidden"
+                className="fixed inset-0 z-[9998] bg-slate-950/60 backdrop-blur-xs lg:hidden"
                 onClick={() => setMobileFiltersOpen(false)}
                 aria-hidden="true"
               />
@@ -1308,7 +1319,7 @@ export const ListingClient: React.FC<{
             <aside
               className={`${
                 mobileFiltersOpen
-                  ? 'fixed inset-y-0 left-0 z-[60] w-[86vw] max-w-[340px] overflow-y-auto rounded-r-2xl rounded-l-none lg:static lg:w-auto lg:max-w-none lg:rounded-2xl lg:max-h-[calc(100vh-148px)]'
+                  ? 'fixed inset-y-0 left-0 z-[9999] w-[86vw] max-w-[340px] overflow-y-auto rounded-r-2xl rounded-l-none lg:static lg:w-auto lg:max-w-none lg:rounded-2xl lg:max-h-[calc(100vh-148px)]'
                   : 'hidden'
               } lg:block lg:col-span-3 bg-white border border-[#bfdbfe] rounded-2xl p-5 space-y-5 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto [scrollbar-width:thin] shadow-[0_12px_32px_-16px_rgba(11,30,77,0.16)] text-[#0b1e4d]`}
             >
