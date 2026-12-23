@@ -1237,12 +1237,27 @@ body.aq-home-light .win::after {
 
 /* EXACT TicketCard Design Matching Screenshot 1 */
 body.aq-home-light .tw {
-  filter: drop-shadow(0 16px 24px rgba(30, 64, 150, 0.15)) !important;
-  box-shadow: none !important;
+  filter: none !important;
+  box-shadow: 0 12px 24px -10px rgba(30, 64, 150, 0.14) !important;
+  border-radius: 18px !important;
 }
 body.aq-home-light .tw:hover {
-  filter: drop-shadow(0 22px 32px rgba(30, 64, 150, 0.24)) !important;
-  box-shadow: none !important;
+  filter: none !important;
+  box-shadow: 0 18px 30px -12px rgba(30, 64, 150, 0.22) !important;
+}
+body.aq-home-light #journey,
+body.aq-home-light #eligibility,
+body.aq-home-light #rankings,
+body.aq-home-light #packages,
+body.aq-home-light #places,
+body.aq-home-light #courses,
+body.aq-home-light #exams,
+body.aq-home-light #scholarships,
+body.aq-home-light #budget,
+body.aq-home-light #blogs,
+body.aq-home-light #about {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
 }
 body.aq-home-light .tk-p {
   background: linear-gradient(155deg, #0e2046, #0a1936) !important;

@@ -10,6 +10,11 @@ export const metadata: Metadata = {
     'Simplify your search with AdmissionQuest.com. Explore top boarding schools, engineering colleges, and management institutes in India. View fees, and academic details, and apply online with ease. Find the perfect educational institution today! Updated 15 September 2026',
   keywords:
     'AdmissionQuest.com, Admission Quest, boarding schools India, engineering colleges India, management colleges India, admissions India, online application India, best colleges India',
+  icons: {
+    icon: '/logo.png?v=2',
+    shortcut: '/logo.png?v=2',
+    apple: '/logo.png?v=2',
+  },
   robots:
     process.env.NEXT_PUBLIC_SITE_URL?.includes('191.215.52.117') || process.env.NEXT_PUBLIC_STAGING === 'true'
       ? { index: false, follow: false }
@@ -30,7 +35,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
           media="print"
         />
-        <link rel="icon" type="image/png" href="/logo.png" />
+        <link rel="icon" type="image/png" href="/logo.png?v=2" />
+        <link rel="shortcut icon" href="/logo.png?v=2" />
+        <link rel="apple-touch-icon" href="/logo.png?v=2" />
       </head>
       <body>
         <script

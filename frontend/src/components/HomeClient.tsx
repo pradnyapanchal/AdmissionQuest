@@ -479,57 +479,41 @@ export const HomeClient: React.FC<{
       'help',
       'faq',
     ];
-    let raf = 0;
-    let lastSpyTs = 0;
-    const updateSpy = () => {
-      raf = 0;
-      const now = Date.now();
-      if (now < subNavLockUntil.current || now - lastSpyTs < 150) return;
-      lastSpyTs = now;
-      const nv = document.getElementById('nv');
-      const jt = jtRef.current;
-      const bars = (nv ? nv.offsetHeight : 60) + (jt ? jt.offsetHeight : 46);
-      const probeY = window.scrollY + bars + Math.min(180, window.innerHeight * 0.28);
-
-      let found = 'top';
-      for (const id of sections) {
-        if (id === 'top') continue;
-        const el =
-          id === 'paths'
-            ? document.getElementById('p-b') || document.getElementById('paths')
-            : id === 'faq'
-              ? document.getElementById('about') || document.getElementById('faq')
-              : document.getElementById(id);
-        if (!el) continue;
-        const top = el.getBoundingClientRect().top + window.scrollY;
-        if (top <= probeY) {
-          found = id;
-        }
-      }
-      setActiveSubNav((prev) => {
-        if (prev !== found && jt) {
-          const btn = jt.querySelector<HTMLButtonElement>(`button[data-sec="${found}"]`);
-          if (btn) {
-            jt.scrollTo({
-              left: Math.max(0, btn.offsetLeft - (jt.clientWidth - btn.offsetWidth) / 2),
-              behavior: 'auto',
-            });
+    if (typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (Date.now() < subNavLockUntil.current) return;
+        const visible = entries.filter((e) => e.isIntersecting);
+        if (visible.length === 0) return;
+        const topEntry = visible[0];
+        const rawId = topEntry?.target?.id;
+        if (!rawId) return;
+        const mapped = rawId === 'p-b' ? 'paths' : rawId === 'about' ? 'faq' : rawId;
+        setActiveSubNav((prev) => {
+          if (prev !== mapped && jtRef.current) {
+            const btn = jtRef.current.querySelector<HTMLButtonElement>(`button[data-sec="${mapped}"]`);
+            if (btn) {
+              jtRef.current.scrollTo({
+                left: Math.max(0, btn.offsetLeft - (jtRef.current.clientWidth - btn.offsetWidth) / 2),
+                behavior: 'auto',
+              });
+            }
           }
-        }
-        return found;
-      });
-    };
-    const onScroll = () => {
-      if (!raf) raf = window.requestAnimationFrame(updateSpy);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    updateSpy();
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (raf) window.cancelAnimationFrame(raf);
-    };
+          return mapped;
+        });
+      },
+      { rootMargin: '-22% 0px -65% 0px', threshold: 0 }
+    );
+    sections.forEach((id) => {
+      const el =
+        id === 'paths'
+          ? document.getElementById('p-b') || document.getElementById('paths')
+          : id === 'faq'
+            ? document.getElementById('about') || document.getElementById('faq')
+            : document.getElementById(id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
   }, []);
 
   useEffect(() => {
