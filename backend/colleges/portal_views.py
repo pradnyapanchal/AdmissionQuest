@@ -1339,6 +1339,8 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
                         badge=f'{plan.name} Partner',
                         is_active=True,
                     )
+            from django.core.cache import cache
+            cache.delete('aq_homepage_aggregate_v1')
         except Exception:
             pass
         UserNotification.objects.create(
@@ -2372,6 +2374,8 @@ class DisplayCountsView(views.APIView):
                 notify_admins=True,
                 admin_link='/super-admin?tab=featured-schools',
             )
+            from django.core.cache import cache
+            cache.delete('aq_homepage_aggregate_v1')
             resp = Response({'ok': True, 'updated': total_updated, 'is_featured': featured})
             resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
             return resp

@@ -282,6 +282,7 @@ class FeaturedInstitutionViewSet(viewsets.ModelViewSet):
                 sec.save()
         cache.delete('aq_display_counts')
         cache.delete('aq_featured_keys')
+        cache.delete('aq_homepage_aggregate_v1')
         cache.delete('aq_homepage_aggregate')
         try:
             record_change_and_notify(
@@ -1018,7 +1019,7 @@ class HomepageAggregateView(views.APIView):
                 items.extend(list(qs))
             return items
 
-        featured_qs = _top_per_section(FeaturedInstitution, 6, ('order', '-id'))
+        featured_qs = _top_per_section(FeaturedInstitution, 20, ('order', '-id'))
         recommended_qs = _top_per_section(RecommendedInstitution, 6, ('order', '-id'))
         rankings_qs = _top_per_section(TransparentRanking, 6, ('order', 'id'))
         from django.utils import timezone
@@ -1171,7 +1172,7 @@ class HomepageAggregateView(views.APIView):
             ser_ctx = {'request': request}
             for sec in ('management', 'engineering', 'boarding_school'):
                 sec_feat = [x for x in featured_data if x.get('section') == sec]
-                if len(sec_feat) < 6:
+                if len(sec_feat) < 20:
                     existing_ids = {
                         eid
                         for eid in (
@@ -1180,7 +1181,7 @@ class HomepageAggregateView(views.APIView):
                         )
                         if eid is not None
                     }
-                    need = 6 - len(sec_feat)
+                    need = 20 - len(sec_feat)
                     if sec == 'boarding_school':
                         qs_bs = BoardingSchool.objects.filter(status='published', is_featured=True)
                         if existing_ids:
