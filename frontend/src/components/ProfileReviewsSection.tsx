@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Star, ThumbsUp, ShieldCheck, X, LogIn } from 'lucide-react';
 import { api, getAnyAccessToken, getAnyActiveUser, setAuthSession } from '@/lib/api';
@@ -580,84 +581,87 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
       )}
 
       {/* Inline Login Popup Modal */}
-      {loginModalOpen && (
+      {loginModalOpen && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[9999] bg-[#0b1e4d]/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
           onClick={() => setLoginModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-md rounded-3xl bg-[#071739] border border-blue-400/30 text-white p-6 shadow-2xl space-y-4"
+            className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white border border-[#bfdbfe] text-[#0b1e4d] p-4 sm:p-6 shadow-[0_24px_60px_-15px_rgba(11,30,77,0.38)] space-y-3.5"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setLoginModalOpen(false)}
               aria-label="Close login modal"
-              className="absolute top-4 right-4 p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              className="absolute top-3.5 right-3.5 p-1.5 rounded-full bg-[#eff6ff] hover:bg-[#dbeafe] text-[#0b1e4d] border border-[#bfdbfe] cursor-pointer transition"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-2.5">
-              <img src="/logo.png" alt="AdmissionQuest" className="h-8 w-auto" />
-              <span className="font-extrabold text-base text-white">
-                Admission<b className="text-[#7db4ff]">Quest</b>
+            <div className="flex items-center gap-2.5 pr-8">
+              <div className="h-9 w-9 rounded-xl bg-[#0b1e4d] flex items-center justify-center p-1.5 shrink-0">
+                <img src="/logo.png" alt="AdmissionQuest" className="h-full w-auto object-contain" />
+              </div>
+              <span className="font-extrabold text-base text-[#0b1e4d]">
+                Admission<b className="text-[#1d4ed8]">Quest</b>
               </span>
             </div>
 
             <div>
-              <h3 className="text-lg font-bold flex items-center gap-2">
-                <LogIn className="w-4 h-4 text-cyan-300" /> Sign in to Write or Like Reviews
+              <h3 className="text-base sm:text-lg font-bold text-[#0b1e4d] flex items-center gap-2 m-0">
+                <LogIn className="w-4 h-4 text-[#1d4ed8] shrink-0" />
+                <span>Sign in to Write or Like Reviews</span>
               </h3>
-              <p className="text-xs text-slate-300 mt-1">
+              <p className="text-xs text-[#475569] mt-1 leading-relaxed">
                 Log in to your verified student or parent account to submit ratings, likes, and comments.
               </p>
             </div>
 
-            <div className="flex border-b border-white/15 gap-4 text-xs font-bold">
+            <div className="flex border-b border-[#e2e8f0] gap-4 text-xs font-bold">
               <button
                 type="button"
                 onClick={() => { setModalMode('register'); setLoginErr(''); }}
-                className={`pb-2 border-b-2 cursor-pointer ${modalMode === 'register' ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400'}`}
+                className={`pb-2 border-b-2 cursor-pointer transition ${modalMode === 'register' ? 'border-[#1d4ed8] text-[#1d4ed8]' : 'border-transparent text-[#64748b] hover:text-[#0b1e4d]'}`}
               >
                 Register Student Account
               </button>
               <button
                 type="button"
                 onClick={() => { setModalMode('login'); setLoginErr(''); }}
-                className={`pb-2 border-b-2 cursor-pointer ${modalMode === 'login' ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400'}`}
+                className={`pb-2 border-b-2 cursor-pointer transition ${modalMode === 'login' ? 'border-[#1d4ed8] text-[#1d4ed8]' : 'border-transparent text-[#64748b] hover:text-[#0b1e4d]'}`}
               >
                 Sign In
               </button>
             </div>
 
             {loginErr && (
-              <div className="p-2.5 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-200 text-xs">
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
                 {loginErr}
               </div>
             )}
             {regInfo && (
-              <div className="p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs">
+              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
                 {regInfo}
               </div>
             )}
 
             {modalMode === 'register' ? (
               <form onSubmit={handleInlineRegister} className="space-y-2.5">
-                <input required type="text" value={regName} onChange={(e) => setRegName(e.target.value)} placeholder="Full Name *" className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+                <input required type="text" value={regName} onChange={(e) => setRegName(e.target.value)} placeholder="Full Name *" className="w-full px-3.5 py-2.5 rounded-xl bg-[#f8fbff] border border-[#bfdbfe] text-xs text-[#0b1e4d] placeholder:text-slate-400 focus:outline-none focus:border-[#1d4ed8]" />
                 <div className="flex gap-2">
-                  <input required type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="Email *" className="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-                  <button type="button" onClick={handleSendRegOtp} className="px-3 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[11px] font-bold shrink-0 cursor-pointer">
+                  <input required type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="Email *" className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[#f8fbff] border border-[#bfdbfe] text-xs text-[#0b1e4d] placeholder:text-slate-400 focus:outline-none focus:border-[#1d4ed8]" />
+                  <button type="button" onClick={handleSendRegOtp} className="px-3 py-2 rounded-xl bg-[#eff6ff] hover:bg-[#dbeafe] border border-[#bfdbfe] text-[#1d4ed8] text-[11px] font-bold shrink-0 cursor-pointer transition">
                     Send OTP
                   </button>
                 </div>
                 {regOtpSent && (
-                  <input required type="text" value={regOtp} onChange={(e) => setRegOtp(e.target.value)} placeholder="Enter Brevo Email OTP *" className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-cyan-500/50 text-xs text-white" />
+                  <input required type="text" value={regOtp} onChange={(e) => setRegOtp(e.target.value)} placeholder="Enter Email OTP *" className="w-full px-3.5 py-2.5 rounded-xl bg-[#f8fbff] border border-[#1d4ed8] text-xs text-[#0b1e4d] placeholder:text-slate-400 focus:outline-none" />
                 )}
-                <input required type="tel" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} placeholder="Mobile Number *" className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-                <input required type="password" minLength={6} value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="Password (min 6 chars) *" className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
-                <ImageCaptchaField token={captchaToken} code={captchaCode} onTokenChange={setCaptchaToken} onCodeChange={setCaptchaCode} />
-                <button type="submit" disabled={loginBusy} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-60">
+                <input required type="tel" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} placeholder="Mobile Number *" className="w-full px-3.5 py-2.5 rounded-xl bg-[#f8fbff] border border-[#bfdbfe] text-xs text-[#0b1e4d] placeholder:text-slate-400 focus:outline-none focus:border-[#1d4ed8]" />
+                <input required type="password" minLength={6} value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="Password (min 6 chars) *" className="w-full px-3.5 py-2.5 rounded-xl bg-[#f8fbff] border border-[#bfdbfe] text-xs text-[#0b1e4d] placeholder:text-slate-400 focus:outline-none focus:border-[#1d4ed8]" />
+                <ImageCaptchaField light token={captchaToken} code={captchaCode} onTokenChange={setCaptchaToken} onCodeChange={setCaptchaCode} />
+                <button type="submit" disabled={loginBusy} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold shadow-md hover:brightness-105 cursor-pointer disabled:opacity-60 transition">
                   {loginBusy ? 'Creating Account...' : 'Register & Post Review'}
                 </button>
               </form>
@@ -669,7 +673,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
                   value={loginIdentifier}
                   onChange={(e) => setLoginIdentifier(e.target.value)}
                   placeholder="Email or username"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#f8fbff] border border-[#bfdbfe] text-xs text-[#0b1e4d] placeholder:text-slate-400 focus:outline-none focus:border-[#1d4ed8]"
                 />
                 <input
                   required
@@ -677,9 +681,10 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder="Password"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#f8fbff] border border-[#bfdbfe] text-xs text-[#0b1e4d] placeholder:text-slate-400 focus:outline-none focus:border-[#1d4ed8]"
                 />
                 <ImageCaptchaField
+                  light
                   token={captchaToken}
                   code={captchaCode}
                   onTokenChange={setCaptchaToken}
@@ -688,21 +693,22 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
                 <button
                   type="submit"
                   disabled={loginBusy}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#14b8a6] via-[#0ea5e9] to-[#2563eb] text-white text-xs font-bold shadow-md hover:brightness-105 cursor-pointer disabled:opacity-60 transition"
                 >
                   {loginBusy ? 'Signing in...' : 'Sign In & Continue'}
                 </button>
               </form>
             )}
 
-            <div className="text-center text-xs text-slate-300 pt-2 border-t border-white/10">
+            <div className="text-center text-xs text-[#475569] pt-2.5 border-t border-[#e2e8f0]">
               New here?{' '}
-              <Link href="/register" className="text-[#7db4ff] font-bold hover:underline">
+              <Link href="/register" className="text-[#1d4ed8] font-bold hover:underline">
                 Create a verified account
               </Link>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

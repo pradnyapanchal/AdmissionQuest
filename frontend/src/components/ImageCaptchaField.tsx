@@ -8,12 +8,14 @@ interface ImageCaptchaFieldProps {
   code: string;
   onTokenChange: (token: string) => void;
   onCodeChange: (code: string) => void;
+  light?: boolean;
 }
 
 export const ImageCaptchaField: React.FC<ImageCaptchaFieldProps> = ({
   code,
   onTokenChange,
   onCodeChange,
+  light = false,
 }) => {
   const [image, setImage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -40,21 +42,25 @@ export const ImageCaptchaField: React.FC<ImageCaptchaFieldProps> = ({
 
   return (
     <div className="space-y-1.5">
-      <label className="block text-[11px] font-semibold text-slate-300">
+      <label className={`block text-[11px] font-semibold ${light ? 'text-[#1e3a8a]' : 'text-slate-300'}`}>
         Security Image Code
       </label>
       <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-        <div className="h-12 w-40 rounded-xl bg-[#04102b] border border-blue-400/30 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+        <div className={`h-11 sm:h-12 w-32 sm:w-40 rounded-xl flex items-center justify-center overflow-hidden shrink-0 shadow-inner ${light ? 'bg-[#0b1e4d] border border-[#93c5fd]' : 'bg-[#04102b] border border-blue-400/30'}`}>
           {image ? (
             <img src={image} alt="Security code" className="h-full w-full object-contain" />
           ) : (
-            <span className="text-[11px] text-slate-400">{loading ? 'Loading...' : 'Unavailable'}</span>
+            <span className="text-[11px] text-slate-300">{loading ? 'Loading...' : 'Unavailable'}</span>
           )}
         </div>
         <button
           type="button"
           onClick={() => void loadCaptcha(false)}
-          className="h-12 px-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-semibold text-slate-100 border border-slate-700 shrink-0 transition cursor-pointer"
+          className={`h-11 sm:h-12 px-2.5 rounded-xl text-xs font-semibold border shrink-0 transition cursor-pointer ${
+            light
+              ? 'bg-[#eff6ff] hover:bg-[#dbeafe] text-[#1d4ed8] border-[#bfdbfe]'
+              : 'bg-slate-800/90 hover:bg-slate-700 text-slate-100 border-slate-700'
+          }`}
           title="Refresh image code"
         >
           Refresh
@@ -66,7 +72,11 @@ export const ImageCaptchaField: React.FC<ImageCaptchaFieldProps> = ({
           value={code}
           onChange={(e) => onCodeChange(e.target.value.toUpperCase())}
           placeholder="Code"
-          className="h-12 w-full min-w-[90px] px-3 text-xs font-semibold rounded-xl bg-slate-950/90 border border-slate-700 text-white uppercase tracking-[0.15em] placeholder:normal-case placeholder:tracking-normal focus:outline-none focus:border-cyan-400"
+          className={`h-11 sm:h-12 flex-1 min-w-[84px] px-3 text-xs font-semibold rounded-xl border uppercase tracking-[0.15em] placeholder:normal-case placeholder:tracking-normal focus:outline-none ${
+            light
+              ? 'bg-[#f8fbff] border-[#bfdbfe] text-[#0b1e4d] placeholder:text-slate-400 focus:border-[#1d4ed8]'
+              : 'bg-slate-950/90 border-slate-700 text-white focus:border-cyan-400'
+          }`}
         />
       </div>
     </div>
