@@ -1071,11 +1071,87 @@ class HomepageAggregateView(views.APIView):
                 for idx, item in enumerate(top_exams)
             ]
 
+        featured_data = list(FeaturedInstitutionSerializer(featured_qs, many=True).data)
+        rankings_data = list(TransparentRankingSerializer(rankings_qs, many=True).data)
+
+        # Ensure every Homepage section (management, engineering, boarding_school) also shows
+        # manually featured/ranked institutions AND top-rated + most-viewed institutions automatically
+        from colleges.serializers import CollegeListSerializer, BoardingSchoolListSerializer
+        for sec in ('management', 'engineering', 'boarding_school'):
+            sec_feat = [x for x in featured_data if x.get('section') == sec]
+            if len(sec_feat) < 6:
+                existing_ids = {
+                    (x.get('boarding_school_data') or x.get('college_data') or {}).get('id')
+                    for x in sec_feat
+                }
+                need = 6 - len(sec_feat)
+                if sec == 'boarding_school':
+                    extra_bs = BoardingSchool.objects.filter(status='published', is_featured=True).exclude(id__in=existing_ids).order_by(F('manual_rank').asc(nulls_last=True), '-rating', '-view_count')[:need]
+                    for idx, b in enumerate(extra_bs):
+                        featured_data.append({
+                            'id': -(b.id),
+                            'section': sec,
+                            'badge': 'Featured',
+                            'sort_order': 100 + idx,
+                            'is_active': True,
+                            'boarding_school_data': BoardingSchoolListSerializer(b).data,
+                        })
+                else:
+                    extra_c = College.objects.filter(status='published', is_featured=True, sections__contains=[sec]).exclude(id__in=existing_ids).order_by(F('manual_rank').asc(nulls_last=True), '-rating', '-view_count')[:need]
+                    for idx, c in enumerate(extra_c):
+                        featured_data.append({
+                            'id': -(c.id),
+                            'section': sec,
+                            'badge': 'Featured',
+                            'sort_order': 100 + idx,
+                            'is_active': True,
+                            'college_data': CollegeListSerializer(c).data,
+                        })
+
+            sec_rank = [x for x in rankings_data if x.get('section') == sec]
+            if len(sec_rank) < 6:
+                existing_r_ids = {
+                    (x.get('boarding_school_data') or x.get('college_data') or {}).get('id')
+                    for x in sec_rank
+                }
+                need_r = 6 - len(sec_rank)
+                start_num = len(sec_rank) + 1
+                if sec == 'boarding_school':
+                    top_bs = BoardingSchool.objects.filter(status='published').exclude(id__in=existing_r_ids).order_by(
+                        F('manual_rank').asc(nulls_last=True), '-rating', '-view_count', '-is_featured'
+                    )[:need_r]
+                    for idx, b in enumerate(top_bs):
+                        rank_num = b.manual_rank or (start_num + idx)
+                        rankings_data.append({
+                            'id': -(100000 + b.id),
+                            'section': sec,
+                            'rank_display': f'#{rank_num}',
+                            'badge': 'Top Rated & Viewed',
+                            'sort_order': rank_num,
+                            'is_active': True,
+                            'boarding_school_data': BoardingSchoolListSerializer(b).data,
+                        })
+                else:
+                    top_c = College.objects.filter(status='published', sections__contains=[sec]).exclude(id__in=existing_r_ids).order_by(
+                        F('manual_rank').asc(nulls_last=True), '-rating', '-view_count', '-is_featured'
+                    )[:need_r]
+                    for idx, c in enumerate(top_c):
+                        rank_num = c.manual_rank or (start_num + idx)
+                        rankings_data.append({
+                            'id': -(100000 + c.id),
+                            'section': sec,
+                            'rank_display': f'#{rank_num}',
+                            'badge': 'Top Rated & Viewed',
+                            'sort_order': rank_num,
+                            'is_active': True,
+                            'college_data': CollegeListSerializer(c).data,
+                        })
+
         payload = {
             'content': HomepageContentSerializer(content_obj).data,
-            'featured': FeaturedInstitutionSerializer(featured_qs, many=True).data,
+            'featured': featured_data,
             'recommended': RecommendedInstitutionSerializer(recommended_qs, many=True).data,
-            'rankings': TransparentRankingSerializer(rankings_qs, many=True).data,
+            'rankings': rankings_data,
             'exams': exams_data,
             'blogs': NewsBlogSerializer(blogs_qs, many=True).data,
             'qna': HomepageQnASerializer(qna_qs, many=True).data,

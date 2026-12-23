@@ -11,13 +11,14 @@ interface RankItem {
   city?: string;
   state?: string;
   rating?: number;
+  view_count?: number;
   manual_rank?: number | null;
   is_featured?: boolean;
 }
 
 export function InstitutionRankerAdmin() {
   const [kind, setKind] = useState<'college' | 'boarding_school'>('college');
-  const [viewFilter, setViewFilter] = useState<'all' | 'ranked'>('all');
+  const [viewFilter, setViewFilter] = useState<'all' | 'ranked' | 'top_rated'>('all');
   const [q, setQ] = useState('');
   const [items, setItems] = useState<RankItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -91,6 +92,36 @@ export function InstitutionRankerAdmin() {
     }
   };
 
+  const autoRankTopRated = async () => {
+    setSavingId(-1);
+    setMsg('');
+    try {
+      const taken = new Set(items.filter((x) => x.manual_rank).map((x) => Number(x.manual_rank)));
+      const candidates = [...items]
+        .filter((x) => !x.manual_rank)
+        .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0) || Number(b.view_count || 0) - Number(a.view_count || 0))
+        .slice(0, 5);
+      let nextRank = 1;
+      for (const c of candidates) {
+        while (taken.has(nextRank)) nextRank += 1;
+        taken.add(nextRank);
+        await api.post('/set-rank/', { kind, id: c.id, manual_rank: nextRank, is_featured: c.is_featured });
+        nextRank += 1;
+      }
+      fetch('/api/revalidate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paths: ['/', '/colleges', '/engineering-colleges', '/management-colleges', '/boarding-schools'] }),
+      }).catch(() => {});
+      await load();
+      setMsg('Auto-ranked top 5 by Ratings & Views and synced to Homepage!');
+    } catch {
+      setMsg('Failed to auto-rank top institutions.');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -120,6 +151,23 @@ export function InstitutionRankerAdmin() {
             }`}
           >
             Ranked Only ({items.filter((x) => x.manual_rank || x.is_featured).length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewFilter('top_rated')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              viewFilter === 'top_rated' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            Top Rated &amp; Viewed
+          </button>
+          <button
+            type="button"
+            disabled={savingId !== null}
+            onClick={autoRankTopRated}
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer disabled:opacity-50"
+          >
+            {savingId === -1 ? 'Auto-Ranking...' : '⚡ Auto-Rank Top 5 (Ratings + Views)'}
           </button>
           <button
             type="button"
@@ -166,9 +214,16 @@ export function InstitutionRankerAdmin() {
       {msg && <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold">{msg}</div>}
 
       {(() => {
-        const displayed = items
-          .filter((it) => viewFilter === 'all' || Boolean(it.manual_rank || it.is_featured))
-          .sort((a, b) => (a.manual_rank || 99999) - (b.manual_rank || 99999));
+        const displayed =
+          viewFilter === 'top_rated'
+            ? [...items].sort(
+                (a, b) =>
+                  Number(b.rating || 0) - Number(a.rating || 0) ||
+                  Number(b.view_count || 0) - Number(a.view_count || 0)
+              )
+            : items
+                .filter((it) => viewFilter === 'all' || Boolean(it.manual_rank || it.is_featured))
+                .sort((a, b) => (a.manual_rank || 99999) - (b.manual_rank || 99999));
         const allSelected = displayed.length > 0 && displayed.every((it) => selectedIds.has(it.id));
         const toggleAll = () => {
           setSelectedIds((prev) => {
@@ -217,7 +272,37 @@ export function InstitutionRankerAdmin() {
             setBulkBusy(false);
           }
         };
-        return (
+        const autoRankTopRated = async () => {
+    setSavingId(-1);
+    setMsg('');
+    try {
+      const taken = new Set(items.filter((x) => x.manual_rank).map((x) => Number(x.manual_rank)));
+      const candidates = [...items]
+        .filter((x) => !x.manual_rank)
+        .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0) || Number(b.view_count || 0) - Number(a.view_count || 0))
+        .slice(0, 5);
+      let nextRank = 1;
+      for (const c of candidates) {
+        while (taken.has(nextRank)) nextRank += 1;
+        taken.add(nextRank);
+        await api.post('/set-rank/', { kind, id: c.id, manual_rank: nextRank, is_featured: c.is_featured });
+        nextRank += 1;
+      }
+      fetch('/api/revalidate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paths: ['/', '/colleges', '/engineering-colleges', '/management-colleges', '/boarding-schools'] }),
+      }).catch(() => {});
+      await load();
+      setMsg('Auto-ranked top 5 by Ratings & Views and synced to Homepage!');
+    } catch {
+      setMsg('Failed to auto-rank top institutions.');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  return (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs">
               <div className="flex flex-wrap items-center gap-2">
