@@ -463,11 +463,11 @@ try {
       if(zm){
         const denom=zm.offsetHeight-vh,zb=$('#zbg'),zc=$('#zc');
         if(denom>0&&zb&&zc){
-          const r=zm.getBoundingClientRect(),p=clamp(-r.top/denom),e=ss(p/.5),ci=24*(1-e);
+          const r=zm.getBoundingClientRect(),p=clamp((vh*.35-r.top)/Math.max(1,denom)),e=ss(p/.45),ci=14*(1-e);
           zb.style.clipPath=`inset(${ci}% ${ci*.6}% round ${(ci*1.1).toFixed(1)}px)`;
-          zb.style.transform=`scale(${(1+(1-e)*.12).toFixed(3)})`;
-          zc.style.opacity=ss((p-.38)/.25);
-          if(p>.5)$$('b[data-n]',zm).forEach(count);
+          zb.style.transform=`scale(${(1+(1-e)*.08).toFixed(3)})`;
+          zc.style.opacity=Math.max(.25,ss(p/.35));
+          if(p>.2)$$('b[data-n]',zm).forEach(count);
         }
       }
     } else if(zm) $$('b[data-n]',zm).forEach(b=>{if(b.getBoundingClientRect().top<vh)count(b)});
