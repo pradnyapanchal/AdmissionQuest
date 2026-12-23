@@ -194,12 +194,12 @@ def add_batch1_institutions(apps, schema_editor):
             'phone': '+91 8220464444, +91 9788464444',
             'email': '',
             'website': 'http://aachiinternationalschool.com/',
-            'board': 'CISCE',
             'boards': ['CISCE', 'ICSE', 'ISC'],
-            'school_type': 'Co-Ed Boarding & Day School',
+            'boarding_type': 'Boarding & Day School',
+            'gender_type': 'Co-ed',
             'grades_offered': 'Nursery - Class 12',
-            'annual_fee_min': 160000,
-            'annual_fee_max': 200000,
+            'annual_fee_min_inr': 160000,
+            'annual_fee_max_inr': 200000,
             'description': (
                 'Aachi International School near Usilampatti, Madurai is a CISCE-affiliated (ICSE & ISC) co-educational '
                 'residential and day school offering classes from Nursery to Class 12 with modern boarding hostels, '
@@ -226,12 +226,12 @@ def add_batch1_institutions(apps, schema_editor):
             'phone': '+91-7342981221, +91-9039065565',
             'email': 'aadharshilaacademy@yahoo.com',
             'website': 'http://aadharshilaacademy.com/',
-            'board': 'CBSE',
             'boards': ['CBSE'],
-            'school_type': 'Co-Ed Day-cum-Boarding School',
+            'boarding_type': 'Day-cum-Boarding School',
+            'gender_type': 'Co-ed',
             'grades_offered': 'Nursery - Class 12',
-            'annual_fee_min': 130000,
-            'annual_fee_max': 155000,
+            'annual_fee_min_inr': 130000,
+            'annual_fee_max_inr': 155000,
             'description': (
                 'Aadharshila Academy, Ujjain is a CBSE-affiliated co-educational day-cum-boarding school located at '
                 'Mahaveer Tapobhumi, Sanwer Road, offering Nursery to Class 12 education with residential hostel facilities.'
@@ -256,12 +256,12 @@ def add_batch1_institutions(apps, schema_editor):
             'phone': '+91 76228 01100, 079-23277488',
             'email': '',
             'website': 'https://www.aadharshila.edu.in',
-            'board': 'CBSE',
             'boards': ['CBSE'],
-            'school_type': 'Co-Ed Day-cum-Boarding School',
+            'boarding_type': 'Day-cum-Boarding School',
+            'gender_type': 'Co-ed',
             'grades_offered': 'Nursery - Class 12',
-            'annual_fee_min': 50000,
-            'annual_fee_max': 85000,
+            'annual_fee_min_inr': 50000,
+            'annual_fee_max_inr': 85000,
             'description': (
                 'Aadharshila Knowledge Valley near Valad, Gandhinagar (NH-8) is a CBSE day-cum-boarding school offering '
                 'education from Nursery to Class 12 with residential facilities, computer and science labs, and sports.'
@@ -286,12 +286,12 @@ def add_batch1_institutions(apps, schema_editor):
             'phone': '0471-2364085, 8078562890, 7306522077',
             'email': '',
             'website': 'https://www.arrschool.edu.in',
-            'board': 'CBSE',
             'boards': ['CBSE'],
-            'school_type': 'Co-Ed Residential School',
+            'boarding_type': 'Boarding School',
+            'gender_type': 'Co-ed',
             'grades_offered': 'Class 1 - Class 12',
-            'annual_fee_min': 36000,
-            'annual_fee_max': 64000,
+            'annual_fee_min_inr': 36000,
+            'annual_fee_max_inr': 64000,
             'description': (
                 'Abdul Salam Rafi Residential Senior Secondary School (ARR School), Thiruvananthapuram is a CBSE-affiliated '
                 '(Affiliation No. 930171) residential school in Nettayam offering classes from Class 1 to Class 12.'
@@ -316,12 +316,12 @@ def add_batch1_institutions(apps, schema_editor):
             'phone': '+91 91000 90333',
             'email': 'relations@abhyasaschool.com',
             'website': 'https://abhyasaschool.com',
-            'board': 'CISCE',
             'boards': ['CISCE', 'ICSE', 'ISC'],
-            'school_type': 'Co-Ed Residential Public School',
+            'boarding_type': 'Boarding School',
+            'gender_type': 'Co-ed',
             'grades_offered': 'Class 4 - Class 12',
-            'annual_fee_min': 550000,
-            'annual_fee_max': 660000,
+            'annual_fee_min_inr': 550000,
+            'annual_fee_max_inr': 660000,
             'description': (
                 'Abhyasa International Residential Public School at Toopran, Medak, Telangana is a CISCE-affiliated '
                 '(ICSE & ISC) full-boarding residential school offering holistic academics, sports, and residential '
@@ -355,20 +355,21 @@ def add_batch1_institutions(apps, schema_editor):
         for grade, btype, fmin, fmax, freq in fees:
             BoardingSchoolFee.objects.get_or_create(
                 school=obj,
-                grade=grade,
+                grade_group=grade,
                 boarding_type=btype,
                 defaults={
-                    'annual_fee_min': fmin,
-                    'annual_fee_max': fmax,
-                    'frequency': freq,
+                    'amount_min_inr': fmin,
+                    'amount_max_inr': fmax,
+                    'annual_fee_inr': fmin,
+                    'period': 'per_year',
                     'session': '2027-28',
                 },
             )
-        for idx, fac in enumerate(facilities):
+        for fac in facilities:
             BoardingSchoolFacility.objects.get_or_create(
                 school=obj,
-                name=fac,
-                defaults={'category': 'Campus', 'sort_order': idx + 1},
+                facility=fac,
+                defaults={'category': 'Campus'},
             )
 
 
