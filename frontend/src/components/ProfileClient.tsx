@@ -1496,22 +1496,43 @@ export const ProfileClient: React.FC<{
                       </div>
                     </div>
 
-                    {data.description && (
-                      <>
-                        <p className={`text-slate-700 text-[15.5px] sm:text-[16.5px] lg:text-[18px] leading-[1.75] whitespace-pre-line m-0 ${!showFullAbout ? 'line-clamp-5' : ''}`}>
-                          {data.description}
-                        </p>
-                        {data.description.length > 260 && (
-                          <button
-                            type="button"
-                            onClick={() => setShowFullAbout((v) => !v)}
-                            className="text-xs font-bold text-[#1d4ed8] hover:underline cursor-pointer"
-                          >
-                            {showFullAbout ? 'Show Less ▴' : 'Read More ▾'}
-                          </button>
-                        )}
-                      </>
-                    )}
+                    {data.description && (() => {
+                      const cleaned = String(data.description)
+                        .replace(/^About\s+Us\s+/i, '')
+                        .replace(/([a-z0-9])\.([A-Z])/g, '$1. $2')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                      const rawParas = String(data.description).includes('\n')
+                        ? String(data.description).split(/\n+/).map((p) => p.replace(/^About\s+Us\s+/i, '').replace(/([a-z0-9])\.([A-Z])/g, '$1. $2').trim()).filter(Boolean)
+                        : (() => {
+                            const sentences = cleaned.match(/[^.!?]+[.!?]+(?:\s|$)/g) || [cleaned];
+                            const grouped: string[] = [];
+                            for (let i = 0; i < sentences.length; i += 3) {
+                              grouped.push(sentences.slice(i, i + 3).join(' ').trim());
+                            }
+                            return grouped;
+                          })();
+                      return (
+                        <>
+                          <div className={`space-y-3 text-[#334155] text-[14.5px] sm:text-[16px] leading-[1.72] text-left ${!showFullAbout ? 'line-clamp-6' : ''}`}>
+                            {rawParas.map((para, idx) => (
+                              <p key={idx} className="m-0">
+                                {para}
+                              </p>
+                            ))}
+                          </div>
+                          {cleaned.length > 260 && (
+                            <button
+                              type="button"
+                              onClick={() => setShowFullAbout((v) => !v)}
+                              className="text-xs font-bold text-[#1d4ed8] hover:underline cursor-pointer"
+                            >
+                              {showFullAbout ? 'Show Less ▴' : 'Read More ▾'}
+                            </button>
+                          )}
+                        </>
+                      );
+                    })()}
 
                     {/* 2-Column Mobile / 3-Column Desktop Icon Fact Grid */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-2">

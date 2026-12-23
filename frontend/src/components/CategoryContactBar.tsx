@@ -39,7 +39,8 @@ export default function CategoryContactBar({
       <div className="fixed bottom-[68px] right-3 z-40 md:hidden">
         <a
           href={`tel:${data.phone.replace(/\s+/g, '')}`}
-          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white px-4 py-2.5 text-xs font-bold shadow-[0_10px_28px_rgba(5,150,105,0.42)] border border-emerald-300/70 whitespace-nowrap no-underline transition"
+          style={{ color: '#ffffff' }}
+          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#059669] via-[#0d9488] to-[#1d4ed8] hover:brightness-110 !text-white px-4 py-2.5 text-xs font-extrabold tracking-wide shadow-[0_12px_30px_rgba(29,78,216,0.45)] ring-2 ring-white/90 whitespace-nowrap no-underline transition"
           title={data.label ? `${data.label}: ${data.phone}` : `Call ${data.phone}`}
         >
           <span aria-hidden="true">📞</span>
@@ -52,7 +53,8 @@ export default function CategoryContactBar({
   return (
     <a
       href={`tel:${data.phone.replace(/\s+/g, '')}`}
-      className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 text-white px-3.5 py-1.5 text-xs font-bold shadow-sm border border-emerald-400/60 whitespace-nowrap no-underline transition"
+      style={{ color: '#ffffff' }}
+      className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#059669] via-[#0d9488] to-[#1d4ed8] hover:brightness-110 !text-white px-4 py-1.5 text-xs font-extrabold tracking-wide shadow-[0_6px_18px_rgba(29,78,216,0.35)] ring-1 ring-white/70 whitespace-nowrap no-underline transition"
       title={data.label ? `${data.label}: ${data.phone}` : `Call ${data.phone}`}
     >
       <span aria-hidden="true">📞</span>

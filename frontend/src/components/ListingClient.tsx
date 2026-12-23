@@ -730,12 +730,13 @@ export const ListingClient: React.FC<{
     e.preventDefault();
     setEnquiryStatus('Sending...');
     try {
-      await api.post('/counselling-leads/', {
-        name: enquiryForm.name,
-        phone: enquiryForm.phone,
-        email: enquiryForm.email,
-        category: `${mode === 'boarding_school' ? 'Boarding School' : section || 'College'} — ${enquiryTarget}`,
-        message: enquiryForm.message || `Enquiry for ${enquiryTarget}`,
+      await api.post('/leads/', {
+        name: enquiryForm.name.trim(),
+        phone: enquiryForm.phone.trim(),
+        email: enquiryForm.email.trim(),
+        stream_interest: `${mode === 'boarding_school' ? 'Boarding School' : section || 'College'} — ${enquiryTarget}`,
+        notes: enquiryForm.message || `Listing Enquiry for ${enquiryTarget}`,
+        source_page: typeof window !== 'undefined' ? window.location.pathname : '/colleges',
       });
       setEnquiryStatus('Thank you! Our counsellor will reach out shortly.');
       setEnquiryForm({ name: '', phone: '', email: '', message: '' });
