@@ -51,14 +51,24 @@ export function InstitutionRankerAdmin() {
   }, [kind]);
 
   const saveRank = async (item: RankItem, featuredOverride?: boolean) => {
+    const raw = (rankDrafts[item.id] || '').trim();
+    const targetRank = raw ? Number(raw) : null;
+    if (targetRank !== null && Number.isFinite(targetRank)) {
+      const conflict = items.find(
+        (x) => x.id !== item.id && (x.manual_rank === targetRank || Number(rankDrafts[x.id] || 0) === targetRank)
+      );
+      if (conflict) {
+        setMsg(`Rank #${targetRank} is already assigned to ${conflict.name}. Please choose a different rank.`);
+        return;
+      }
+    }
     setSavingId(item.id);
     setMsg('');
     try {
-      const raw = (rankDrafts[item.id] || '').trim();
       const res = await api.post('/set-rank/', {
         kind,
         id: item.id,
-        manual_rank: raw ? Number(raw) : null,
+        manual_rank: targetRank,
         is_featured: featuredOverride !== undefined ? featuredOverride : item.is_featured,
       });
       setItems((prev) =>
@@ -314,21 +324,42 @@ export function InstitutionRankerAdmin() {
                         className="px-2 py-1 rounded-lg border border-slate-200 text-xs bg-white"
                       >
                         <option value="">Choose #</option>
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20].map((n) => {
-                          const holder = items.find((x) => x.manual_rank === n && x.id !== item.id);
-                          return (
-                            <option key={n} value={String(n)} disabled={Boolean(holder)}>
-                              Rank #{n}{holder ? ` (${holder.name.slice(0, 18)})` : ''}
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 20]
+                          .filter((n) => {
+                            const takenByOther = items.some(
+                              (x) =>
+                                x.id !== item.id &&
+                                (x.manual_rank === n || Number(rankDrafts[x.id] || 0) === n)
+                            );
+                            return !takenByOther;
+                          })
+                          .map((n) => (
+                            <option key={n} value={String(n)}>
+                              Rank #{n}
                             </option>
-                          );
-                        })}
+                          ))}
                       </select>
                       <input
                         type="number"
                         min={1}
                         placeholder="Custom #"
                         value={rankDrafts[item.id] ?? ''}
-                        onChange={(e) => setRankDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          const num = v.trim() ? Number(v) : 0;
+                          if (num > 0) {
+                            const conflict = items.find(
+                              (x) =>
+                                x.id !== item.id &&
+                                (x.manual_rank === num || Number(rankDrafts[x.id] || 0) === num)
+                            );
+                            if (conflict) {
+                              setMsg(`Rank #${num} is already assigned to ${conflict.name}. Please choose another rank.`);
+                              return;
+                            }
+                          }
+                          setRankDrafts((prev) => ({ ...prev, [item.id]: v }));
+                        }}
                         className="w-20 px-2.5 py-1 rounded-lg border border-slate-200 text-xs"
                       />
                     </div>
