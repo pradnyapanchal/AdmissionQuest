@@ -4162,7 +4162,23 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     line-height: 1.45 !important;
     max-width: 100% !important;
   }
-  /* Keep category pills (Management / Engineering / Boarding Schools) compact and non-overflowing */
+  /* Keep category pills (Management / Engineering / Boarding Schools) compact and horizontally scrollable if narrow */
+  body.aq-home-light .aq-cat-tabs,
+  body.aq-home-light .tabs,
+  body.aq-home-light .seg {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    max-width: 100% !important;
+    gap: 6px !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.aq-home-light .aq-cat-tabs::-webkit-scrollbar,
+  body.aq-home-light .tabs::-webkit-scrollbar,
+  body.aq-home-light .seg::-webkit-scrollbar {
+    display: none !important;
+  }
   body.aq-home-light .aq-cat-tabs button,
   body.aq-home-light .tabs button,
   body.aq-home-light .seg button {
@@ -4170,6 +4186,7 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     font-size: 0.7rem !important;
     line-height: 1.2 !important;
     white-space: nowrap !important;
+    flex-shrink: 0 !important;
   }
   /* Fix Your Admission Journey (#journey) overflowing off screen */
   body.aq-home-light #journey,
