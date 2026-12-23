@@ -3,6 +3,14 @@ from pathlib import Path
 from django.db import migrations
 
 
+def _s(val, default=''):
+    if val is None or val == '':
+        return default
+    if isinstance(val, list):
+        return ', '.join(str(x) for x in val if x is not None)
+    return str(val)
+
+
 def _to_int(val):
     if val is None or val == '':
         return None
@@ -44,27 +52,27 @@ def add_batch5_institutions(apps, schema_editor):
                 slug=slug,
                 defaults={
                     'canonical_key': f"aq-batch5-{slug}"[:500],
-                    'name': item['name'],
+                    'name': _s(item.get('name'))[:255],
                     'section': 'boarding_school',
                     'country': 'India',
-                    'state': (item.get('state') or '')[:100],
-                    'city': (item.get('city') or '')[:100],
-                    'address': item.get('address') or '',
-                    'pincode': (item.get('pincode') or '')[:16],
-                    'phone': item.get('phone') or '',
-                    'email': item.get('email') or '',
-                    'website': item.get('website') or '',
+                    'state': _s(item.get('state'))[:100],
+                    'city': _s(item.get('city'))[:100],
+                    'address': _s(item.get('address')),
+                    'pincode': _s(item.get('pincode'))[:16],
+                    'phone': _s(item.get('phone')),
+                    'email': _s(item.get('email')),
+                    'website': _s(item.get('website')),
                     'boards': boards,
-                    'boarding_type': (item.get('affiliation') or 'Boarding School')[:64],
-                    'gender_type': (item.get('school_type') or 'Co-ed')[:32],
+                    'boarding_type': _s(item.get('affiliation'), 'Boarding School')[:64],
+                    'gender_type': _s(item.get('school_type'), 'Co-ed')[:32],
                     'grades_offered': grades_str[:100],
                     'annual_fee_min_inr': fmin,
                     'annual_fee_max_inr': fmax,
-                    'description': item.get('description') or '',
-                    'cover_image_url': cover_url,
-                    'seo_title': item.get('seo_title') or '',
-                    'seo_description': item.get('seo_description') or '',
-                    'focus_keyword': item.get('focus_keyword') or '',
+                    'description': _s(item.get('description')),
+                    'cover_image_url': _s(cover_url),
+                    'seo_title': _s(item.get('seo_title')),
+                    'seo_description': _s(item.get('seo_description')),
+                    'focus_keyword': _s(item.get('focus_keyword')),
                     'status': 'published',
                     'is_verified': True,
                     'meta_robots': 'index, follow',
@@ -123,26 +131,26 @@ def add_batch5_institutions(apps, schema_editor):
                 slug=slug,
                 defaults={
                     'canonical_key': f"aq-batch5-{slug}"[:500],
-                    'name': item['name'],
+                    'name': _s(item.get('name'))[:255],
                     'country': 'India',
-                    'state': (item.get('state') or '')[:100],
-                    'city': (item.get('city') or '')[:100],
-                    'address': item.get('address') or '',
-                    'pincode': (item.get('pincode') or '')[:16],
-                    'phone': item.get('phone') or '',
-                    'email': item.get('email') or '',
-                    'website': item.get('website') or '',
+                    'state': _s(item.get('state'))[:100],
+                    'city': _s(item.get('city'))[:100],
+                    'address': _s(item.get('address')),
+                    'pincode': _s(item.get('pincode'))[:16],
+                    'phone': _s(item.get('phone')),
+                    'email': _s(item.get('email')),
+                    'website': _s(item.get('website')),
                     'sections': [sec],
-                    'streams': [cat],
+                    'streams': [_s(cat, 'Engineering')],
                     'institution_type': 'Private / Affiliated College',
                     'ownership': 'Private',
-                    'affiliation': item.get('affiliation') or '',
+                    'affiliation': _s(item.get('affiliation')),
                     'accreditation': ['AICTE'],
-                    'description': item.get('description') or '',
-                    'cover_image_url': cover_url,
-                    'seo_title': item.get('seo_title') or '',
-                    'seo_description': item.get('seo_description') or '',
-                    'focus_keyword': item.get('focus_keyword') or '',
+                    'description': _s(item.get('description')),
+                    'cover_image_url': _s(cover_url),
+                    'seo_title': _s(item.get('seo_title')),
+                    'seo_description': _s(item.get('seo_description')),
+                    'focus_keyword': _s(item.get('focus_keyword')),
                     'status': 'published',
                     'is_verified': True,
                     'meta_robots': 'index, follow',
@@ -155,17 +163,17 @@ def add_batch5_institutions(apps, schema_editor):
             dict_rows = [r for r in fee_rows if isinstance(r, dict)]
             if dict_rows:
                 for row in dict_rows:
-                    prog = (row.get('program') or deg_primary)[:100]
+                    prog = _s(row.get('program'), deg_primary)[:100]
                     rfee = _to_int(row.get('annual_fee')) or fmin
-                    dur = (row.get('duration') or '4 Years')[:50]
+                    dur = _s(row.get('duration'), '4 Years')[:50]
                     CollegeCourse.objects.get_or_create(
                         college=obj,
                         degree=prog,
                         defaults={
-                            'specialization': (item.get('courses_summary') or '')[:200],
+                            'specialization': _s(item.get('courses_summary'))[:200],
                             'display_name': prog[:200],
                             'level': 'PG' if any(x in prog.upper() for x in ['MBA', 'M.TECH', 'MCA', 'M.E', 'PG']) else 'UG',
-                            'stream': cat,
+                            'stream': _s(cat, 'Engineering'),
                             'duration': dur,
                             'fee_min_inr': rfee,
                             'fee_max_inr': rfee,
