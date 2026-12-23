@@ -81,6 +81,7 @@ export const ProfileClient: React.FC<{
   const [courseLevel, setCourseLevel] = useState('All');
   const [cutoffQuery, setCutoffQuery] = useState('');
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [selectedFacility, setSelectedFacility] = useState<{ title: string; desc: string } | null>(null);
   const [showFullAbout, setShowFullAbout] = useState(true);
   const [showFullCampusDesc, setShowFullCampusDesc] = useState(true);
   const [openProfileFaq, setOpenProfileFaq] = useState<number | string | null>(null);
@@ -2824,7 +2825,7 @@ export const ProfileClient: React.FC<{
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 items-start">
                         {uniqueFacs.map((fac: any, idx: number) => {
                           const raw = String(fac.facility || '').trim();
                           const colonIdx = raw.indexOf(':');
@@ -2858,11 +2859,15 @@ export const ProfileClient: React.FC<{
                           const palette = badgePalettes[idx % badgePalettes.length];
                           const IconComp =
                             idx % 4 === 0 ? Landmark : idx % 4 === 1 ? BookOpen : idx % 4 === 2 ? Award : GraduationCap;
+                          const isLong = desc.length > 95;
 
                           return (
                             <div
                               key={fac.id || `${raw}-${idx}`}
-                              className={`group flex items-start gap-3 p-3.5 rounded-2xl border min-w-0 overflow-hidden ${palette.bg} ${palette.border} shadow-xs hover:shadow-md transition-all`}
+                              onClick={() => {
+                                if (isLong) setSelectedFacility({ title, desc });
+                              }}
+                              className={`group flex items-start gap-3 p-3.5 rounded-2xl border min-w-0 overflow-hidden ${palette.bg} ${palette.border} shadow-xs hover:shadow-md transition-all ${isLong ? 'cursor-pointer' : ''}`}
                             >
                               <span
                                 className={`w-9 h-9 rounded-xl ${palette.iconBg} text-white flex items-center justify-center shrink-0 shadow-xs`}
@@ -2875,15 +2880,58 @@ export const ProfileClient: React.FC<{
                                   {title}
                                 </h3>
                                 {desc && (
-                                  <p className="mt-1 text-xs text-slate-700 leading-relaxed break-words">
+                                  <p className="mt-1 text-xs text-slate-700 leading-relaxed break-words line-clamp-2">
                                     {desc}
                                   </p>
+                                )}
+                                {isLong && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedFacility({ title, desc });
+                                    }}
+                                    className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#1d4ed8] hover:underline cursor-pointer"
+                                  >
+                                    Read more →
+                                  </button>
                                 )}
                               </div>
                             </div>
                           );
                         })}
                       </div>
+
+                      {selectedFacility && (
+                        <div
+                          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+                          onClick={() => setSelectedFacility(null)}
+                        >
+                          <div
+                            role="dialog"
+                            aria-modal="true"
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 max-h-[85vh] overflow-y-auto"
+                          >
+                            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                              <h3 className="font-serif text-lg font-bold text-[#0b1e4d]">
+                                {selectedFacility.title}
+                              </h3>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedFacility(null)}
+                                aria-label="Close"
+                                className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center shrink-0 cursor-pointer"
+                              >
+                                ×
+                              </button>
+                            </div>
+                            <p className="mt-4 text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                              {selectedFacility.desc}
+                            </p>
+                          </div>
+                        </div>
+                      )}
                     </section>
                   );
                 })()}
