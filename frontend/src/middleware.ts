@@ -1,10 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import staticRedirects from './data/redirects_301.json';
 
-const API_BASE =
+const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL ||
   process.env.API_URL ||
-  'https://admissionquest-production.up.railway.app/api';
+  (process.env.NEXT_PUBLIC_API_ORIGIN ? `${process.env.NEXT_PUBLIC_API_ORIGIN.replace(/\/+$/, '')}/api` : '') ||
+  'https://admissionquest-production.up.railway.app/api'
+).replace(/\/+$/, '');
+
+function getPublicOrigin(req: NextRequest): string {
+  const fwdHost = req.headers.get('x-forwarded-host') || req.headers.get('host');
+  if (fwdHost && !fwdHost.startsWith('127.0.0.1') && !fwdHost.startsWith('localhost')) {
+    const proto = req.headers.get('x-forwarded-proto') || 'https';
+    return `${proto}://${fwdHost}`;
+  }
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, '');
+  }
+  return req.nextUrl.origin;
+}
 
 type RedirectRule = { new_path: string; status_code: number };
 
@@ -72,17 +86,18 @@ export async function middleware(req: NextRequest) {
   const fullWithQuery = `${pathname}${search}`;
   const trimmedPath = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
 
+  const origin = getPublicOrigin(req);
   const match = map[fullWithQuery] || map[pathname] || map[trimmedPath];
   if (match && match.new_path) {
     const dest = match.new_path.startsWith('http')
       ? new URL(match.new_path)
-      : new URL(match.new_path, req.url);
+      : new URL(match.new_path, origin);
     return NextResponse.redirect(dest, match.status_code === 302 ? 302 : 301);
   }
 
   // Legacy /search/search_result_list or /search/search_result_list/* -> /boarding-schools
   if (/^\/search\/search_result_list(\/.*)?$/i.test(trimmedPath)) {
-    return NextResponse.redirect(new URL('/boarding-schools', req.url), 301);
+    return NextResponse.redirect(new URL('/boarding-schools', origin), 301);
   }
 
   // Legacy board-prefixed boarding school URLs: /{cbse|icse|ib|igcse|state-board}/...
@@ -110,7 +125,7 @@ export async function middleware(req: NextRequest) {
         .join(' ');
       if (locName) params.set(isState ? 'state' : 'city', locName);
     }
-    return NextResponse.redirect(new URL(`/boarding-schools?${params.toString()}`, req.url), 301);
+    return NextResponse.redirect(new URL(`/boarding-schools?${params.toString()}`, origin), 301);
   }
 
   // Legacy /vendor-details/<slug>/<id> -> resolve to /boarding-school/<slug>, /college/<slug>, or search
@@ -124,13 +139,13 @@ export async function middleware(req: NextRequest) {
       if (res.ok) {
         const data = await res.json();
         if (data?.new_path) {
-          return NextResponse.redirect(new URL(data.new_path, req.url), 301);
+          return NextResponse.redirect(new URL(data.new_path, origin), 301);
         }
       }
     } catch {
       // Fallback below
     }
-    return NextResponse.redirect(new URL('/boarding-schools', req.url), 301);
+    return NextResponse.redirect(new URL('/boarding-schools', origin), 301);
   }
 
   return NextResponse.next();
