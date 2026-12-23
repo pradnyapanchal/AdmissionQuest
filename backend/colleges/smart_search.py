@@ -364,6 +364,16 @@ class RecommendationsAPIView(views.APIView):
         fav_college_ids = list(dict.fromkeys(viewed_college_ids + saved_c_ids))
         fav_school_ids = list(dict.fromkeys(viewed_school_ids + saved_s_ids))
 
+        from django.core.cache import cache
+        cache_key = (
+            f"aq_recs_v1_{section}_{limit}_"
+            f"{','.join(map(str, fav_college_ids[:10]))}_"
+            f"{','.join(map(str, fav_school_ids[:10]))}"
+        )
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+
         personalized = False
         results = []
 
@@ -480,11 +490,13 @@ class RecommendationsAPIView(views.APIView):
                 )[: max(0, limit - len(results))]
                 results.extend([_serialize_school_hit(s) for s in fallback_s])
 
-        return Response({
+        payload = {
             'personalized': personalized,
             'source': 'user_favourites_and_history' if personalized else 'default_best_ranked_featured',
             'results': results[:limit],
-        })
+        }
+        cache.set(cache_key, payload, 60)
+        return Response(payload)
 
 
 class SetInstitutionRankAPIView(views.APIView):

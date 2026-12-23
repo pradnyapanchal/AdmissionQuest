@@ -131,34 +131,6 @@ export const HomeClient: React.FC<{
     });
   }, []);
 
-  useEffect(() => {
-    const els = Array.from(document.querySelectorAll('.rv, .rl, .rr, .rz'));
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((en) => {
-            if (en.isIntersecting) {
-              en.target.classList.add('in');
-              io.unobserve(en.target);
-            }
-          });
-        },
-        { threshold: 0.05, rootMargin: '0px 0px -20px 0px' }
-      );
-      els.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight) {
-          el.classList.add('in');
-        } else {
-          io.observe(el);
-        }
-      });
-      return () => io.disconnect();
-    } else {
-      els.forEach((el) => el.classList.add('in'));
-    }
-  }, [homepage, colleges, schools]);
-
   const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
   useIsoLayoutEffect(() => {
@@ -176,23 +148,23 @@ export const HomeClient: React.FC<{
 
   useEffect(() => {
     document.body.classList.add('aq-home-light');
+    if (siteConfig?.theme) {
+      const t = siteConfig.theme;
+      const root = document.documentElement.style;
+      if (t.headerBg) root.setProperty('--aq-header-bg', t.headerBg);
+      if (t.headerText) root.setProperty('--aq-header-text', t.headerText);
+      if (t.primary) root.setProperty('--aq-primary', t.primary);
+      if (t.accent) root.setProperty('--aq-accent', t.accent);
+      if (t.heroBg) root.setProperty('--aq-hero-bg', t.heroBg);
+      if (t.headingText) root.setProperty('--aq-heading-text', t.headingText);
+      if (t.bodyText) root.setProperty('--aq-body-text', t.bodyText);
+    }
     let cleanupGirlFx: (() => void) | undefined;
     let cancelled = false;
     let attempts = 0;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
     const tryInit = () => {
       if (cancelled) return;
-      document.body.classList.add('aq-home-light');
-      if (siteConfig?.theme) {
-        const t = siteConfig.theme;
-        const root = document.documentElement.style;
-        if (t.headerBg) root.setProperty('--aq-header-bg', t.headerBg);
-        if (t.headerText) root.setProperty('--aq-header-text', t.headerText);
-        if (t.primary) root.setProperty('--aq-primary', t.primary);
-        if (t.accent) root.setProperty('--aq-accent', t.accent);
-        if (t.heroBg) root.setProperty('--aq-hero-bg', t.heroBg);
-        if (t.headingText) root.setProperty('--aq-heading-text', t.headingText);
-        if (t.bodyText) root.setProperty('--aq-body-text', t.bodyText);
-      }
       if (typeof window.initAQHomeFX === 'function') {
         window.initAQHomeFX();
       }
@@ -200,9 +172,9 @@ export const HomeClient: React.FC<{
         const res = window.initAQGirlHomeFX();
         if (typeof res === 'function') cleanupGirlFx = res;
       }
-      if ((typeof window.initAQHomeFX !== 'function' || !cleanupGirlFx) && attempts < 120) {
+      if ((typeof window.initAQHomeFX !== 'function' || !cleanupGirlFx) && attempts < 20) {
         attempts += 1;
-        setTimeout(tryInit, 50);
+        timerId = setTimeout(tryInit, 150);
       }
     };
     tryInit();
@@ -240,7 +212,8 @@ export const HomeClient: React.FC<{
     };
     document.addEventListener('click', saveScrollOnLinkClick, true);
 
-    const onRestore = () => {
+    const onRestore = (ev?: Event) => {
+      if (ev && ev.type === 'pageshow' && !(ev as PageTransitionEvent).persisted) return;
       if (cancelled || document.hidden) return;
       document.body.classList.add('aq-home-light');
       restoreScrollIfReturning();
@@ -263,6 +236,7 @@ export const HomeClient: React.FC<{
 
     return () => {
       cancelled = true;
+      if (timerId) clearTimeout(timerId);
       if (cleanupGirlFx) cleanupGirlFx();
       document.removeEventListener('click', saveScrollOnLinkClick, true);
       window.removeEventListener('popstate', onRestore);
@@ -603,7 +577,8 @@ export const HomeClient: React.FC<{
       }
     };
     loadRecs();
-    const onBackRecs = () => {
+    const onBackRecs = (ev?: Event) => {
+      if (ev && ev.type === 'pageshow' && !(ev as PageTransitionEvent).persisted) return;
       if (!document.hidden) loadRecs();
     };
     window.addEventListener('pageshow', onBackRecs);
@@ -3238,7 +3213,6 @@ export const HomeClient: React.FC<{
         floatingCtaLabel={siteConfig.floating_cta_label}
         floatingCtaShortLabel={siteConfig.floating_cta_short_label}
       />
-      <Script src="/three.min.js" strategy="lazyOnload" />
       <Script src="/home-fx.js" strategy="lazyOnload" />
       <Script src="/aq-home-girl-fx.js" strategy="lazyOnload" />
     </>

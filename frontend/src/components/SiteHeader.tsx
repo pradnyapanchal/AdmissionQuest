@@ -45,19 +45,28 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
 
   useEffect(() => {
     const key = `aq_scroll_${pathname}`;
-    const savePos = () => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const writePos = () => {
       if (restoringRef.current) return;
       try {
         sessionStorage.setItem(key, String(window.scrollY));
       } catch {}
     };
+    const savePos = () => {
+      if (restoringRef.current || timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        writePos();
+      }, 200);
+    };
     window.addEventListener('scroll', savePos, { passive: true });
-    window.addEventListener('pagehide', savePos);
-    window.addEventListener('beforeunload', savePos);
+    window.addEventListener('pagehide', writePos);
+    window.addEventListener('beforeunload', writePos);
     return () => {
+      if (timer) clearTimeout(timer);
       window.removeEventListener('scroll', savePos);
-      window.removeEventListener('pagehide', savePos);
-      window.removeEventListener('beforeunload', savePos);
+      window.removeEventListener('pagehide', writePos);
+      window.removeEventListener('beforeunload', writePos);
     };
   }, [pathname]);
 
@@ -78,12 +87,10 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
           const jump = () => window.scrollTo({ top: saved, left: 0, behavior: 'auto' });
           jump();
           requestAnimationFrame(jump);
-          setTimeout(jump, 60);
-          setTimeout(jump, 180);
           setTimeout(() => {
             jump();
             restoringRef.current = false;
-          }, 380);
+          }, 120);
         }
       } catch {
         restoringRef.current = false;

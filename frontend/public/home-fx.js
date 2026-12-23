@@ -13,7 +13,7 @@ const ss = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 // --- Block 3 ---
 try {
 
-(function(){const cv=document.getElementById('bg3d');if(!cv)return;if(cv._aq3d){if(cv._aqRestart)cv._aqRestart();return}cv._aq3d=1;let ok=false;try{ok=!RM&&window.THREE&&!!document.createElement('canvas').getContext('webgl')}catch(e){}
+(function(){const cv=document.getElementById('bg3d');if(!cv||getComputedStyle(cv).display==='none'||!window.THREE)return;if(cv._aq3d){if(cv._aqRestart)cv._aqRestart();return}cv._aq3d=1;let ok=false;try{ok=!RM&&window.THREE&&!!document.createElement('canvas').getContext('webgl')}catch(e){}
 if(!ok){document.body.classList.add('static');return}
 const T=THREE,M=innerWidth<700,R=(a,b)=>a+Math.random()*(b-a);
 const sc=new T.Scene();sc.fog=new T.FogExp2(0x050f1d,.014);const cam=new T.PerspectiveCamera(55,1,.1,300);
@@ -369,7 +369,7 @@ addEventListener('load',function(){var h=location.hash.slice(1);if(h&&h!=='journ
 
 // --- Block 15 ---
 try {
-(function(){const cv=document.getElementById('zc3');if(!cv)return;const cx=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+(function(){const cv=document.getElementById('zc3');if(!cv||getComputedStyle(cv).display==='none')return;const cx=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let W=0,H=0,dpr=1,op=0;function rs(){dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cx.setTransform(dpr,0,0,dpr,0,0)}rs();addEventListener('resize',rs);
 const R=85,CW=1.5*R,RH=Math.sqrt(3)*R;
 function hs(a,b,c){let h=(a*374761393+b*668265263+c*2147483)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295}
@@ -483,7 +483,7 @@ try {
 (function(){
   const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const $$=(s,r=document)=>[...r.querySelectorAll(s)];
-  function bg(sec){if(!sec)return;const cv=sec.querySelector('.hx-net');if(!cv||cv._bgInit)return;cv._bgInit=1;const host=cv.parentElement,m=cv.dataset.m,wt=m=='water'||m=='flow',cx=cv.getContext('2d'),mxp={x:-999,y:-999};let W=0,H=0,P=[],vis=false,run=false;
+  function bg(sec){if(!sec)return;const cv=sec.querySelector('.hx-net');if(!cv||cv._bgInit||getComputedStyle(cv).display==='none')return;cv._bgInit=1;const host=cv.parentElement,m=cv.dataset.m,wt=m=='water'||m=='flow',cx=cv.getContext('2d'),mxp={x:-999,y:-999};let W=0,H=0,P=[],vis=false,run=false;
    function size(){if(!host||!host.isConnected)return;const r=host.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(!r.width||!r.height)return;W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);cx.setTransform(d,0,0,d,0,0);P=[];if(wt){wf();draw(0);return}
     const n=m=='orbs'?6:Math.round(Math.min(70,Math.max(18,W*H/(m=='net'?20000:24000))));
     for(let i=0;i<n;i++)P.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*(m=='orbs'?.16:.28),vy:m=='rise'?-(.25+Math.random()*.7):(Math.random()-.5)*(m=='orbs'?.16:.28),r:m=='orbs'?140+Math.random()*160:Math.random()*1.6+.9,g:false,p:Math.random()*6.28,s:.6+Math.random()*1.4});draw(0)}
