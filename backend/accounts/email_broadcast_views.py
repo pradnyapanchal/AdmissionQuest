@@ -197,6 +197,7 @@ class EmailBroadcastCampaignViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'])
     def start(self, request, pk=None):
+        import threading
         campaign = self.get_object()
         if campaign.total_recipients == 0:
             aud = filter_owner_recipients(campaign.audience_filters)
@@ -205,6 +206,7 @@ class EmailBroadcastCampaignViewSet(viewsets.ModelViewSet):
         campaign.started_at = campaign.started_at or timezone.now()
         campaign.next_run_at = timezone.now()
         campaign.save(update_fields=['status', 'started_at', 'next_run_at', 'updated_at'])
+        threading.Thread(target=run_broadcast_tick, kwargs={'limit_campaigns': 3}, daemon=True).start()
         return Response(self.get_serializer(campaign).data)
 
     @action(detail=True, methods=['post'])
@@ -217,11 +219,13 @@ class EmailBroadcastCampaignViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'])
     def resume(self, request, pk=None):
+        import threading
         campaign = self.get_object()
         if campaign.status == 'paused':
             campaign.status = 'running'
             campaign.next_run_at = timezone.now()
             campaign.save(update_fields=['status', 'next_run_at', 'updated_at'])
+            threading.Thread(target=run_broadcast_tick, kwargs={'limit_campaigns': 3}, daemon=True).start()
         return Response(self.get_serializer(campaign).data)
 
     @action(detail=True, methods=['post'])
