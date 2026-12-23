@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ListingClient } from '@/components/ListingClient';
 import {
+  API_ORIGIN,
   buildListingJsonLd,
   fetchListingInitialData,
   parseMetaRobots,
@@ -12,6 +13,20 @@ import { getAdmissionQuestFaqs } from '@/lib/aqFaqs';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+async function resolveBoardPageSeo(fullSlug: string) {
+  try {
+    const res = await fetch(
+      `${API_ORIGIN}/api/sections/seo-pages/resolve/?slug=${encodeURIComponent(fullSlug)}`,
+      { cache: 'no-store' },
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.has_single && data?.page ? data.page : null;
+  } catch {
+    return null;
+  }
+}
 
 const BOARD_MAP: Record<string, string> = {
   cbse: 'CBSE',
@@ -65,15 +80,20 @@ export async function generateMetadata({
   const parsed = parseBoardLocation(board, slug);
   if (!parsed) return { title: 'Page Not Found | AdmissionQuest' };
 
-  const title = `Best ${parsed.board} Boarding Schools in ${parsed.location} 2027-28 | AdmissionQuest`;
-  const description = `Explore top ${parsed.board} affiliated boarding schools in ${parsed.location}. Compare annual fees, hostel facilities, academics, reviews, and apply online for 2027-28.`;
-  const canonical = `${SITE_URL}/${parsed.boardKey}/${parsed.cleanSlug}`;
+  const dbSeo = await resolveBoardPageSeo(`${parsed.boardKey}/${parsed.cleanSlug}`);
+  const title = dbSeo?.seo_title || `Best ${parsed.board} Boarding Schools in ${parsed.location} for 2027 - 28 Session | AdmissionQuest`;
+  const description =
+    dbSeo?.seo_description ||
+    `Find Complete list of Best ${parsed.board} Boarding Schools in ${parsed.location}. Get detailed info on Boarding Admissions, Annual Fees, Address, Contact No., Latest News and Admission Updates for 2027 - 2028.`;
+  const canonical = dbSeo?.canonical_url || `${SITE_URL}/${parsed.boardKey}/${parsed.cleanSlug}`;
 
   return {
     title,
     description,
-    keywords: `${parsed.board} boarding schools in ${parsed.location}, best ${parsed.board} residential schools in ${parsed.location}, ${parsed.board} schools ${parsed.location} fees, AdmissionQuest`,
-    robots: parseMetaRobots('index, follow'),
+    keywords:
+      dbSeo?.focus_keyword ||
+      `${parsed.board} boarding schools in ${parsed.location}, best ${parsed.board} residential schools in ${parsed.location}, ${parsed.board} schools ${parsed.location} fees, AdmissionQuest`,
+    robots: parseMetaRobots(dbSeo?.meta_robots || 'index, follow'),
     alternates: { canonical },
     openGraph: {
       title,
@@ -97,11 +117,15 @@ export default async function BoardLocationPage({
   let resolvedState = parsed.isState ? parsed.location : '';
   let resolvedCity = parsed.isState ? '' : parsed.location;
 
-  let initialData = await fetchListingInitialData('boarding_school', {
-    board: parsed.board,
-    state: resolvedState || undefined,
-    city: resolvedCity || undefined,
-  });
+  const [dbSeo, initialDataResult] = await Promise.all([
+    resolveBoardPageSeo(`${parsed.boardKey}/${parsed.cleanSlug}`),
+    fetchListingInitialData('boarding_school', {
+      board: parsed.board,
+      state: resolvedState || undefined,
+      city: resolvedCity || undefined,
+    }),
+  ]);
+  let initialData = initialDataResult;
 
   // If city had 0 results on a non-state slug, also check if location is a state
   if (!parsed.isState && resolvedCity && initialData.count === 0) {
@@ -116,12 +140,16 @@ export default async function BoardLocationPage({
     }
   }
 
-  const h1 = `Best ${parsed.board} Boarding Schools in ${parsed.location}`;
-  const seoTitle = `Best ${parsed.board} Boarding Schools in ${parsed.location} 2027-28 | AdmissionQuest`;
-  const seoDescription = `Explore top ${parsed.board} affiliated boarding schools in ${parsed.location}. Compare annual fees, hostel facilities, academics, reviews, and apply online for 2027-28.`;
-  const canonicalUrl = `${SITE_URL}/${parsed.boardKey}/${parsed.cleanSlug}`;
+  const h1 = dbSeo?.h1 || `Best ${parsed.board} Boarding Schools in ${parsed.location}`;
+  const seoTitle =
+    dbSeo?.seo_title ||
+    `Best ${parsed.board} Boarding Schools in ${parsed.location} for 2027 - 28 Session | AdmissionQuest`;
+  const seoDescription =
+    dbSeo?.seo_description ||
+    `Find Complete list of Best ${parsed.board} Boarding Schools in ${parsed.location}. Get detailed info on Boarding Admissions, Annual Fees, Address, Contact No., Latest News and Admission Updates for 2027 - 2028.`;
+  const canonicalUrl = dbSeo?.canonical_url || `${SITE_URL}/${parsed.boardKey}/${parsed.cleanSlug}`;
 
-  const syntheticSeo = {
+  const syntheticSeo = dbSeo || {
     page_key: `${parsed.boardKey}/${parsed.cleanSlug}`,
     url_path: `${parsed.boardKey}/${parsed.cleanSlug}`,
     institution_type: 'boarding_school',
@@ -131,6 +159,7 @@ export default async function BoardLocationPage({
     h1,
     seo_title: seoTitle,
     seo_description: seoDescription,
+    overview_text: `AdmissionQuest lists ${initialData.count} verified ${parsed.board} affiliated boarding schools in ${parsed.location}. Compare annual residential fees, hostel and sports facilities, teacher-student ratio, academic curriculum, and 2027-28 admission dates before applying online.`,
     canonical_url: canonicalUrl,
   };
 
