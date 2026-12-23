@@ -282,17 +282,39 @@ function toLocationSlug(val?: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+export async function fetchVendorSearchSEO(search: string) {
+  const clean = String(search || '').trim();
+  if (!clean) return null;
+  try {
+    const res = await fetch(`${API_ORIGIN}/api/sections/resolve-vendor-seo/?search=${encodeURIComponent(clean)}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.found && data?.page ? data.page : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchLocationListingSEO({
   mode,
   section,
   state,
   city,
+  search,
 }: {
   mode: 'colleges' | 'boarding_school';
   section?: string;
   state?: string;
   city?: string;
+  search?: string;
 }) {
+  if (search && search.trim()) {
+    const vendorSeo = await fetchVendorSearchSEO(search);
+    if (vendorSeo) return vendorSeo;
+  }
+
   const defaultKey =
     mode === 'boarding_school'
       ? 'boarding_school'
@@ -361,10 +383,18 @@ export function buildListingSEO({
   degree?: string;
   search?: string;
   count?: number;
-  seoOverride?: { seo_title?: string; seo_description?: string; city?: string; state?: string } | null;
+  seoOverride?: { seo_title?: string; seo_description?: string; city?: string; state?: string; search_key?: string } | null;
 }) {
   const cleanSearch = String(search || '').trim();
   if (cleanSearch) {
+    if (seoOverride?.seo_title && seoOverride?.search_key && seoOverride.search_key.toLowerCase() === cleanSearch.toLowerCase()) {
+      return {
+        title: seoOverride.seo_title,
+        description:
+          seoOverride.seo_description ||
+          'Explore verified colleges and boarding schools in India on AdmissionQuest.',
+      };
+    }
     const formattedSearch = cleanSearch
       .split(/\s+/)
       .filter(Boolean)

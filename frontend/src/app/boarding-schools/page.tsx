@@ -38,6 +38,7 @@ export async function generateMetadata({
     mode: 'boarding_school',
     state: sp.state,
     city: sp.city,
+    search: sp.search,
   });
   const computed = buildListingSEO({
     mode: 'boarding_school',

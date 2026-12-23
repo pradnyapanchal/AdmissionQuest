@@ -938,6 +938,61 @@ class ResolveVendorRedirectView(views.APIView):
         return Response({'new_path': new_path})
 
 
+_VENDOR_SEO_CACHE = None
+
+
+def _load_vendor_seo_index():
+    global _VENDOR_SEO_CACHE
+    if _VENDOR_SEO_CACHE is not None:
+        return _VENDOR_SEO_CACHE
+    import json
+    from pathlib import Path
+    data_path = Path(__file__).resolve().parent / 'data' / 'vendor_seo_2882.json'
+    by_search = {}
+    by_slug = {}
+    if data_path.exists():
+        items = json.loads(data_path.read_text(encoding='utf-8-sig'))
+        for it in items:
+            sk = str(it.get('search_key') or '').strip().lower()
+            if sk and sk not in by_search:
+                by_search[sk] = it
+            for k in (it.get('target_slug'), it.get('clean_slug'), it.get('raw_slug')):
+                ks = str(k or '').strip().lower()
+                if ks and ks not in by_slug:
+                    by_slug[ks] = it
+    _VENDOR_SEO_CACHE = (by_search, by_slug)
+    return _VENDOR_SEO_CACHE
+
+
+class ResolveVendorSeoView(views.APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        q = str(request.query_params.get('search') or '').strip().lower()
+        slug = str(request.query_params.get('slug') or '').strip().lower()
+        by_search, by_slug = _load_vendor_seo_index()
+        hit = None
+        if slug and slug in by_slug:
+            hit = by_slug[slug]
+        elif q and q in by_search:
+            hit = by_search[q]
+        if not hit:
+            return Response({'found': False, 'page': None})
+        title_clean = str(hit.get('seo_title') or '')
+        h1 = title_clean.split(':')[0].split('|')[0].strip() or title_clean
+        return Response({
+            'found': True,
+            'page': {
+                'h1': h1,
+                'seo_title': hit.get('seo_title') or '',
+                'seo_description': hit.get('seo_description') or '',
+                'focus_keyword': hit.get('focus_keyword') or '',
+                'canonical_url': hit.get('canonical_url') or '',
+                'search_key': hit.get('search_key') or '',
+            },
+        })
+
+
 class HomepageAggregateView(views.APIView):
     permission_classes = [AllowAny]
 

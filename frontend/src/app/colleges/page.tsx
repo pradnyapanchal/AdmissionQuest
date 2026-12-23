@@ -42,6 +42,7 @@ export async function generateMetadata({
     section: sp.section,
     state: sp.state,
     city: sp.city,
+    search: sp.search,
   });
   const computed = buildListingSEO({
     mode: 'colleges',
@@ -129,6 +130,7 @@ export default async function CollegesPage({
       section: sp.section,
       state: sp.state,
       city: sp.city,
+      search: sp.search,
     }),
     fetchListingInitialData('colleges', sp),
   ]);

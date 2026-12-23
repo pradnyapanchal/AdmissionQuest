@@ -531,11 +531,13 @@ export const ListingClient: React.FC<{
   const seoMatchesCurrentLocation =
     !initialSeo || board || course || exam
       ? false
-      : initialSeo.city
-        ? initialSeo.city.toLowerCase() === city.toLowerCase()
-        : initialSeo.state
-          ? initialSeo.state.toLowerCase() === state.toLowerCase() && !city
-          : !city && !state;
+      : search.trim()
+        ? Boolean(initialSeo.search_key && initialSeo.search_key.toLowerCase() === search.trim().toLowerCase())
+        : initialSeo.city
+          ? initialSeo.city.toLowerCase() === city.toLowerCase()
+          : initialSeo.state
+            ? initialSeo.state.toLowerCase() === state.toLowerCase() && !city
+            : !city && !state;
 
   const activeSeoOverride = seoMatchesCurrentLocation ? initialSeo : null;
 
@@ -573,6 +575,9 @@ export const ListingClient: React.FC<{
 
   const computedHeading = (() => {
     if (search.trim()) {
+      if (activeSeoOverride?.h1 && activeSeoOverride?.search_key) {
+        return activeSeoOverride.h1;
+      }
       const cleanQ = search
         .trim()
         .split(/\s+/)
