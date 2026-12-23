@@ -3174,12 +3174,16 @@ export const HomeClient: React.FC<{
                     >
                       {ed.closing_cta1 || 'Compare Institutions →'}
                     </Link>
-                    <Link
-                      href="/counselling"
+                    <a
+                      href="#help"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        document.getElementById('help')?.scrollIntoView({ behavior: 'smooth' });
+                      }}
                       className="px-4 py-2.5 rounded-xl bg-[#f97316] text-white text-xs font-bold hover:brightness-110 transition no-underline"
                     >
                       {ed.closing_cta2 || 'Free Counselling'}
-                    </Link>
+                    </a>
                   </div>
                 </div>
               </div>

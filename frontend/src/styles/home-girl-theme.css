@@ -203,9 +203,10 @@ body.aq-home-light .jt {
   border-bottom: 1px solid rgba(30, 70, 140, 0.14) !important;
   box-shadow: 0 12px 26px -20px rgba(43, 85, 209, 0.5) !important;
 }
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   body.aq-home-light .jt {
-    top: 58px !important;
+    top: calc(var(--nvh, 52px) - 1px) !important;
+    margin-top: 0 !important;
   }
 }
 body.aq-home-light .jt a,
@@ -4140,6 +4141,125 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
   body.aq-home-light #faq p {
     font-size: 0.78rem !important;
   }
+}
+
+/* Mobile-only layout, typography, Journey, Courses, Cards & Why-Us animation fixes (desktop/tablet untouched) */
+@media (max-width: 767px) {
+  body.aq-home-light .w {
+    max-width: 100% !important;
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    overflow-x: clip !important;
+  }
+  body.aq-home-light section h2 {
+    font-size: clamp(1.3rem, 5vw, 1.7rem) !important;
+    line-height: 1.18 !important;
+    overflow-wrap: break-word !important;
+  }
+  body.aq-home-light section .sub,
+  body.aq-home-light section p.sub {
+    font-size: 0.78rem !important;
+    line-height: 1.45 !important;
+    max-width: 100% !important;
+  }
+  /* Keep category pills (Management / Engineering / Boarding Schools) compact and non-overflowing */
+  body.aq-home-light .aq-cat-tabs button,
+  body.aq-home-light .tabs button,
+  body.aq-home-light .seg button {
+    padding: 6px 11px !important;
+    font-size: 0.7rem !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+  /* Fix Your Admission Journey (#journey) overflowing off screen */
+  body.aq-home-light #journey,
+  body.aq-home-light #journey .stick,
+  body.aq-home-light #journey .w.jr {
+    max-width: 100% !important;
+    width: 100% !important;
+    overflow-x: clip !important;
+    box-sizing: border-box !important;
+  }
+  body.aq-home-light #journey .jr {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+  body.aq-home-light #journey .dots {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    max-width: 100% !important;
+  }
+  body.aq-home-light #journey .dots li {
+    font-size: 0.66rem !important;
+    padding: 5px 10px !important;
+    white-space: nowrap !important;
+  }
+  body.aq-home-light #journey .jr-r,
+  body.aq-home-light #journey .st {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 14px !important;
+  }
+  body.aq-home-light #journey .st h3 {
+    font-size: 1.05rem !important;
+  }
+  body.aq-home-light #journey .st p {
+    font-size: 0.78rem !important;
+    line-height: 1.45 !important;
+  }
+  /* Compact Popular Courses cards on mobile */
+  body.aq-home-light .aq-course-fold-marquee-card,
+  body.aq-home-light .aq-course-fold-card {
+    flex: 0 0 172px !important;
+    width: 172px !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 10px 12px !important;
+    border-radius: 12px !important;
+  }
+  body.aq-home-light .aq-course-fold-card h3 {
+    font-size: 0.8rem !important;
+    line-height: 1.2 !important;
+    margin-bottom: 3px !important;
+  }
+  body.aq-home-light .aq-course-fold-card p {
+    font-size: 0.68rem !important;
+    line-height: 1.3 !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+  }
+  /* Prevent text & button overflow inside school/college cards on mobile */
+  body.aq-home-light .tk-i h4,
+  body.aq-home-light .aq-artfy-card h3,
+  body.aq-home-light .aq-artfy-card h4 {
+    font-size: 0.82rem !important;
+    line-height: 1.22 !important;
+  }
+  body.aq-home-light .tk-f .btn,
+  body.aq-home-light .aq-artfy-card a,
+  body.aq-home-light .aq-artfy-card button {
+    font-size: 0.66rem !important;
+    padding: 4px 8px !important;
+    white-space: nowrap !important;
+  }
+  /* Why Us (#why) mobile padding + active zoom animation */
+  body.aq-home-light section#why .zc {
+    padding-top: 64px !important;
+    padding-bottom: 32px !important;
+  }
+  body.aq-home-light section#why .zbg {
+    animation: aqWhyMobileZoom 14s ease-in-out infinite alternate !important;
+    will-change: transform;
+  }
+}
+@keyframes aqWhyMobileZoom {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.08); }
 }
 
 /* Smooth FAQ Click Animation & Polished Counselling Form Inputs */
