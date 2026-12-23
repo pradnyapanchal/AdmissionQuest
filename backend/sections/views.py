@@ -919,11 +919,16 @@ class ResolveVendorRedirectView(views.APIView):
             return Response({'new_path': '/'})
 
         clean_slug = re.sub(r'[^a-z0-9]+', '-', raw_slug.lower()).strip('-')
-        candidates = [clean_slug]
+        candidates = []
         parts = [p for p in clean_slug.split('-') if p]
-        for trim in (1, 2):
+        for trim in (0, 1, 2, 3):
             if len(parts) - trim >= 2:
-                candidates.append('-'.join(parts[:-trim]))
+                cand = '-'.join(parts[: len(parts) - trim])
+                candidates.append(cand)
+                # Also try collapsing single-letter initials (e.g. a-v-parekh -> av-parekh)
+                collapsed = re.sub(r'(?<=\b[a-z])-(?=[a-z]\b)', '', cand)
+                if collapsed != cand:
+                    candidates.append(collapsed)
 
         for cand in candidates:
             bs = BoardingSchool.objects.filter(status='published', slug=cand).values('slug').first()
