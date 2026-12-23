@@ -588,7 +588,7 @@ export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data
         streetAddress: data.address || data.locality || data.city || 'India',
         addressLocality: data.city || 'India',
         addressRegion: data.state || 'India',
-        postalCode: data.pincode || undefined,
+        postalCode: data.pincode || String(data.address || '').match(/\b([1-9][0-9]{5})\b/)?.[1] || undefined,
         addressCountry: !data.country || data.country.toLowerCase() === 'india' ? 'IN' : data.country,
       },
       ...(data.latitude && data.longitude
