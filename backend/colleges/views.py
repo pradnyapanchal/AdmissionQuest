@@ -970,8 +970,8 @@ class CounsellingLeadViewSet(viewsets.ModelViewSet):
                         'counselor_name': 'AdmissionQuest Counseling Team',
                         'session_date': dj_tz.localdate().strftime('%d %b %Y'),
                         'session_time': 'Within 24 hours',
-                        'meeting_link': 'https://admissionquest.vercel.app/counselling',
-                        'profile_url': 'https://admissionquest.vercel.app',
+                        'meeting_link': 'https://www.admissionquest.com/counselling',
+                        'profile_url': 'https://www.admissionquest.com',
                     },
                 )
             except Exception as exc:
