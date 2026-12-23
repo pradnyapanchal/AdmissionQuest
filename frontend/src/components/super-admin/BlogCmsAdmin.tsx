@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, CalendarClock, Code2, ImagePlus, Plus, Trash2, Edit3, Megaphone } from 'lucide-react';
+import { BookOpen, CalendarClock, Code2, ImagePlus, Plus, Trash2, Edit3, Megaphone, Eye, LayoutGrid, FileText, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { DataActionsBar } from '../DataActionsBar';
 import { PortalLoadingLogo } from '../PortalLoadingLogo';
@@ -39,9 +39,17 @@ export function BlogCmsAdmin() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
+  const [previewTab, setPreviewTab] = useState<'card' | 'page'>('card');
+  const [contentPreviewHtml, setContentPreviewHtml] = useState('<p>Start writing your AdmissionQuest blog article here...</p>');
 
   const editorRef = useRef<HTMLDivElement>(null);
   const inlineImgInputRef = useRef<HTMLInputElement>(null);
+
+  const syncPreview = () => {
+    if (editorRef.current) {
+      setContentPreviewHtml(editorRef.current.innerHTML);
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -66,6 +74,7 @@ export function BlogCmsAdmin() {
     } catch {
       // fallback
     }
+    syncPreview();
   };
 
   const handleInlineImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -101,6 +110,7 @@ export function BlogCmsAdmin() {
     `;
     if (editorRef.current) {
       editorRef.current.innerHTML = `${editorRef.current.innerHTML}${html}`;
+      syncPreview();
     }
     setBannerOpen(false);
   };
@@ -108,6 +118,7 @@ export function BlogCmsAdmin() {
   const applyHtmlImport = () => {
     if (editorRef.current && rawHtmlInput.trim()) {
       editorRef.current.innerHTML = rawHtmlInput;
+      syncPreview();
     }
     setHtmlImportOpen(false);
     setRawHtmlInput('');
@@ -128,7 +139,9 @@ export function BlogCmsAdmin() {
     setReadTime('4 min read');
     setScheduledPublishAt('');
     setIsActive(true);
-    if (editorRef.current) editorRef.current.innerHTML = '<p>Write your article here...</p>';
+    const defaultHtml = '<p>Write your article here...</p>';
+    if (editorRef.current) editorRef.current.innerHTML = defaultHtml;
+    setContentPreviewHtml(defaultHtml);
   };
 
   const startEdit = (b: any) => {
@@ -146,7 +159,9 @@ export function BlogCmsAdmin() {
     setReadTime(b.read_time || '4 min read');
     setScheduledPublishAt(b.scheduled_publish_at ? b.scheduled_publish_at.slice(0, 16) : '');
     setIsActive(b.is_active !== false);
-    if (editorRef.current) editorRef.current.innerHTML = b.content || `<p>${b.snippet || ''}</p>`;
+    const loadedHtml = b.content || `<p>${b.snippet || ''}</p>`;
+    if (editorRef.current) editorRef.current.innerHTML = loadedHtml;
+    setContentPreviewHtml(loadedHtml);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -264,8 +279,56 @@ export function BlogCmsAdmin() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
-            <ImageUploadField label="Cover Image (Upload JPG/PNG or URL)" value={imageUrl} onChange={setImageUrl} />
-            <ImageUploadField label="Hero Banner Image (Optional)" value={bannerUrl} onChange={setBannerUrl} />
+            <div className="space-y-2">
+              <ImageUploadField label="Card Cover Image (Shown on Blog Card)" value={imageUrl} onChange={setImageUrl} />
+              <p className="text-[11px] text-slate-500">Shown on the /blogs listing card before clicking.</p>
+              {imageUrl ? (
+                <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50 h-28">
+                  <img src={imageUrl} alt="Cover preview" className="w-full h-full object-cover" />
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-semibold">
+                    Card Image
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl('')}
+                    className="absolute top-2 right-2 p-1 rounded-md bg-white/90 hover:bg-rose-50 text-rose-600 shadow-sm cursor-pointer"
+                    title="Remove Cover Image"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div className="h-20 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 flex items-center justify-center text-[11px] text-slate-400">
+                  Uploaded Cover Image will appear here
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <ImageUploadField label="Top Banner Image (Shown When Clicked)" value={bannerUrl} onChange={setBannerUrl} />
+              <p className="text-[11px] text-slate-500">Shown as the wide banner inside the opened blog (uses Cover Image if empty).</p>
+              {bannerUrl ? (
+                <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50 h-28">
+                  <img src={bannerUrl} alt="Banner preview" className="w-full h-full object-cover" />
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-blue-700/85 text-white text-[10px] font-semibold">
+                    Blog Top Banner
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setBannerUrl('')}
+                    className="absolute top-2 right-2 p-1 rounded-md bg-white/90 hover:bg-rose-50 text-rose-600 shadow-sm cursor-pointer"
+                    title="Remove Banner Image"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div className="h-20 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 flex items-center justify-center text-[11px] text-slate-400 text-center px-3">
+                  Optional: Uploaded Banner Image will appear here
+                </div>
+              )}
+            </div>
+
             <div className="space-y-2">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-700 mb-1">Tags (comma-separated)</label>
@@ -360,6 +423,39 @@ export function BlogCmsAdmin() {
               <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('formatBlock', '<p>'); }} className="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-300 text-xs text-slate-700 cursor-pointer">
                 Paragraph
               </button>
+              <select
+                aria-label="Font family"
+                defaultValue=""
+                onChange={(e) => {
+                  if (e.target.value) applyFormat('fontName', e.target.value);
+                  e.target.value = '';
+                }}
+                className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs text-slate-700 cursor-pointer"
+              >
+                <option value="" disabled>Font Style</option>
+                <option value="Inter, system-ui, sans-serif">Clean Sans</option>
+                <option value="Georgia, serif">Classic Serif (Georgia)</option>
+                <option value="Playfair Display, Georgia, serif">Editorial (Playfair)</option>
+                <option value="Merriweather, Georgia, serif">Reading (Merriweather)</option>
+                <option value="Poppins, sans-serif">Modern (Poppins)</option>
+                <option value="monospace">Monospace</option>
+              </select>
+              <select
+                aria-label="Text size"
+                defaultValue=""
+                onChange={(e) => {
+                  if (e.target.value) applyFormat('fontSize', e.target.value);
+                  e.target.value = '';
+                }}
+                className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs text-slate-700 cursor-pointer"
+              >
+                <option value="" disabled>Text Size</option>
+                <option value="2">Small</option>
+                <option value="3">Normal</option>
+                <option value="4">Medium</option>
+                <option value="5">Large</option>
+                <option value="6">Extra Large</option>
+              </select>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('undo'); }} className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer" title="Undo">↩ Undo</button>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('redo'); }} className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer" title="Redo">↪ Redo</button>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); applyFormat('bold'); }} className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-bold cursor-pointer">B</button>
@@ -381,6 +477,7 @@ export function BlogCmsAdmin() {
                   const imgs = editorRef.current.querySelectorAll('figure, img, .post-gallery');
                   if (imgs.length > 0) {
                     imgs[imgs.length - 1].remove();
+                    syncPreview();
                   }
                 }}
                 className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-semibold text-rose-700 cursor-pointer"
@@ -446,7 +543,10 @@ export function BlogCmsAdmin() {
                       }${
                         gridImg2 ? `<img src="${gridImg2}" alt="Gallery 2" style="width:100%;height:200px;object-fit:cover;border-radius:12px;" />` : ''
                       }</div><p><br/></p>`;
-                      if (editorRef.current) editorRef.current.innerHTML = `${editorRef.current.innerHTML}${html}`;
+                      if (editorRef.current) {
+                        editorRef.current.innerHTML = `${editorRef.current.innerHTML}${html}`;
+                        syncPreview();
+                      }
                       setGridImg1('');
                       setGridImg2('');
                       setGridOpen(false);
@@ -495,10 +595,109 @@ export function BlogCmsAdmin() {
               ref={editorRef}
               contentEditable
               suppressContentEditableWarning
+              onInput={syncPreview}
               className="aq-blog-editor min-h-[220px] p-4 bg-white focus:outline-none"
             >
               <p>Start writing your AdmissionQuest blog article here...</p>
             </div>
+          </div>
+
+          {/* Simple Live Preview: Card View & Opened Blog View */}
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Eye className="w-4 h-4 text-blue-600" />
+                <span className="text-xs font-bold text-slate-900">Live Preview — How It Will Look on Website</span>
+              </div>
+              <div className="inline-flex rounded-xl bg-white border border-slate-200 p-1 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setPreviewTab('card')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                    previewTab === 'card' ? 'bg-[#0f1e3d] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" /> 1. Blog Card (Before Click)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewTab('page')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
+                    previewTab === 'page' ? 'bg-[#0f1e3d] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" /> 2. Opened Blog Page (After Click)
+                </button>
+              </div>
+            </div>
+
+            {previewTab === 'card' ? (
+              <div className="max-w-sm bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                <div className="h-44 bg-slate-100 relative overflow-hidden">
+                  {imageUrl ? (
+                    <img src={imageUrl} alt="Card cover preview" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 text-xs gap-1">
+                      <ImagePlus className="w-6 h-6 text-slate-300" />
+                      <span>Upload Cover Image to see card thumbnail</span>
+                    </div>
+                  )}
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-[#1d4ed8] text-[10px] font-bold shadow-sm">
+                    {category || 'Engineering'}
+                  </span>
+                </div>
+                <div className="p-4 space-y-2">
+                  <h3 className="font-bold text-slate-900 text-sm line-clamp-2">
+                    {title.trim() || 'Your Blog Headline Will Appear Here'}
+                  </h3>
+                  <p className="text-xs text-slate-600 line-clamp-2">
+                    {snippet.trim() || 'Your short 1-2 line summary shown on the blog listing card...'}
+                  </p>
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>{author.trim() || 'AdmissionQuest Editorial Team'}</span>
+                    <span className="font-bold text-blue-600">Read Article &rarr;</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                <div className="relative bg-slate-100">
+                  {bannerUrl || imageUrl ? (
+                    <div className="relative">
+                      <img
+                        src={bannerUrl || imageUrl}
+                        alt="Blog banner preview"
+                        className="w-full max-h-64 object-cover border-b border-slate-200"
+                      />
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-slate-900/75 text-white text-[10px] font-semibold">
+                        {bannerUrl ? 'Showing: Hero Banner Image' : 'Showing: Cover Image (Fallback — no Banner uploaded)'}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="h-32 flex flex-col items-center justify-center text-slate-400 text-xs border-b border-slate-200">
+                      <span>Upload a Hero Banner Image (or Cover Image) to see the top banner here</span>
+                    </div>
+                  )}
+                </div>
+                <div className="p-5 sm:p-7 space-y-4">
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 border-b border-slate-100 pb-3">
+                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold">
+                      {category || 'Engineering'}
+                    </span>
+                    <span className="font-medium text-slate-800">{author.trim() || 'AdmissionQuest Editorial Team'}</span>
+                    <span>&bull; {readTime || '4 min read'}</span>
+                  </div>
+                  <h1 className="text-xl sm:text-2xl font-extrabold text-[#0b1e4d] leading-snug">
+                    {title.trim() || 'Your Blog Headline Will Appear Here'}
+                  </h1>
+                  {snippet.trim() && <p className="text-sm text-slate-500 italic">{snippet}</p>}
+                  <div
+                    className="aq-blog-editor pt-2 border-t border-slate-100"
+                    dangerouslySetInnerHTML={{ __html: contentPreviewHtml }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
