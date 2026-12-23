@@ -608,12 +608,27 @@ body.aq-listing-light .aq-listing-root .gr.listing-one-col .tk-f .btn {
 }
 
 @media (max-width: 640px) {
+  body.aq-listing-light .aq-listing-root {
+    overflow-x: clip !important;
+  }
   body.aq-listing-light .aq-listing-root .tk,
-  body.aq-listing-light .aq-listing-root .tk-p {
+  body.aq-listing-light .aq-listing-root article.tk {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
     min-height: 0 !important;
+  }
+  body.aq-listing-light .aq-listing-root .tk-p {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 180px !important;
+    min-height: 180px !important;
+    border-right: 0 !important;
+    border-bottom: 2px dashed rgba(30, 70, 140, 0.22) !important;
   }
   body.aq-listing-light .aq-listing-root .tk-i {
     padding: 12px 14px !important;
+    width: 100% !important;
   }
   body.aq-listing-light .aq-listing-root .tk-i h4 {
     font-size: 0.94rem !important;

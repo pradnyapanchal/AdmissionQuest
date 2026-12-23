@@ -1124,9 +1124,9 @@ export const ProfileClient: React.FC<{
             </div>
           </div>
 
-          <div className="flex flex-col items-start sm:items-center lg:items-start gap-2.5 min-w-0 flex-1">
+          <div className="flex flex-col items-start sm:items-center lg:items-start gap-2.5 min-w-0 flex-1 w-full">
           <h1
-            className="font-bold text-[30px] sm:text-[36px] lg:text-[40px] leading-[1.15] tracking-[-0.01em] m-0"
+            className="font-bold text-[24px] sm:text-[34px] lg:text-[40px] leading-[1.18] tracking-[-0.01em] m-0 break-words w-full"
             style={{ color: '#08214F', fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
           >
             {data.name}
@@ -1422,7 +1422,7 @@ export const ProfileClient: React.FC<{
       </nav>
 
       {/* FORMAL LIGHT-DOSSIER FULL-WIDTH CONTENT AREA ACROSS ALL PROFILES */}
-      <div className="pg-wrap">
+      <div className="pg-wrap pb-20 lg:pb-6">
       <svg className="pg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="pgCurve1" x1="0" y1="0" x2="1" y2="1">

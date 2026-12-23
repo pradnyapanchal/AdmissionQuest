@@ -965,13 +965,13 @@ export const ListingClient: React.FC<{
             />
           </div>
 
-          {/* STICKY UPPER FILTER BAR — USER-FRIENDLY, MOBILE-RESPONSIVE PILL LAYOUT */}
-          <div className="sticky top-[58px] sm:top-[64px] z-30 rounded-2xl bg-white border border-[#bfdbfe] shadow-[0_8px_24px_-12px_rgba(11,30,77,0.22)] px-3 sm:px-4 py-2.5 sm:py-3 space-y-2">
+          {/* FILTER BAR — Normal flow on mobile/tablet so it never overlaps cards; sticky on desktop */}
+          <div className="lg:sticky lg:top-[64px] z-30 rounded-2xl bg-white border border-[#bfdbfe] shadow-[0_8px_24px_-12px_rgba(11,30,77,0.22)] px-3 sm:px-4 py-2.5 sm:py-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
               {/* Enhanced Search Pill with High-Contrast Search Button */}
               <form
                 onSubmit={(e) => e.preventDefault()}
-                className="relative flex flex-nowrap items-center flex-1 min-w-[220px] sm:max-w-[440px] rounded-full bg-[#f8fbff] border border-[#93c5fd] shadow-xs focus-within:border-[#1d4ed8] focus-within:ring-2 focus-within:ring-[#2563eb]/20 transition"
+                className="relative flex flex-nowrap items-center w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[240px] sm:max-w-[440px] rounded-full bg-[#f8fbff] border border-[#93c5fd] shadow-xs focus-within:border-[#1d4ed8] focus-within:ring-2 focus-within:ring-[#2563eb]/20 transition"
               >
                 <svg viewBox="0 0 24 24" className="ml-3.5 w-4 h-4 text-[#1d4ed8] shrink-0 fill-none stroke-current" strokeWidth="2.2" aria-hidden="true">
                   <circle cx="11" cy="11" r="7" />
@@ -1006,7 +1006,7 @@ export const ListingClient: React.FC<{
                 </button>
               </form>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0">
                 {/* Sidebar Filters Toggle Button (Open/Close) */}
                 <button
                   type="button"
