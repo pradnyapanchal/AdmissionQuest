@@ -163,7 +163,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           ? 'Featured Management Campuses'
           : 'Featured Campuses';
 
-  const cardW = viewportW < 640 ? 220 : viewportW < 1024 ? 248 : 272;
+  const cardW = viewportW < 640 ? 236 : viewportW < 1024 ? 248 : 272;
   const cardH = viewportW < 640 ? 276 : viewportW < 1024 ? 300 : 322;
   const stageH = viewportW < 640 ? 294 : viewportW < 1024 ? 318 : 340;
   const step1 = viewportW < 640 ? 142 : viewportW < 1024 ? 198 : 232;
@@ -317,32 +317,33 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
               </div>
 
               {/* Bottom Crisp White Details Area (46% height) */}
-              <div className="flex-1 p-3 sm:p-3.5 flex flex-col justify-between bg-white text-[#0b1e4d]">
-                <div>
-                  <div className="text-[13.5px] sm:text-[15px] font-bold leading-snug text-[#0b1e4d] line-clamp-2">
+              <div className="flex-1 min-w-0 p-2.5 sm:p-3.5 flex flex-col justify-between bg-white text-[#0b1e4d] overflow-hidden">
+                <div className="min-w-0">
+                  <div className="text-[13px] sm:text-[15px] font-bold leading-snug text-[#0b1e4d] line-clamp-1 sm:line-clamp-2">
                     {item.name}
                   </div>
-                  <div className="mt-0.5 text-[11px] font-semibold text-[#1d4ed8] truncate">
+                  <div className="mt-0.5 text-[10.5px] sm:text-[11px] font-semibold text-[#1d4ed8] truncate">
                     {[item.city, item.state].filter(Boolean).join(', ')}
                   </div>
-                  <p className="mt-1 text-[11px] text-[#475569] line-clamp-2 leading-snug m-0">
+                  <p className="mt-1 text-[10.5px] sm:text-[11px] text-[#475569] line-clamp-2 leading-snug m-0">
                     {snippet}
                   </p>
                 </div>
 
-                <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-bold text-[#0d9488]">{fee || 'Verified'}</span>
-                  <span className="inline-flex items-center gap-2 font-semibold">
+                <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] min-w-0">
+                  <span className="font-bold text-[#0d9488] truncate min-w-0">{fee || 'Verified'}</span>
+                  <span className="inline-flex items-center gap-1.5 sm:gap-2 font-semibold shrink-0">
                     <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold"
+                      className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold whitespace-nowrap shrink-0"
                       style={{
                         background: 'linear-gradient(135deg, #0b1e4d 0%, #1d4ed8 100%)',
                         color: '#ffffff',
                       }}
                     >
-                      <Eye className="w-3 h-3" style={{ color: '#7dd3fc' }} /> {viewsRaw} {viewsRaw === 1 ? 'view' : 'views'}
+                      <Eye className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" style={{ color: '#7dd3fc' }} />
+                      {viewsRaw >= 1000 ? `${(viewsRaw / 1000).toFixed(1).replace(/\.0$/, '')}k` : viewsRaw} {viewsRaw === 1 ? 'view' : 'views'}
                     </span>
-                    <span className="text-[#1d4ed8] font-bold">View →</span>
+                    <span className="text-[#1d4ed8] font-bold whitespace-nowrap shrink-0">View →</span>
                   </span>
                 </div>
               </div>
