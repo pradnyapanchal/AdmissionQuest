@@ -349,7 +349,17 @@ export const BelowListingSeoBlock: React.FC<{
         {/* Attractive Responsive Key Highlights Cards */}
         <div className="space-y-3">
           <h3 className="text-base sm:text-lg font-extrabold text-[#0b1e4d]">{highlightsHeading}</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div
+            className={`grid gap-3.5 ${
+              highlightCards.length === 1
+                ? 'grid-cols-1'
+                : highlightCards.length === 2
+                  ? 'grid-cols-1 sm:grid-cols-2'
+                  : highlightCards.length === 3
+                    ? 'grid-cols-1 md:grid-cols-3'
+                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+            }`}
+          >
             {highlightCards.map((hl, idx) => (
               <div
                 key={idx}
