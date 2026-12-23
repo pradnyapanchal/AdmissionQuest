@@ -1,188 +1,188 @@
-[
-  {
-    "old_path": "/affilated/cbse/city",
-    "new_path": "/affiliated/cbse/city",
-    "status_code": 301,
-    "reason": "Affiliated board (CBSE) mapped to Boarding Schools only"
-  },
-  {
-    "old_path": "/affilated/cbse/state",
-    "new_path": "/affiliated/cbse/state",
-    "status_code": 301,
-    "reason": "Affiliated board (CBSE) mapped to Boarding Schools only"
-  },
-  {
-    "old_path": "/affilated/ib/city",
-    "new_path": "/affiliated/ib/city",
-    "status_code": 301,
-    "reason": "Affiliated board (IB) mapped to Boarding Schools only"
-  },
-  {
-    "old_path": "/affilated/ib/state",
-    "new_path": "/affiliated/ib/state",
-    "status_code": 301,
-    "reason": "Affiliated board (IB) mapped to Boarding Schools only"
-  },
-  {
-    "old_path": "/affilated/icse/city",
-    "new_path": "/affiliated/icse/city",
-    "status_code": 301,
-    "reason": "Affiliated board (ICSE) mapped to Boarding Schools only"
-  },
-  {
-    "old_path": "/affilated/icse/state",
-    "new_path": "/affiliated/icse/state",
-    "status_code": 301,
-    "reason": "Affiliated board (ICSE) mapped to Boarding Schools only"
-  },
-  {
-    "old_path": "/affilated/igcse/city",
-    "new_path": "/affiliated/igcse/city",
-    "status_code": 301,
-    "reason": "Affiliated board (IGCSE) mapped to Boarding Schools only"
-  },
-  {
-    "old_path": "/affilated/igcse/state",
-    "new_path": "/affiliated/igcse/state",
-    "status_code": 301,
-    "reason": "Affiliated board (IGCSE) mapped to Boarding Schools only"
-  },
-  {
-    "old_path": "/affilated/state-board/city",
-    "new_path": "/affiliated/state-board/city",
-    "status_code": 301,
-    "reason": "Affiliated board (State Board) mapped to Boarding Schools only"
-  },
-  {
-    "old_path": "/affilated/state-board/state",
-    "new_path": "/affiliated/state-board/state",
-    "status_code": 301,
-    "reason": "Affiliated board (State Board) mapped to Boarding Schools only"
-  },
-  {
-    "old_path": "/about-us",
-    "new_path": "/about",
-    "status_code": 301,
-    "reason": "Core static page slug alignment"
-  },
-  {
-    "old_path": "/privacy-policy",
-    "new_path": "/privacy",
-    "status_code": 301,
-    "reason": "Core static page slug alignment"
-  },
-  {
-    "old_path": "/terms-and-conditions",
-    "new_path": "/terms",
-    "status_code": 301,
-    "reason": "Core static page slug alignment"
-  },
-  {
-    "old_path": "/contact-us",
-    "new_path": "/enquire",
-    "status_code": 301,
-    "reason": "Contact page mapped to Enquire"
-  },
-  {
-    "old_path": "/explore/build-your-engineering-dreams-admissionquestcom",
-    "new_path": "/colleges?section=engineering",
-    "status_code": 301,
-    "reason": "Explore engineering guide mapped to Engineering Colleges"
-  },
-  {
-    "old_path": "/explore/chart-your-management-course-admissionquestcom",
-    "new_path": "/colleges?section=management",
-    "status_code": 301,
-    "reason": "Explore management guide mapped to Management Colleges"
-  },
-  {
-    "old_path": "/explore/explore-exams-engginering-and-management",
-    "new_path": "/colleges?section=management",
-    "status_code": 301,
-    "reason": "Explore management guide mapped to Management Colleges"
-  },
-  {
-    "old_path": "/explore/find-engineering-colleges",
-    "new_path": "/colleges?section=engineering",
-    "status_code": 301,
-    "reason": "Explore engineering guide mapped to Engineering Colleges"
-  },
-  {
-    "old_path": "/search/search_result_list/10",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  },
-  {
-    "old_path": "/search/search_result_list/11",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  },
-  {
-    "old_path": "/search/search_result_list/12",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  },
-  {
-    "old_path": "/search/search_result_list/13",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  },
-  {
-    "old_path": "/search/search_result_list/14",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  },
-  {
-    "old_path": "/search/search_result_list/2",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  },
-  {
-    "old_path": "/search/search_result_list/3",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  },
-  {
-    "old_path": "/search/search_result_list/4",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  },
-  {
-    "old_path": "/search/search_result_list/5",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  },
-  {
-    "old_path": "/search/search_result_list/6",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  },
-  {
-    "old_path": "/search/search_result_list/7",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  },
-  {
-    "old_path": "/search/search_result_list/8",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  },
-  {
-    "old_path": "/search/search_result_list/9",
-    "new_path": "/boarding-schools",
-    "status_code": 301,
-    "reason": "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
-  }
+﻿[
+    {
+        "old_path":  "/affilated/cbse/city",
+        "new_path":  "/affiliated/cbse/city",
+        "status_code":  301,
+        "reason":  "Legacy /affilated typo redirected to clean /affiliated/ boarding school directory (no query string)"
+    },
+    {
+        "old_path":  "/affilated/cbse/state",
+        "new_path":  "/affiliated/cbse/state",
+        "status_code":  301,
+        "reason":  "Legacy /affilated typo redirected to clean /affiliated/ boarding school directory (no query string)"
+    },
+    {
+        "old_path":  "/affilated/ib/city",
+        "new_path":  "/affiliated/ib/city",
+        "status_code":  301,
+        "reason":  "Legacy /affilated typo redirected to clean /affiliated/ boarding school directory (no query string)"
+    },
+    {
+        "old_path":  "/affilated/ib/state",
+        "new_path":  "/affiliated/ib/state",
+        "status_code":  301,
+        "reason":  "Legacy /affilated typo redirected to clean /affiliated/ boarding school directory (no query string)"
+    },
+    {
+        "old_path":  "/affilated/icse/city",
+        "new_path":  "/affiliated/icse/city",
+        "status_code":  301,
+        "reason":  "Legacy /affilated typo redirected to clean /affiliated/ boarding school directory (no query string)"
+    },
+    {
+        "old_path":  "/affilated/icse/state",
+        "new_path":  "/affiliated/icse/state",
+        "status_code":  301,
+        "reason":  "Legacy /affilated typo redirected to clean /affiliated/ boarding school directory (no query string)"
+    },
+    {
+        "old_path":  "/affilated/igcse/city",
+        "new_path":  "/affiliated/igcse/city",
+        "status_code":  301,
+        "reason":  "Legacy /affilated typo redirected to clean /affiliated/ boarding school directory (no query string)"
+    },
+    {
+        "old_path":  "/affilated/igcse/state",
+        "new_path":  "/affiliated/igcse/state",
+        "status_code":  301,
+        "reason":  "Legacy /affilated typo redirected to clean /affiliated/ boarding school directory (no query string)"
+    },
+    {
+        "old_path":  "/affilated/state-board/city",
+        "new_path":  "/affiliated/state-board/city",
+        "status_code":  301,
+        "reason":  "Legacy /affilated typo redirected to clean /affiliated/ boarding school directory (no query string)"
+    },
+    {
+        "old_path":  "/affilated/state-board/state",
+        "new_path":  "/affiliated/state-board/state",
+        "status_code":  301,
+        "reason":  "Legacy /affilated typo redirected to clean /affiliated/ boarding school directory (no query string)"
+    },
+    {
+        "old_path":  "/about-us",
+        "new_path":  "/about",
+        "status_code":  301,
+        "reason":  "Core static page slug alignment"
+    },
+    {
+        "old_path":  "/privacy-policy",
+        "new_path":  "/privacy",
+        "status_code":  301,
+        "reason":  "Core static page slug alignment"
+    },
+    {
+        "old_path":  "/terms-and-conditions",
+        "new_path":  "/terms",
+        "status_code":  301,
+        "reason":  "Core static page slug alignment"
+    },
+    {
+        "old_path":  "/contact-us",
+        "new_path":  "/enquire",
+        "status_code":  301,
+        "reason":  "Contact page mapped to Enquire"
+    },
+    {
+        "old_path":  "/explore/build-your-engineering-dreams-admissionquestcom",
+        "new_path":  "/colleges?section=engineering",
+        "status_code":  301,
+        "reason":  "Explore engineering guide mapped to Engineering Colleges"
+    },
+    {
+        "old_path":  "/explore/chart-your-management-course-admissionquestcom",
+        "new_path":  "/colleges?section=management",
+        "status_code":  301,
+        "reason":  "Explore management guide mapped to Management Colleges"
+    },
+    {
+        "old_path":  "/explore/explore-exams-engginering-and-management",
+        "new_path":  "/colleges?section=management",
+        "status_code":  301,
+        "reason":  "Explore management guide mapped to Management Colleges"
+    },
+    {
+        "old_path":  "/explore/find-engineering-colleges",
+        "new_path":  "/colleges?section=engineering",
+        "status_code":  301,
+        "reason":  "Explore engineering guide mapped to Engineering Colleges"
+    },
+    {
+        "old_path":  "/search/search_result_list/10",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    },
+    {
+        "old_path":  "/search/search_result_list/11",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    },
+    {
+        "old_path":  "/search/search_result_list/12",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    },
+    {
+        "old_path":  "/search/search_result_list/13",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    },
+    {
+        "old_path":  "/search/search_result_list/14",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    },
+    {
+        "old_path":  "/search/search_result_list/2",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    },
+    {
+        "old_path":  "/search/search_result_list/3",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    },
+    {
+        "old_path":  "/search/search_result_list/4",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    },
+    {
+        "old_path":  "/search/search_result_list/5",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    },
+    {
+        "old_path":  "/search/search_result_list/6",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    },
+    {
+        "old_path":  "/search/search_result_list/7",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    },
+    {
+        "old_path":  "/search/search_result_list/8",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    },
+    {
+        "old_path":  "/search/search_result_list/9",
+        "new_path":  "/boarding-schools",
+        "status_code":  301,
+        "reason":  "Legacy paginated search result (empty SEO) redirected to Boarding Schools"
+    }
 ]

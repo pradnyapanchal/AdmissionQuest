@@ -100,32 +100,13 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL('/boarding-schools', origin), 301);
   }
 
-  // Legacy board-prefixed boarding school URLs: /{cbse|icse|ib|igcse|state-board}/...
-  const boardMatch = trimmedPath.match(/^\/(cbse|icse|ib|igcse|state-board)(?:\/(.*))?$/i);
-  if (boardMatch) {
-    const boardMap: Record<string, string> = {
-      cbse: 'CBSE',
-      icse: 'ICSE',
-      ib: 'IB',
-      igcse: 'IGCSE',
-      'state-board': 'State Board',
-    };
-    const boardVal = boardMap[boardMatch[1].toLowerCase()];
-    const rest = (boardMatch[2] || '').toLowerCase();
-    const params = new URLSearchParams();
-    if (boardVal) params.set('board', boardVal);
-
-    const locMatch = rest.match(/^boarding-school-(available-)?in-(.+)$/);
-    if (locMatch) {
-      const isState = Boolean(locMatch[1]);
-      const locName = locMatch[2]
-        .split('-')
-        .filter(Boolean)
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(' ');
-      if (locName) params.set(isState ? 'state' : 'city', locName);
-    }
-    return NextResponse.redirect(new URL(`/boarding-schools?${params.toString()}`, origin), 301);
+  // Legacy typo /affilated/{board}/{city|state} -> clean /affiliated/{board}/{city|state} (no query string)
+  const affMatch = trimmedPath.match(/^\/affilated\/([^/]+)\/([^/]+)$/i);
+  if (affMatch) {
+    return NextResponse.redirect(
+      new URL(`/affiliated/${affMatch[1].toLowerCase()}/${affMatch[2].toLowerCase()}`, origin),
+      301,
+    );
   }
 
   // Legacy /vendor-details/<slug>/<id> -> resolve to /boarding-school/<slug>, /college/<slug>, or search
