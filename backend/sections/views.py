@@ -916,7 +916,7 @@ class HomepageAggregateView(views.APIView):
 
         content_obj = _ensure_default_homepage_content()
 
-        def _top_per_section(model_cls, limit=6, order_fields=('sort_order', 'id')):
+        def _top_per_section(model_cls, limit=6, order_fields=('order', 'id')):
             items = []
             for sec in ('management', 'engineering', 'boarding_school'):
                 qs = (
@@ -928,9 +928,9 @@ class HomepageAggregateView(views.APIView):
                 items.extend(list(qs))
             return items
 
-        featured_qs = _top_per_section(FeaturedInstitution, 6, ('sort_order', '-id'))
-        recommended_qs = _top_per_section(RecommendedInstitution, 6, ('sort_order', '-id'))
-        rankings_qs = _top_per_section(TransparentRanking, 6, ('sort_order', 'id'))
+        featured_qs = _top_per_section(FeaturedInstitution, 6, ('order', '-id'))
+        recommended_qs = _top_per_section(RecommendedInstitution, 6, ('order', '-id'))
+        rankings_qs = _top_per_section(TransparentRanking, 6, ('order', 'id'))
         from django.utils import timezone
         from django.db.models import F, Q
         now = timezone.now()
@@ -1101,7 +1101,7 @@ class HomepageAggregateView(views.APIView):
                                 'id': -(b.id),
                                 'section': sec,
                                 'badge': 'Featured',
-                                'sort_order': 100 + idx,
+                                'order': 100 + idx,
                                 'is_active': True,
                                 'boarding_school_data': BoardingSchoolListSerializer(b, context=ser_ctx).data,
                             })
@@ -1115,7 +1115,7 @@ class HomepageAggregateView(views.APIView):
                                 'id': -(c.id),
                                 'section': sec,
                                 'badge': 'Featured',
-                                'sort_order': 100 + idx,
+                                'order': 100 + idx,
                                 'is_active': True,
                                 'college_data': CollegeListSerializer(c, context=ser_ctx).data,
                             })
@@ -1146,7 +1146,7 @@ class HomepageAggregateView(views.APIView):
                                 'section': sec,
                                 'rank_display': f'#{rank_num}',
                                 'badge': 'Top Rated & Viewed',
-                                'sort_order': rank_num,
+                                'order': rank_num,
                                 'is_active': True,
                                 'boarding_school_data': BoardingSchoolListSerializer(b, context=ser_ctx).data,
                             })
@@ -1164,7 +1164,7 @@ class HomepageAggregateView(views.APIView):
                                 'section': sec,
                                 'rank_display': f'#{rank_num}',
                                 'badge': 'Top Rated & Viewed',
-                                'sort_order': rank_num,
+                                'order': rank_num,
                                 'is_active': True,
                                 'college_data': CollegeListSerializer(c, context=ser_ctx).data,
                             })

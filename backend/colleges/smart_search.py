@@ -406,7 +406,7 @@ class RecommendationsAPIView(views.APIView):
                         is_active=True,
                         college__isnull=False,
                         college__status='published',
-                    ).select_related('college').order_by('sort_order', 'id')
+                    ).select_related('college').order_by('order', 'id')
                     if section in ('engineering', 'management'):
                         rec_qs = rec_qs.filter(section=section)
                     for rec in rec_qs:
@@ -461,7 +461,7 @@ class RecommendationsAPIView(views.APIView):
                         boarding_school__isnull=False,
                         boarding_school__status='published',
                         section='boarding_school',
-                    ).select_related('boarding_school').order_by('sort_order', 'id')
+                    ).select_related('boarding_school').order_by('order', 'id')
                     for rec in rec_sqs:
                         if len(results) >= limit:
                             break
@@ -546,7 +546,7 @@ class SetInstitutionRankAPIView(views.APIView):
                             **lookup,
                             defaults={
                                 'badge': 'Featured',
-                                'sort_order': parsed_rank if parsed_rank is not None else 10 + idx,
+                                'order': parsed_rank if parsed_rank is not None else 10 + idx,
                                 'is_active': True,
                             },
                         )
@@ -563,7 +563,7 @@ class SetInstitutionRankAPIView(views.APIView):
                         **lookup,
                         defaults={
                             'rank_display': f'#{parsed_rank}',
-                            'sort_order': parsed_rank,
+                            'order': parsed_rank,
                             'is_active': True,
                         },
                     )
