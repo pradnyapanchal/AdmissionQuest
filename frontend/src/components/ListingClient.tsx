@@ -1030,8 +1030,8 @@ export const ListingClient: React.FC<{
                 </button>
               </form>
 
-              {/* MOBILE 1-ROW COMPACT FILTER BAR (Dropdowns instead of stacked pills) */}
-              <div className="grid grid-cols-3 gap-1.5 w-full sm:hidden">
+              {/* MOBILE 1-ROW STICKY FILTER BAR (Always accessible while scrolling) */}
+              <div className="sticky top-[57px] z-30 grid grid-cols-3 gap-1.5 w-full bg-white/95 backdrop-blur-xs py-1 rounded-xl sm:hidden">
                 <button
                   type="button"
                   onClick={() => setMobileFiltersOpen((v) => !v)}
