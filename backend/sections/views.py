@@ -912,7 +912,12 @@ class HomepageAggregateView(views.APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        # Always render live homepage data from PostgreSQL so Featured, Manual/Dynamic Views & Reviews reflect immediately
+        from django.core.cache import cache
+        cache_key = 'aq_homepage_aggregate_v1'
+        if not request.query_params.get('fresh'):
+            cached_payload = cache.get(cache_key)
+            if cached_payload is not None:
+                return Response(cached_payload)
 
         content_obj = _ensure_default_homepage_content()
 
@@ -1374,6 +1379,7 @@ class RedirectMapAPIView(views.APIView):
                 mapping[op] = {'new_path': r['new_path'], 'status_code': r['status_code'] or 301}
         payload = {'redirects': mapping, 'count': len(mapping)}
         cache.set('aq_redirect_map_v1', payload, timeout=60)
+        cache.set(cache_key, payload, 45)
         return Response(payload)
 
 

@@ -95,7 +95,7 @@ def _normalize_query(raw: str) -> str:
 
 
 def _serialize_college_hit(c: College) -> dict:
-    from .serializers import _apply_aq_stats_override
+    from .serializers import _apply_aq_display_counts
     rep = {
         'id': c.id,
         'kind': 'college',
@@ -117,13 +117,13 @@ def _serialize_college_hit(c: College) -> dict:
         'cover_image_url': c.cover_image_url or (c.cover_image.url if c.cover_image else None),
         'href': f'/college/{c.slug or c.id}',
     }
-    _apply_aq_stats_override(rep, 'college', c)
+    _apply_aq_display_counts(rep, 'college', c.id, c)
     rep['views'] = rep.get('view_count', 0)
     return rep
 
 
 def _serialize_school_hit(s: BoardingSchool) -> dict:
-    from .serializers import _apply_aq_stats_override
+    from .serializers import _apply_aq_display_counts
     rep = {
         'id': s.id,
         'kind': 'boarding_school',
@@ -146,7 +146,7 @@ def _serialize_school_hit(s: BoardingSchool) -> dict:
         'cover_image_url': s.cover_image_url or (s.cover_image.url if s.cover_image else None),
         'href': f'/boarding-school/{s.slug or s.id}',
     }
-    _apply_aq_stats_override(rep, 'boarding_school', s)
+    _apply_aq_display_counts(rep, 'boarding_school', s.id, s)
     rep['views'] = rep.get('view_count', 0)
     return rep
 

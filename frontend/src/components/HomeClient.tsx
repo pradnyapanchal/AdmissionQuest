@@ -341,16 +341,6 @@ export const HomeClient: React.FC<{
   }, [featTab]);
 
   useEffect(() => {
-    if (featuredItems.length < 2 || featHoverPaused) return;
-    const id = window.setInterval(() => {
-      if (!document.hidden) {
-        setFeatCenterIdx((prev) => (prev + 1) % featuredItems.length);
-      }
-    }, 3000);
-    return () => window.clearInterval(id);
-  }, [featuredItems.length, featHoverPaused, featTab]);
-
-  useEffect(() => {
     const el = featTrackRef.current;
     if (!el || featuredItems.length < 2) return;
     const prefersReduced =
@@ -516,9 +506,12 @@ export const HomeClient: React.FC<{
       'faq',
     ];
     let raf = 0;
+    let lastSpyTs = 0;
     const updateSpy = () => {
       raf = 0;
-      if (Date.now() < subNavLockUntil.current) return;
+      const now = Date.now();
+      if (now < subNavLockUntil.current || now - lastSpyTs < 150) return;
+      lastSpyTs = now;
       const nv = document.getElementById('nv');
       const jt = jtRef.current;
       const bars = (nv ? nv.offsetHeight : 60) + (jt ? jt.offsetHeight : 46);
@@ -545,7 +538,7 @@ export const HomeClient: React.FC<{
           if (btn) {
             jt.scrollTo({
               left: Math.max(0, btn.offsetLeft - (jt.clientWidth - btn.offsetWidth) / 2),
-              behavior: 'smooth',
+              behavior: 'auto',
             });
           }
         }
