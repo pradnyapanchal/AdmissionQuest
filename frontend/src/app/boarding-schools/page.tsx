@@ -43,6 +43,7 @@ export async function generateMetadata({
     mode: 'boarding_school',
     state: sp.state,
     city: sp.city,
+    search: sp.search,
     seoOverride: seo,
   });
   const pageNum = Number(sp.page || 1);
@@ -91,6 +92,7 @@ export default async function BoardingSchoolsPage({
     mode: 'boarding_school',
     state: sp.state,
     city: sp.city,
+    search: sp.search,
     count: initialData.count,
     seoOverride: seo,
   });

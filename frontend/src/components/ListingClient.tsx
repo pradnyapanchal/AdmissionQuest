@@ -545,6 +545,7 @@ export const ListingClient: React.FC<{
     state,
     city,
     degree: course,
+    search,
     count,
     seoOverride: activeSeoOverride,
   });
@@ -571,6 +572,15 @@ export const ListingClient: React.FC<{
           : 'all';
 
   const computedHeading = (() => {
+    if (search.trim()) {
+      const cleanQ = search
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+      return mode === 'boarding_school' ? `${cleanQ} — Boarding Schools` : `${cleanQ} — Colleges`;
+    }
     if (mode === 'boarding_school' && isFeaturedOnly && !city && !state && !board && !search) {
       return 'Featured & Best Boarding Schools in India';
     }
@@ -589,6 +599,9 @@ export const ListingClient: React.FC<{
   })();
 
   const computedDescription = (() => {
+    if (search.trim()) {
+      return dynamicSeo.description;
+    }
     const loc = city && state ? `${city}, ${state}` : city || state || 'India';
     return getAdmissionQuestListingHeader(aqCat, loc).description;
   })();

@@ -49,6 +49,7 @@ export async function generateMetadata({
     state: sp.state,
     city: sp.city,
     degree: sp.course,
+    search: sp.search,
     seoOverride: seo,
   });
   const pageNum = Number(sp.page || 1);

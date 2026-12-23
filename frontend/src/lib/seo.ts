@@ -350,6 +350,7 @@ export function buildListingSEO({
   state,
   city,
   degree,
+  search,
   count = 0,
   seoOverride,
 }: {
@@ -358,9 +359,31 @@ export function buildListingSEO({
   state?: string;
   city?: string;
   degree?: string;
+  search?: string;
   count?: number;
   seoOverride?: { seo_title?: string; seo_description?: string; city?: string; state?: string } | null;
 }) {
+  const cleanSearch = String(search || '').trim();
+  if (cleanSearch) {
+    const formattedSearch = cleanSearch
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+    const kindLabel =
+      mode === 'boarding_school'
+        ? 'Boarding Schools'
+        : section === 'engineering'
+          ? 'Engineering Colleges'
+          : section === 'management'
+            ? 'Management Colleges'
+            : 'Colleges';
+    return {
+      title: `${formattedSearch} — ${kindLabel} in India 2027-28 | AdmissionQuest`,
+      description: `Explore ${formattedSearch} on AdmissionQuest. Compare verified fees, facilities, academics, admission dates, reviews, and apply online for 2027-28.`,
+    };
+  }
+
   const effectiveSeo =
     seoOverride ||
     (!degree ? findBundledLocationSEO({ mode, section, state, city }) : null) ||
