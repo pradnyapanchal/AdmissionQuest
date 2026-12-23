@@ -614,24 +614,43 @@ body.aq-listing-light .aq-listing-root .gr.listing-one-col .tk-f .btn {
   body.aq-listing-light .aq-listing-root .tk,
   body.aq-listing-light .aq-listing-root article.tk {
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
     height: auto !important;
-    min-height: 0 !important;
+    min-height: 158px !important;
   }
   body.aq-listing-light .aq-listing-root .tk-p {
-    width: 100% !important;
-    max-width: 100% !important;
-    height: 180px !important;
-    min-height: 180px !important;
-    border-right: 0 !important;
-    border-bottom: 2px dashed rgba(30, 70, 140, 0.22) !important;
+    width: 37% !important;
+    min-width: 112px !important;
+    max-width: 140px !important;
+    height: auto !important;
+    min-height: 158px !important;
+    flex-shrink: 0 !important;
+    border-right: 2px dashed rgba(30, 70, 140, 0.22) !important;
+    border-bottom: 0 !important;
   }
   body.aq-listing-light .aq-listing-root .tk-i {
-    padding: 12px 14px !important;
-    width: 100% !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    padding: 10px 10px 10px 12px !important;
+    overflow: hidden !important;
   }
   body.aq-listing-light .aq-listing-root .tk-i h4 {
-    font-size: 0.94rem !important;
+    font-size: 0.92rem !important;
+    padding-right: 26px !important;
+  }
+  body.aq-listing-light .aq-listing-root .tk-c {
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+  }
+  body.aq-listing-light .aq-listing-root .tk-f {
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+    padding-top: 6px !important;
+  }
+  body.aq-listing-light .aq-listing-root .tk-f .btn {
+    padding: 5px 9px !important;
+    font-size: 0.68rem !important;
   }
   .aq-slide-row-stage {
     height: 295px !important;

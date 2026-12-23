@@ -1006,8 +1006,77 @@ export const ListingClient: React.FC<{
                 </button>
               </form>
 
-              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0">
-                {/* Sidebar Filters Toggle Button (Open/Close) */}
+              {/* MOBILE 1-ROW COMPACT FILTER BAR (Dropdowns instead of stacked pills) */}
+              <div className="grid grid-cols-3 gap-1.5 w-full sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen((v) => !v)}
+                  style={{ background: '#0b1e4d', color: '#ffffff' }}
+                  className="inline-flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-bold cursor-pointer shadow-xs whitespace-nowrap"
+                >
+                  <SlidersHorizontal className="w-3 h-3 shrink-0" />
+                  <span>{mobileFiltersOpen ? 'Close ✕' : 'Filters'}</span>
+                </button>
+
+                {mode !== 'boarding_school' ? (
+                  <select
+                    value={section}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'boarding') router.push('/boarding-schools');
+                      else router.push(buildParamHref('section', val));
+                    }}
+                    aria-label="Filter by Stream"
+                    className="w-full min-w-0 truncate bg-[#eff6ff] border border-[#bfdbfe] rounded-xl px-2 py-2 text-[11px] font-bold text-[#0b1e4d] outline-none cursor-pointer"
+                  >
+                    <option value="">All Streams</option>
+                    <option value="engineering">Engineering</option>
+                    <option value="management">Management</option>
+                    <option value="boarding">Boarding</option>
+                  </select>
+                ) : (
+                  <select
+                    value={board}
+                    onChange={(e) => router.push(buildParamHref('board', e.target.value))}
+                    aria-label="Filter by Board"
+                    className="w-full min-w-0 truncate bg-[#eff6ff] border border-[#bfdbfe] rounded-xl px-2 py-2 text-[11px] font-bold text-[#0b1e4d] outline-none cursor-pointer"
+                  >
+                    <option value="">All Boards</option>
+                    {(facets.boards || []).map((b) => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </select>
+                )}
+
+                {mode === 'boarding_school' && facets.gender_types && facets.gender_types.length > 0 ? (
+                  <select
+                    value={gender}
+                    onChange={(e) => updateParam('gender_type', e.target.value)}
+                    aria-label="Filter by Gender"
+                    className="w-full min-w-0 truncate bg-[#0b1e4d] border border-[#1d4ed8]/40 rounded-xl px-2 py-2 text-[11px] font-bold text-white outline-none cursor-pointer"
+                  >
+                    <option value="" className="bg-[#10284f] text-white">Gender: All</option>
+                    {facets.gender_types.map((g) => (
+                      <option key={g} value={g} className="bg-[#10284f] text-white">{g}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <select
+                    value={ordering}
+                    onChange={(e) => updateParam('ordering', e.target.value)}
+                    aria-label="Sort results"
+                    className="w-full min-w-0 truncate bg-[#0b1e4d] border border-[#1d4ed8]/40 rounded-xl px-2 py-2 text-[11px] font-bold text-white outline-none cursor-pointer"
+                  >
+                    <option value="" className="bg-[#10284f] text-white">Sort: Default</option>
+                    <option value="-rating" className="bg-[#10284f] text-white">Top Rated</option>
+                    <option value="-view_count" className="bg-[#10284f] text-white">Most Viewed</option>
+                    <option value={mode === 'boarding_school' ? 'annual_fee_min_inr' : 'min_fee_inr'} className="bg-[#10284f] text-white">Lowest Fee</option>
+                  </select>
+                )}
+              </div>
+
+              {/* DESKTOP / TABLET PILL CONTROLS */}
+              <div className="hidden sm:flex flex-wrap items-center gap-2 w-auto min-w-0">
                 <button
                   type="button"
                   onClick={() => setMobileFiltersOpen((v) => !v)}
@@ -1222,11 +1291,11 @@ export const ListingClient: React.FC<{
                 aria-hidden="true"
               />
             )}
-            {/* LEFT FILTER RAIL (SIDEBAR ON DESKTOP, BOTTOM DRAWER ON MOBILE) */}
+            {/* LEFT FILTER RAIL (SIDEBAR ON DESKTOP, LEFT SLIDE-OVER SIDEBAR ON MOBILE) */}
             <aside
               className={`${
                 mobileFiltersOpen
-                  ? 'fixed inset-x-0 bottom-0 z-50 max-h-[82vh] overflow-y-auto rounded-t-3xl lg:static lg:max-h-[calc(100vh-148px)]'
+                  ? 'fixed inset-y-0 left-0 z-50 w-[86vw] max-w-[340px] overflow-y-auto rounded-r-2xl rounded-l-none lg:static lg:w-auto lg:max-w-none lg:rounded-2xl lg:max-h-[calc(100vh-148px)]'
                   : 'hidden'
               } lg:block lg:col-span-3 bg-white border border-[#bfdbfe] rounded-2xl p-5 space-y-5 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto [scrollbar-width:thin] shadow-[0_12px_32px_-16px_rgba(11,30,77,0.16)] text-[#0b1e4d]`}
             >
@@ -1240,15 +1309,25 @@ export const ListingClient: React.FC<{
                     {mode === 'boarding_school' ? 'Boarding Filters' : 'College Filters'}
                   </h2>
                 </div>
-                {activeFilters.length > 0 && (
+                <div className="flex items-center gap-2.5">
+                  {activeFilters.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={clearAllFilters}
+                      className="text-xs font-bold text-[#1d4ed8] hover:underline cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={clearAllFilters}
-                    className="text-xs font-bold text-[#1d4ed8] hover:underline cursor-pointer"
+                    onClick={() => setMobileFiltersOpen(false)}
+                    aria-label="Close filters"
+                    className="lg:hidden inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold cursor-pointer"
                   >
-                    Reset
+                    ✕
                   </button>
-                )}
+                </div>
               </div>
 
               {/* Search inside Filter */}
@@ -1679,6 +1758,16 @@ export const ListingClient: React.FC<{
                     );
                   })}
                 </div>
+              </div>
+              <div className="lg:hidden sticky bottom-0 pt-3 pb-1 bg-white border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  style={{ background: 'linear-gradient(135deg, #1d4ed8, #0b1e4d)', color: '#ffffff' }}
+                  className="w-full py-2.5 rounded-xl text-xs font-bold shadow-sm cursor-pointer"
+                >
+                  Apply &amp; View Results ({count})
+                </button>
               </div>
             </aside>
 

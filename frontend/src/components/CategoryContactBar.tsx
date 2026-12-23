@@ -36,13 +36,13 @@ export default function CategoryContactBar({
 
   if (placement === 'mobile_sticky') {
     return (
-      <div className="fixed bottom-16 right-4 z-40 md:hidden">
+      <div className="sticky top-[62px] z-25 mx-auto w-fit max-w-[95vw] mb-2 md:hidden">
         <a
           href={`tel:${data.phone.replace(/\s+/g, '')}`}
-          className="inline-flex items-center gap-2 rounded-full bg-emerald-600 text-white px-4 py-2.5 text-xs font-bold shadow-lg border border-emerald-400"
+          className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/95 backdrop-blur-xs text-white px-3.5 py-1.5 text-[11px] font-bold shadow-md border border-emerald-400/80 whitespace-nowrap max-w-full truncate no-underline"
         >
-          <span>📞</span>
-          <span>{data.phone}</span>
+          <span aria-hidden="true">📞</span>
+          <span className="truncate">{data.label ? `${data.label}: ` : ''}{data.phone}</span>
         </a>
       </div>
     );
