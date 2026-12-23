@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Search } from 'lucide-react';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -67,6 +67,11 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
 
   const scopeTitle = scope === 'state' ? 'State Wise' : 'City Wise';
   const displaySerif = "'Playfair Display', 'Fraunces', 'Source Serif 4', Georgia, serif";
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.title = `${scopeTitle} ${boardLabel} Boarding Schools in India 2027-28 | AdmissionQuest`;
+  }, [scopeTitle, boardLabel]);
 
   return (
     <div

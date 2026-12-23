@@ -543,15 +543,22 @@ export const ListingClient: React.FC<{
   ].filter(([, v]) => Boolean(v)) as [string, string][];
 
   const seoMatchesCurrentLocation =
-    !initialSeo || board || course || exam
+    !initialSeo || course || exam
       ? false
       : search.trim()
         ? Boolean(initialSeo.search_key && initialSeo.search_key.toLowerCase() === search.trim().toLowerCase())
-        : initialSeo.city
-          ? initialSeo.city.toLowerCase() === city.toLowerCase()
-          : initialSeo.state
-            ? initialSeo.state.toLowerCase() === state.toLowerCase() && !city
-            : !city && !state;
+        : board
+          ? Boolean(
+              initialSeo.board_or_stream &&
+                initialSeo.board_or_stream.toLowerCase() === board.toLowerCase() &&
+                (initialSeo.city ? initialSeo.city.toLowerCase() === city.toLowerCase() : true) &&
+                (initialSeo.state ? initialSeo.state.toLowerCase() === state.toLowerCase() && !city : true)
+            )
+          : initialSeo.city
+            ? initialSeo.city.toLowerCase() === city.toLowerCase()
+            : initialSeo.state
+              ? initialSeo.state.toLowerCase() === state.toLowerCase() && !city
+              : !city && !state;
 
   const activeSeoOverride = seoMatchesCurrentLocation ? initialSeo : null;
 
@@ -603,7 +610,7 @@ export const ListingClient: React.FC<{
     if (mode === 'boarding_school' && isFeaturedOnly && !city && !state && !board && !search) {
       return 'Featured & Best Boarding Schools in India';
     }
-    if (activeSeoOverride?.h1 && !board && !course && !exam && !search) {
+    if (activeSeoOverride?.h1 && !course && !exam && !search && (!board || activeSeoOverride?.board_or_stream)) {
       return activeSeoOverride.h1;
     }
     const loc = city && state ? `${city}, ${state}` : city || state || '';
