@@ -1,0 +1,3199 @@
+﻿[
+    {
+        "slug":  "academic-world-school",
+        "kind":  "boarding_school",
+        "name":  "Academic World School",
+        "city":  "Bemetara",
+        "state":  "Chhattisgarh",
+        "pincode":  "491335",
+        "address":  "NH-30, Village Lolesara, Dist. Bemetara, Chhattisgarh 491335",
+        "phone":  "+91-9111299900, +91-9111399900",
+        "email":  "academicworldschool@gmail.com",
+        "website":  "https://www.academicworld.co.in",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day-cum-Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  50500,
+        "annual_fee_max_inr":  87150,
+        "description":  "Academic World School, Bemetara is a CBSE-affiliated (Affiliation No. 3330168) co-educational day-cum-boarding school offering Nursery to Class 12.",
+        "cover_image_url":  "/media/covers/academic-world-school_cover.jpg",
+        "seo_title":  "Academic World School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Academic World School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Academic World School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Academic World School Updated 15 September 2026"
+    },
+    {
+        "slug":  "academy-for-technical-and-management-excellence",
+        "kind":  "college",
+        "name":  "ATME College of Engineering",
+        "city":  "Mysuru",
+        "state":  "Karnataka",
+        "pincode":  "570028",
+        "address":  "13th KM, Mysore-Kanakapura-Bangalore Road, Mysuru, Karnataka 570028",
+        "phone":  "0821-2954081, +91 90369 26363",
+        "email":  "admissions@atme.edu.in",
+        "website":  "https://www.atme.edu.in",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Visvesvaraya Technological University (VTU)",
+        "accreditation":  [
+                              "AICTE",
+                              "VTU"
+                          ],
+        "fee_min_inr":  85000,
+        "fee_max_inr":  160000,
+        "degree":  "B.E. / MBA / MCA",
+        "specialization":  "CSE, AI \u0026 ML, Data Science, Cyber Security, ECE, EEE, Mechanical, Civil, MBA, MCA",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "ATME College of Engineering, Mysuru offers VTU-affiliated B.E., BCA, MBA, and MCA programmes.",
+        "cover_image_url":  "/media/covers/academy-for-technical-and-management-excellence_cover.jpg",
+        "seo_title":  "Academy for Technical and Management Excellence : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Academy for Technical and Management Excellence for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Academy for Technical and Management Excellence,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Academy for Technical and Management Excellence Updated 15 September 2026"
+    },
+    {
+        "slug":  "academy-of-business-administration-balasore",
+        "kind":  "college",
+        "name":  "Academy of Business Administration",
+        "city":  "Balasore",
+        "state":  "Odisha",
+        "pincode":  "756056",
+        "address":  "Harida, Kuruda, Balasore Bypass, Balasore, Odisha 756056",
+        "phone":  "+91-06782-256145, +91-9437763163",
+        "email":  "info@abaindia.com",
+        "website":  "https://www.abaindia.com",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Management Institute",
+        "affiliation":  "BPUT \u0026 Fakir Mohan University",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  75000,
+        "fee_max_inr":  82500,
+        "degree":  "MBA / MCA / BBA / BCA",
+        "specialization":  "Management \u0026 Computer Applications",
+        "level":  "UG/PG",
+        "duration":  "2-3 Years",
+        "description":  "Academy of Business Administration (ABA), Balasore offers MBA, MCA, BBA, and BCA programmes affiliated to BPUT and Fakir Mohan University.",
+        "cover_image_url":  "/media/covers/academy-of-business-administration-balasore_cover.jpg",
+        "seo_title":  "Academy of Business Administration, Balasore : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Academy of Business Administration, Balasore for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Academy of Business Administration, Balasore,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Academy of Business Administration, Balasore Updated 15 September 2026"
+    },
+    {
+        "slug":  "academy-of-management-and-information-technology-bhubanswar",
+        "kind":  "college",
+        "name":  "Academy of Management and Information Technology (AMIT)",
+        "city":  "Bhubaneswar",
+        "state":  "Odisha",
+        "pincode":  "752057",
+        "address":  "S-3/31 Mancheswar Industrial Estate, Bhubaneswar / Barunei Hill, Khordha, Odisha 752057",
+        "phone":  "+91 8018890756, +91 9938184874",
+        "email":  "amiteducation.ordc@gmail.com",
+        "website":  "https://amitcollege.org.in",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management",
+                        "Computer Applications",
+                        "Science"
+                    ],
+        "institution_type":  "Private Management \u0026 IT College",
+        "affiliation":  "Utkal University \u0026 BPUT",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  50000,
+        "fee_max_inr":  90000,
+        "degree":  "MBA / BBA / BCA / M.Sc.",
+        "specialization":  "Management, Computer Science, Biotechnology, B.Com, MJMC",
+        "level":  "UG/PG",
+        "duration":  "2-3 Years",
+        "description":  "Academy of Management and Information Technology (AMIT), Bhubaneswar offers MBA, BBA, BCA, B.Sc., B.Com, and M.Sc. programmes.",
+        "cover_image_url":  "/media/covers/academy-of-management-and-information-technology-bhubanswar_cover.jpg",
+        "seo_title":  "Academy of Management and Information Technology, Bhubanswar : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Academy of Management and Information Technology, Bhubanswar for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Academy of Management and Information Technology, Bhubanswar,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Academy of Management and Information Technology, Bhubanswar Updated 15 September 2026"
+    },
+    {
+        "slug":  "ace-public-school",
+        "kind":  "boarding_school",
+        "name":  "ACE Public School",
+        "city":  "Manjeri",
+        "state":  "Kerala",
+        "pincode":  "676123",
+        "address":  "Cherani, Karuvambram P.O., Manjeri, Malappuram, Kerala 676123",
+        "phone":  "+91 7994919730, 0483-2970001",
+        "email":  "",
+        "website":  "https://acepublicschool.com",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding \u0026 Day School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "KG - Class 12",
+        "annual_fee_min_inr":  40000,
+        "annual_fee_max_inr":  55000,
+        "description":  "ACE Public School, Manjeri is a CBSE-affiliated (Affiliation No. 930838) school offering Kindergarten to Class 12.",
+        "cover_image_url":  "/media/covers/ace-public-school_cover.jpg",
+        "seo_title":  "Ace Public School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Ace Public School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Ace Public School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Ace Public School Updated 15 September 2026"
+    },
+    {
+        "slug":  "acharya-bangalore-b-school-bangalore",
+        "kind":  "college",
+        "name":  "Acharya Bangalore B-School (ABBS)",
+        "city":  "Bengaluru",
+        "state":  "Karnataka",
+        "pincode":  "560091",
+        "address":  "Andrahalli Main Road, Off Magadi Road, Bengaluru, Karnataka 560091",
+        "phone":  "+91 080-65112211, +91 9141707070",
+        "email":  "admissions@abbs.edu.in",
+        "website":  "https://www.abbs.edu.in",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management",
+                        "Commerce",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Business School",
+        "affiliation":  "Bangalore University / AICTE",
+        "accreditation":  [
+                              "NAAC",
+                              "AICTE",
+                              "NBA"
+                          ],
+        "fee_min_inr":  125000,
+        "fee_max_inr":  575000,
+        "degree":  "MBA / BBA / BCA / B.Com",
+        "specialization":  "Management, Business Analytics, Aviation, FinTech, Biotechnology",
+        "level":  "UG/PG",
+        "duration":  "2-3 Years",
+        "description":  "Acharya Bangalore B-School (ABBS), Bengaluru offers MBA, BBA, BCA, B.Com, and B.Sc. programmes.",
+        "cover_image_url":  "/media/covers/acharya-bangalore-b-school-bangalore_cover.jpg",
+        "seo_title":  "Acharya Bangalore B-School, Bangalore : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Acharya Bangalore B-School, Bangalore for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Acharya Bangalore B-School, Bangalore,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Acharya Bangalore B-School, Bangalore Updated 15 September 2026"
+    },
+    {
+        "slug":  "acharya-institute-of-technology",
+        "kind":  "college",
+        "name":  "Acharya Institute of Technology",
+        "city":  "Bengaluru",
+        "state":  "Karnataka",
+        "pincode":  "560107",
+        "address":  "Acharya Dr. S. Radhakrishnan Road, Soladevanahalli, Bengaluru, Karnataka 560107",
+        "phone":  "+91 74066-44449, +91 80225-55555",
+        "email":  "admissions@acharya.ac.in",
+        "website":  "https://www.acharya.ac.in",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Visvesvaraya Technological University (VTU)",
+        "accreditation":  [
+                              "AICTE",
+                              "NAAC",
+                              "NBA"
+                          ],
+        "fee_min_inr":  100000,
+        "fee_max_inr":  250000,
+        "degree":  "B.E. / M.Tech / MBA / MCA",
+        "specialization":  "AI \u0026 ML, CSE, ISE, ECE, Mechanical, Civil, Aeronautical, Mechatronics",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Acharya Institute of Technology (AIT), Bengaluru is a VTU-affiliated engineering and management campus in Soladevanahalli.",
+        "cover_image_url":  "/media/covers/acharya-institute-of-technology_cover.jpg",
+        "seo_title":  "Acharya Institute of Technology : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Acharya Institute of Technology for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Acharya Institute of Technology,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Acharya Institute of Technology Updated 15 September 2026"
+    },
+    {
+        "slug":  "acharya-vidhyasagar-public-school",
+        "kind":  "boarding_school",
+        "name":  "Acharya Vidyasagar Public School",
+        "city":  "Shivpuri",
+        "state":  "Madhya Pradesh",
+        "pincode":  "473990",
+        "address":  "Gram Pothyai, New Pichhore Road, Khaniyadhana, Dist. Shivpuri, Madhya Pradesh 473990",
+        "phone":  "+91-7909472032",
+        "email":  "",
+        "website":  "https://www.avpskh.com",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day-cum-Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  30000,
+        "annual_fee_max_inr":  60000,
+        "description":  "Acharya Vidyasagar Public School, Khaniyadhana, Shivpuri offers CBSE schooling with residential support.",
+        "cover_image_url":  "/media/covers/acharya-vidhyasagar-public-school_cover.jpg",
+        "seo_title":  "Acharya Vidhyasagar Public School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Acharya Vidhyasagar Public School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Acharya Vidhyasagar Public School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Acharya Vidhyasagar Public School Updated 15 September 2026"
+    },
+    {
+        "slug":  "acharyakulam",
+        "kind":  "boarding_school",
+        "name":  "Acharyakulam",
+        "city":  "Haridwar",
+        "state":  "Uttarakhand",
+        "pincode":  "249405",
+        "address":  "P.O. Patanjali Yogpeeth, NH-334, Haridwar, Uttarakhand 249405",
+        "phone":  "+91-01334-273400, +91-8954890551",
+        "email":  "",
+        "website":  "https://acharyakulam.org",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Class 5 - Class 12",
+        "annual_fee_min_inr":  227000,
+        "annual_fee_max_inr":  260000,
+        "description":  "Acharyakulam, Haridwar is a residential co-educational Gurukul-inspired boarding school established by Patanjali Yogpeeth.",
+        "cover_image_url":  "/media/covers/acharyakulam_cover.jpg",
+        "seo_title":  "Acharyakulam : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Acharyakulam for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Acharyakulam,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Acharyakulam Updated 15 September 2026"
+    },
+    {
+        "slug":  "acropolis-group-of-institutions-indore",
+        "kind":  "college",
+        "name":  "Acropolis Group of Institutions",
+        "city":  "Indore",
+        "state":  "Madhya Pradesh",
+        "pincode":  "453771",
+        "address":  "Bypass Road, Manglia Square, Indore, Madhya Pradesh 453771",
+        "phone":  "0731-4730000, 0731-4730001",
+        "email":  "admission@acropolis.in",
+        "website":  "https://acropolis.in",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Pharmacy",
+                        "Law"
+                    ],
+        "institution_type":  "Private Multi-Disciplinary Group",
+        "affiliation":  "RGPV \u0026 DAVV Indore",
+        "accreditation":  [
+                              "AICTE",
+                              "NAAC"
+                          ],
+        "fee_min_inr":  70000,
+        "fee_max_inr":  100000,
+        "degree":  "B.Tech / MBA / BBA / B.Pharm / LL.B.",
+        "specialization":  "Engineering, Management, Pharmacy, Computer Applications, Law",
+        "level":  "UG/PG",
+        "duration":  "3-4 Years",
+        "description":  "Acropolis Group of Institutions, Indore encompasses AITR (Engineering), AIMSR (Management), AIPER (Pharmacy), and AIL (Law).",
+        "cover_image_url":  "/media/covers/acropolis-group-of-institutions-indore_cover.jpg",
+        "seo_title":  "Acropolis Group of Institutions, Indore : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Acropolis Group of Institutions, Indore for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Acropolis Group of Institutions, Indore,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Acropolis Group of Institutions, Indore Updated 15 September 2026"
+    },
+    {
+        "slug":  "acropolis-institute-of-technology-research",
+        "kind":  "college",
+        "name":  "Acropolis Institute of Technology and Research (AITR)",
+        "city":  "Indore",
+        "state":  "Madhya Pradesh",
+        "pincode":  "453771",
+        "address":  "Bypass Road, Manglia Square, Indore, Madhya Pradesh 453771",
+        "phone":  "0731-4730000, 0731-4730001",
+        "email":  "info@acropolis.in",
+        "website":  "https://www.aitr.ac.in",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Computer Applications",
+                        "Management"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "RGPV Bhopal \u0026 DAVV Indore",
+        "accreditation":  [
+                              "AICTE",
+                              "NBA"
+                          ],
+        "fee_min_inr":  70000,
+        "fee_max_inr":  95000,
+        "degree":  "B.Tech / M.Tech / MCA / MBA / BCA",
+        "specialization":  "CSE, IT, ECE, Mechanical, Civil, MCA, MBA",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Acropolis Institute of Technology and Research (AITR), Indore is an AICTE-approved engineering and management institute.",
+        "cover_image_url":  "/media/covers/acropolis-institute-of-technology-research_cover.jpg",
+        "seo_title":  "ACROPOLIS INSTITUTE OF TECHNOLOGY \u0026 RESEARCH : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to ACROPOLIS INSTITUTE OF TECHNOLOGY \u0026 RESEARCH for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "ACROPOLIS INSTITUTE OF TECHNOLOGY \u0026 RESEARCH,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , ACROPOLIS INSTITUTE OF TECHNOLOGY \u0026 RESEARCH Updated 15 September 2026"
+    },
+    {
+        "slug":  "adam-s-engineering-college-khammam",
+        "kind":  "college",
+        "name":  "Adam\u0027s Engineering College",
+        "city":  "Khammam",
+        "state":  "Telangana",
+        "pincode":  "507115",
+        "address":  "Seetharampatnam, Paloncha, Dist. Khammam, Telangana 507115",
+        "phone":  "+91 9390089900, 08744-253001",
+        "email":  "",
+        "website":  "http://www.adamsenggcollege.ac.in",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "JNTU Hyderabad",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  54000,
+        "fee_max_inr":  90000,
+        "degree":  "B.Tech / M.Tech / MBA",
+        "specialization":  "CSE, ECE, EEE, Mechanical, Civil, Mining, MBA",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Adam\u0027s Engineering College, Paloncha, Khammam offers JNTUH-affiliated B.Tech, M.Tech, and MBA programmes.",
+        "cover_image_url":  "/media/covers/adam-s-engineering-college-khammam_cover.jpg",
+        "seo_title":  "Adam’s Engineering College, Khammam : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Adam’s Engineering College, Khammam for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Adam’s Engineering College, Khammam,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Adam’s Engineering College, Khammam Updated 15 September 2026"
+    },
+    {
+        "slug":  "adamas-international-school",
+        "kind":  "boarding_school",
+        "name":  "Adamas International School",
+        "city":  "Kolkata",
+        "state":  "West Bengal",
+        "pincode":  "700056",
+        "address":  "58/4, M.M. Feeder Road, Belgharia, Kolkata, West Bengal 700056",
+        "phone":  "+91 9830444749, +91 9830444759",
+        "email":  "",
+        "website":  "https://www.adamasinternationalschool.org/",
+        "boards":  [
+                       "CISCE",
+                       "CAIE"
+                   ],
+        "boarding_type":  "Day \u0026 Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  70000,
+        "annual_fee_max_inr":  190000,
+        "description":  "Adamas International School, Belgharia, Kolkata is affiliated with CISCE (ICSE \u0026 ISC) and Cambridge Assessment International Education.",
+        "cover_image_url":  "/media/covers/adamas-international-school_cover.jpg",
+        "seo_title":  "Adamas International School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Adamas International School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Adamas International School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Adamas International School Updated 15 September 2026"
+    },
+    {
+        "slug":  "adani-institute-of-infrastructure-engineering-ahmedabad",
+        "kind":  "college",
+        "name":  "Adani Institute of Infrastructure Engineering (Adani University)",
+        "city":  "Ahmedabad",
+        "state":  "Gujarat",
+        "pincode":  "382421",
+        "address":  "Shantigram Township, Sarkhej-Gandhinagar Highway, Ahmedabad, Gujarat 382421",
+        "phone":  "+91-9099002732, +91-9099900872",
+        "email":  "admissions.fest@adaniuni.ac.in",
+        "website":  "https://www.adaniuni.ac.in",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Infrastructure"
+                    ],
+        "institution_type":  "Private University Faculty",
+        "affiliation":  "Adani University",
+        "accreditation":  [
+                              "AICTE",
+                              "UGC"
+                          ],
+        "fee_min_inr":  165000,
+        "fee_max_inr":  200000,
+        "degree":  "B.Tech / M.Tech / Ph.D.",
+        "specialization":  "CSE (AI \u0026 ML), ICT, Civil \u0026 Infrastructure Engineering",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Adani Institute of Infrastructure Engineering (FEST, Adani University), Ahmedabad offers B.Tech, Integrated, and M.Tech programmes.",
+        "cover_image_url":  "/media/covers/adani-institute-of-infrastructure-engineering-ahmedabad_cover.jpg",
+        "seo_title":  "Adani Institute of Infrastructure Engineering, Ahmedabad : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Adani Institute of Infrastructure Engineering, Ahmedabad for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Adani Institute of Infrastructure Engineering, Ahmedabad,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Adani Institute of Infrastructure Engineering, Ahmedabad Updated 15 September 2026"
+    },
+    {
+        "slug":  "adani-institute-of-infrastructure-management-ahmedabad",
+        "kind":  "college",
+        "name":  "Adani Institute of Infrastructure Management (Adani University)",
+        "city":  "Ahmedabad",
+        "state":  "Gujarat",
+        "pincode":  "380055",
+        "address":  "Shantigram Township, SG Highway, Ahmedabad, Gujarat 380055",
+        "phone":  "+91-6358254157, +91-79-25554911",
+        "email":  "admissions@adaniuni.ac.in",
+        "website":  "https://www.adaniuni.ac.in",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management",
+                        "Infrastructure"
+                    ],
+        "institution_type":  "Private Business School",
+        "affiliation":  "Adani University",
+        "accreditation":  [
+                              "AICTE",
+                              "UGC"
+                          ],
+        "fee_min_inr":  225000,
+        "fee_max_inr":  280000,
+        "degree":  "MBA in Infrastructure Management",
+        "specialization":  "Infrastructure, Energy, Transport, Finance, Analytics",
+        "level":  "PG",
+        "duration":  "2 Years",
+        "description":  "Adani Institute of Infrastructure Management (Adani University), Ahmedabad offers a 2-year full-time MBA in Infrastructure Management.",
+        "cover_image_url":  "/media/covers/adani-institute-of-infrastructure-management-ahmedabad_cover.jpg",
+        "seo_title":  "Adani Institute of Infrastructure Management, Ahmedabad : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Adani Institute of Infrastructure Management, Ahmedabad for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Adani Institute of Infrastructure Management, Ahmedabad,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Adani Institute of Infrastructure Management, Ahmedabad Updated 15 September 2026"
+    },
+    {
+        "slug":  "adarsh-school",
+        "kind":  "boarding_school",
+        "name":  "Adarsh Public School",
+        "city":  "Karnal",
+        "state":  "Haryana",
+        "pincode":  "132001",
+        "address":  "Near Power House, Kunjpura Road, Karnal, Haryana 132001",
+        "phone":  "+91-184-2265620, +91-9991113500",
+        "email":  "",
+        "website":  "https://www.apskarnal.com/",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding \u0026 Day School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  40000,
+        "annual_fee_max_inr":  60000,
+        "description":  "Adarsh Public School, Karnal is a CBSE co-educational day-cum-boarding school.",
+        "cover_image_url":  "/media/covers/adarsh-school_cover.jpg",
+        "seo_title":  "Adarsh School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Adarsh School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Adarsh School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Adarsh School Updated 15 September 2026"
+    },
+    {
+        "slug":  "adarsh-vidya-mandir",
+        "kind":  "boarding_school",
+        "name":  "Adarsh Vidya Mandir Shankar Vidya Peeth",
+        "city":  "Mount Abu",
+        "state":  "Rajasthan",
+        "pincode":  "307501",
+        "address":  "Alwar Palace, Mount Abu, Rajasthan 307501",
+        "phone":  "+91-9214174743, +91-9214673582",
+        "email":  "",
+        "website":  "https://www.adarshvidyamandir.org/",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Class 5 - Class 12",
+        "annual_fee_min_inr":  140000,
+        "annual_fee_max_inr":  215000,
+        "description":  "Adarsh Vidya Mandir Shankar Vidya Peeth, Mount Abu is a CBSE-affiliated (Affiliation No. 1730119) residential boarding school.",
+        "cover_image_url":  "/media/covers/adarsh-vidya-mandir_cover.jpg",
+        "seo_title":  "Adarsh Vidya Mandir : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Adarsh Vidya Mandir for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Adarsh Vidya Mandir,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Adarsh Vidya Mandir Updated 15 September 2026"
+    },
+    {
+        "slug":  "adharsh-vidhyalaya-public-school",
+        "kind":  "boarding_school",
+        "name":  "Adharsh Vidhyalaya Public School",
+        "city":  "Tiruppur",
+        "state":  "Tamil Nadu",
+        "pincode":  "641662",
+        "address":  "Adharsh Nagar, KSN Puram (PO), Palladam (TK), Tiruppur, Tamil Nadu 641662",
+        "phone":  "04255-278555, +91-73731 13333",
+        "email":  "",
+        "website":  "https://www.adharshvidhyalaya.com",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day-cum-Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  23860,
+        "annual_fee_max_inr":  33700,
+        "description":  "Adharsh Vidhyalaya Public School, Palladam, Tiruppur is a CBSE-affiliated senior secondary school.",
+        "cover_image_url":  "/media/covers/adharsh-vidhyalaya-public-school_cover.jpg",
+        "seo_title":  "ADHARSH VIDHYALAYA PUBLIC SCHOOL : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to ADHARSH VIDHYALAYA PUBLIC SCHOOL for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "ADHARSH VIDHYALAYA PUBLIC SCHOOL,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , ADHARSH VIDHYALAYA PUBLIC SCHOOL Updated 15 September 2026"
+    },
+    {
+        "slug":  "adhunik-college-of-engineering-ghaziabad",
+        "kind":  "college",
+        "name":  "Adhunik College of Engineering",
+        "city":  "Ghaziabad",
+        "state":  "Uttar Pradesh",
+        "pincode":  "201206",
+        "address":  "NCR Campus, 9th Milestone, Delhi-Meerut Road, Duhai, Ghaziabad, Uttar Pradesh 201206",
+        "phone":  "+91-8750068953, +91-8077792837",
+        "email":  "",
+        "website":  "https://adhunikgroup.org/",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Polytechnic"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Dr. A.P.J. Abdul Kalam Technical University (AKTU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  60000,
+        "fee_max_inr":  65000,
+        "degree":  "B.Tech / Diploma",
+        "specialization":  "Computer Science, Civil Engineering, Polytechnic",
+        "level":  "UG/Diploma",
+        "duration":  "4 Years",
+        "description":  "Adhunik College of Engineering, Duhai, Ghaziabad is affiliated to AKTU and offers B.Tech and Polytechnic programmes.",
+        "cover_image_url":  "/media/covers/adhunik-college-of-engineering-ghaziabad_cover.jpg",
+        "seo_title":  "Adhunik College of Engineering, Ghaziabad : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Adhunik College of Engineering, Ghaziabad for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Adhunik College of Engineering, Ghaziabad,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Adhunik College of Engineering, Ghaziabad Updated 15 September 2026"
+    },
+    {
+        "slug":  "adi-shankara-institute-of-engineering-and-technology-ernakulam",
+        "kind":  "college",
+        "name":  "Adi Shankara Institute of Engineering and Technology (ASIET)",
+        "city":  "Ernakulam",
+        "state":  "Kerala",
+        "pincode":  "683574",
+        "address":  "Vidya Bharathi Nagar, Mattoor, Kalady, Ernakulam, Kerala 683574",
+        "phone":  "0484-2463825, +91 9072220682",
+        "email":  "info@adishankara.ac.in",
+        "website":  "https://www.adishankara.ac.in",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "APJ Abdul Kalam Technological University (KTU)",
+        "accreditation":  [
+                              "AICTE",
+                              "NAAC",
+                              "NBA"
+                          ],
+        "fee_min_inr":  75000,
+        "fee_max_inr":  180000,
+        "degree":  "B.Tech / M.Tech / MBA / MCA",
+        "specialization":  "CSE, AI \u0026 DS, Data Science, ECE, EEE, Mechanical, Civil, Robotics",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Adi Shankara Institute of Engineering and Technology (ASIET), Kalady offers KTU-affiliated B.Tech, M.Tech, MBA, and MCA programmes.",
+        "cover_image_url":  "/media/covers/adi-shankara-institute-of-engineering-and-technology-ernakulam_cover.jpg",
+        "seo_title":  "Adi Shankara Institute of Engineering and Technology, Ernakulam : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Adi Shankara Institute of Engineering and Technology, Ernakulam for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Adi Shankara Institute of Engineering and Technology, Ernakulam,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Adi Shankara Institute of Engineering and Technology, Ernakulam Updated 15 September 2026"
+    },
+    {
+        "slug":  "adishankara-institute",
+        "kind":  "college",
+        "name":  "Adi Shankara Institute of Engineering and Technology",
+        "city":  "Kalady",
+        "state":  "Kerala",
+        "pincode":  "683574",
+        "address":  "Vidya Bharathi Nagar, Mattoor, Kalady, Ernakulam, Kerala 683574",
+        "phone":  "0484-2463825, +91 9072220682",
+        "email":  "info@adishankara.ac.in",
+        "website":  "https://www.adishankara.ac.in",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "APJ Abdul Kalam Technological University (KTU)",
+        "accreditation":  [
+                              "AICTE",
+                              "NAAC",
+                              "NBA"
+                          ],
+        "fee_min_inr":  75000,
+        "fee_max_inr":  180000,
+        "degree":  "B.Tech / M.Tech / MBA / MCA",
+        "specialization":  "CSE, AI \u0026 DS, ECE, EEE, Mechanical, Civil, MBA, MCA",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Adi Shankara Institute of Engineering and Technology, Kalady, Kerala offers B.Tech, M.Tech, MBA, and MCA programmes.",
+        "cover_image_url":  "/media/covers/adishankara-institute_cover.jpg",
+        "seo_title":  "AdiShankara Institute : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to AdiShankara Institute for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "AdiShankara Institute,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , AdiShankara Institute Updated 15 September 2026"
+    },
+    {
+        "slug":  "adithya-international-school",
+        "kind":  "boarding_school",
+        "name":  "Adithya International School",
+        "city":  "Coimbatore",
+        "state":  "Tamil Nadu",
+        "pincode":  "641022",
+        "address":  "S.F.No. 222, Lakshmi Nagar, Idigarai, Coimbatore, Tamil Nadu 641022",
+        "phone":  "+91 63846 63846, +91 96989 88838",
+        "email":  "info@aiscbe.edu.in",
+        "website":  "https://www.aiscbe.edu.in",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day \u0026 Residential School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "KG - Class 10",
+        "annual_fee_min_inr":  45000,
+        "annual_fee_max_inr":  75000,
+        "description":  "Adithya International School, Coimbatore is a CBSE-affiliated school offering Kindergarten to Grade 10.",
+        "cover_image_url":  "/media/covers/adithya-international-school_cover.jpg",
+        "seo_title":  "Adithya International School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Adithya International School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Adithya International School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Adithya International School Updated 15 September 2026"
+    },
+    {
+        "slug":  "aditya-engineering-college",
+        "kind":  "college",
+        "name":  "Aditya Engineering College",
+        "city":  "Surampalem",
+        "state":  "Andhra Pradesh",
+        "pincode":  "533437",
+        "address":  "Aditya Nagar, ADB Road, Surampalem, Kakinada District, Andhra Pradesh 533437",
+        "phone":  "0884-2326202, +91 99498 76662",
+        "email":  "office@aec.edu.in",
+        "website":  "https://aec.edu.in",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Autonomous Engineering College",
+        "affiliation":  "JNTU Kakinada",
+        "accreditation":  [
+                              "AICTE",
+                              "NAAC",
+                              "NBA"
+                          ],
+        "fee_min_inr":  60000,
+        "fee_max_inr":  110000,
+        "degree":  "B.Tech / M.Tech / MBA / MCA",
+        "specialization":  "CSE, IT, ECE, EEE, Mechanical, Civil, AI \u0026 ML, Data Science",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Aditya Engineering College, Surampalem is an autonomous engineering college offering B.Tech, M.Tech, MBA, and MCA programmes.",
+        "cover_image_url":  "/media/covers/aditya-engineering-college_cover.jpg",
+        "seo_title":  "ADITYA ENGINEERING COLLEGE : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to ADITYA ENGINEERING COLLEGE for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "ADITYA ENGINEERING COLLEGE,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , ADITYA ENGINEERING COLLEGE Updated 15 September 2026"
+    },
+    {
+        "slug":  "admerit-college-patna",
+        "kind":  "college",
+        "name":  "ADMERIT College",
+        "city":  "Patna",
+        "state":  "Bihar",
+        "pincode":  "800001",
+        "address":  "Nawal Arcade, Boring Road, Patna, Bihar 800001",
+        "phone":  "+91-9934302286, +91-9934302280",
+        "email":  "info@admerit.tech",
+        "website":  "http://www.admerit.in",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Management \u0026 IT College",
+        "affiliation":  "Aryabhatta Knowledge University / Patliputra Univ.",
+        "accreditation":  [
+                              "UGC"
+                          ],
+        "fee_min_inr":  25000,
+        "fee_max_inr":  45000,
+        "degree":  "BBA / BBM / BCA / MBA / PGDM",
+        "specialization":  "Business Administration, Computer Applications, Mass Communication",
+        "level":  "UG/PG",
+        "duration":  "3 Years",
+        "description":  "ADMERIT College, Boring Road, Patna offers BBA, BBM, BCA, MBA/PGDM, and MCA programmes.",
+        "cover_image_url":  "/media/covers/admerit-college-patna_cover.jpg",
+        "seo_title":  "Admerit College, Patna : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Admerit College, Patna for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Admerit College, Patna,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Admerit College, Patna Updated 15 September 2026"
+    },
+    {
+        "slug":  "advanced-institute-of-technology-and-management-palwal",
+        "kind":  "college",
+        "name":  "Advanced Institute of Technology and Management (AITM)",
+        "city":  "Palwal",
+        "state":  "Haryana",
+        "pincode":  "121105",
+        "address":  "70 KM, Delhi-Mathura Road, Dist. Palwal, Haryana 121105",
+        "phone":  "+91-8930402222, +91-8930502222",
+        "email":  "info@advancedinstitutions.com",
+        "website":  "https://www.advancedinstitutions.com",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Computer Applications",
+                        "Pharmacy"
+                    ],
+        "institution_type":  "Private Engineering \u0026 Management College",
+        "affiliation":  "JC Bose University of Science \u0026 Technology",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  70000,
+        "fee_max_inr":  110000,
+        "degree":  "B.Tech / M.Tech / BBA / BCA / MBA / MCA",
+        "specialization":  "CSE, IT, ECE, Mechanical, Civil, MBA, MCA, Pharmacy",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Advanced Institute of Technology and Management, Palwal offers B.Tech, M.Tech, BBA, BCA, MBA, MCA, and Pharmacy programmes.",
+        "cover_image_url":  "/media/covers/advanced-institute-of-technology-and-management-palwal_cover.jpg",
+        "seo_title":  "Advanced Institute of Technology and Management, Palwal : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Advanced Institute of Technology and Management, Palwal for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Advanced Institute of Technology and Management, Palwal,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Advanced Institute of Technology and Management, Palwal Updated 15 September 2026"
+    },
+    {
+        "slug":  "aecs-magnolia-maaruti-public-school",
+        "kind":  "boarding_school",
+        "name":  "AECS Magnolia Maaruti Public School",
+        "city":  "Bengaluru",
+        "state":  "Karnataka",
+        "pincode":  "560076",
+        "address":  "909/36, Omkar Nagar, Arekere, Bannerghatta Road, Bengaluru, Karnataka 560076",
+        "phone":  "+91 76250 40408",
+        "email":  "",
+        "website":  "https://aecsmmps.edu.in",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day-cum-Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Pre-KG - Class 12",
+        "annual_fee_min_inr":  92000,
+        "annual_fee_max_inr":  113000,
+        "description":  "AECS Magnolia Maaruti Public School, Bengaluru is a CBSE-affiliated co-educational school from Pre-KG to Grade 12.",
+        "cover_image_url":  "/media/covers/aecs-magnolia-maaruti-public-school_cover.jpg",
+        "seo_title":  "Aecs Magnolia Maaruti Public School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Aecs Magnolia Maaruti Public School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Aecs Magnolia Maaruti Public School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Aecs Magnolia Maaruti Public School Updated 15 September 2026"
+    },
+    {
+        "slug":  "ag-patil-institute-of-technology",
+        "kind":  "college",
+        "name":  "A. G. Patil Institute of Technology (AGPIT)",
+        "city":  "Solapur",
+        "state":  "Maharashtra",
+        "pincode":  "413008",
+        "address":  "18 (2/2A)/2, Pratap Nagar, Vijapur Road, Solapur, Maharashtra 413008",
+        "phone":  "0217-2342499",
+        "email":  "contact@agpit.edu.in",
+        "website":  "http://www.agpit.edu.in",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Dr. Babasaheb Ambedkar Technological University (DBATU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  92000,
+        "fee_max_inr":  92000,
+        "degree":  "B.E. / B.Tech",
+        "specialization":  "Computer Science, Mechanical, Civil, Electronics \u0026 Telecommunication",
+        "level":  "UG",
+        "duration":  "4 Years",
+        "description":  "A. G. Patil Institute of Technology (AGPIT), Solapur is a DBATU-affiliated engineering college.",
+        "cover_image_url":  "/media/covers/ag-patil-institute-of-technology_cover.jpg",
+        "seo_title":  "AG Patil Institute of Technology : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to AG Patil Institute of Technology for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "AG Patil Institute of Technology,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , AG Patil Institute of Technology Updated 15 September 2026"
+    },
+    {
+        "slug":  "agm-rural-engineering-college",
+        "kind":  "college",
+        "name":  "AGM Rural College of Engineering and Technology",
+        "city":  "Hubballi",
+        "state":  "Karnataka",
+        "pincode":  "581207",
+        "address":  "Navagraha Teerth, NH-4 Road, Varur, Hubballi, Karnataka 581207",
+        "phone":  "+91 94810 87999",
+        "email":  "principal@agmrcet.ac.in",
+        "website":  "https://www.agmrcet.ac.in",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Visvesvaraya Technological University (VTU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  95000,
+        "fee_max_inr":  150000,
+        "degree":  "B.E. / MBA / MCA",
+        "specialization":  "CSE, AI \u0026 ML, CSD, ECE, EEE, Mechanical, Civil, MBA, MCA",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "AGM Rural College of Engineering and Technology, Varur, Hubballi offers VTU-affiliated B.E., MBA, and MCA programmes.",
+        "cover_image_url":  "/media/covers/agm-rural-engineering-college_cover.jpg",
+        "seo_title":  "AGM Rural Engineering College : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to AGM Rural Engineering College for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "AGM Rural Engineering College,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , AGM Rural Engineering College Updated 15 September 2026"
+    },
+    {
+        "slug":  "agni-school-of-business-excellence",
+        "kind":  "college",
+        "name":  "Agni School of Business Excellence (ASBEX)",
+        "city":  "Dindigul",
+        "state":  "Tamil Nadu",
+        "pincode":  "624802",
+        "address":  "NH-45, Trichy Road, Morepatti, Vadamadurai, Dindigul, Tamil Nadu 624802",
+        "phone":  "+91-9940314452, 04551-320611",
+        "email":  "",
+        "website":  "https://agniasbex.ac.in/",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management"
+                    ],
+        "institution_type":  "Private Business School",
+        "affiliation":  "Anna University, Chennai",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  70000,
+        "fee_max_inr":  100000,
+        "degree":  "MBA",
+        "specialization":  "Finance, HR, Marketing, Systems",
+        "level":  "PG",
+        "duration":  "2 Years",
+        "description":  "Agni School of Business Excellence (ASBEX), Dindigul is an Anna University-affiliated MBA institution.",
+        "cover_image_url":  "/media/covers/agni-school-of-business-excellence_cover.jpg",
+        "seo_title":  "AGNI SCHOOL OF BUSINESS EXCELLENCE : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to AGNI SCHOOL OF BUSINESS EXCELLENCE for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "AGNI SCHOOL OF BUSINESS EXCELLENCE,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , AGNI SCHOOL OF BUSINESS EXCELLENCE Updated 15 September 2026"
+    },
+    {
+        "slug":  "agpn-covent-and-er-school",
+        "kind":  "boarding_school",
+        "name":  "AGPN Convent \u0026 Eklabya Residential School",
+        "city":  "Purulia",
+        "state":  "West Bengal",
+        "pincode":  "723102",
+        "address":  "P.O. Chakda, Block 1, P.S. Tamna, Dist. Purulia, West Bengal 723102",
+        "phone":  "+91-9679432190, +91-9641580560",
+        "email":  "",
+        "website":  "https://agpnconventerschool.com",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding \u0026 Day School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  45000,
+        "annual_fee_max_inr":  95000,
+        "description":  "AGPN Convent \u0026 ER School, Purulia is a CBSE-affiliated (Affiliation No. 2430143) co-educational residential and day school.",
+        "cover_image_url":  "/media/covers/agpn-covent-and-er-school_cover.jpg",
+        "seo_title":  "AGPN Covent And ER School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to AGPN Covent And ER School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "AGPN Covent And ER School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , AGPN Covent And ER School Updated 15 September 2026"
+    },
+    {
+        "slug":  "ahalia-school-of-engineering-and-technology-palakkad",
+        "kind":  "college",
+        "name":  "Ahalia School of Engineering and Technology (ASET)",
+        "city":  "Palakkad",
+        "state":  "Kerala",
+        "pincode":  "678557",
+        "address":  "Ahalia Campus, Kozhippara, Palakkad, Kerala 678557",
+        "phone":  "+91-4923-225555, +91 9188905359",
+        "email":  "admin.aset@ahalia.edu.in",
+        "website":  "https://ahalia.ac.in/",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "APJ Abdul Kalam Technological University (KTU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  50000,
+        "fee_max_inr":  85000,
+        "degree":  "B.Tech",
+        "specialization":  "AI \u0026 ML, CSE, ECE, EEE, Mechanical, Civil",
+        "level":  "UG",
+        "duration":  "4 Years",
+        "description":  "Ahalia School of Engineering and Technology (ASET), Palakkad is an AICTE-approved, KTU-affiliated engineering college.",
+        "cover_image_url":  "/media/covers/ahalia-school-of-engineering-and-technology-palakkad_cover.jpg",
+        "seo_title":  "Ahalia School of Engineering and Technology, Palakkad : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Ahalia School of Engineering and Technology, Palakkad for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Ahalia School of Engineering and Technology, Palakkad,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Ahalia School of Engineering and Technology, Palakkad Updated 15 September 2026"
+    },
+    {
+        "slug":  "ahinsa-institute-of-technology",
+        "kind":  "college",
+        "name":  "Ahinsa Institute of Technology",
+        "city":  "Dhule",
+        "state":  "Maharashtra",
+        "pincode":  "425408",
+        "address":  "Sr. No. 190/1A/1, Dhule Road, Dondaicha, Tal. Shindkheda, Dist. Dhule, Maharashtra 425408",
+        "phone":  "+91 94211 00829",
+        "email":  "ahinsa.engineering@gmail.com",
+        "website":  "https://ahinsainstituteoftechnology.in",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Polytechnic"
+                    ],
+        "institution_type":  "Private Engineering \u0026 Polytechnic College",
+        "affiliation":  "MSBTE / State CET Cell",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  90000,
+        "fee_max_inr":  100000,
+        "degree":  "B.Tech / Diploma",
+        "specialization":  "Computer, AI \u0026 ML, Civil, Electrical, Mechanical, Electronics",
+        "level":  "UG/Diploma",
+        "duration":  "3-4 Years",
+        "description":  "Ahinsa Institute of Technology, Dondaicha, Dhule offers AICTE-approved engineering and polytechnic programmes.",
+        "cover_image_url":  "/media/covers/ahinsa-institute-of-technology_cover.jpg",
+        "seo_title":  "Ahinsa Institute of Technology : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Ahinsa Institute of Technology for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Ahinsa Institute of Technology,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Ahinsa Institute of Technology Updated 15 September 2026"
+    },
+    {
+        "slug":  "ahmedabad-international-school",
+        "kind":  "boarding_school",
+        "name":  "Ahmedabad International School (AIS)",
+        "city":  "Ahmedabad",
+        "state":  "Gujarat",
+        "pincode":  "380054",
+        "address":  "Judges Bunglow Road, Bodakdev, Ahmedabad, Gujarat 380054",
+        "phone":  "+91 9327035107, +91 6352422204",
+        "email":  "admission@aischool.net",
+        "website":  "https://www.aischool.net/",
+        "boards":  [
+                       "IB",
+                       "CAIE",
+                       "GSEB"
+                   ],
+        "boarding_type":  "Day-cum-Residential International School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  150000,
+        "annual_fee_max_inr":  350000,
+        "description":  "Ahmedabad International School (AIS) offers IB (PYP \u0026 DP), Cambridge (IGCSE, A Levels), and Gujarat State Board programmes.",
+        "cover_image_url":  "/media/covers/ahmedabad-international-school_cover.jpg",
+        "seo_title":  "Ahmedabad International School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Ahmedabad International School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Ahmedabad International School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Ahmedabad International School Updated 15 September 2026"
+    },
+    {
+        "slug":  "aissms-college-of-engineering",
+        "kind":  "college",
+        "name":  "AISSMS College of Engineering",
+        "city":  "Pune",
+        "state":  "Maharashtra",
+        "pincode":  "411001",
+        "address":  "1 Kennedy Road, Near RTO, Pune, Maharashtra 411001",
+        "phone":  "+91-20-2605 7660, +91-20-2605 8587",
+        "email":  "",
+        "website":  "https://aissmscoe.com/",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Savitribai Phule Pune University (SPPU)",
+        "accreditation":  [
+                              "AICTE",
+                              "NAAC",
+                              "NBA"
+                          ],
+        "fee_min_inr":  163000,
+        "fee_max_inr":  169351,
+        "degree":  "B.E. / M.Tech / Ph.D.",
+        "specialization":  "AI \u0026 ML, Chemical, Civil, Computer, Electrical, ENTC, VLSI, Mechanical, Robotics",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "AISSMS College of Engineering, Pune is an SPPU-affiliated, NAAC-accredited engineering institute near RTO Pune.",
+        "cover_image_url":  "/media/covers/aissms-college-of-engineering_cover.jpg",
+        "seo_title":  "AISSMS College of Engineering : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to AISSMS College of Engineering for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "AISSMS College of Engineering,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , AISSMS College of Engineering Updated 15 September 2026"
+    },
+    {
+        "slug":  "aissms-institute-of-management",
+        "kind":  "college",
+        "name":  "AISSMS Institute of Management (IOM)",
+        "city":  "Pune",
+        "state":  "Maharashtra",
+        "pincode":  "411001",
+        "address":  "Kennedy Road, Near RTO, Pune, Maharashtra 411001",
+        "phone":  "+91 020 26058734, +91 8496 045 045",
+        "email":  "",
+        "website":  "https://aissmsiom.org",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management"
+                    ],
+        "institution_type":  "Private Management Institute",
+        "affiliation":  "Savitribai Phule Pune University (SPPU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  130000,
+        "fee_max_inr":  140000,
+        "degree":  "MBA / BBA",
+        "specialization":  "Marketing, Finance, HR, Operations \u0026 Supply Chain, Business Analytics",
+        "level":  "UG/PG",
+        "duration":  "2 Years",
+        "description":  "AISSMS Institute of Management, Pune offers AICTE-approved MBA and BBA programmes affiliated to SPPU.",
+        "cover_image_url":  "/media/covers/aissms-institute-of-management_cover.jpg",
+        "seo_title":  "AISSMS INSTITUTE OF MANAGEMENT : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to AISSMS INSTITUTE OF MANAGEMENT for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "AISSMS INSTITUTE OF MANAGEMENT,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , AISSMS INSTITUTE OF MANAGEMENT Updated 15 September 2026"
+    },
+    {
+        "slug":  "aj-institute-of-engineering-and-technology",
+        "kind":  "college",
+        "name":  "A. J. Institute of Engineering and Technology (AJIET)",
+        "city":  "Mangaluru",
+        "state":  "Karnataka",
+        "pincode":  "575006",
+        "address":  "NH-66, Kottara Chowki, Mangaluru, Karnataka 575006",
+        "phone":  "0824-2862200, 0824-2455048",
+        "email":  "ajenggcollege@gmail.com",
+        "website":  "https://www.ajiet.edu.in/",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Visvesvaraya Technological University (VTU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  95000,
+        "fee_max_inr":  110000,
+        "degree":  "B.E. / MBA / MCA",
+        "specialization":  "CSE, ISE, ECE, Civil, Mechanical, MBA, MCA",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "A. J. Institute of Engineering and Technology (AJIET), Mangaluru offers VTU-affiliated engineering and PG programmes.",
+        "cover_image_url":  "/media/covers/aj-institute-of-engineering-and-technology_cover.jpg",
+        "seo_title":  "AJ Institute of Engineering and Technology : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to AJ Institute of Engineering and Technology for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "AJ Institute of Engineering and Technology,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , AJ Institute of Engineering and Technology Updated 15 September 2026"
+    },
+    {
+        "slug":  "aj-institute-of-management-mangalore",
+        "kind":  "college",
+        "name":  "A. J. Institute of Management (AJIM)",
+        "city":  "Mangaluru",
+        "state":  "Karnataka",
+        "pincode":  "575006",
+        "address":  "Kottara Chowki, Ashok Nagar Post, Mangaluru, Karnataka 575006",
+        "phone":  "+91 8904842277, 0824-2455340",
+        "email":  "office@ajimmangalore.ac.in",
+        "website":  "https://www.ajimmangalore.ac.in/",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management"
+                    ],
+        "institution_type":  "Private Business School",
+        "affiliation":  "Mangalore University",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  130000,
+        "fee_max_inr":  185000,
+        "degree":  "MBA / Ph.D.",
+        "specialization":  "Finance, Marketing, HRM, Hospital Administration, Logistics",
+        "level":  "PG",
+        "duration":  "2 Years",
+        "description":  "A. J. Institute of Management (AJIM), Mangaluru is affiliated to Mangalore University and offers MBA and Ph.D. programmes.",
+        "cover_image_url":  "/media/covers/aj-institute-of-management-mangalore_cover.jpg",
+        "seo_title":  "AJ Institute of Management, Mangalore : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to AJ Institute of Management, Mangalore for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "AJ Institute of Management, Mangalore,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , AJ Institute of Management, Mangalore Updated 15 September 2026"
+    },
+    {
+        "slug":  "ajay-binay-institute-of-technology-cuttack",
+        "kind":  "college",
+        "name":  "Ajay Binay Institute of Technology (ABIT)",
+        "city":  "Cuttack",
+        "state":  "Odisha",
+        "pincode":  "753014",
+        "address":  "Markat Nagar, CDA Sector-1, Cuttack, Odisha 753014",
+        "phone":  "0671-2362012, +91-7852933991",
+        "email":  "info@abit.edu.in",
+        "website":  "https://abit.edu.in/",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Biju Patnaik University of Technology (BPUT)",
+        "accreditation":  [
+                              "AICTE",
+                              "NAAC",
+                              "NBA"
+                          ],
+        "fee_min_inr":  75000,
+        "fee_max_inr":  90000,
+        "degree":  "B.Tech / M.Tech / MBA / MCA / Diploma",
+        "specialization":  "CSE, Electrical, Mechanical, Civil, MBA, MCA",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Ajay Binay Institute of Technology (ABIT), Cuttack is a BPUT-affiliated engineering and management institute.",
+        "cover_image_url":  "/media/covers/ajay-binay-institute-of-technology-cuttack_cover.jpg",
+        "seo_title":  "Ajay Binay Institute of Technology, Cuttack : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Ajay Binay Institute of Technology, Cuttack for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Ajay Binay Institute of Technology, Cuttack,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Ajay Binay Institute of Technology, Cuttack Updated 15 September 2026"
+    },
+    {
+        "slug":  "akal-academy",
+        "kind":  "boarding_school",
+        "name":  "Akal Academy Baru Sahib",
+        "city":  "Sirmaur",
+        "state":  "Himachal Pradesh",
+        "pincode":  "173101",
+        "address":  "Baru Sahib, Dist. Sirmaur, Himachal Pradesh 173101",
+        "phone":  "1800-180-7755, +91-9816033303",
+        "email":  "admissions@akalacademy.ac.in",
+        "website":  "https://www.akalacademybarusahib.com",
+        "boards":  [
+                       "CBSE",
+                       "IB",
+                       "CAIE"
+                   ],
+        "boarding_type":  "Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  265000,
+        "annual_fee_max_inr":  291000,
+        "description":  "Akal Academy, Baru Sahib is a co-educational residential boarding school offering CBSE, IB, and Cambridge curricula.",
+        "cover_image_url":  "/media/covers/akal-academy_cover.jpg",
+        "seo_title":  "Akal Academy : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Akal Academy for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Akal Academy,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Akal Academy Updated 15 September 2026"
+    },
+    {
+        "slug":  "akanksha-global-academy",
+        "kind":  "boarding_school",
+        "name":  "Akanksha Global Academy",
+        "city":  "Mainpuri",
+        "state":  "Uttar Pradesh",
+        "pincode":  "205001",
+        "address":  "Civil Lines, Bhogaon Road, Mainpuri, Uttar Pradesh 205001",
+        "phone":  "+91-7088007148",
+        "email":  "",
+        "website":  "http://www.akankshaglobalacademy.com",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day-cum-Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  100000,
+        "annual_fee_max_inr":  157500,
+        "description":  "Akanksha Global Academy, Mainpuri is a CBSE-affiliated (Affiliation No. 2131473) day-cum-boarding school.",
+        "cover_image_url":  "/media/covers/akanksha-global-academy_cover.jpg",
+        "seo_title":  "Akanksha Global Academy : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Akanksha Global Academy for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Akanksha Global Academy,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Akanksha Global Academy Updated 15 September 2026"
+    },
+    {
+        "slug":  "akash-group-of-institutions-bangalore",
+        "kind":  "college",
+        "name":  "Akash Group of Institutions (AGI)",
+        "city":  "Bengaluru",
+        "state":  "Karnataka",
+        "pincode":  "562110",
+        "address":  "Prasannahalli Road, Devanahalli, Near Kempegowda International Airport, Bengaluru, Karnataka 562110",
+        "phone":  "+91 9513107575, +91 9513597575",
+        "email":  "admissions@akashinstitutions.com",
+        "website":  "https://www.akashinstitutions.com",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Computer Applications",
+                        "Allied Health"
+                    ],
+        "institution_type":  "Private Multi-Disciplinary Group",
+        "affiliation":  "VTU, Bangalore City University \u0026 RGUHS",
+        "accreditation":  [
+                              "AICTE",
+                              "NAAC"
+                          ],
+        "fee_min_inr":  85000,
+        "fee_max_inr":  175000,
+        "degree":  "B.E. / MBA / BBA / BCA / B.Pharm / B.Sc.",
+        "specialization":  "CSE, AI \u0026 ML, Data Science, Management, Allied Health, Aviation",
+        "level":  "UG/PG",
+        "duration":  "3-4 Years",
+        "description":  "Akash Group of Institutions, Devanahalli, Bengaluru offers Engineering, Management, IT, Pharmacy, and Allied Health programmes.",
+        "cover_image_url":  "/media/covers/akash-group-of-institutions-bangalore_cover.jpg",
+        "seo_title":  "Akash Group of Institutions, Bangalore : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Akash Group of Institutions, Bangalore for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Akash Group of Institutions, Bangalore,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Akash Group of Institutions, Bangalore Updated 15 September 2026"
+    },
+    {
+        "slug":  "akila-college-of-engineering-and-management-technology-bathinda",
+        "kind":  "college",
+        "name":  "Aklia College of Engineering \u0026 Management Technology",
+        "city":  "Bathinda",
+        "state":  "Punjab",
+        "pincode":  "151201",
+        "address":  "Jaito Road, Goniana Mandi, Dist. Bathinda, Punjab 151201",
+        "phone":  "+91 9888 888 204, 0164-2262631",
+        "email":  "contact@akliainstitute.org",
+        "website":  "https://engg.akliainstitute.org",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Polytechnic"
+                    ],
+        "institution_type":  "Private Engineering \u0026 Polytechnic College",
+        "affiliation":  "MRSPTU Bathinda",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  45000,
+        "fee_max_inr":  80000,
+        "degree":  "B.Tech / Diploma / MBA / BBA / BCA",
+        "specialization":  "Civil, CSE, Electrical, Mechanical Engineering, Polytechnic, MBA",
+        "level":  "UG/Diploma",
+        "duration":  "3-4 Years",
+        "description":  "Aklia College of Engineering \u0026 Management Technology, Bathinda offers B.Tech, Polytechnic Diploma, BBA, BCA, and MBA programmes.",
+        "cover_image_url":  "/media/covers/akila-college-of-engineering-and-management-technology-bathinda_cover.jpg",
+        "seo_title":  "Akila College of Engineering and Management Technology, Bathinda : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Akila College of Engineering and Management Technology, Bathinda for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Akila College of Engineering and Management Technology, Bathinda,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Akila College of Engineering and Management Technology, Bathinda Updated 15 September 2026"
+    },
+    {
+        "slug":  "akshar-the-school",
+        "kind":  "boarding_school",
+        "name":  "Akshar School",
+        "city":  "Kolkata",
+        "state":  "West Bengal",
+        "pincode":  "700027",
+        "address":  "35, Diamond Harbour Road, Kolkata, West Bengal 700027",
+        "phone":  "+91-33-24492810, +91-8777011284",
+        "email":  "akshar1998@gmail.com",
+        "website":  "https://aksharschool.org",
+        "boards":  [
+                       "CISCE"
+                   ],
+        "boarding_type":  "Day \u0026 Residential Support School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  50000,
+        "annual_fee_max_inr":  95000,
+        "description":  "Akshar School, Kolkata is a CISCE-affiliated (ICSE \u0026 ISC) co-educational institution.",
+        "cover_image_url":  "/media/covers/akshar-the-school_cover.jpg",
+        "seo_title":  "Akshar The School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Akshar The School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Akshar The School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Akshar The School Updated 15 September 2026"
+    },
+    {
+        "slug":  "al-ameen-engineering-college-palakkad",
+        "kind":  "college",
+        "name":  "Al-Ameen Engineering College",
+        "city":  "Palakkad",
+        "state":  "Kerala",
+        "pincode":  "679122",
+        "address":  "Kulappully, Shoranur, Palakkad, Kerala 679122",
+        "phone":  "+91 99461 06370, +91 466 295 1133",
+        "email":  "admin@alameencollege.com",
+        "website":  "https://alameen.edu.in",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "APJ Abdul Kalam Technological University (KTU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  50000,
+        "fee_max_inr":  75000,
+        "degree":  "B.Tech / M.Tech",
+        "specialization":  "CSE, ECE, EEE, Mechanical, Civil Engineering",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Al-Ameen Engineering College, Kulappully, Shoranur offers KTU-affiliated B.Tech and M.Tech programmes.",
+        "cover_image_url":  "/media/covers/al-ameen-engineering-college-palakkad_cover.jpg",
+        "seo_title":  "Al-Ameen Engineering College, Palakkad : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Al-Ameen Engineering College, Palakkad for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Al-Ameen Engineering College, Palakkad,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Al-Ameen Engineering College, Palakkad Updated 15 September 2026"
+    },
+    {
+        "slug":  "al-azhar-college-of-engineering-and-technology-thodupuzha",
+        "kind":  "college",
+        "name":  "Al-Azhar College of Engineering and Technology",
+        "city":  "Thodupuzha",
+        "state":  "Kerala",
+        "pincode":  "685605",
+        "address":  "Al-Azhar Campus, Perumpillichira P.O., Thodupuzha, Idukki, Kerala 685605",
+        "phone":  "04862-229193, +91 9747410065",
+        "email":  "",
+        "website":  "https://alazharthodupuzha.org/",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Polytechnic"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "APJ Abdul Kalam Technological University (KTU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  50000,
+        "fee_max_inr":  105000,
+        "degree":  "B.Tech / M.Tech / Diploma",
+        "specialization":  "CSE, AI \u0026 ML, Cyber Forensics, Civil, Mechanical, EEE, ECE, Automobile",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Al-Azhar College of Engineering and Technology, Thodupuzha offers B.Tech, Diploma, and M.Tech programmes.",
+        "cover_image_url":  "/media/covers/al-azhar-college-of-engineering-and-technology-thodupuzha_cover.jpg",
+        "seo_title":  "Al Azhar College of Engineering and Technology, Thodupuzha : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Al Azhar College of Engineering and Technology, Thodupuzha for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Al Azhar College of Engineering and Technology, Thodupuzha,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Al Azhar College of Engineering and Technology, Thodupuzha Updated 15 September 2026"
+    },
+    {
+        "slug":  "al-irfan-residential-school",
+        "kind":  "boarding_school",
+        "name":  "Al-Irfan Residential School",
+        "city":  "Aurangabad",
+        "state":  "Maharashtra",
+        "pincode":  "431101",
+        "address":  "Khuldabad, Chhatrapati Sambhajinagar (Aurangabad), Maharashtra 431101",
+        "phone":  "+91 8975613666, +91 9860579809",
+        "email":  "",
+        "website":  "https://www.alirfanschool.com",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Class 1 - Class 12",
+        "annual_fee_min_inr":  130000,
+        "annual_fee_max_inr":  150000,
+        "description":  "Al-Irfan Residential School, Khuldabad is a CBSE-affiliated residential school with integrated NEET/JEE coaching.",
+        "cover_image_url":  "/media/covers/al-irfan-residential-school_cover.jpg",
+        "seo_title":  "Al Irfan Residential School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Al Irfan Residential School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Al Irfan Residential School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Al Irfan Residential School Updated 15 September 2026"
+    },
+    {
+        "slug":  "al-irfan-secondary-school",
+        "kind":  "boarding_school",
+        "name":  "Al-Irfan Secondary School",
+        "city":  "Aurangabad",
+        "state":  "Maharashtra",
+        "pincode":  "431101",
+        "address":  "Khuldabad, Chhatrapati Sambhajinagar (Aurangabad), Maharashtra 431101",
+        "phone":  "+91 98605 79809, +91 89756 13666",
+        "email":  "",
+        "website":  "https://www.alirfanschool.com",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding \u0026 Day School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Class 1 - Class 12",
+        "annual_fee_min_inr":  45000,
+        "annual_fee_max_inr":  150000,
+        "description":  "Al-Irfan Secondary School, Khuldabad offers CBSE day and residential education.",
+        "cover_image_url":  "/media/covers/al-irfan-secondary-school_cover.jpg",
+        "seo_title":  "Al Irfan Secondary School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Al Irfan Secondary School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Al Irfan Secondary School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Al Irfan Secondary School Updated 15 September 2026"
+    },
+    {
+        "slug":  "albertian-institute-of-science-and-technology-kochi",
+        "kind":  "college",
+        "name":  "Albertian Institute of Science and Technology (AISAT)",
+        "city":  "Kochi",
+        "state":  "Kerala",
+        "pincode":  "682022",
+        "address":  "Archbishop Angel Mary Nagar, Kalamassery, Kochi, Ernakulam, Kerala 682022",
+        "phone":  "0484 2540360, +91 9048540361",
+        "email":  "mail@aisat.ac.in",
+        "website":  "https://aisat.ac.in",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Polytechnic"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "APJ Abdul Kalam Technological University (KTU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  55000,
+        "fee_max_inr":  95000,
+        "degree":  "B.Tech / Polytechnic",
+        "specialization":  "AI \u0026 ML, Civil, CSE, EEE, ECE, Mechanical Engineering",
+        "level":  "UG",
+        "duration":  "4 Years",
+        "description":  "Albertian Institute of Science and Technology (AISAT), Kalamassery, Kochi offers KTU-affiliated B.Tech and Polytechnic programmes.",
+        "cover_image_url":  "/media/covers/albertian-institute-of-science-and-technology-kochi_cover.jpg",
+        "seo_title":  "Albertian Institute of Science and Technology, Kochi : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Albertian Institute of Science and Technology, Kochi for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Albertian Institute of Science and Technology, Kochi,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Albertian Institute of Science and Technology, Kochi Updated 15 September 2026"
+    },
+    {
+        "slug":  "alfeen-public-school",
+        "kind":  "boarding_school",
+        "name":  "Alfeen Public School",
+        "city":  "Kottayam",
+        "state":  "Kerala",
+        "pincode":  "686518",
+        "address":  "26th Mile, NH-220, Palampra P.O., Kanjirappally, Kottayam, Kerala 686518",
+        "phone":  "+91-91882 66585, +91-91882 64585",
+        "email":  "",
+        "website":  "https://www.alfeenpublicschool.ac.in/",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day-cum-Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  28000,
+        "annual_fee_max_inr":  49000,
+        "description":  "Alfeen Public School, Kanjirappally, Kottayam is a CBSE-affiliated (Affiliation No. 930484) senior secondary school.",
+        "cover_image_url":  "/media/covers/alfeen-public-school_cover.jpg",
+        "seo_title":  "Alfeen Public School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Alfeen Public School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Alfeen Public School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Alfeen Public School Updated 15 September 2026"
+    },
+    {
+        "slug":  "aligarh-muslim-university",
+        "kind":  "college",
+        "name":  "Aligarh Muslim University (AMU)",
+        "city":  "Aligarh",
+        "state":  "Uttar Pradesh",
+        "pincode":  "202002",
+        "address":  "Aligarh Muslim University, Aligarh, Uttar Pradesh 202002",
+        "phone":  "+91-571-2700920, +91-571-2700220",
+        "email":  "amupro@amu.ac.in",
+        "website":  "https://www.amu.ac.in",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Science",
+                        "Medicine",
+                        "Law"
+                    ],
+        "institution_type":  "Central Public University",
+        "affiliation":  "Aligarh Muslim University (Central University)",
+        "accreditation":  [
+                              "UGC",
+                              "NAAC",
+                              "AICTE"
+                          ],
+        "fee_min_inr":  10000,
+        "fee_max_inr":  45000,
+        "degree":  "B.Tech / M.Tech / MBA / MBBS / B.A. / B.Sc.",
+        "specialization":  "300+ UG, PG, Diploma \u0026 Doctoral Programmes",
+        "level":  "UG/PG",
+        "duration":  "2-5 Years",
+        "description":  "Aligarh Muslim University (AMU) is a premier Central University in Aligarh offering Engineering, Management, Medicine, Law, and Arts/Science programmes.",
+        "cover_image_url":  "/media/covers/aligarh-muslim-university_cover.jpg",
+        "seo_title":  "Aligarh Muslim University : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Aligarh Muslim University for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Aligarh Muslim University,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Aligarh Muslim University Updated 15 September 2026"
+    },
+    {
+        "slug":  "all-saints-college",
+        "kind":  "college",
+        "name":  "All Saints\u0027 College",
+        "city":  "Thiruvananthapuram",
+        "state":  "Kerala",
+        "pincode":  "695007",
+        "address":  "Chakai, Beach P.O., Thiruvananthapuram, Kerala 695007",
+        "phone":  "+91 471 2501153, +91 8304841778",
+        "email":  "",
+        "website":  "https://www.allsaintscollege.ac.in",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Arts",
+                        "Science",
+                        "Commerce"
+                    ],
+        "institution_type":  "Aided Women College",
+        "affiliation":  "University of Kerala",
+        "accreditation":  [
+                              "NAAC A+",
+                              "UGC"
+                          ],
+        "fee_min_inr":  5000,
+        "fee_max_inr":  25000,
+        "degree":  "B.A. / B.Sc. / B.Com / M.A. / M.Sc. / M.Com",
+        "specialization":  "Arts, Science \u0026 Commerce Programmes",
+        "level":  "UG/PG",
+        "duration":  "3 Years",
+        "description":  "All Saints\u0027 College, Thiruvananthapuram is a NAAC A+ accredited college affiliated with the University of Kerala.",
+        "cover_image_url":  "/media/covers/all-saints-college_cover.jpg",
+        "seo_title":  "All Saints College : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to All Saints College for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "All Saints College,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , All Saints College Updated 15 September 2026"
+    },
+    {
+        "slug":  "allenhouse-institute-of-technology-kanpur",
+        "kind":  "college",
+        "name":  "Allenhouse Institute of Technology",
+        "city":  "Kanpur",
+        "state":  "Uttar Pradesh",
+        "pincode":  "208008",
+        "address":  "Plot No. 176, Kulgaon Road, Rooma, Kanpur, Uttar Pradesh 208008",
+        "phone":  "+91-8127505222, +91-8127405222",
+        "email":  "info@allenhouse.ac.in",
+        "website":  "https://allenhouse.ac.in/",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Dr. A.P.J. Abdul Kalam Technical University (AKTU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  65000,
+        "fee_max_inr":  98000,
+        "degree":  "B.Tech / BBA / BCA / MBA / MCA",
+        "specialization":  "CSE, CSE (AI \u0026 ML), Civil, Mechanical, ECE, MBA, MCA",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Allenhouse Institute of Technology, Rooma, Kanpur offers AKTU-affiliated B.Tech, BBA, BCA, MBA, and MCA programmes.",
+        "cover_image_url":  "/media/covers/allenhouse-institute-of-technology-kanpur_cover.jpg",
+        "seo_title":  "Allenhouse Institute of Technology, Kanpur : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Allenhouse Institute of Technology, Kanpur for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Allenhouse Institute of Technology, Kanpur,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Allenhouse Institute of Technology, Kanpur Updated 15 September 2026"
+    },
+    {
+        "slug":  "alliance-international-school",
+        "kind":  "boarding_school",
+        "name":  "Alliance International School",
+        "city":  "Patiala",
+        "state":  "Punjab",
+        "pincode":  "140601",
+        "address":  "Chandigarh-Patiala NH, Near Banur, Tehsil Rajpura, Dist. Patiala, Punjab 140601",
+        "phone":  "+91-94643-11111",
+        "email":  "info@ais.ac.in",
+        "website":  "https://www.ais.ac.in",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day-cum-Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  45000,
+        "annual_fee_max_inr":  90000,
+        "description":  "Alliance International School near Banur, Chandigarh-Patiala Highway is a CBSE-affiliated (Affiliation No. 1631039) school.",
+        "cover_image_url":  "/media/covers/alliance-international-school_cover.jpg",
+        "seo_title":  "Alliance International School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Alliance International School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Alliance International School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Alliance International School Updated 15 September 2026"
+    },
+    {
+        "slug":  "alluri-sitarama-raju-residential-public-school",
+        "kind":  "boarding_school",
+        "name":  "Alluri Sitarama Raju Residential Public School",
+        "city":  "Araku Valley",
+        "state":  "Andhra Pradesh",
+        "pincode":  "531149",
+        "address":  "Araku Valley, Visakhapatnam District, Andhra Pradesh 531149",
+        "phone":  "+91 8936 234567",
+        "email":  "",
+        "website":  "https://asrpschool.edu.in/",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "LKG - Class 12",
+        "annual_fee_min_inr":  150000,
+        "annual_fee_max_inr":  185000,
+        "description":  "Alluri Sitarama Raju Residential Public School, Araku Valley is a CBSE-affiliated full residential boarding school.",
+        "cover_image_url":  "/media/covers/alluri-sitarama-raju-residential-public-school_cover.jpg",
+        "seo_title":  "Alluri Sitarama Raju Residential Public School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Alluri Sitarama Raju Residential Public School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Alluri Sitarama Raju Residential Public School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Alluri Sitarama Raju Residential Public School Updated 15 September 2026"
+    },
+    {
+        "slug":  "alpenstock-world-school",
+        "kind":  "boarding_school",
+        "name":  "Alpenstock World School",
+        "city":  "Pathankot",
+        "state":  "Punjab",
+        "pincode":  "145022",
+        "address":  "Near Dalhousie Hills, Dunera NH-154A, Pathankot, Punjab 145022",
+        "phone":  "+91 73475 23658, +91 93179 03411",
+        "email":  "",
+        "website":  "https://www.alpenstockworldschool.com",
+        "boards":  [
+                       "CISCE"
+                   ],
+        "boarding_type":  "Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  220000,
+        "annual_fee_max_inr":  240000,
+        "description":  "Alpenstock World School near Dalhousie Hills, Pathankot is an ICSE-affiliated residential boarding school.",
+        "cover_image_url":  "/media/covers/alpenstock-world-school_cover.jpg",
+        "seo_title":  "Alpenstock World School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Alpenstock World School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Alpenstock World School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Alpenstock World School Updated 15 September 2026"
+    },
+    {
+        "slug":  "alpha-college-of-engineering-technology-gandhinagar",
+        "kind":  "college",
+        "name":  "Alpha College of Engineering \u0026 Technology (ACET)",
+        "city":  "Gandhinagar",
+        "state":  "Gujarat",
+        "pincode":  "382721",
+        "address":  "Beside Lincon Polymers, At. Khatraj, Tal. Kalol, Dist. Gandhinagar, Gujarat 382721",
+        "phone":  "02764-281031, 02764-281032",
+        "email":  "alphacet2009@gmail.com",
+        "website":  "http://alpha-cet.in/",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Polytechnic"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Gujarat Technological University (GTU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  62500,
+        "fee_max_inr":  63000,
+        "degree":  "B.E. / M.E. / Diploma",
+        "specialization":  "Computer, IT, Civil, Mechanical, Electrical, ECE",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Alpha College of Engineering \u0026 Technology, Khatraj, Gandhinagar offers GTU-affiliated B.E., M.E., and Diploma programmes.",
+        "cover_image_url":  "/media/covers/alpha-college-of-engineering-technology-gandhinagar_cover.jpg",
+        "seo_title":  "Alpha College of Engineering \u0026 Technology, Gandhinagar : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Alpha College of Engineering \u0026 Technology, Gandhinagar for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Alpha College of Engineering \u0026 Technology, Gandhinagar,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Alpha College of Engineering \u0026 Technology, Gandhinagar Updated 15 September 2026"
+    },
+    {
+        "slug":  "alpine-school",
+        "kind":  "boarding_school",
+        "name":  "Alpine International School",
+        "city":  "Panchkula",
+        "state":  "Haryana",
+        "pincode":  "133302",
+        "address":  "Village Naggal Ruttal, Bar Godam, Tehsil Kalka, Dist. Panchkula, Haryana 133302",
+        "phone":  "+91-9254444494, +91-9254444495",
+        "email":  "",
+        "website":  "https://www.alpineinternationalschool.org",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding \u0026 Day School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  60000,
+        "annual_fee_max_inr":  120000,
+        "description":  "Alpine International School, Kalka, Panchkula is a CBSE co-educational day-cum-residential school in the Shivalik Hills.",
+        "cover_image_url":  "/media/covers/alpine-school_cover.jpg",
+        "seo_title":  "Alpine School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Alpine School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Alpine School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Alpine School Updated 15 September 2026"
+    },
+    {
+        "slug":  "alvas-education-foundation",
+        "kind":  "college",
+        "name":  "Alva\u0027s Education Foundation",
+        "city":  "Moodbidri",
+        "state":  "Karnataka",
+        "pincode":  "574227",
+        "address":  "Sundari Ananda Alva Campus, Moodbidri, Dakshina Kannada, Karnataka 574227",
+        "phone":  "08258-238104",
+        "email":  "info@alvas.org",
+        "website":  "https://www.alvas.org",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Allied Health",
+                        "Arts \u0026 Science"
+                    ],
+        "institution_type":  "Private Multi-Disciplinary Foundation",
+        "affiliation":  "VTU / Mangalore University / RGUHS",
+        "accreditation":  [
+                              "AICTE",
+                              "NAAC"
+                          ],
+        "fee_min_inr":  75000,
+        "fee_max_inr":  150000,
+        "degree":  "B.E. / MBA / B.Sc. / B.Com / BAMS / BPT",
+        "specialization":  "Engineering, Management, Medical, Paramedical, Arts \u0026 Commerce",
+        "level":  "UG/PG",
+        "duration":  "3-4 Years",
+        "description":  "Alva\u0027s Education Foundation, Moodbidri operates 20+ institutions across Engineering, Management, Health Sciences, and PU/Schools.",
+        "cover_image_url":  "/media/covers/alvas-education-foundation_cover.jpg",
+        "seo_title":  "Alvas Education Foundation : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Alvas Education Foundation for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Alvas Education Foundation,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Alvas Education Foundation Updated 15 September 2026"
+    },
+    {
+        "slug":  "alvas-institute-of-engineering-and-technology",
+        "kind":  "college",
+        "name":  "Alva\u0027s Institute of Engineering and Technology (AIET)",
+        "city":  "Moodbidri",
+        "state":  "Karnataka",
+        "pincode":  "574227",
+        "address":  "Shobhavana Campus, Mijar, Moodbidri, Dakshina Kannada, Karnataka 574227",
+        "phone":  "+91 8050579606, +91 8050585606",
+        "email":  "info@aiet.org.in",
+        "website":  "https://www.aiet.org.in",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management"
+                    ],
+        "institution_type":  "Autonomous Engineering College",
+        "affiliation":  "Visvesvaraya Technological University (VTU)",
+        "accreditation":  [
+                              "AICTE",
+                              "NAAC"
+                          ],
+        "fee_min_inr":  90000,
+        "fee_max_inr":  160000,
+        "degree":  "B.E. / MBA",
+        "specialization":  "CSE, AI \u0026 ML, ISE, IoT \u0026 Cyber Security, Data Science, ECE, Mechanical, Civil, Agriculture, MBA",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Alva\u0027s Institute of Engineering and Technology (AIET), Mijar, Moodbidri is an autonomous VTU-affiliated college.",
+        "cover_image_url":  "/media/covers/alvas-institute-of-engineering-and-technology_cover.jpg",
+        "seo_title":  "Alvas Institute of Engineering and Technology : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Alvas Institute of Engineering and Technology for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Alvas Institute of Engineering and Technology,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Alvas Institute of Engineering and Technology Updated 15 September 2026"
+    },
+    {
+        "slug":  "alwar-institute-of-engineering-and-technology-alwar",
+        "kind":  "college",
+        "name":  "Alwar Institute of Engineering and Technology (IET Alwar)",
+        "city":  "Alwar",
+        "state":  "Rajasthan",
+        "pincode":  "301030",
+        "address":  "North Extension, M.I.A., Alwar, Rajasthan 301030",
+        "phone":  "+91-9929110006, 0144-2334248",
+        "email":  "ietalwar@ietalwar.com",
+        "website":  "https://www.ietalwar.com",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Rajasthan Technical University (RTU), Kota",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  77000,
+        "fee_max_inr":  84500,
+        "degree":  "B.Tech / M.Tech / MBA / Ph.D.",
+        "specialization":  "CSE, ECE, Electrical, Mechanical Engineering, MBA",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Alwar Institute of Engineering and Technology (IET Alwar) is an RTU-affiliated engineering and management college.",
+        "cover_image_url":  "/media/covers/alwar-institute-of-engineering-and-technology-alwar_cover.jpg",
+        "seo_title":  "Alwar Institute of Engineering and Technology, Alwar : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Alwar Institute of Engineering and Technology, Alwar for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Alwar Institute of Engineering and Technology, Alwar,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Alwar Institute of Engineering and Technology, Alwar Updated 15 September 2026"
+    },
+    {
+        "slug":  "ambala-college-of-engineering-and-applied-research-ambala",
+        "kind":  "college",
+        "name":  "Ambala College of Engineering and Applied Research (ACEAR)",
+        "city":  "Ambala",
+        "state":  "Haryana",
+        "pincode":  "133101",
+        "address":  "Devsthali, Ambala Cantt-Jagadhari Road, P.O. Sambhalkha, Ambala, Haryana 133101",
+        "phone":  "+91-9996815503, +91-9896266033",
+        "email":  "info@ambalacollege.com",
+        "website":  "https://www.ambalacollege.com",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Kurukshetra University",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  60950,
+        "fee_max_inr":  70000,
+        "degree":  "B.Tech / M.Tech / BBA",
+        "specialization":  "CSE, AI \u0026 ML, ECE, Mechanical, Biotechnology, Automation \u0026 Robotics",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Ambala College of Engineering and Applied Research (ACEAR) offers B.Tech, M.Tech, and BBA programmes.",
+        "cover_image_url":  "/media/covers/ambala-college-of-engineering-and-applied-research-ambala_cover.jpg",
+        "seo_title":  "Ambala College of Engineering and Applied Research, Ambala : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Ambala College of Engineering and Applied Research, Ambala for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Ambala College of Engineering and Applied Research, Ambala,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Ambala College of Engineering and Applied Research, Ambala Updated 15 September 2026"
+    },
+    {
+        "slug":  "ambe-vidyalaya-m-s-hostel",
+        "kind":  "boarding_school",
+        "name":  "Ambe Vidyalaya \u0026 M.S. Hostel",
+        "city":  "Vadodara",
+        "state":  "Gujarat",
+        "pincode":  "390008",
+        "address":  "Opp. Lilleria Party Plot, Sama-Savli Road, Vadodara, Gujarat 390008",
+        "phone":  "+91 75738 10091, +91 75738 10092",
+        "email":  "ambe_mshostel@yahoo.com",
+        "website":  "http://www.ambe-mshostel.com",
+        "boards":  [
+                       "GSEB"
+                   ],
+        "boarding_type":  "Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Class 1 - Class 12",
+        "annual_fee_min_inr":  100000,
+        "annual_fee_max_inr":  130000,
+        "description":  "Ambe Vidyalaya \u0026 M.S. Hostel, Vadodara provides Gujarat State Board schooling with residential hostel facilities.",
+        "cover_image_url":  "/media/covers/ambe-vidyalaya-m-s-hostel_cover.jpg",
+        "seo_title":  "Ambe Vidyalaya - M S Hostel : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Ambe Vidyalaya - M S Hostel for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Ambe Vidyalaya - M S Hostel,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Ambe Vidyalaya - M S Hostel Updated 15 September 2026"
+    },
+    {
+        "slug":  "american-international-school",
+        "kind":  "boarding_school",
+        "name":  "American International School Chennai (AISC)",
+        "city":  "Chennai",
+        "state":  "Tamil Nadu",
+        "pincode":  "600113",
+        "address":  "100 Feet Road, Taramani, Chennai, Tamil Nadu 600113",
+        "phone":  "+91-44-2254-9000",
+        "email":  "",
+        "website":  "https://www.aischennai.org",
+        "boards":  [
+                       "IB",
+                       "American"
+                   ],
+        "boarding_type":  "Day International School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Pre-K - Grade 12",
+        "annual_fee_min_inr":  900000,
+        "annual_fee_max_inr":  1400000,
+        "description":  "American International School Chennai (AISC) is an IB World School offering American \u0026 IBDP curricula.",
+        "cover_image_url":  "/media/covers/american-international-school_cover.jpg",
+        "seo_title":  "American International School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to American International School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "American International School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , American International School Updated 15 September 2026"
+    },
+    {
+        "slug":  "amiraj-college-of-engineering-and-technology-ahmedabad",
+        "kind":  "college",
+        "name":  "Amiraj College of Engineering \u0026 Technology (ACET)",
+        "city":  "Ahmedabad",
+        "state":  "Gujarat",
+        "pincode":  "382170",
+        "address":  "Sarkhej-Viramgam Highway, Village Khoraj, Sanand, Ahmedabad, Gujarat 382170",
+        "phone":  "+91 9228 00 25 26",
+        "email":  "",
+        "website":  "https://www.amirajcollege.in",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Gujarat Technological University (GTU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  54500,
+        "fee_max_inr":  60000,
+        "degree":  "B.E.",
+        "specialization":  "Computer Science, Mechanical, Civil, Electrical Engineering",
+        "level":  "UG",
+        "duration":  "4 Years",
+        "description":  "Amiraj College of Engineering \u0026 Technology, Sanand, Ahmedabad offers GTU-affiliated B.E. programmes.",
+        "cover_image_url":  "/media/covers/amiraj-college-of-engineering-and-technology-ahmedabad_cover.jpg",
+        "seo_title":  "Amiraj College of Engineering and Technology, Ahmedabad : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amiraj College of Engineering and Technology, Ahmedabad for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amiraj College of Engineering and Technology, Ahmedabad,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amiraj College of Engineering and Technology, Ahmedabad Updated 15 September 2026"
+    },
+    {
+        "slug":  "amity-business-school-gurgaon",
+        "kind":  "college",
+        "name":  "Amity Business School, Gurugram",
+        "city":  "Gurugram",
+        "state":  "Haryana",
+        "pincode":  "122413",
+        "address":  "Amity Education Valley, Manesar, Panchgaon, Gurugram, Haryana 122413",
+        "phone":  "+91-0124-2337015, +91-0120-4392669",
+        "email":  "info@ggn.amity.edu",
+        "website":  "https://www.amity.edu/gurugram/abs",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management"
+                    ],
+        "institution_type":  "Private University Business School",
+        "affiliation":  "Amity University Haryana",
+        "accreditation":  [
+                              "UGC",
+                              "NAAC",
+                              "AICTE"
+                          ],
+        "fee_min_inr":  350000,
+        "fee_max_inr":  750000,
+        "degree":  "MBA / BBA / Ph.D.",
+        "specialization":  "General Management, Dual Specializations, Business Analytics",
+        "level":  "UG/PG",
+        "duration":  "2-3 Years",
+        "description":  "Amity Business School, Gurugram offers BBA, MBA, and Ph.D. programmes at Amity Education Valley, Manesar.",
+        "cover_image_url":  "/media/covers/amity-business-school-gurgaon_cover.jpg",
+        "seo_title":  "Amity Business School, Gurgaon : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amity Business School, Gurgaon for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amity Business School, Gurgaon,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amity Business School, Gurgaon Updated 15 September 2026"
+    },
+    {
+        "slug":  "amity-global-business-school-ahmedabad",
+        "kind":  "college",
+        "name":  "Amity Global Business School (AGBS), Ahmedabad",
+        "city":  "Ahmedabad",
+        "state":  "Gujarat",
+        "pincode":  "380015",
+        "address":  "Opp. Rajpath Row House, SG Highway, Bodakdev, Ahmedabad, Gujarat 380015",
+        "phone":  "+91-8792740369, +91-6359724498",
+        "email":  "info@ahmd.amity.edu",
+        "website":  "https://ahmedabad.agbs.in/",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management"
+                    ],
+        "institution_type":  "Private Business School",
+        "affiliation":  "Amity University",
+        "accreditation":  [
+                              "UGC"
+                          ],
+        "fee_min_inr":  150000,
+        "fee_max_inr":  320000,
+        "degree":  "GDBA + BBA / PGPM + MBA",
+        "specialization":  "Business Administration \u0026 Management",
+        "level":  "UG/PG",
+        "duration":  "2-3 Years",
+        "description":  "Amity Global Business School (AGBS), Ahmedabad offers GDBA+BBA and PGPM+MBA management programmes.",
+        "cover_image_url":  "/media/covers/amity-global-business-school-ahmedabad_cover.jpg",
+        "seo_title":  "Amity Global Business School, Ahmedabad : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amity Global Business School, Ahmedabad for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amity Global Business School, Ahmedabad,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amity Global Business School, Ahmedabad Updated 15 September 2026"
+    },
+    {
+        "slug":  "amity-global-business-school-bhubaneshwar",
+        "kind":  "college",
+        "name":  "Amity Global Business School (AGBS), Bhubaneswar",
+        "city":  "Bhubaneswar",
+        "state":  "Odisha",
+        "pincode":  "751013",
+        "address":  "HIG 15, BDA Gangadhar Mehar Marg, Jaidev Vihar, Bhubaneswar, Odisha 751013",
+        "phone":  "+91-9778054747, 0674-2300002",
+        "email":  "info@bbsr.amity.edu",
+        "website":  "https://bhubaneswar.agbs.in/",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management"
+                    ],
+        "institution_type":  "Private Business School",
+        "affiliation":  "Amity University",
+        "accreditation":  [
+                              "UGC"
+                          ],
+        "fee_min_inr":  130000,
+        "fee_max_inr":  290000,
+        "degree":  "GPBA + BBA / PGPM + MBA",
+        "specialization":  "Management \u0026 Business Administration",
+        "level":  "UG/PG",
+        "duration":  "2-3 Years",
+        "description":  "Amity Global Business School (AGBS), Bhubaneswar offers GPBA+BBA and PGPM+MBA programmes.",
+        "cover_image_url":  "/media/covers/amity-global-business-school-bhubaneshwar_cover.jpg",
+        "seo_title":  "Amity Global Business School, Bhubaneshwar : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amity Global Business School, Bhubaneshwar for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amity Global Business School, Bhubaneshwar,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amity Global Business School, Bhubaneshwar Updated 15 September 2026"
+    },
+    {
+        "slug":  "amity-global-business-school-kochi",
+        "kind":  "college",
+        "name":  "Amity Global Business School (AGBS), Kochi",
+        "city":  "Kochi",
+        "state":  "Kerala",
+        "pincode":  "682035",
+        "address":  "Skyline Platinum, Rajaji Road, Shenoys, Ernakulam, Kochi, Kerala 682035",
+        "phone":  "+91 8448517288, 0484-4028701",
+        "email":  "info@kch.amity.edu",
+        "website":  "https://kochi.agbs.in/",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management"
+                    ],
+        "institution_type":  "Private Business School",
+        "affiliation":  "Amity University",
+        "accreditation":  [
+                              "UGC"
+                          ],
+        "fee_min_inr":  140000,
+        "fee_max_inr":  290000,
+        "degree":  "GPBA + BBA / PGPM + MBA",
+        "specialization":  "Marketing, HR, Finance, Logistics, Business Analytics, Digital Marketing",
+        "level":  "UG/PG",
+        "duration":  "2-3 Years",
+        "description":  "Amity Global Business School (AGBS), Kochi offers GPBA+BBA and PGPM+MBA programmes.",
+        "cover_image_url":  "/media/covers/amity-global-business-school-kochi_cover.jpg",
+        "seo_title":  "Amity Global Business School, Kochi : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amity Global Business School, Kochi for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amity Global Business School, Kochi,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amity Global Business School, Kochi Updated 15 September 2026"
+    },
+    {
+        "slug":  "amity-global-business-school-patna",
+        "kind":  "college",
+        "name":  "Amity Global Business School (AGBS), Patna",
+        "city":  "Patna",
+        "state":  "Bihar",
+        "pincode":  "800001",
+        "address":  "Amity Towers, Dak Bangla Chowk, Patna, Bihar 800001",
+        "phone":  "+91-9818600962, +91-9939408457",
+        "email":  "",
+        "website":  "https://agbs.in/Patna.asp",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management"
+                    ],
+        "institution_type":  "Private Business School",
+        "affiliation":  "Amity University",
+        "accreditation":  [
+                              "UGC"
+                          ],
+        "fee_min_inr":  150000,
+        "fee_max_inr":  244000,
+        "degree":  "GDBA + BBA / PGPM + MBA",
+        "specialization":  "Management \u0026 Business Administration",
+        "level":  "UG/PG",
+        "duration":  "2-3 Years",
+        "description":  "Amity Global Business School (AGBS), Patna offers GDBA+BBA and PGPM+MBA management programmes.",
+        "cover_image_url":  "/media/covers/amity-global-business-school-patna_cover.jpg",
+        "seo_title":  "Amity Global Business School, Patna : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amity Global Business School, Patna for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amity Global Business School, Patna,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amity Global Business School, Patna Updated 15 September 2026"
+    },
+    {
+        "slug":  "amity-global-school",
+        "kind":  "boarding_school",
+        "name":  "Amity Global School, Gurugram",
+        "city":  "Gurugram",
+        "state":  "Haryana",
+        "pincode":  "122003",
+        "address":  "Sector 46, Gurugram, Haryana 122003",
+        "phone":  "+91-8448481410, 0124-2581011",
+        "email":  "admissions@agsg.amity.edu.in",
+        "website":  "https://amityglobalschoolgurgaon.com",
+        "boards":  [
+                       "IB",
+                       "CAIE"
+                   ],
+        "boarding_type":  "International Day School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Pre-Nursery - Grade 12",
+        "annual_fee_min_inr":  300000,
+        "annual_fee_max_inr":  750000,
+        "description":  "Amity Global School, Gurugram offers IB (PYP \u0026 DP) and Cambridge IGCSE / AS \u0026 A Level curricula.",
+        "cover_image_url":  "/media/covers/amity-global-school_cover.jpg",
+        "seo_title":  "Amity Global School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amity Global School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amity Global School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amity Global School Updated 15 September 2026"
+    },
+    {
+        "slug":  "amity-school-of-engineering-and-technology",
+        "kind":  "college",
+        "name":  "Amity School of Engineering and Technology (ASET), Noida",
+        "city":  "Noida",
+        "state":  "Uttar Pradesh",
+        "pincode":  "201303",
+        "address":  "E-Block, Amity Campus, Sector-125, Noida, Uttar Pradesh 201303",
+        "phone":  "0120-2445252, 0120-4713600",
+        "email":  "",
+        "website":  "https://www.amity.edu/aset",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering"
+                    ],
+        "institution_type":  "Private University Engineering School",
+        "affiliation":  "Amity University Uttar Pradesh",
+        "accreditation":  [
+                              "AICTE",
+                              "UGC",
+                              "NAAC"
+                          ],
+        "fee_min_inr":  300000,
+        "fee_max_inr":  450000,
+        "degree":  "B.Tech / M.Tech / Ph.D.",
+        "specialization":  "CSE, AI \u0026 Robotics, ECE, IT, Mechanical, Civil, Aerospace, Biotechnology, Data Science",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Amity School of Engineering and Technology (ASET), Noida offers B.Tech, M.Tech, and Ph.D. programmes across engineering disciplines.",
+        "cover_image_url":  "/media/covers/amity-school-of-engineering-and-technology_cover.jpg",
+        "seo_title":  "Amity School of Engineering and Technology : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amity School of Engineering and Technology for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amity School of Engineering and Technology,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amity School of Engineering and Technology Updated 15 September 2026"
+    },
+    {
+        "slug":  "amresh-sharma-public-school",
+        "kind":  "boarding_school",
+        "name":  "Amresh Sharma Public School",
+        "city":  "Durg",
+        "state":  "Chhattisgarh",
+        "pincode":  "491001",
+        "address":  "P.O. BSI, Dhanora, Hanoda Road, Durg, Chhattisgarh 491001",
+        "phone":  "+91-7247271212, +91-9300055206",
+        "email":  "",
+        "website":  "http://apsbhilai.com/",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding \u0026 Day School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  145000,
+        "annual_fee_max_inr":  195000,
+        "description":  "Amresh Sharma Public School, Durg (Bhilai) is a CBSE-affiliated (Affiliation No. 3330146) residential and day school.",
+        "cover_image_url":  "/media/covers/amresh-sharma-public-school_cover.jpg",
+        "seo_title":  "Amresh sharma public school : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amresh sharma public school for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amresh sharma public school,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amresh sharma public school Updated 15 September 2026"
+    },
+    {
+        "slug":  "amrita-school-of-business-kochi",
+        "kind":  "college",
+        "name":  "Amrita School of Business (ASB), Kochi",
+        "city":  "Kochi",
+        "state":  "Kerala",
+        "pincode":  "682041",
+        "address":  "AIMS Campus, Amrita Lane, Ponekkara P.O., Kochi, Kerala 682041",
+        "phone":  "+91 484-2857942, +91 94009 98635",
+        "email":  "",
+        "website":  "https://www.amrita.edu/school/business/kochi",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management"
+                    ],
+        "institution_type":  "Deemed University Business School",
+        "affiliation":  "Amrita Vishwa Vidyapeetham",
+        "accreditation":  [
+                              "UGC",
+                              "NAAC A++",
+                              "AICTE"
+                          ],
+        "fee_min_inr":  410000,
+        "fee_max_inr":  410000,
+        "degree":  "MBA / Ph.D.",
+        "specialization":  "Finance, HR, Marketing, Operations, Business Analytics",
+        "level":  "PG",
+        "duration":  "2 Years",
+        "description":  "Amrita School of Business, Kochi offers a 2-year full-time MBA and Ph.D. in Management under Amrita Vishwa Vidyapeetham.",
+        "cover_image_url":  "/media/covers/amrita-school-of-business-kochi_cover.jpg",
+        "seo_title":  "Amrita School of Business, Kochi : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amrita School of Business, Kochi for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amrita School of Business, Kochi,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amrita School of Business, Kochi Updated 15 September 2026"
+    },
+    {
+        "slug":  "amrita-school-of-business-kollam",
+        "kind":  "college",
+        "name":  "Amrita School of Business (ASB), Amritapuri",
+        "city":  "Kollam",
+        "state":  "Kerala",
+        "pincode":  "690525",
+        "address":  "Amritapuri Campus, Clappana P.O., Kollam, Kerala 690525",
+        "phone":  "1800-425-8324, 0476-2801280",
+        "email":  "mba@am.amrita.edu",
+        "website":  "https://www.amrita.edu/school/business/amritapuri",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management"
+                    ],
+        "institution_type":  "Deemed University Business School",
+        "affiliation":  "Amrita Vishwa Vidyapeetham",
+        "accreditation":  [
+                              "UGC",
+                              "NAAC A++",
+                              "AICTE"
+                          ],
+        "fee_min_inr":  410000,
+        "fee_max_inr":  410000,
+        "degree":  "MBA / Ph.D.",
+        "specialization":  "Marketing, Finance, HR, Operations, AI \u0026 Business Analytics",
+        "level":  "PG",
+        "duration":  "2 Years",
+        "description":  "Amrita School of Business, Amritapuri (Kollam) offers a residential MBA programme with dual specializations.",
+        "cover_image_url":  "/media/covers/amrita-school-of-business-kollam_cover.jpg",
+        "seo_title":  "Amrita School of Business, Kollam : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amrita School of Business, Kollam for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amrita School of Business, Kollam,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amrita School of Business, Kollam Updated 15 September 2026"
+    },
+    {
+        "slug":  "amrita-school-of-engineering-kollam",
+        "kind":  "college",
+        "name":  "Amrita School of Engineering, Amritapuri",
+        "city":  "Kollam",
+        "state":  "Kerala",
+        "pincode":  "690525",
+        "address":  "Amritapuri Campus, Clappana P.O., Kollam, Kerala 690525",
+        "phone":  "+91 476-2801280",
+        "email":  "",
+        "website":  "https://www.amrita.edu",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering"
+                    ],
+        "institution_type":  "Deemed University Engineering School",
+        "affiliation":  "Amrita Vishwa Vidyapeetham",
+        "accreditation":  [
+                              "UGC",
+                              "NAAC A++",
+                              "AICTE"
+                          ],
+        "fee_min_inr":  250000,
+        "fee_max_inr":  525000,
+        "degree":  "B.Tech / M.Tech / Ph.D.",
+        "specialization":  "CSE, AI \u0026 Data Science, ECE, EEE, Mechanical",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Amrita School of Engineering, Amritapuri (Kollam) offers B.Tech, M.Tech, and Ph.D. programmes under Amrita Vishwa Vidyapeetham.",
+        "cover_image_url":  "/media/covers/amrita-school-of-engineering-kollam_cover.jpg",
+        "seo_title":  "Amrita School of Engineering, Kollam : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amrita School of Engineering, Kollam for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amrita School of Engineering, Kollam,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amrita School of Engineering, Kollam Updated 15 September 2026"
+    },
+    {
+        "slug":  "amrita-vishwa-vidyapeetham-kochi",
+        "kind":  "college",
+        "name":  "Amrita Vishwa Vidyapeetham, Kochi Campus",
+        "city":  "Kochi",
+        "state":  "Kerala",
+        "pincode":  "682041",
+        "address":  "AIMS, Ponekkara P.O., Kochi / Brahmasthanam, Edappally North, Kochi, Kerala 682041",
+        "phone":  "+91 90483 77711, +91 484 710 2000",
+        "email":  "admission@kh.amrita.edu",
+        "website":  "https://www.amrita.edu",
+        "sections":  [
+                         "management",
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Medicine",
+                        "Management",
+                        "Arts \u0026 Science",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Deemed University Campus",
+        "affiliation":  "Amrita Vishwa Vidyapeetham",
+        "accreditation":  [
+                              "UGC",
+                              "NAAC A++"
+                          ],
+        "fee_min_inr":  150000,
+        "fee_max_inr":  410000,
+        "degree":  "MBA / BCA / B.Com / B.Sc. / MBBS",
+        "specialization":  "Health Sciences, Management, Visual Media, AI \u0026 Data Science",
+        "level":  "UG/PG",
+        "duration":  "2-5 Years",
+        "description":  "Amrita Vishwa Vidyapeetham, Kochi Campus hosts Medical Sciences, Amrita School of Business, and Arts \u0026 Sciences.",
+        "cover_image_url":  "/media/covers/amrita-vishwa-vidyapeetham-kochi_cover.jpg",
+        "seo_title":  "Amrita Vishwa Vidyapeetham, Kochi : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amrita Vishwa Vidyapeetham, Kochi for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amrita Vishwa Vidyapeetham, Kochi,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amrita Vishwa Vidyapeetham, Kochi Updated 15 September 2026"
+    },
+    {
+        "slug":  "amrita-vishwa-vidyapeetham-amritapuri-kollam",
+        "kind":  "college",
+        "name":  "Amrita Vishwa Vidyapeetham, Amritapuri Campus",
+        "city":  "Kollam",
+        "state":  "Kerala",
+        "pincode":  "690525",
+        "address":  "Amritapuri Campus, Clappana P.O., Kollam, Kerala 690525",
+        "phone":  "0476-2801280",
+        "email":  "",
+        "website":  "https://www.amrita.edu",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Science",
+                        "Ayurveda"
+                    ],
+        "institution_type":  "Deemed University Campus",
+        "affiliation":  "Amrita Vishwa Vidyapeetham",
+        "accreditation":  [
+                              "UGC",
+                              "NAAC A++"
+                          ],
+        "fee_min_inr":  150000,
+        "fee_max_inr":  525000,
+        "degree":  "B.Tech / M.Tech / MBA / B.Sc. / BAMS",
+        "specialization":  "Engineering, Business, Biotechnology, Ayurveda, Arts \u0026 Sciences",
+        "level":  "UG/PG",
+        "duration":  "3-5 Years",
+        "description":  "Amrita Vishwa Vidyapeetham, Amritapuri Campus in Kollam offers Engineering, Management, Sciences, and Ayurveda.",
+        "cover_image_url":  "/media/covers/amrita-vishwa-vidyapeetham-amritapuri-kollam_cover.jpg",
+        "seo_title":  "Amrita Vishwa Vidyapeetham Amritapuri, Kollam : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Amrita Vishwa Vidyapeetham Amritapuri, Kollam for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Amrita Vishwa Vidyapeetham Amritapuri, Kollam,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Amrita Vishwa Vidyapeetham Amritapuri, Kollam Updated 15 September 2026"
+    },
+    {
+        "slug":  "amrita-vishwa-vidyapeetham-amritapuri-campus-kollam",
+        "kind":  "college",
+        "name":  "Amrita Vishwa Vidyapeetham (Amritapuri Campus), Kollam",
+        "city":  "Kollam",
+        "state":  "Kerala",
+        "pincode":  "690525",
+        "address":  "Amritapuri Campus, Clappana P.O., Kollam, Kerala 690525",
+        "phone":  "0476-2801280",
+        "email":  "",
+        "website":  "https://www.amrita.edu",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management",
+                        "Science"
+                    ],
+        "institution_type":  "Deemed University Campus",
+        "affiliation":  "Amrita Vishwa Vidyapeetham",
+        "accreditation":  [
+                              "UGC",
+                              "NAAC A++"
+                          ],
+        "fee_min_inr":  150000,
+        "fee_max_inr":  525000,
+        "degree":  "B.Tech / M.Tech / MBA / B.Sc.",
+        "specialization":  "Engineering, Management, Biotechnology, Microbiology",
+        "level":  "UG/PG",
+        "duration":  "3-4 Years",
+        "description":  "Amrita Vishwa Vidyapeetham (Amritapuri Campus), Kollam offers UG, PG, and doctoral programmes.",
+        "cover_image_url":  "/media/covers/amrita-vishwa-vidyapeetham-amritapuri-campus-kollam_cover.jpg",
+        "seo_title":  "AMRITA VISHWA VIDYAPEETHAM AMRITAPURI CAMPUS, KOLLAM : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to AMRITA VISHWA VIDYAPEETHAM AMRITAPURI CAMPUS, KOLLAM for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "AMRITA VISHWA VIDYAPEETHAM AMRITAPURI CAMPUS, KOLLAM,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , AMRITA VISHWA VIDYAPEETHAM AMRITAPURI CAMPUS, KOLLAM Updated 15 September 2026"
+    },
+    {
+        "slug":  "anandathirtha-vidyalaya",
+        "kind":  "boarding_school",
+        "name":  "Anandathirtha Vidyalaya",
+        "city":  "Udupi",
+        "state":  "Karnataka",
+        "pincode":  "574105",
+        "address":  "Kurkal Village, P.O. Kunjarugiri, Udupi, Karnataka 574105",
+        "phone":  "+91 9482358995, +91 9449381080",
+        "email":  "",
+        "website":  "https://anandathirthavidyalaya.com/",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day-cum-Residential School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "KG - Class 12",
+        "annual_fee_min_inr":  35000,
+        "annual_fee_max_inr":  75000,
+        "description":  "Anandathirtha Vidyalaya, Udupi is a CBSE-affiliated school offering Kindergarten to Grade 10 and PUC Science \u0026 Commerce.",
+        "cover_image_url":  "/media/covers/anandathirtha-vidyalaya_cover.jpg",
+        "seo_title":  "Anandathirtha Vidyalaya : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Anandathirtha Vidyalaya for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Anandathirtha Vidyalaya,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Anandathirtha Vidyalaya Updated 15 September 2026"
+    },
+    {
+        "slug":  "anandsagar-public-school-and-junior-college",
+        "kind":  "boarding_school",
+        "name":  "Anandsagar Public School and Junior College",
+        "city":  "Sangli",
+        "state":  "Maharashtra",
+        "pincode":  "416312",
+        "address":  "Manerajuri Road, Chinchani, Tasgaon, Sangli, Maharashtra 416312",
+        "phone":  "02346-204122",
+        "email":  "anandsagartasgaon@gmail.com",
+        "website":  "https://www.anandsagarpublicschool.edu.in",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding \u0026 Day School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  137000,
+        "annual_fee_max_inr":  190000,
+        "description":  "Anandsagar Public School and Junior College, Tasgaon, Sangli is a CBSE-affiliated (Affiliation No. 1130306) residential and day school.",
+        "cover_image_url":  "/media/covers/anandsagar-public-school-and-junior-college_cover.jpg",
+        "seo_title":  "Anandsagar Public School And Junior College : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Anandsagar Public School And Junior College for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Anandsagar Public School And Junior College,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Anandsagar Public School And Junior College Updated 15 September 2026"
+    },
+    {
+        "slug":  "anantrao-pawar-college-of-engineering-and-research",
+        "kind":  "college",
+        "name":  "ABMSP Anantrao Pawar College of Engineering and Research (APCOER)",
+        "city":  "Pune",
+        "state":  "Maharashtra",
+        "pincode":  "411009",
+        "address":  "S. No. 103, Shahu College Road, Parvati, Pune, Maharashtra 411009",
+        "phone":  "020-24218901, 020-24218959",
+        "email":  "office@abmspcoerpune.org",
+        "website":  "http://www.abmspcoerpune.org",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Savitribai Phule Pune University (SPPU)",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  75000,
+        "fee_max_inr":  92000,
+        "degree":  "B.E. / M.E. / MCA",
+        "specialization":  "Civil, Computer, Mechanical, ENTC, AI \u0026 DS, IT, MCA",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Anantrao Pawar College of Engineering and Research (APCOER), Parvati, Pune is an SPPU-affiliated engineering and MCA college.",
+        "cover_image_url":  "/media/covers/anantrao-pawar-college-of-engineering-and-research_cover.jpg",
+        "seo_title":  "Anantrao Pawar College of Engineering and Research : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Anantrao Pawar College of Engineering and Research for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Anantrao Pawar College of Engineering and Research,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Anantrao Pawar College of Engineering and Research Updated 15 September 2026"
+    },
+    {
+        "slug":  "anees-school",
+        "kind":  "boarding_school",
+        "name":  "Anee\u0027s School",
+        "city":  "Mohali",
+        "state":  "Punjab",
+        "pincode":  "140301",
+        "address":  "Shivjot Enclave, Kharar / Sector 69, Mohali, Punjab 140301",
+        "phone":  "+91-7527066620, +91-9464644444",
+        "email":  "",
+        "website":  "https://aneesschool.com",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding \u0026 Day School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  85000,
+        "annual_fee_max_inr":  130000,
+        "description":  "Anee\u0027s School, Kharar \u0026 Mohali is a CBSE-affiliated co-educational day and boarding school.",
+        "cover_image_url":  "/media/covers/anees-school_cover.jpg",
+        "seo_title":  "Anees School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Anees School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Anees School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Anees School Updated 15 September 2026"
+    },
+    {
+        "slug":  "anikethana-school-of-education-high-school-integrated-pu-college",
+        "kind":  "boarding_school",
+        "name":  "Anikethana School of Education (High School \u0026 Integrated PU College)",
+        "city":  "Mandya",
+        "state":  "Karnataka",
+        "pincode":  "571402",
+        "address":  "Near Yeliyur Circle, Kodiyala Road, Kalenahalli Post, Mandya, Karnataka 571402",
+        "phone":  "",
+        "email":  "",
+        "website":  "https://anikethanaschool.com",
+        "boards":  [
+                       "State Board"
+                   ],
+        "boarding_type":  "Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Class 6 - Class 12",
+        "annual_fee_min_inr":  80000,
+        "annual_fee_max_inr":  115000,
+        "description":  "Anikethana School of Education near Bangalore-Mysore Highway, Mandya is a residential high school and integrated PU college.",
+        "cover_image_url":  "/media/covers/anikethana-school-of-education-high-school-integrated-pu-college_cover.jpg",
+        "seo_title":  "Anikethana School of Education High School \u0026 Integrated PU College : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Anikethana School of Education High School \u0026 Integrated PU College for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Anikethana School of Education High School \u0026 Integrated PU College,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Anikethana School of Education High School \u0026 Integrated PU College Updated 15 September 2026"
+    },
+    {
+        "slug":  "anjuman-college-of-engineering-and-technology",
+        "kind":  "college",
+        "name":  "Anjuman College of Engineering and Technology (ACET)",
+        "city":  "Nagpur",
+        "state":  "Maharashtra",
+        "pincode":  "440022",
+        "address":  "Mangalwari Bazaar Road, Sadar, Nagpur, Maharashtra 440022",
+        "phone":  "+91-712-2582749, +91-712-5612827",
+        "email":  "eng.acet@gmail.com",
+        "website":  "https://anjumanengg.edu.in",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "RTMNU Nagpur",
+        "accreditation":  [
+                              "AICTE",
+                              "NAAC"
+                          ],
+        "fee_min_inr":  130000,
+        "fee_max_inr":  170000,
+        "degree":  "B.Tech / M.Tech / Ph.D.",
+        "specialization":  "AI \u0026 DS, CSE, Civil, Electrical, ENTC, Mechanical",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Anjuman College of Engineering and Technology (ACET), Sadar, Nagpur offers B.Tech, M.Tech, and Ph.D. programmes.",
+        "cover_image_url":  "/media/covers/anjuman-college-of-engineering-and-technology_cover.jpg",
+        "seo_title":  "Anjuman College of Engineering and Technology : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Anjuman College of Engineering and Technology for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Anjuman College of Engineering and Technology,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Anjuman College of Engineering and Technology Updated 15 September 2026"
+    },
+    {
+        "slug":  "annai-violet-international-school",
+        "kind":  "boarding_school",
+        "name":  "Annai Violet International School (AVIS)",
+        "city":  "Chennai",
+        "state":  "Tamil Nadu",
+        "pincode":  "600053",
+        "address":  "No. 11, Red Hills Road, Pudur, Ambattur, Chennai, Tamil Nadu 600053",
+        "phone":  "+91-44-26862011, +91-44-26864011",
+        "email":  "info@violetcbse.com",
+        "website":  "https://www.violetcbse.com",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day-cum-Residential School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  45000,
+        "annual_fee_max_inr":  85000,
+        "description":  "Annai Violet International School, Ambattur, Chennai is a CBSE-affiliated (Affiliation No. 1930810) school.",
+        "cover_image_url":  "/media/covers/annai-violet-international-school_cover.jpg",
+        "seo_title":  "Annai Violet International School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Annai Violet International School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Annai Violet International School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Annai Violet International School Updated 15 September 2026"
+    },
+    {
+        "slug":  "annasaheb-chudaman-patil-college-of-engineering",
+        "kind":  "college",
+        "name":  "Annasaheb Chudaman Patil College of Engineering (ACPCE)",
+        "city":  "Navi Mumbai",
+        "state":  "Maharashtra",
+        "pincode":  "410210",
+        "address":  "Plot No. 17, Sion-Panvel Expressway, Sector 4, Kharghar, Navi Mumbai, Maharashtra 410210",
+        "phone":  "022-47120976, +91 9892559185",
+        "email":  "admission@acpce.ac.in",
+        "website":  "https://acpce.ac.in/",
+        "sections":  [
+                         "engineering",
+                         "management"
+                     ],
+        "streams":  [
+                        "Engineering",
+                        "Management"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "University of Mumbai",
+        "accreditation":  [
+                              "AICTE",
+                              "NAAC"
+                          ],
+        "fee_min_inr":  190000,
+        "fee_max_inr":  220000,
+        "degree":  "B.E. / MMS / Ph.D.",
+        "specialization":  "Computer, AI \u0026 DS, CSE, IT, ENTC, Electrical, Mechanical, Aeronautical, MMS",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Annasaheb Chudaman Patil College of Engineering (ACPCE), Kharghar, Navi Mumbai is affiliated to the University of Mumbai.",
+        "cover_image_url":  "/media/covers/annasaheb-chudaman-patil-college-of-engineering_cover.jpg",
+        "seo_title":  "Annasaheb Chudaman Patil College of Engineering : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Annasaheb Chudaman Patil College of Engineering for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Annasaheb Chudaman Patil College of Engineering,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Annasaheb Chudaman Patil College of Engineering Updated 15 September 2026"
+    },
+    {
+        "slug":  "annex-college",
+        "kind":  "college",
+        "name":  "Annex College",
+        "city":  "Kolkata",
+        "state":  "West Bengal",
+        "pincode":  "700064",
+        "address":  "BD-91, Salt Lake City, Sector-I, Kolkata, West Bengal 700064",
+        "phone":  "+91 98310 85642, +91 99039 12045",
+        "email":  "admissions@annexcollege.ac.in",
+        "website":  "https://www.annexcollege.ac.in/",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management",
+                        "Computer Applications",
+                        "Media",
+                        "Polytechnic"
+                    ],
+        "institution_type":  "Private Management \u0026 Technical College",
+        "affiliation":  "MAKAUT / WBSCTE",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  60000,
+        "fee_max_inr":  160000,
+        "degree":  "BBA / BCA / MBA / PGDM / MCA / Diploma",
+        "specialization":  "Management, IT, Media Science, Hospitality, Engineering Diploma",
+        "level":  "UG/PG",
+        "duration":  "2-3 Years",
+        "description":  "Annex College, Salt Lake, Kolkata offers BBA, BCA, MBA, PGDM, MCA, and Diploma programmes.",
+        "cover_image_url":  "/media/covers/annex-college_cover.jpg",
+        "seo_title":  "Annex college : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Annex college for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Annex college,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Annex college Updated 15 September 2026"
+    },
+    {
+        "slug":  "anselms-senior-secondary-school",
+        "kind":  "boarding_school",
+        "name":  "St. Anselm\u0027s Senior Secondary School",
+        "city":  "Ajmer",
+        "state":  "Rajasthan",
+        "pincode":  "305001",
+        "address":  "Kaiserganj, Ajmer, Rajasthan 305001",
+        "phone":  "0145-2460088, 0145-2611296",
+        "email":  "",
+        "website":  "https://www.stanselmsajmer.com",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day \u0026 Residential Support School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  65000,
+        "annual_fee_max_inr":  107000,
+        "description":  "St. Anselm\u0027s Senior Secondary School, Ajmer is a CBSE-affiliated (Affiliation No. 1730002) senior secondary school.",
+        "cover_image_url":  "/media/covers/anselms-senior-secondary-school_cover.jpg",
+        "seo_title":  "Anselms Senior Secondary School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Anselms Senior Secondary School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Anselms Senior Secondary School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Anselms Senior Secondary School Updated 15 September 2026"
+    },
+    {
+        "slug":  "anubhuti-residential-school",
+        "kind":  "boarding_school",
+        "name":  "Anubhuti Residential School",
+        "city":  "Jalgaon",
+        "state":  "Maharashtra",
+        "pincode":  "425001",
+        "address":  "Jain Divine Park, Shirsoli Road, Jalgaon, Maharashtra 425001",
+        "phone":  "+91 257 226 4600, 2264903",
+        "email":  "info@anubhutischool.in",
+        "website":  "https://www.anubhutischool.in",
+        "boards":  [
+                       "CISCE"
+                   ],
+        "boarding_type":  "Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Class 5 - Class 12",
+        "annual_fee_min_inr":  400000,
+        "annual_fee_max_inr":  500000,
+        "description":  "Anubhuti Residential School, Jalgaon is a CISCE-affiliated (ICSE \u0026 ISC) full-boarding school at Jain Divine Park.",
+        "cover_image_url":  "/media/covers/anubhuti-residential-school_cover.jpg",
+        "seo_title":  "Anubhuti Residential School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Anubhuti Residential School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Anubhuti Residential School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Anubhuti Residential School Updated 15 September 2026"
+    },
+    {
+        "slug":  "apeejay-school-of-management",
+        "kind":  "college",
+        "name":  "Apeejay School of Management (ASM)",
+        "city":  "New Delhi",
+        "state":  "Delhi",
+        "pincode":  "110077",
+        "address":  "Sector VIII, Institutional Area, Dwarka, New Delhi 110077",
+        "phone":  "+91-9560-222-999, +91-11-2536-3979",
+        "email":  "admissions.asm@apeejay.edu",
+        "website":  "https://www.apeejay.edu/asm/",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management"
+                    ],
+        "institution_type":  "Private Business School",
+        "affiliation":  "AICTE / AIU Equivalent",
+        "accreditation":  [
+                              "AICTE",
+                              "NBA"
+                          ],
+        "fee_min_inr":  625000,
+        "fee_max_inr":  625000,
+        "degree":  "PGDM",
+        "specialization":  "Marketing, Finance, HR, Business Analytics, Operations, International Business",
+        "level":  "PG",
+        "duration":  "2 Years",
+        "description":  "Apeejay School of Management (ASM), Dwarka, New Delhi offers an NBA-accredited 2-year PGDM programme.",
+        "cover_image_url":  "/media/covers/apeejay-school-of-management_cover.jpg",
+        "seo_title":  "Apeejay School of Management : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Apeejay School of Management for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Apeejay School of Management,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Apeejay School of Management Updated 15 September 2026"
+    },
+    {
+        "slug":  "apex-english-medium-school",
+        "kind":  "boarding_school",
+        "name":  "Apex English Medium School",
+        "city":  "Jajpur",
+        "state":  "Odisha",
+        "pincode":  "755007",
+        "address":  "At-Laliteswar Nagar (Baidyarajpur), P.O.-Devidwar, Jajpur, Odisha 755007",
+        "phone":  "+91-9437080047, +91-9938443047",
+        "email":  "principal@aemsjajpur.com",
+        "website":  "https://www.aemsjajpur.com",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding \u0026 Day School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  45000,
+        "annual_fee_max_inr":  75000,
+        "description":  "Apex English Medium School, Jajpur is a CBSE-affiliated (Affiliation No. 1530119) residential and day school.",
+        "cover_image_url":  "/media/covers/apex-english-medium-school_cover.jpg",
+        "seo_title":  "APEX ENGLISH MEDIUM SCHOOL : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to APEX ENGLISH MEDIUM SCHOOL for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "APEX ENGLISH MEDIUM SCHOOL,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , APEX ENGLISH MEDIUM SCHOOL Updated 15 September 2026"
+    },
+    {
+        "slug":  "apex-institute-of-management-and-science-jaipur",
+        "kind":  "college",
+        "name":  "Apex Institute of Management and Science (AIMS)",
+        "city":  "Jaipur",
+        "state":  "Rajasthan",
+        "pincode":  "302020",
+        "address":  "Sector 5, V.T. Road, Mansarovar, Jaipur, Rajasthan 302020",
+        "phone":  "+91-141-6660999",
+        "email":  "directoradm@apexedu.org",
+        "website":  "https://www.aimsredu.com",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management",
+                        "Computer Applications"
+                    ],
+        "institution_type":  "Private Management \u0026 IT Institute",
+        "affiliation":  "Rajasthan Technical University / Apex University",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  100000,
+        "fee_max_inr":  120000,
+        "degree":  "MBA / PGDM / MCA / BBA / BCA",
+        "specialization":  "Management, Computer Applications, Animation \u0026 VFX",
+        "level":  "UG/PG",
+        "duration":  "2-3 Years",
+        "description":  "Apex Institute of Management and Science (AIMS), Mansarovar, Jaipur offers MBA, PGDM, MCA, BBA, and BCA programmes.",
+        "cover_image_url":  "/media/covers/apex-institute-of-management-and-science-jaipur_cover.jpg",
+        "seo_title":  "Apex Institute of Management and Science, Jaipur : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Apex Institute of Management and Science, Jaipur for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Apex Institute of Management and Science, Jaipur,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Apex Institute of Management and Science, Jaipur Updated 15 September 2026"
+    },
+    {
+        "slug":  "apex-international-college-amritsar",
+        "kind":  "college",
+        "name":  "Apex International College",
+        "city":  "Amritsar",
+        "state":  "Punjab",
+        "pincode":  "143001",
+        "address":  "Apex Technology Campus, Mohini Park, GT Road, Amritsar, Punjab 143001",
+        "phone":  "0183-2402918, 0183-2213899",
+        "email":  "",
+        "website":  "http://college.apexgroup.in",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Management",
+                        "Computer Applications",
+                        "Science",
+                        "Arts"
+                    ],
+        "institution_type":  "Private Degree College",
+        "affiliation":  "Guru Nanak Dev University",
+        "accreditation":  [
+                              "UGC"
+                          ],
+        "fee_min_inr":  38000,
+        "fee_max_inr":  80000,
+        "degree":  "MBA / MCA / BBA / BCA / B.Sc. / B.A.",
+        "specialization":  "Management, IT, Science, Arts, Library Science",
+        "level":  "UG/PG",
+        "duration":  "2-3 Years",
+        "description":  "Apex International College, Amritsar offers MBA, MCA, BBA, BCA, B.Sc., and B.A. programmes.",
+        "cover_image_url":  "/media/covers/apex-international-college-amritsar_cover.jpg",
+        "seo_title":  "Apex International College, Amritsar : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Apex International College, Amritsar for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Apex International College, Amritsar,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Apex International College, Amritsar Updated 15 September 2026"
+    },
+    {
+        "slug":  "apex-public-school",
+        "kind":  "boarding_school",
+        "name":  "Apex Public School",
+        "city":  "New Delhi",
+        "state":  "Delhi",
+        "pincode":  "110084",
+        "address":  "Apex Road, B-Block, Sant Nagar, Burari, Delhi 110084",
+        "phone":  "09990061747, 011-27617750",
+        "email":  "",
+        "website":  "https://apexpublicschool.in/",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day \u0026 Residential Support School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  45000,
+        "annual_fee_max_inr":  85000,
+        "description":  "Apex Public School, Sant Nagar, Burari, Delhi is a CBSE-affiliated (Affiliation No. 2730184) senior secondary school.",
+        "cover_image_url":  "/media/covers/apex-public-school_cover.jpg",
+        "seo_title":  "Apex Public School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Apex Public School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Apex Public School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Apex Public School Updated 15 September 2026"
+    },
+    {
+        "slug":  "apollo-public-school",
+        "kind":  "boarding_school",
+        "name":  "Apollo Public School",
+        "city":  "Patiala",
+        "state":  "Punjab",
+        "pincode":  "147002",
+        "address":  "Urban Estate Phase I, Rajpura Road, Patiala, Punjab 147002",
+        "phone":  "+91 98887-11980, 0175-5083507",
+        "email":  "apolloaps@gmail.com",
+        "website":  "https://apollopublicschool.com/",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Boarding \u0026 Day School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Pre-Primary - Class 12",
+        "annual_fee_min_inr":  225000,
+        "annual_fee_max_inr":  295000,
+        "description":  "Apollo Public School, Patiala is a CBSE-affiliated day, day-boarding, and full-boarding school.",
+        "cover_image_url":  "/media/covers/apollo-public-school_cover.jpg",
+        "seo_title":  "Apollo public School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Apollo public School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Apollo public School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Apollo public School Updated 15 September 2026"
+    },
+    {
+        "slug":  "apple-i-em-school",
+        "kind":  "boarding_school",
+        "name":  "Apple I English Medium School",
+        "city":  "Visakhapatnam",
+        "state":  "Andhra Pradesh",
+        "pincode":  "530026",
+        "address":  "Gajuwaka, Visakhapatnam, Andhra Pradesh 530026",
+        "phone":  "+91 8121224477, +91 6281986411",
+        "email":  "",
+        "website":  "https://www.appleischool.edu.in",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day-cum-Boarding School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 10",
+        "annual_fee_min_inr":  35000,
+        "annual_fee_max_inr":  55000,
+        "description":  "Apple I English Medium School, Gajuwaka, Visakhapatnam is a CBSE-affiliated (Affiliation No. 130431) school.",
+        "cover_image_url":  "/media/covers/apple-i-em-school_cover.jpg",
+        "seo_title":  "Apple I EM School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Apple I EM School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Apple I EM School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Apple I EM School Updated 15 September 2026"
+    },
+    {
+        "slug":  "aptech-aviation-and-hospitality-academy-bhubaneshwar",
+        "kind":  "college",
+        "name":  "Aptech Aviation and Hospitality Academy",
+        "city":  "Bhubaneswar",
+        "state":  "Odisha",
+        "pincode":  "751007",
+        "address":  "4th Floor, 1230 \u0026 1231, Near Janpath Road, Saheed Nagar, Bhubaneswar, Odisha 751007",
+        "phone":  "+91-8280171717, +91-9126878787",
+        "email":  "",
+        "website":  "https://www.aptechaviationbbsr.com/",
+        "sections":  [
+                         "management"
+                     ],
+        "streams":  [
+                        "Aviation",
+                        "Hospitality",
+                        "Management"
+                    ],
+        "institution_type":  "Private Aviation \u0026 Hospitality Academy",
+        "affiliation":  "Aptech Aviation Academy",
+        "accreditation":  [
+                              "Industry Certified"
+                          ],
+        "fee_min_inr":  125000,
+        "fee_max_inr":  150000,
+        "degree":  "Aviation, Hospitality \u0026 Ground Staff Certification / BBA / MBA",
+        "specialization":  "Ground Staff, Airport Management, Hospitality, Tourism",
+        "level":  "Certificate/UG",
+        "duration":  "1-3 Years",
+        "description":  "Aptech Aviation and Hospitality Academy, Bhubaneswar offers career programmes in Aviation, Airport Management, and Hospitality.",
+        "cover_image_url":  "/media/covers/aptech-aviation-and-hospitality-academy-bhubaneshwar_cover.jpg",
+        "seo_title":  "Aptech Aviation and Hospitality Academy, Bhubaneshwar : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Aptech Aviation and Hospitality Academy, Bhubaneshwar for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Aptech Aviation and Hospitality Academy, Bhubaneshwar,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Aptech Aviation and Hospitality Academy, Bhubaneshwar Updated 15 September 2026"
+    },
+    {
+        "slug":  "arasu-engineering-college-kumbakonam",
+        "kind":  "college",
+        "name":  "Arasu Engineering College",
+        "city":  "Kumbakonam",
+        "state":  "Tamil Nadu",
+        "pincode":  "612501",
+        "address":  "Chennai Main Road, Kumbakonam, Thanjavur, Tamil Nadu 612501",
+        "phone":  "0435-2999999, 0435-2777777",
+        "email":  "",
+        "website":  "https://aec.org.in",
+        "sections":  [
+                         "engineering"
+                     ],
+        "streams":  [
+                        "Engineering"
+                    ],
+        "institution_type":  "Private Engineering College",
+        "affiliation":  "Anna University, Chennai",
+        "accreditation":  [
+                              "AICTE"
+                          ],
+        "fee_min_inr":  50000,
+        "fee_max_inr":  85000,
+        "degree":  "B.E. / B.Tech / M.E.",
+        "specialization":  "CSE, AI \u0026 DS, IT, EEE, ECE, Mechanical, Civil, Automobile, Biomedical",
+        "level":  "UG/PG",
+        "duration":  "4 Years",
+        "description":  "Arasu Engineering College, Kumbakonam is an Anna University-affiliated, AICTE-approved engineering institution.",
+        "cover_image_url":  "/media/covers/arasu-engineering-college-kumbakonam_cover.jpg",
+        "seo_title":  "Arasu Engineering College, Kumbakonam : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Arasu Engineering College, Kumbakonam for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Arasu Engineering College, Kumbakonam,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Arasu Engineering College, Kumbakonam Updated 15 September 2026"
+    },
+    {
+        "slug":  "aravali-international-school",
+        "kind":  "boarding_school",
+        "name":  "Aravali International School",
+        "city":  "Faridabad",
+        "state":  "Haryana",
+        "pincode":  "121003",
+        "address":  "Badkal Surajkund Road, Sector 43, Faridabad, Haryana 121003",
+        "phone":  "+91 8287104808, 9873567122",
+        "email":  "info.ais@aravali.edu.in",
+        "website":  "https://www.aravali.edu.in",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day-cum-Residential School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "Nursery - Class 12",
+        "annual_fee_min_inr":  85000,
+        "annual_fee_max_inr":  140000,
+        "description":  "Aravali International School, Faridabad is a CBSE-affiliated co-educational school with campuses in Sector 43, 81, and 85.",
+        "cover_image_url":  "/media/covers/aravali-international-school_cover.jpg",
+        "seo_title":  "Aravali International School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Aravali International School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Aravali International School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Aravali International School Updated 15 September 2026"
+    },
+    {
+        "slug":  "aravinda-vidyamandiram-school",
+        "kind":  "boarding_school",
+        "name":  "Aravinda Vidyamandiram Senior Secondary School",
+        "city":  "Kottayam",
+        "state":  "Kerala",
+        "pincode":  "686503",
+        "address":  "Anickad P.O., Pallickathodu, Kottayam, Kerala 686503",
+        "phone":  "0481-2552208, 0471-2552408",
+        "email":  "aravindapldu@gmail.com",
+        "website":  "https://aravindavidyamandiram.com/",
+        "boards":  [
+                       "CBSE"
+                   ],
+        "boarding_type":  "Day \u0026 Residential School",
+        "gender_type":  "Co-ed",
+        "grades_offered":  "KG - Class 12",
+        "annual_fee_min_inr":  22000,
+        "annual_fee_max_inr":  40000,
+        "description":  "Aravinda Vidyamandiram Senior Secondary School, Kottayam is a CBSE-affiliated (Affiliation No. 930504) school.",
+        "cover_image_url":  "/media/covers/aravinda-vidyamandiram-school_cover.jpg",
+        "seo_title":  "Aravinda Vidyamandiram School : Admission Open for 2027-28 Session - Apply Now | AdmissionQuest",
+        "seo_description":  "Make the right choice for your child\u0027s education by applying now to Aravinda Vidyamandiram School for the 2027-28 academic year. With a focus on individualized learning and student success, we ensure every child reaches their full potential. Updated 15 September 2026",
+        "focus_keyword":  "Aravinda Vidyamandiram School,- Admission, Reviews, Fees 2026-27 only at AdmissionQuest.com , Aravinda Vidyamandiram School Updated 15 September 2026"
+    }
+]
