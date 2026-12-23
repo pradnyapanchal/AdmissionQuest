@@ -85,25 +85,25 @@
     },
     {
         "old_path":  "/explore/build-your-engineering-dreams-admissionquestcom",
-        "new_path":  "/colleges?section=engineering",
+        "new_path":  "/engineering-colleges",
         "status_code":  301,
         "reason":  "Explore engineering guide mapped to Engineering Colleges"
     },
     {
         "old_path":  "/explore/chart-your-management-course-admissionquestcom",
-        "new_path":  "/colleges?section=management",
+        "new_path":  "/management-colleges",
         "status_code":  301,
         "reason":  "Explore management guide mapped to Management Colleges"
     },
     {
         "old_path":  "/explore/explore-exams-engginering-and-management",
-        "new_path":  "/colleges?section=management",
+        "new_path":  "/management-colleges",
         "status_code":  301,
         "reason":  "Explore management guide mapped to Management Colleges"
     },
     {
         "old_path":  "/explore/find-engineering-colleges",
-        "new_path":  "/colleges?section=engineering",
+        "new_path":  "/engineering-colleges",
         "status_code":  301,
         "reason":  "Explore engineering guide mapped to Engineering Colleges"
     },
