@@ -536,6 +536,9 @@ body.aq-listing-light .aq-listing-root aside {
 body.aq-listing-light .aq-listing-root aside button {
   color: #36507a !important;
 }
+body.aq-listing-light .aq-listing-root aside button.aq-apply-btn {
+  color: #ffffff !important;
+}
 body.aq-listing-light .aq-listing-root aside button.text-white {
   color: #1d4ed8 !important;
   font-weight: 700 !important;

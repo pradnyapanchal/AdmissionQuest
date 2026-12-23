@@ -59,6 +59,7 @@ export const ListingClient: React.FC<{
   const [enquiryStatus, setEnquiryStatus] = useState('');
   const [showFullDesc, setShowFullDesc] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [selectedGuideIdx, setSelectedGuideIdx] = useState<string>('all');
   const [filterSearch, setFilterSearch] = useState('');
   const [showAllStates, setShowAllStates] = useState(false);
   const [showAllCities, setShowAllCities] = useState(false);
@@ -883,7 +884,7 @@ export const ListingClient: React.FC<{
                     id="aq-listing-guide"
                   className={`w-full rounded-2xl border shadow-[0_12px_32px_-16px_rgba(11,30,77,0.2)] overflow-hidden ${guideCardSurface}`}
                 >
-                  {/* Top Bar — always single row */}
+                  {/* Top Bar — always single row with Guide Section Dropdown + Read More */}
                   <div className="flex flex-nowrap items-center justify-between gap-2 px-3 sm:px-6 py-2.5 bg-gradient-to-r from-[#eff6ff] via-[#f8fbff] to-[#ecfeff] border-b border-[#dbeafe]">
                     <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full bg-[#dbeafe]/80 border border-[#93c5fd] text-[10px] sm:text-[10.5px] font-extrabold uppercase tracking-wider text-[#1d4ed8] min-w-0 truncate">
                       {aqCat === 'boarding'
@@ -895,20 +896,42 @@ export const ListingClient: React.FC<{
                             : 'INSTITUTIONS GUIDE'}{' '}
                       • {loc.toUpperCase()}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowFullDesc((v) => !v)}
-                      className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#0b2249] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition cursor-pointer"
-                    >
-                      {showFullDesc ? 'Show Less ⌃' : 'Read More ⌄'}
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {guideSections.length > 1 && (
+                        <select
+                          aria-label="Select guide section"
+                          value={selectedGuideIdx}
+                          onChange={(e) => {
+                            setSelectedGuideIdx(e.target.value);
+                            if (e.target.value !== 'all') setShowFullDesc(true);
+                          }}
+                          className="max-w-[120px] sm:max-w-[175px] truncate px-2 py-1 rounded-full bg-white border border-[#93c5fd] text-[10.5px] font-bold text-[#1d4ed8] outline-none cursor-pointer"
+                        >
+                          <option value="all">All Sections ▾</option>
+                          {guideSections.map((sec, idx) => (
+                            <option key={idx} value={String(idx)}>
+                              {sec.title}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowFullDesc((v) => !v)}
+                        className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#0b2249] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition cursor-pointer"
+                      >
+                        {showFullDesc ? 'Show Less ⌃' : 'Read More ⌄'}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Card Body — Always renders actual guide content, clamped to 6 lines until Read More */}
                   <div className={`px-4 sm:px-7 py-4 bg-white ${guideAlign}`}>
                     <div className={`relative transition-all ${!showFullDesc ? 'max-h-[136px] overflow-hidden' : ''}`}>
                       <div className={`${guideSpace} text-xs sm:text-sm leading-relaxed text-[#2c4466]`}>
-                        {guideSections.map((sec, sIdx) => (
+                        {guideSections
+                          .filter((_, sIdx) => selectedGuideIdx === 'all' || String(sIdx) === selectedGuideIdx)
+                          .map((sec, sIdx) => (
                           <div key={`${sec.title}-${sIdx}`} className="space-y-1.5 pt-2 first:pt-0 first:border-t-0 border-t border-[#dbe7f7]/80">
                             {sIdx === 0 ? (
                               <h2
@@ -1029,75 +1052,6 @@ export const ListingClient: React.FC<{
                   <span>Search</span>
                 </button>
               </form>
-
-              {/* MOBILE 1-ROW STICKY FILTER BAR (Always accessible while scrolling) */}
-              <div className="sticky top-[57px] z-30 grid grid-cols-3 gap-1.5 w-full bg-white/95 backdrop-blur-xs py-1 rounded-xl sm:hidden">
-                <button
-                  type="button"
-                  onClick={() => setMobileFiltersOpen((v) => !v)}
-                  style={{ background: '#0b1e4d', color: '#ffffff' }}
-                  className="inline-flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-bold cursor-pointer shadow-xs whitespace-nowrap"
-                >
-                  <SlidersHorizontal className="w-3 h-3 shrink-0" />
-                  <span>{mobileFiltersOpen ? 'Close ✕' : activeFilters.length > 0 ? `Filters (${activeFilters.length})` : 'Filters'}</span>
-                </button>
-
-                {mode !== 'boarding_school' ? (
-                  <select
-                    value={section}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === 'boarding') router.push('/boarding-schools');
-                      else navigateFilterHref(buildParamHref('section', val));
-                    }}
-                    aria-label="Filter by Stream"
-                    className="w-full min-w-0 truncate bg-[#eff6ff] border border-[#bfdbfe] rounded-xl px-2 py-2 text-[11px] font-bold text-[#0b1e4d] outline-none cursor-pointer"
-                  >
-                    <option value="">All Streams</option>
-                    <option value="engineering">Engineering</option>
-                    <option value="management">Management</option>
-                    <option value="boarding">Boarding</option>
-                  </select>
-                ) : (
-                  <select
-                    value={board}
-                    onChange={(e) => navigateFilterHref(buildParamHref('board', e.target.value))}
-                    aria-label="Filter by Board"
-                    className="w-full min-w-0 truncate bg-[#eff6ff] border border-[#bfdbfe] rounded-xl px-2 py-2 text-[11px] font-bold text-[#0b1e4d] outline-none cursor-pointer"
-                  >
-                    <option value="">All Boards</option>
-                    {(facets.boards || []).map((b) => (
-                      <option key={b} value={b}>{b}</option>
-                    ))}
-                  </select>
-                )}
-
-                {mode === 'boarding_school' && facets.gender_types && facets.gender_types.length > 0 ? (
-                  <select
-                    value={gender}
-                    onChange={(e) => updateParam('gender_type', e.target.value)}
-                    aria-label="Filter by Gender"
-                    className="w-full min-w-0 truncate bg-[#0b1e4d] border border-[#1d4ed8]/40 rounded-xl px-2 py-2 text-[11px] font-bold text-white outline-none cursor-pointer"
-                  >
-                    <option value="" className="bg-[#10284f] text-white">Gender: All</option>
-                    {facets.gender_types.map((g) => (
-                      <option key={g} value={g} className="bg-[#10284f] text-white">{g}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <select
-                    value={ordering}
-                    onChange={(e) => updateParam('ordering', e.target.value)}
-                    aria-label="Sort results"
-                    className="w-full min-w-0 truncate bg-[#0b1e4d] border border-[#1d4ed8]/40 rounded-xl px-2 py-2 text-[11px] font-bold text-white outline-none cursor-pointer"
-                  >
-                    <option value="" className="bg-[#10284f] text-white">Sort: Default</option>
-                    <option value="-rating" className="bg-[#10284f] text-white">Top Rated</option>
-                    <option value="-view_count" className="bg-[#10284f] text-white">Most Viewed</option>
-                    <option value={mode === 'boarding_school' ? 'annual_fee_min_inr' : 'min_fee_inr'} className="bg-[#10284f] text-white">Lowest Fee</option>
-                  </select>
-                )}
-              </div>
 
               {/* DESKTOP / TABLET PILL CONTROLS */}
               <div className="hidden sm:flex flex-wrap items-center gap-2 w-auto min-w-0">
@@ -1304,6 +1258,75 @@ export const ListingClient: React.FC<{
               </div>
             );
           })()}
+
+          {/* MOBILE 1-ROW STICKY FILTER BAR (Stays pinned under header across entire page) */}
+          <div className="sticky top-[57px] z-40 grid grid-cols-3 gap-1.5 w-full bg-white/95 backdrop-blur-xs px-2 py-1.5 rounded-xl border border-[#bfdbfe] shadow-sm sm:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((v) => !v)}
+              style={{ background: '#0b1e4d', color: '#ffffff' }}
+              className="inline-flex items-center justify-center gap-1 px-2 py-2 rounded-xl text-[11px] font-bold cursor-pointer shadow-xs whitespace-nowrap"
+            >
+              <SlidersHorizontal className="w-3 h-3 shrink-0" />
+              <span>{mobileFiltersOpen ? 'Close ✕' : activeFilters.length > 0 ? `Filters (${activeFilters.length})` : 'Filters'}</span>
+            </button>
+
+            {mode !== 'boarding_school' ? (
+              <select
+                value={section}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === 'boarding') router.push('/boarding-schools');
+                  else navigateFilterHref(buildParamHref('section', val));
+                }}
+                aria-label="Filter by Stream"
+                className="w-full min-w-0 truncate bg-[#eff6ff] border border-[#bfdbfe] rounded-xl px-2 py-2 text-[11px] font-bold text-[#0b1e4d] outline-none cursor-pointer"
+              >
+                <option value="">All Streams</option>
+                <option value="engineering">Engineering</option>
+                <option value="management">Management</option>
+                <option value="boarding">Boarding</option>
+              </select>
+            ) : (
+              <select
+                value={board}
+                onChange={(e) => navigateFilterHref(buildParamHref('board', e.target.value))}
+                aria-label="Filter by Board"
+                className="w-full min-w-0 truncate bg-[#eff6ff] border border-[#bfdbfe] rounded-xl px-2 py-2 text-[11px] font-bold text-[#0b1e4d] outline-none cursor-pointer"
+              >
+                <option value="">All Boards</option>
+                {(facets.boards || []).map((b) => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+              </select>
+            )}
+
+            {mode === 'boarding_school' && facets.gender_types && facets.gender_types.length > 0 ? (
+              <select
+                value={gender}
+                onChange={(e) => updateParam('gender_type', e.target.value)}
+                aria-label="Filter by Gender"
+                className="w-full min-w-0 truncate bg-[#0b1e4d] border border-[#1d4ed8]/40 rounded-xl px-2 py-2 text-[11px] font-bold text-white outline-none cursor-pointer"
+              >
+                <option value="" className="bg-[#10284f] text-white">Gender: All</option>
+                {facets.gender_types.map((g) => (
+                  <option key={g} value={g} className="bg-[#10284f] text-white">{g}</option>
+                ))}
+              </select>
+            ) : (
+              <select
+                value={ordering}
+                onChange={(e) => updateParam('ordering', e.target.value)}
+                aria-label="Sort results"
+                className="w-full min-w-0 truncate bg-[#0b1e4d] border border-[#1d4ed8]/40 rounded-xl px-2 py-2 text-[11px] font-bold text-white outline-none cursor-pointer"
+              >
+                <option value="" className="bg-[#10284f] text-white">Sort: Default</option>
+                <option value="-rating" className="bg-[#10284f] text-white">Top Rated</option>
+                <option value="-view_count" className="bg-[#10284f] text-white">Most Viewed</option>
+                <option value={mode === 'boarding_school' ? 'annual_fee_min_inr' : 'min_fee_inr'} className="bg-[#10284f] text-white">Lowest Fee</option>
+              </select>
+            )}
+          </div>
 
           {/* 12-COLUMN GRID: 3-COL LEFT RAIL + 9-COL FULL-WIDTH RESULTS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1788,7 +1811,7 @@ export const ListingClient: React.FC<{
                   type="button"
                   onClick={() => setMobileFiltersOpen(false)}
                   style={{ background: 'linear-gradient(135deg, #1d4ed8, #0b1e4d)', color: '#ffffff' }}
-                  className="w-full py-2.5 rounded-xl text-xs font-bold shadow-sm cursor-pointer"
+                  className="aq-apply-btn w-full py-2.5 rounded-xl text-xs font-bold shadow-sm cursor-pointer"
                 >
                   Apply &amp; View Results ({count})
                 </button>
