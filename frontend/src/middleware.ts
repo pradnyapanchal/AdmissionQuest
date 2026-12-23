@@ -80,6 +80,59 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(dest, match.status_code === 302 ? 302 : 301);
   }
 
+  // Legacy /search/search_result_list or /search/search_result_list/* -> /boarding-schools
+  if (/^\/search\/search_result_list(\/.*)?$/i.test(trimmedPath)) {
+    return NextResponse.redirect(new URL('/boarding-schools', req.url), 301);
+  }
+
+  // Legacy board-prefixed boarding school URLs: /{cbse|icse|ib|igcse|state-board}/...
+  const boardMatch = trimmedPath.match(/^\/(cbse|icse|ib|igcse|state-board)(?:\/(.*))?$/i);
+  if (boardMatch) {
+    const boardMap: Record<string, string> = {
+      cbse: 'CBSE',
+      icse: 'ICSE',
+      ib: 'IB',
+      igcse: 'IGCSE',
+      'state-board': 'State Board',
+    };
+    const boardVal = boardMap[boardMatch[1].toLowerCase()];
+    const rest = (boardMatch[2] || '').toLowerCase();
+    const params = new URLSearchParams();
+    if (boardVal) params.set('board', boardVal);
+
+    const locMatch = rest.match(/^boarding-school-(available-)?in-(.+)$/);
+    if (locMatch) {
+      const isState = Boolean(locMatch[1]);
+      const locName = locMatch[2]
+        .split('-')
+        .filter(Boolean)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+      if (locName) params.set(isState ? 'state' : 'city', locName);
+    }
+    return NextResponse.redirect(new URL(`/boarding-schools?${params.toString()}`, req.url), 301);
+  }
+
+  // Legacy /vendor-details/<slug>/<id> -> resolve to /boarding-school/<slug>, /college/<slug>, or search
+  const vendorMatch = trimmedPath.match(/^\/vendor-details\/([^/]+)(?:\/.*)?$/i);
+  if (vendorMatch) {
+    try {
+      const rawSlug = decodeURIComponent(vendorMatch[1]);
+      const res = await fetch(`${API_BASE}/sections/resolve-vendor/?slug=${encodeURIComponent(rawSlug)}`, {
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.new_path) {
+          return NextResponse.redirect(new URL(data.new_path, req.url), 301);
+        }
+      }
+    } catch {
+      // Fallback below
+    }
+    return NextResponse.redirect(new URL('/boarding-schools', req.url), 301);
+  }
+
   return NextResponse.next();
 }
 

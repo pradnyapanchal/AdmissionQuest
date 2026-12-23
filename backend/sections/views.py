@@ -908,6 +908,36 @@ class SitemapURLsView(views.APIView):
         })
 
 
+class ResolveVendorRedirectView(views.APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        import re
+        raw_slug = str(request.query_params.get('slug') or '').strip()
+        if not raw_slug:
+            return Response({'new_path': '/'})
+
+        clean_slug = re.sub(r'[^a-z0-9]+', '-', raw_slug.lower()).strip('-')
+        bs = BoardingSchool.objects.filter(status='published', slug=clean_slug).values('slug').first()
+        if bs:
+            return Response({'new_path': f"/boarding-school/{bs['slug']}"})
+
+        col = College.objects.filter(status='published', slug=clean_slug).values('slug').first()
+        if col:
+            return Response({'new_path': f"/college/{col['slug']}"})
+
+        # Fallback: clean name search on the appropriate directory
+        search_terms = re.sub(r'[^a-zA-Z0-9\s]+', ' ', raw_slug).strip()
+        search_terms = re.sub(r'\s+', ' ', search_terms)
+        # Use first 4 words to avoid over-constraining with city/state suffixes
+        short_q = ' '.join(search_terms.split(' ')[:4])
+        is_school = bool(re.search(r'\b(school|gurukul|gurukulam|academy|vidyalaya|public|convent|international|high)\b', search_terms, re.I))
+        from urllib.parse import quote_plus
+        base = '/boarding-schools' if is_school else '/colleges'
+        new_path = f"{base}?search={quote_plus(short_q)}" if short_q else base
+        return Response({'new_path': new_path})
+
+
 class HomepageAggregateView(views.APIView):
     permission_classes = [AllowAny]
 
