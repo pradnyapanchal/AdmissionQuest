@@ -74,9 +74,9 @@ function parseBoardLocation(boardParam: string, slugParam: string) {
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ board: string; slug: string }>;
+  params: Promise<{ slug: string; subslug: string }>;
 }): Promise<Metadata> {
-  const { board, slug } = await params;
+  const { slug: board, subslug: slug } = await params;
   const parsed = parseBoardLocation(board, slug);
   if (!parsed) return { title: 'Page Not Found | AdmissionQuest' };
 
@@ -108,9 +108,9 @@ export async function generateMetadata({
 export default async function BoardLocationPage({
   params,
 }: {
-  params: Promise<{ board: string; slug: string }>;
+  params: Promise<{ slug: string; subslug: string }>;
 }) {
-  const { board, slug } = await params;
+  const { slug: board, subslug: slug } = await params;
   const parsed = parseBoardLocation(board, slug);
   if (!parsed) notFound();
 
