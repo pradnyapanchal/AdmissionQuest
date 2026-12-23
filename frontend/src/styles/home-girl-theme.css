@@ -3789,11 +3789,13 @@ body.aq-home-light .aq-blog-pin-card:hover .aq-blog-pin-btn {
 
 /* ── Image 1 Light TicketCards on Homepage (Matching Listing & Profile Pages) ── */
 body.aq-home-light .tw {
-  filter: drop-shadow(0 16px 24px rgba(30, 64, 150, 0.15)) !important;
-  box-shadow: none !important;
+  filter: none !important;
+  box-shadow: 0 12px 24px -10px rgba(30, 64, 150, 0.14) !important;
+  border-radius: 18px !important;
 }
 body.aq-home-light .tw:hover {
-  filter: drop-shadow(0 22px 32px rgba(30, 64, 150, 0.24)) !important;
+  filter: none !important;
+  box-shadow: 0 18px 30px -12px rgba(30, 64, 150, 0.22) !important;
 }
 body.aq-home-light .tk,
 body.aq-home-light article.tk {
@@ -3805,6 +3807,90 @@ body.aq-home-light article.tk {
     linear-gradient(135deg, rgba(37, 99, 235, 0.48), rgba(20, 184, 166, 0.38), rgba(249, 115, 22, 0.48)) border-box !important;
   border: 2px solid transparent !important;
   color: #0e2140 !important;
+}
+@media (min-width: 769px) {
+  body.aq-home-light .tk,
+  body.aq-home-light article.tk {
+    height: 204px !important;
+    min-height: 192px !important;
+    max-height: 210px !important;
+  }
+  body.aq-home-light .tk-p {
+    height: 100% !important;
+    min-height: 192px !important;
+  }
+  body.aq-home-light .tk-i {
+    padding: 12px 14px 10px !important;
+    gap: 3px !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  body.aq-home-light .tk-i h4 {
+    font-size: 0.98rem !important;
+    line-height: 1.22 !important;
+    -webkit-line-clamp: 1 !important;
+    overflow: hidden !important;
+    margin-bottom: 0 !important;
+  }
+  body.aq-home-light .tk-i .lc {
+    font-size: 0.74rem !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  body.aq-home-light .tk-c {
+    flex-wrap: nowrap !important;
+    overflow: hidden !important;
+    margin: 2px 0 !important;
+    gap: 4px !important;
+  }
+  body.aq-home-light .tk-c span {
+    font-size: 0.64rem !important;
+    padding: 2px 7px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  body.aq-home-light .tk-i > div:not(.tk-c):not(.tk-f) {
+    font-size: 0.68rem !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  body.aq-home-light .tk-i p:not(.lc) {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+    font-size: 0.73rem !important;
+    line-height: 1.32 !important;
+    margin: 0 !important;
+  }
+  body.aq-home-light .tk-f {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding-top: 6px !important;
+    margin-top: auto !important;
+  }
+  body.aq-home-light .tk-f .v {
+    font-size: 0.76rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  body.aq-home-light .tk-f .btn {
+    padding: 4px 10px !important;
+    font-size: 0.7rem !important;
+    min-height: 26px !important;
+    border-radius: 8px !important;
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+  }
 }
 body.aq-home-light .tk-i h4 {
   color: #0e2140 !important;
