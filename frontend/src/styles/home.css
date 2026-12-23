@@ -858,7 +858,10 @@ html{scroll-padding-top:calc(var(--nvh,60px) + var(--jh,46px))}
   display:flex;
   gap:16px;
   width:max-content;
-  animation:aqMarqueeLeft 95s linear infinite;
+  animation:aqMarqueeLeft 150s linear infinite;
+}
+#hx-boards .aq-marquee-track-left{
+  animation:aqMarqueeLeft 200s linear infinite;
 }
 .aq-marquee-track-right{
   display:flex;
