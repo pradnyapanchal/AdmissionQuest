@@ -680,8 +680,16 @@ export const SiteThemeSectionsStudio: React.FC<StudioProps> = ({ cms, setCms, mo
               <textarea rows={2} value={ed.welcome_p1 || ''} onChange={(e) => updateEditorial({ welcome_p1: e.target.value })} placeholder="This decision carries weight. Yet instead of clarity..." />
             </div>
             <div className="aq-studio-field-wrap">
+              <label>Welcome Bold Highlight Line</label>
+              <input type="text" value={ed.welcome_highlight || ''} onChange={(e) => updateEditorial({ welcome_highlight: e.target.value })} placeholder="AdmissionQuest.com cuts through that noise." />
+            </div>
+            <div className="aq-studio-field-wrap">
               <label>Welcome Paragraph 2 (Platform Purpose)</label>
-              <textarea rows={2} value={ed.welcome_p2 || ''} onChange={(e) => updateEditorial({ welcome_p2: e.target.value })} placeholder="AdmissionQuest.com cuts through that noise..." />
+              <textarea rows={2} value={ed.welcome_p2 || ''} onChange={(e) => updateEditorial({ welcome_p2: e.target.value })} placeholder="This platform exists for one reason — clarity. Real data..." />
+            </div>
+            <div className="aq-studio-field-wrap">
+              <label>Welcome Paragraph 3 (Categories Summary)</label>
+              <textarea rows={2} value={ed.welcome_p3 || ''} onChange={(e) => updateEditorial({ welcome_p3: e.target.value })} placeholder="From boarding schools to engineering colleges to management institutes..." />
             </div>
             <div className="aq-studio-field-wrap">
               <label>&ldquo;Why Trust Us&rdquo; Section Heading</label>
