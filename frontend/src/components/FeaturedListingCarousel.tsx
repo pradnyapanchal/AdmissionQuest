@@ -114,7 +114,21 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           appendUnique(anyFeatured);
         }
 
-        setItems(merged.slice(0, 20));
+        // Prioritize items with real, unique cover images so the carousel never repeats the same photo
+        const withUniqueCover: FeaturedItem[] = [];
+        const withoutCover: FeaturedItem[] = [];
+        const seenCovers = new Set<string>();
+        for (const it of merged) {
+          const cov = String(it.cover_image || it.cover_image_url || '').trim();
+          if (cov && !seenCovers.has(cov)) {
+            seenCovers.add(cov);
+            withUniqueCover.push(it);
+          } else if (!cov) {
+            withoutCover.push(it);
+          }
+        }
+        const ordered = [...withUniqueCover, ...withoutCover].slice(0, 20);
+        setItems(ordered);
         setScopeLabel(city || state || (section ? section.toUpperCase() : ''));
       } catch {
         if (active) setItems([]);
@@ -292,20 +306,31 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
                 flexDirection: 'column',
               }}
             >
-              {/* Top Clear Campus Image (54% height, always shows campus/fallback photo) */}
-              <div className="relative w-full h-[54%] bg-[#dbeafe] overflow-hidden shrink-0">
-                <img
-                  src={img || (mode === 'boarding_school' ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg')}
-                  alt={`${item.name} campus`}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                  onError={(e) => {
-                    const el = e.currentTarget;
-                    if (el.dataset.fb) return;
-                    el.dataset.fb = '1';
-                    el.src = mode === 'boarding_school' ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg';
-                  }}
-                />
+              {/* Top Clear Campus Image (54% height; branded gradient initials if no uploaded photo) */}
+              <div className="relative w-full h-[54%] bg-gradient-to-br from-[#0b1e4d] via-[#1d4ed8] to-[#0d9488] overflow-hidden shrink-0 flex items-center justify-center">
+                {img ? (
+                  <img
+                    src={img}
+                    alt={`${item.name} campus`}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center text-white/90 px-3 text-center">
+                    <GraduationCap className="w-8 h-8 mb-1 opacity-85" />
+                    <span className="text-xs font-extrabold tracking-wider uppercase opacity-80">
+                      {(item.name || 'AQ')
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .slice(0, 3)
+                        .map((w) => w[0])
+                        .join('')}
+                    </span>
+                  </div>
+                )}
                 <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#0b1e4d]/85 text-white text-[10px] font-bold shadow-xs">
                   Featured {mode === 'boarding_school' ? 'School' : 'Campus'}
                 </span>
