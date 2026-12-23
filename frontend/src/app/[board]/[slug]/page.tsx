@@ -9,7 +9,7 @@ import {
   parseMetaRobots,
   SITE_URL,
 } from '@/lib/seo';
-import { getAdmissionQuestFaqs } from '@/lib/aqFaqs';
+import { getAdmissionQuestFaqs } from '@/lib/admissionquestTemplates';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
