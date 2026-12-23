@@ -72,8 +72,11 @@ def add_batch5_institutions(apps, schema_editor):
             )
 
             fee_rows = item.get('fee_structure') or []
-            if fee_rows:
-                for row in fee_rows:
+            if isinstance(fee_rows, dict):
+                fee_rows = [fee_rows]
+            dict_rows = [r for r in fee_rows if isinstance(r, dict)]
+            if dict_rows:
+                for row in dict_rows:
                     rfee = _to_int(row.get('fee')) or fmin
                     if rfee:
                         BoardingSchoolFee.objects.get_or_create(
@@ -147,8 +150,11 @@ def add_batch5_institutions(apps, schema_editor):
             )
 
             fee_rows = item.get('fee_structure') or []
-            if fee_rows:
-                for row in fee_rows:
+            if isinstance(fee_rows, dict):
+                fee_rows = [fee_rows]
+            dict_rows = [r for r in fee_rows if isinstance(r, dict)]
+            if dict_rows:
+                for row in dict_rows:
                     prog = (row.get('program') or deg_primary)[:100]
                     rfee = _to_int(row.get('annual_fee')) or fmin
                     dur = (row.get('duration') or '4 Years')[:50]
