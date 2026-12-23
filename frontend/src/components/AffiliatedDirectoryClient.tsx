@@ -49,6 +49,22 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
     );
   }, [items, query]);
 
+  const dedupedBoards = useMemo(() => {
+    const merged = new Map<string, AffiliatedBoardTab>();
+    for (const b of boards) {
+      const rawSlug = (b.slug || '').toLowerCase();
+      const normSlug = rawSlug === 'ib-board' ? 'ib' : rawSlug;
+      const normName = normSlug === 'ib' ? 'IB' : b.name;
+      const prev = merged.get(normSlug);
+      if (prev) {
+        prev.count += b.count || 0;
+      } else {
+        merged.set(normSlug, { slug: normSlug, name: normName, count: b.count || 0 });
+      }
+    }
+    return Array.from(merged.values());
+  }, [boards]);
+
   const scopeTitle = scope === 'state' ? 'State Wise' : 'City Wise';
   const displaySerif = "'Playfair Display', 'Fraunces', 'Source Serif 4', Georgia, serif";
 
@@ -172,8 +188,8 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
               role="tablist"
               aria-label="Affiliated Boards"
             >
-              {boards.map((b) => {
-                const active = b.slug === boardSlug;
+              {dedupedBoards.map((b) => {
+                const active = b.slug === boardSlug || (boardSlug === 'ib-board' && b.slug === 'ib');
                 return (
                   <Link
                     key={b.slug}
@@ -245,11 +261,16 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                   >
                     {rowItems.map((item) => {
                       const idx = globalIdx++;
-                      const targetHref = item.slug
-                        ? scope === 'state'
-                          ? `/boarding-school-available-in-${item.slug}`
-                          : `/boarding-school-in-${item.slug}`
-                        : `/boarding-schools?${scope}=${encodeURIComponent(item.name)}`;
+                      const cleanBoardSlug = boardSlug === 'ib-board' ? 'ib' : boardSlug;
+                      const locSlug =
+                        item.slug ||
+                        item.name
+                          .toLowerCase()
+                          .replace(/[^a-z0-9]+/g, '-')
+                          .replace(/^-+|-+$/g, '');
+                      const targetHref = `/${cleanBoardSlug}/${
+                        scope === 'state' ? 'boarding-school-available-in' : 'boarding-school-in'
+                      }-${locSlug}`;
                       const subtitle =
                         scope === 'state'
                           ? item.top_cities && item.top_cities.length > 0

@@ -1,13 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AffiliatedDirectoryClient, type AffiliatedBoardTab, type AffiliatedItem } from '@/components/AffiliatedDirectoryClient';
-import { buildAffiliatedJsonLd, SITE_URL } from '@/lib/seo';
+import { API_ORIGIN, buildAffiliatedJsonLd, SITE_URL } from '@/lib/seo';
 
 export const revalidate = 300;
 
-const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || 'https://admissionquest-production.up.railway.app/api'
-).replace(/\/+$/, '');
+const API_BASE = `${API_ORIGIN}/api`;
 
 const BOARD_MAP: Record<string, string> = {
   cbse: 'CBSE',

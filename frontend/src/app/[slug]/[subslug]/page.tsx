@@ -39,6 +39,8 @@ const BOARD_MAP: Record<string, string> = {
   'state-board': 'State Board',
   state: 'State Board',
   nios: 'NIOS',
+  isc: 'ISC',
+  finland: 'Finland',
 };
 
 function toTitleCase(slug: string): string {
