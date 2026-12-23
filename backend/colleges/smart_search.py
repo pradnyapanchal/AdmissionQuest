@@ -531,6 +531,50 @@ class SetInstitutionRankAPIView(views.APIView):
             update_fields.append('is_featured')
         obj.save(update_fields=update_fields)
 
+        # Sync with Homepage FeaturedInstitution & TransparentRanking so changes show on Homepage immediately
+        try:
+            from sections.models import FeaturedInstitution, TransparentRanking
+            is_bs = model_cls is BoardingSchool
+            target_secs = ['boarding_school'] if is_bs else (
+                [s for s in (obj.sections or []) if s in ('management', 'engineering')] or ['engineering']
+            )
+            if is_featured is not None:
+                if obj.is_featured:
+                    for idx, sec in enumerate(target_secs):
+                        lookup = {'boarding_school': obj, 'section': sec} if is_bs else {'college': obj, 'section': sec}
+                        FeaturedInstitution.objects.update_or_create(
+                            **lookup,
+                            defaults={
+                                'badge': 'Featured',
+                                'sort_order': parsed_rank if parsed_rank is not None else 10 + idx,
+                                'is_active': True,
+                            },
+                        )
+                else:
+                    if is_bs:
+                        FeaturedInstitution.objects.filter(boarding_school=obj).delete()
+                    else:
+                        FeaturedInstitution.objects.filter(college=obj).delete()
+
+            if parsed_rank is not None:
+                for sec in target_secs:
+                    lookup = {'boarding_school': obj, 'section': sec} if is_bs else {'college': obj, 'section': sec}
+                    TransparentRanking.objects.update_or_create(
+                        **lookup,
+                        defaults={
+                            'rank_display': f'#{parsed_rank}',
+                            'sort_order': parsed_rank,
+                            'is_active': True,
+                        },
+                    )
+            else:
+                if is_bs:
+                    TransparentRanking.objects.filter(boarding_school=obj).delete()
+                else:
+                    TransparentRanking.objects.filter(college=obj).delete()
+        except Exception:
+            pass
+
         return Response({
             'id': obj.id,
             'kind': kind,

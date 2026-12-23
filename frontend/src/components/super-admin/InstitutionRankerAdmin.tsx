@@ -79,6 +79,11 @@ export function InstitutionRankerAdmin() {
         )
       );
       setMsg(`Updated rank/featured status for ${item.name}`);
+      fetch('/api/revalidate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paths: ['/', '/colleges', '/engineering-colleges', '/management-colleges', '/boarding-schools'] }),
+      }).catch(() => {});
     } catch (e: any) {
       setMsg(e?.response?.data?.error || 'Could not update rank.');
     } finally {

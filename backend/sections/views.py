@@ -916,20 +916,21 @@ class HomepageAggregateView(views.APIView):
 
         content_obj = _ensure_default_homepage_content()
 
-        def _top_per_section(model_cls, limit=6):
+        def _top_per_section(model_cls, limit=6, order_fields=('sort_order', 'id')):
             items = []
             for sec in ('management', 'engineering', 'boarding_school'):
                 qs = (
                     model_cls.objects.filter(is_active=True, section=sec)
                     .select_related('college', 'boarding_school')
-                    .prefetch_related('college__courses', 'college__fees')[:limit]
+                    .prefetch_related('college__courses', 'college__fees')
+                    .order_by(*order_fields)[:limit]
                 )
                 items.extend(list(qs))
             return items
 
-        featured_qs = _top_per_section(FeaturedInstitution, 6)
-        recommended_qs = _top_per_section(RecommendedInstitution, 6)
-        rankings_qs = _top_per_section(TransparentRanking, 6)
+        featured_qs = _top_per_section(FeaturedInstitution, 6, ('sort_order', '-id'))
+        recommended_qs = _top_per_section(RecommendedInstitution, 6, ('sort_order', '-id'))
+        rankings_qs = _top_per_section(TransparentRanking, 6, ('sort_order', 'id'))
         from django.utils import timezone
         from django.db.models import F, Q
         now = timezone.now()
