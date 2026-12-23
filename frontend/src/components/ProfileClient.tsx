@@ -13,6 +13,7 @@ import { MobileBottomNav } from './MobileBottomNav';
 import { ProfileReviewsSection } from './ProfileReviewsSection';
 import { InstitutionMapEmbed } from './InstitutionMapEmbed';
 import { PortalLoadingLogo } from './PortalLoadingLogo';
+import CategoryContactBar from './CategoryContactBar';
 import { getLocationHref } from '@/lib/seo';
 import '@/styles/profile-ribbon.css';
 
@@ -3295,6 +3296,19 @@ export const ProfileClient: React.FC<{
         )}
       </div>
       </div>
+
+      <CategoryContactBar
+        category={
+          kind === 'boarding_school'
+            ? 'boarding'
+            : Array.isArray(data?.sections) && data.sections.includes('management') && !data.sections.includes('engineering')
+              ? 'management'
+              : 'engineering'
+        }
+        state={data?.state || ''}
+        city={data?.city || ''}
+        placement="mobile_sticky"
+      />
 
       {/* MOBILE STICKY BOTTOM ENQUIRY BAR */}
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0b1e4d]/95 backdrop-blur-md border-t border-[#93c5fd]/25 px-4 py-2.5 flex items-center justify-between gap-3">
