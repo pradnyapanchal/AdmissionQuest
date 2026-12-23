@@ -1072,10 +1072,24 @@ export const ProfileClient: React.FC<{
             <span className="text-[#2B466E]">/</span>
             <span className="truncate font-bold text-[#08214F]">{data.name}</span>
           </nav>
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/90 border border-[#9FC6EA] px-3 py-1 font-bold text-[#08214F] shadow-xs">
-            <Eye className="w-3.5 h-3.5 text-[#0A3578]" />
-            <span>{viewCount.toLocaleString('en-IN')} {viewCount === 1 ? 'view' : 'views'}</span>
-          </span>
+          <div className="hidden sm:inline-flex items-center gap-2">
+            <CategoryContactBar
+              category={
+                kind === 'boarding_school'
+                  ? 'boarding'
+                  : Array.isArray(data?.sections) && data.sections.includes('management') && !data.sections.includes('engineering')
+                    ? 'management'
+                    : 'engineering'
+              }
+              state={data?.state || ''}
+              city={data?.city || ''}
+              placement="detail"
+            />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 border border-[#9FC6EA] px-3 py-1 font-bold text-[#08214F] shadow-xs">
+              <Eye className="w-3.5 h-3.5 text-[#0A3578]" />
+              <span>{viewCount.toLocaleString('en-IN')} {viewCount === 1 ? 'view' : 'views'}</span>
+            </span>
+          </div>
         </div>
 
         <div className="relative z-20 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-7 lg:gap-10">
