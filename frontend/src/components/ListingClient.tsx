@@ -776,12 +776,6 @@ export const ListingClient: React.FC<{
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs pt-1">
             <Breadcrumbs items={breadcrumbItems} />
             <div className="flex flex-wrap items-center gap-2">
-              <CategoryContactBar
-                category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
-                state={state}
-                city={city}
-                placement="listing"
-              />
               <button
                 type="button"
                 onClick={() => {
