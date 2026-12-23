@@ -74,6 +74,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
   const [saved, setSaved] = useState(false);
   const [showFavAuth, setShowFavAuth] = useState(false);
   const [cachedViews, setCachedViews] = useState<number | null>(null);
+  const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
     const syncCachedViews = () => {
@@ -153,18 +154,13 @@ export const TicketCard: React.FC<TicketCardProps> = ({
     <div className="tw">
       <div className="tk">
         <div className="tk-p">
-          {imageUrl ? (
+          {imageUrl && !imgFailed ? (
             <img
               src={imageUrl}
               alt={imageAlt || `${name}, ${city}, ${state} campus`}
               loading="lazy"
               className="h-full w-full object-cover block"
-              onError={(e) => {
-                const img = e.currentTarget;
-                if (img.dataset.fallbackApplied) return;
-                img.dataset.fallbackApplied = '1';
-                img.src = isBoardingCard ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg';
-              }}
+              onError={() => setImgFailed(true)}
             />
           ) : (
             <svg viewBox="0 0 240 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

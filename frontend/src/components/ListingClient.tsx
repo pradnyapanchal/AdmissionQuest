@@ -957,13 +957,14 @@ export const ListingClient: React.FC<{
                 </>
               );
             })()}
-            <CategoryContactBar
-              category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
-              state={state}
-              city={city}
-              placement="mobile_sticky"
-            />
           </div>
+
+          <CategoryContactBar
+            category={mode === 'boarding_school' ? 'boarding' : section === 'management' ? 'management' : 'engineering'}
+            state={state}
+            city={city}
+            placement="mobile_sticky"
+          />
 
           {/* FILTER BAR — Normal flow on mobile/tablet so it never overlaps cards; sticky on desktop */}
           <div className="lg:sticky lg:top-[64px] z-30 rounded-2xl bg-white border border-[#bfdbfe] shadow-[0_8px_24px_-12px_rgba(11,30,77,0.22)] px-3 sm:px-4 py-2.5 sm:py-3 space-y-2">
@@ -1283,10 +1284,10 @@ export const ListingClient: React.FC<{
 
           {/* 12-COLUMN GRID: 3-COL LEFT RAIL + 9-COL FULL-WIDTH RESULTS */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* MOBILE BOTTOM DRAWER BACKDROP */}
+            {/* MOBILE SLIDE-OVER DRAWER BACKDROP */}
             {mobileFiltersOpen && (
               <div
-                className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs lg:hidden"
+                className="fixed inset-0 z-[55] bg-slate-950/60 backdrop-blur-xs lg:hidden"
                 onClick={() => setMobileFiltersOpen(false)}
                 aria-hidden="true"
               />
@@ -1295,7 +1296,7 @@ export const ListingClient: React.FC<{
             <aside
               className={`${
                 mobileFiltersOpen
-                  ? 'fixed inset-y-0 left-0 z-50 w-[86vw] max-w-[340px] overflow-y-auto rounded-r-2xl rounded-l-none lg:static lg:w-auto lg:max-w-none lg:rounded-2xl lg:max-h-[calc(100vh-148px)]'
+                  ? 'fixed inset-y-0 left-0 z-[60] w-[86vw] max-w-[340px] overflow-y-auto rounded-r-2xl rounded-l-none lg:static lg:w-auto lg:max-w-none lg:rounded-2xl lg:max-h-[calc(100vh-148px)]'
                   : 'hidden'
               } lg:block lg:col-span-3 bg-white border border-[#bfdbfe] rounded-2xl p-5 space-y-5 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto [scrollbar-width:thin] shadow-[0_12px_32px_-16px_rgba(11,30,77,0.16)] text-[#0b1e4d]`}
             >
