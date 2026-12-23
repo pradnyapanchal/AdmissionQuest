@@ -58,8 +58,10 @@ export const ListingClient: React.FC<{
   const [enquiryForm, setEnquiryForm] = useState({ name: '', phone: '', email: '', message: '' });
   const [enquiryStatus, setEnquiryStatus] = useState('');
   const [showFullDesc, setShowFullDesc] = useState(false);
+  const [showFullBottomDesc, setShowFullBottomDesc] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [selectedGuideIdx, setSelectedGuideIdx] = useState<string>('all');
+  const [selectedBottomGuideIdx, setSelectedBottomGuideIdx] = useState<string>('all');
   const [filterSearch, setFilterSearch] = useState('');
   const [showAllStates, setShowAllStates] = useState(false);
   const [showAllCities, setShowAllCities] = useState(false);
@@ -891,9 +893,9 @@ export const ListingClient: React.FC<{
                     id="aq-listing-guide"
                   className={`w-full rounded-2xl border shadow-[0_12px_32px_-16px_rgba(11,30,77,0.2)] overflow-hidden ${guideCardSurface}`}
                 >
-                  {/* Top Bar — always single row with Guide Section Dropdown + Read More */}
-                  <div className="flex flex-nowrap items-center justify-between gap-2 px-3 sm:px-6 py-2.5 bg-gradient-to-r from-[#eff6ff] via-[#f8fbff] to-[#ecfeff] border-b border-[#dbeafe]">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full bg-[#dbeafe]/80 border border-[#93c5fd] text-[10px] sm:text-[10.5px] font-extrabold uppercase tracking-wider text-[#1d4ed8] min-w-0 truncate">
+                  {/* Top Bar — wraps cleanly on mobile so badge text never clips */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 py-2.5 bg-gradient-to-r from-[#eff6ff] via-[#f8fbff] to-[#ecfeff] border-b border-[#dbeafe]">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full bg-[#dbeafe]/80 border border-[#93c5fd] text-[10px] sm:text-[10.5px] font-extrabold uppercase tracking-wider text-[#1d4ed8] max-w-full break-words">
                       {aqCat === 'boarding'
                         ? 'BOARDING SCHOOLS GUIDE'
                         : aqCat === 'engineering'
@@ -903,7 +905,7 @@ export const ListingClient: React.FC<{
                             : 'INSTITUTIONS GUIDE'}{' '}
                       • {loc.toUpperCase()}
                     </span>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                       {guideSections.length > 1 && (
                         <select
                           aria-label="Select guide section"
@@ -912,9 +914,9 @@ export const ListingClient: React.FC<{
                             setSelectedGuideIdx(e.target.value);
                             if (e.target.value !== 'all') setShowFullDesc(true);
                           }}
-                          className="max-w-[120px] sm:max-w-[175px] truncate px-2 py-1 rounded-full bg-white border border-[#93c5fd] text-[10.5px] font-bold text-[#1d4ed8] outline-none cursor-pointer"
+                          className="max-w-[138px] sm:max-w-[190px] truncate px-2.5 py-1 rounded-full bg-white border border-[#93c5fd] text-[10.5px] font-bold text-[#1d4ed8] outline-none cursor-pointer"
                         >
-                          <option value="all">All Sections ▾</option>
+                          <option value="all">All Sections</option>
                           {guideSections.map((sec, idx) => (
                             <option key={idx} value={String(idx)}>
                               {sec.title}
@@ -933,7 +935,7 @@ export const ListingClient: React.FC<{
                   </div>
 
                   {/* Card Body — Always renders actual guide content, clamped to 6 lines until Read More */}
-                  <div className={`px-4 sm:px-7 py-4 bg-white ${guideAlign}`}>
+                  <div className={`px-3.5 sm:px-7 py-4 bg-white min-w-0 overflow-hidden break-words ${guideAlign}`}>
                     <div className={`relative transition-all ${!showFullDesc ? 'max-h-[136px] overflow-hidden' : ''}`}>
                       <div className={`${guideSpace} text-xs sm:text-sm leading-relaxed text-[#2c4466]`}>
                         {guideSections
@@ -2037,43 +2039,93 @@ export const ListingClient: React.FC<{
           if (!bottomGuide) return null;
           return (
             <div className="w-full mt-8 rounded-2xl bg-white border border-[#dbeafe] shadow-sm overflow-hidden">
-              <div className="px-4 sm:px-6 pt-5 pb-3 border-b border-[#eff6ff] flex flex-wrap items-center justify-between gap-2">
+              {/* Top Bar — matching All Sections Dropdown + Read More */}
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 py-2.5 bg-gradient-to-r from-[#eff6ff] via-[#f8fbff] to-[#ecfeff] border-b border-[#dbeafe]">
+                <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full bg-[#dbeafe]/80 border border-[#93c5fd] text-[10px] sm:text-[10.5px] font-extrabold uppercase tracking-wider text-[#1d4ed8] max-w-full break-words">
+                  ADMISSIONS GUIDE • {bLoc.toUpperCase()}
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                  {bottomGuide.sections.length > 1 && (
+                    <select
+                      aria-label="Select bottom guide section"
+                      value={selectedBottomGuideIdx}
+                      onChange={(e) => {
+                        setSelectedBottomGuideIdx(e.target.value);
+                        if (e.target.value !== 'all') setShowFullBottomDesc(true);
+                      }}
+                      className="max-w-[138px] sm:max-w-[190px] truncate px-2.5 py-1 rounded-full bg-white border border-[#93c5fd] text-[10.5px] font-bold text-[#1d4ed8] outline-none cursor-pointer"
+                    >
+                      <option value="all">All Sections</option>
+                      {bottomGuide.sections.map((sec, idx) => (
+                        <option key={idx} value={String(idx)}>
+                          {sec.title}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowFullBottomDesc((v) => !v)}
+                    className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full bg-white border border-[#cbd5e1] text-[11px] font-bold text-[#0b2249] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition cursor-pointer"
+                  >
+                    {showFullBottomDesc ? 'Show Less ⌃' : 'Read More ⌄'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="px-3.5 sm:px-6 pt-4 pb-3 border-b border-[#eff6ff] flex flex-wrap items-center justify-between gap-2 min-w-0">
                 <h2
-                  className="text-lg sm:text-xl font-extrabold text-[#0b2249] m-0"
+                  className="text-base sm:text-xl font-extrabold text-[#0b2249] m-0 break-words"
                   style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
                 >
                   {bottomGuide.heading}
                 </h2>
-                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-bold text-[#1d4ed8]">
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-bold text-[#1d4ed8] whitespace-nowrap shrink-0">
                   Helpline: {bPhone}
                 </span>
               </div>
-              <div className="px-4 sm:px-6 py-5">
-                <div className="space-y-5 text-[16px] leading-relaxed text-[#334155]">
-                  {bottomGuide.sections.map((sec, idx) => (
-                    <div key={idx} className="space-y-2.5">
-                      <h3 className="text-[18px] font-bold text-[#0b2249] m-0">{sec.title}</h3>
-                      {sec.paragraphs?.map((p, pi) => (
-                        <p key={pi} className="m-0">
-                          {p}
-                        </p>
-                      ))}
-                      {sec.bullets && sec.bullets.length > 0 && (
-                        <ul className="space-y-1.5 pl-5 m-0 list-disc text-[#334155]">
-                          {sec.bullets.map((b, bi) => (
-                            <li key={bi}>
-                              {b.label && <strong className="text-[#0b2249]">{b.label}: </strong>}
-                              <span>{b.text}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      {sec.intro && <p className="m-0">{sec.intro}</p>}
-                    </div>
-                  ))}
+
+              <div className="px-3.5 sm:px-6 py-4 bg-white min-w-0 overflow-hidden break-words">
+                <div className={`relative transition-all ${!showFullBottomDesc ? 'max-h-[160px] overflow-hidden' : ''}`}>
+                  <div className="space-y-4 text-xs sm:text-[15px] leading-relaxed text-[#334155]">
+                    {bottomGuide.sections
+                      .filter((_, idx) => selectedBottomGuideIdx === 'all' || String(idx) === selectedBottomGuideIdx)
+                      .map((sec, idx) => (
+                      <div key={idx} className="space-y-2 pt-2 first:pt-0 first:border-t-0 border-t border-[#eff6ff]">
+                        <h3 className="text-sm sm:text-[17px] font-bold text-[#0b2249] m-0">{sec.title}</h3>
+                        {sec.paragraphs?.map((p, pi) => (
+                          <p key={pi} className="m-0">
+                            {p}
+                          </p>
+                        ))}
+                        {sec.bullets && sec.bullets.length > 0 && (
+                          <ul className="space-y-1.5 pl-4 sm:pl-5 m-0 list-disc text-[#334155]">
+                            {sec.bullets.map((b, bi) => (
+                              <li key={bi}>
+                                {b.label && <strong className="text-[#0b2249]">{b.label}: </strong>}
+                                <span>{b.text}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {sec.intro && <p className="m-0">{sec.intro}</p>}
+                      </div>
+                    ))}
+                  </div>
+                  {!showFullBottomDesc && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent" />
+                  )}
                 </div>
               </div>
-              <div className="px-4 sm:px-6 py-2.5 bg-[#f8fbff] border-t border-[#dbeafe] flex items-center justify-end text-xs">
+
+              <div className="px-3.5 sm:px-6 py-2.5 bg-[#f8fbff] border-t border-[#dbeafe] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setShowFullBottomDesc((v) => !v)}
+                  className="font-bold text-[#1d4ed8] hover:text-[#0b2249] transition cursor-pointer"
+                >
+                  {showFullBottomDesc ? 'Collapse Complete Guide ⌃' : 'Expand Complete Guide ⌄'}
+                </button>
                 <span className="text-[11px] font-medium text-[#64748b]">
                   AdmissionQuest.com &bull; 2027-28 Admissions Guide
                 </span>
