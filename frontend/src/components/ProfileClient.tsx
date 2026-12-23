@@ -918,21 +918,28 @@ export const ProfileClient: React.FC<{
     .join('')
     .toUpperCase();
 
+  const normalizeMediaSrc = (u?: string | null) => {
+    if (!u || typeof u !== 'string') return '';
+    const s = u.trim();
+    const m = s.match(/^https?:\/\/(?:www\.)?(?:admissionquest\.com|191\.215\.52\.117(?::\d+)?|127\.0\.0\.1(?::\d+)?|localhost(?::\d+)?)(\/media\/.+)$/i);
+    return m ? m[1] : s;
+  };
+
   // Resolve Profile Picture (Logo) and Cover Banner from direct fields OR images array
   const logoImg =
-    data.logo ||
-    data.logo_url ||
-    data.images?.find((img: any) => img.kind === 'logo')?.image ||
-    data.images?.find((img: any) => img.kind === 'logo')?.url;
+    normalizeMediaSrc(data.logo_url) ||
+    normalizeMediaSrc(data.logo) ||
+    normalizeMediaSrc(data.images?.find((img: any) => img.kind === 'logo')?.url) ||
+    normalizeMediaSrc(data.images?.find((img: any) => img.kind === 'logo')?.image);
 
   const dbPhotoCandidates = [
-    data.cover_image,
-    data.cover_image_url,
+    normalizeMediaSrc(data.cover_image_url),
+    normalizeMediaSrc(data.cover_image),
     ...(Array.isArray(data.images)
       ? [
-          ...data.images.filter((img: any) => img?.kind === 'cover').map((img: any) => img.image || img.url),
-          ...data.images.filter((img: any) => img?.kind !== 'logo').map((img: any) => img.image || img.url),
-          ...data.images.map((img: any) => img.image || img.url),
+          ...data.images.filter((img: any) => img?.kind === 'cover').map((img: any) => normalizeMediaSrc(img.url || img.image)),
+          ...data.images.filter((img: any) => img?.kind !== 'logo').map((img: any) => normalizeMediaSrc(img.url || img.image)),
+          ...data.images.map((img: any) => normalizeMediaSrc(img.url || img.image)),
         ]
       : []),
   ].filter((u, idx, arr): u is string => typeof u === 'string' && u.trim().length > 0 && arr.indexOf(u) === idx);
@@ -1078,23 +1085,42 @@ export const ProfileClient: React.FC<{
           {/* Overlapping Logo + Campus Mini-Photo / Icon Stack */}
           <div className="relative w-fit sm:mx-auto lg:mx-0 shrink-0">
             <div className="w-[76px] h-[76px] rounded-[18px] bg-white p-1.5 flex items-center justify-center shadow-[0_8px_20px_rgba(10,53,120,.15)] overflow-hidden">
-              {data.logo || data.logo_url ? (
-                <img src={data.logo || data.logo_url} alt={`${data.name} logo`} className="w-full h-full object-contain" />
-              ) : (
-                <span className="font-serif font-bold text-xl text-[#08214F]">
-                  {(data.name || 'AQ').slice(0, 2).toUpperCase()}
-                </span>
-              )}
+              {logoImg ? (
+                <img
+                  src={logoImg}
+                  alt={`${data.name} logo`}
+                  className="w-full h-full object-contain"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
+                    if (fallback) fallback.style.display = 'flex';
+                  }}
+                />
+              ) : null}
+              <span
+                className="font-serif font-bold text-xl text-[#08214F] items-center justify-center"
+                style={{ display: logoImg ? 'none' : 'flex' }}
+              >
+                {(data.name || 'AQ').slice(0, 2).toUpperCase()}
+              </span>
             </div>
             <div
               className="absolute -bottom-2 -right-2.5 w-8 h-8 rounded-full border-2 border-white shadow-md overflow-hidden bg-[#1d4ed8] flex items-center justify-center"
               aria-hidden="true"
             >
               {coverImg ? (
-                <img src={coverImg} alt="" className="w-full h-full object-cover" />
-              ) : (
-                <GraduationCap className="w-4 h-4 text-white" />
-              )}
+                <img
+                  src={coverImg}
+                  alt=""
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
+                    if (fallback) fallback.style.display = 'block';
+                  }}
+                />
+              ) : null}
+              <GraduationCap className="w-4 h-4 text-white" style={{ display: coverImg ? 'none' : 'block' }} />
             </div>
           </div>
 
