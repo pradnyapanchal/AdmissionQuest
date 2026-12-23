@@ -95,49 +95,35 @@ def add_prashanti_gurukulam(apps, schema_editor):
         },
     )
 
-    if not BoardingSchoolFee.objects.filter(school=school).exists():
-        fee_rows = [
-            ('Class 5 - 6', 95000, 10000, 125000, 0, [
-                {'fee_type': 'Annual Boarding & Tuition Fees', 'amount': 95000, 'frequency': 'Annually', 'refundable': 'No'},
-                {'fee_type': 'Admission Fees', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'No'},
-                {'fee_type': 'Registration & Amenities', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'No'},
-                {'fee_type': 'Security Deposit', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'Yes'},
-            ]),
-            ('Class 7 - 8', 105000, 10000, 135000, 1, [
-                {'fee_type': 'Annual Boarding & Tuition Fees', 'amount': 105000, 'frequency': 'Annually', 'refundable': 'No'},
-                {'fee_type': 'Admission Fees', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'No'},
-                {'fee_type': 'Registration & Amenities', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'No'},
-                {'fee_type': 'Security Deposit', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'Yes'},
-            ]),
-            ('Class 9 - 10', 115000, 10000, 145000, 2, [
-                {'fee_type': 'Annual Boarding & Tuition Fees', 'amount': 115000, 'frequency': 'Annually', 'refundable': 'No'},
-                {'fee_type': 'Admission Fees', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'No'},
-                {'fee_type': 'Registration & Amenities', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'No'},
-                {'fee_type': 'Security Deposit', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'Yes'},
-            ]),
-            ('Class 11 - 12', 120000, 10000, 150000, 3, [
-                {'fee_type': 'Annual Boarding & Tuition Fees', 'amount': 120000, 'frequency': 'Annually', 'refundable': 'No'},
-                {'fee_type': 'Admission Fees', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'No'},
-                {'fee_type': 'Registration & Amenities', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'No'},
-                {'fee_type': 'Security Deposit', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'Yes'},
-            ]),
-        ]
-        for grade_group, ann, onetime, total, order, items in fee_rows:
-            BoardingSchoolFee.objects.create(
-                school=school,
-                fee_type='tuition',
-                grade_group=grade_group,
-                boarding_type='Boarding School',
-                period='per_year',
-                session='2027-28',
-                amount_min_inr=ann,
-                annual_fee_inr=ann,
-                one_time_fee_inr=onetime,
-                first_year_total=total,
-                is_open=True,
-                sort_order=order,
-                items=items,
-            )
+    BoardingSchoolFee.objects.filter(school=school).delete()
+    fee_rows = [
+        ('Boarding (Class 5 - 12)', 'Boarding School', 95000, 10000, 125000, 0, [
+            {'fee_type': 'Annual Boarding & Tuition Fees', 'amount': 95000, 'frequency': 'Annually', 'refundable': 'No'},
+            {'fee_type': 'Admission Fees', 'amount': 10000, 'frequency': 'Onetime', 'refundable': 'No'},
+            {'fee_type': 'Registration Charges', 'amount': 5000, 'frequency': 'Onetime', 'refundable': 'No'},
+            {'fee_type': 'Security Deposit (Refundable)', 'amount': 15000, 'frequency': 'Onetime', 'refundable': 'Yes'},
+        ]),
+        ('Day Scholar (KG - Class 12)', 'Day School', 25000, 0, 37000, 1, [
+            {'fee_type': 'Annual Tuition Fees', 'amount': 25000, 'frequency': 'Annually', 'refundable': 'No'},
+            {'fee_type': 'Transport Fees (Optional)', 'amount': 12000, 'frequency': 'Annually', 'refundable': 'No'},
+        ]),
+    ]
+    for grade_group, b_type, ann, onetime, total, order, items in fee_rows:
+        BoardingSchoolFee.objects.create(
+            school=school,
+            fee_type='tuition',
+            grade_group=grade_group,
+            boarding_type=b_type,
+            period='per_year',
+            session='2027-28',
+            amount_min_inr=ann,
+            annual_fee_inr=ann,
+            one_time_fee_inr=onetime,
+            first_year_total=total,
+            is_open=True,
+            sort_order=order,
+            items=items,
+        )
 
     if not BoardingSchoolFacility.objects.filter(school=school).exists():
         facilities = [
