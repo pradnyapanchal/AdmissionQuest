@@ -148,6 +148,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
               <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
                 <Link
                   href={`/affiliated/${boardSlug}/state`}
+                  scroll={false}
                   className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all no-underline ${
                     scope === 'state'
                       ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-sm'
@@ -158,6 +159,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                 </Link>
                 <Link
                   href={`/affiliated/${boardSlug}/city`}
+                  scroll={false}
                   className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all no-underline ${
                     scope === 'city'
                       ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-sm'
@@ -199,6 +201,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                   <Link
                     key={b.slug}
                     href={`/affiliated/${b.slug}/${scope}`}
+                    scroll={false}
                     className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border transition-all duration-200 no-underline ${
                       active
                         ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-sm'
