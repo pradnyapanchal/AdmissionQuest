@@ -1830,7 +1830,7 @@ export const ListingClient: React.FC<{
 
             {/* RIGHT RESULTS LIST (9 COLS, FULL REMAINING WIDTH) */}
             <div className="lg:col-span-9 space-y-4">
-              {loading && (
+              {loading && items.length === 0 && (
                 <div className="gr animate-pulse" aria-label="Loading institutions">
                   {Array.from({ length: 6 }).map((_, idx) => (
                     <div
@@ -1874,7 +1874,7 @@ export const ListingClient: React.FC<{
                 </div>
               )}
 
-              <div className="gr listing-one-col">
+              <div className={`gr listing-one-col transition-opacity duration-150 ${loading ? 'opacity-60 pointer-events-none' : ''}`}>
                 {items.map((item: any, idx: number) => {
                   const accents = [
                     { border: '#1d4ed8', soft: 'rgba(29,78,216,0.14)', topArc: false },
@@ -1980,7 +1980,16 @@ export const ListingClient: React.FC<{
                 return (
                   <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-2 pt-6">
                     {page > 1 ? (
-                      <Link href={buildParamHref('page', String(page - 1))} replace scroll={false} className="btn o no-underline">
+                      <Link
+                        href={buildParamHref('page', String(page - 1))}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          updateParam('page', String(page - 1));
+                        }}
+                        replace
+                        scroll={false}
+                        className="btn o no-underline"
+                      >
                         &larr; Previous
                       </Link>
                     ) : (
@@ -1992,6 +2001,10 @@ export const ListingClient: React.FC<{
                       <Link
                         key={p}
                         href={buildParamHref('page', String(p))}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          if (p !== page) updateParam('page', String(p));
+                        }}
                         replace
                         scroll={false}
                         aria-current={p === page ? 'page' : undefined}
@@ -2003,7 +2016,16 @@ export const ListingClient: React.FC<{
                       </Link>
                     ))}
                     {page < totalPages ? (
-                      <Link href={buildParamHref('page', String(page + 1))} replace scroll={false} className="btn o no-underline">
+                      <Link
+                        href={buildParamHref('page', String(page + 1))}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          updateParam('page', String(page + 1));
+                        }}
+                        replace
+                        scroll={false}
+                        className="btn o no-underline"
+                      >
                         Next →
                       </Link>
                     ) : (

@@ -256,7 +256,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           )}
           <div className="tk-f">
             <Link href={href} className="v">
-              {feeText || 'View profile →'}
+              {feeText || 'Profile →'}
             </Link>
             <div className="flex items-center gap-1.5">
               <Link href={enquireHref} className="btn" style={{ background: 'linear-gradient(90deg,#14b8a6,#2563eb)' }}>
