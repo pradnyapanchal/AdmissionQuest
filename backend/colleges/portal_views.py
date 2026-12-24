@@ -280,7 +280,7 @@ def get_owner_plan_access(u) -> dict:
             'unlimited': unlimited,
             'over_limit': over_limit,
             'upgrade_required': over_limit,
-            'export_allowed': bool(getattr(active_paid.plan, 'export_allowed', True)) and not over_limit,
+            'export_allowed': bool(getattr(active_paid.plan, 'export_allowed', True)),
             'max_staff_accounts': int(getattr(active_paid.plan, 'max_staff_accounts', 3) or 3),
             'is_trial': bool(getattr(active_paid, 'is_trial', False)),
             'owner_verified': owner_verified,
@@ -1196,7 +1196,7 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         access = get_owner_plan_access(u)
         owner = self._resolve_owner(u)
         is_owner = access.get('is_owner', False)
-        if is_owner and (access['is_free'] or access.get('over_limit') or not access.get('export_allowed', True)):
+        if is_owner and (access['is_free'] or not access.get('export_allowed', True)):
             return _no_store_resp(
                 {'error': 'Lead export is restricted by your current plan. Upgrade your plan to export unlocked leads.'},
                 status.HTTP_403_FORBIDDEN,
