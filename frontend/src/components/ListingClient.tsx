@@ -493,18 +493,33 @@ export const ListingClient: React.FC<{
   }, [facets.exams, section]);
 
   const cleanBoards = useMemo(() => {
+    const exclude = new Set([
+      'boarding', 'other', 'test', 'dummy', 'sample', 'na', 'n/a', 'none',
+      'ugc', 'ugc deemed university', 'ugc recognized', 'aicte', 'nba', 'naac a++',
+      'engineering', 'management', 'management & it', 'skill-based', 'professional',
+      'university', 'university partnered', 'autonomous', 'aviation',
+      'institute of eminence', 'makaut', 'makaut west bengal', 'gtu', 'rtu',
+      'rtu kota', 'bput odisha', 'csvtu bhilai', 'mlsu', 'sgbau amravati',
+      'university of kerala', 'university of rajasthan', 'tamil nadu dr. m.g.r. medical university',
+    ]);
+    const priority: Record<string, number> = {
+      cbse: 0, icse: 1, cisce: 2, ib: 3, igcse: 4,
+      cambridge: 5, isc: 6, 'state board': 7, nios: 8,
+    };
     const seen = new Set<string>();
     const out: string[] = [];
     (facets.boards || []).forEach((b) => {
       let clean = String(b || '').replace(/^[?\uFFFD\s]+/, '').trim();
       if (!clean || /[?\uFFFD]/.test(clean)) return;
+      if (!/[a-zA-Z]{2,}/.test(clean)) return;
+      if ((clean.match(/\(/g) || []).length !== (clean.match(/\)/g) || []).length) return;
       if (/^ib board$/i.test(clean)) clean = 'IB';
       const k = clean.toLowerCase();
-      if (seen.has(k)) return;
+      if (exclude.has(k) || /\btest\b/.test(k) || seen.has(k)) return;
       seen.add(k);
       out.push(clean);
     });
-    return out;
+    return out.sort((a, b) => (priority[a.toLowerCase()] ?? 99) - (priority[b.toLowerCase()] ?? 99) || a.localeCompare(b));
   }, [facets.boards]);
 
   const cleanClasses = useMemo(() => {
@@ -1102,21 +1117,22 @@ export const ListingClient: React.FC<{
                     </Link>
                   </div>
                 ) : (
-                facets.boards &&
-                facets.boards.length > 0 && (
+                cleanBoards.length > 0 && (
                   <div className="inline-flex flex-wrap items-center rounded-full bg-[#eff6ff] p-1 border border-[#bfdbfe]">
                     <Link
                       href={buildParamHref('board', '')}
+                      scroll={false}
                       className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold transition cursor-pointer no-underline ${
                         !board ? 'bg-[#1d4ed8] text-white shadow-sm' : 'text-[#1e3a8a] hover:bg-white/80'
                       }`}
                     >
                       All Boards
                     </Link>
-                    {facets.boards.slice(0, 5).map((b) => (
+                    {cleanBoards.slice(0, 5).map((b) => (
                       <Link
                         key={b}
                         href={buildParamHref('board', board === b ? '' : b)}
+                        scroll={false}
                         className={`px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold transition cursor-pointer no-underline ${
                           board === b ? 'bg-[#1d4ed8] text-white shadow-sm' : 'text-[#1e3a8a] hover:bg-white/80'
                         }`}

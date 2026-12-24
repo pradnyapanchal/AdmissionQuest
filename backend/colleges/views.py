@@ -686,14 +686,41 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         boarding_types = sorted({b.strip() for b in qs.values_list('boarding_type', flat=True) if b and b.strip()})
         classes = sorted({g.strip() for g in qs.values_list('grades_offered', flat=True) if g and g.strip()})
 
-        boards_set = set()
+        import re as _re
+        _BOARD_EXCLUDE = {
+            'boarding', 'other', 'test', 'dummy', 'sample', 'na', 'n/a', 'none',
+            'ugc', 'ugc deemed university', 'ugc recognized', 'aicte', 'nba', 'naac a++',
+            'engineering', 'management', 'management & it', 'skill-based', 'professional',
+            'university', 'university partnered', 'autonomous', 'aviation',
+            'institute of eminence', 'makaut', 'makaut west bengal', 'gtu', 'rtu',
+            'rtu kota', 'bput odisha', 'csvtu bhilai', 'mlsu', 'sgbau amravati',
+            'university of kerala', 'university of rajasthan', 'tamil nadu dr. m.g.r. medical university',
+        }
+        _BOARD_PRIORITY = {
+            'cbse': 0, 'icse': 1, 'cisce': 2, 'ib': 3, 'igcse': 4,
+            'cambridge': 5, 'isc': 6, 'state board': 7, 'nios': 8,
+        }
+
+        def _valid_board(raw_val):
+            s = ' '.join(str(raw_val or '').split('|')[0].replace('?', '').replace('\ufffd', '').strip().split())
+            if not s or not _re.search(r'[A-Za-z]{2,}', s):
+                return ''
+            if s.count('(') != s.count(')'):
+                return ''
+            low = s.lower()
+            if low in _BOARD_EXCLUDE or 'test' in low.split():
+                return ''
+            if low == 'ib board':
+                return 'IB'
+            return s
+
+        boards_seen = {}
         for arr in qs.values_list('boards', flat=True):
             if arr:
-                boards_set.update(
-                    str(x).strip()
-                    for x in arr
-                    if str(x).strip() and str(x).strip().lower() != 'boarding'
-                )
+                for x in arr:
+                    b = _valid_board(x)
+                    if b:
+                        boards_seen.setdefault(b.lower(), b)
 
         payload = {
             'states': states,
@@ -702,7 +729,7 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             'gender_types': gender_types,
             'boarding_types': boarding_types,
             'classes': classes,
-            'boards': sorted(boards_set),
+            'boards': sorted(boards_seen.values(), key=lambda x: (_BOARD_PRIORITY.get(x.lower(), 99), x)),
         }
         resp = Response(payload)
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
@@ -723,13 +750,35 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         def _clean(val):
             return ' '.join(str(val or '').split('|')[0].strip().split())
 
+        import re as _re
+        _AFF_BOARD_EXCLUDE = {
+            'boarding', 'other', 'test', 'dummy', 'sample', 'na', 'n/a', 'none',
+            'ugc', 'ugc deemed university', 'ugc recognized', 'aicte', 'nba', 'naac a++',
+            'engineering', 'management', 'management & it', 'skill-based', 'professional',
+            'university', 'university partnered', 'autonomous', 'aviation',
+            'institute of eminence', 'makaut', 'makaut west bengal', 'gtu', 'rtu',
+            'rtu kota', 'bput odisha', 'csvtu bhilai', 'mlsu', 'sgbau amravati',
+            'university of kerala', 'university of rajasthan', 'tamil nadu dr. m.g.r. medical university',
+        }
+
+        def _clean_board(val):
+            b = _clean(val).replace('?', '').replace('\ufffd', '').strip()
+            if not b or not _re.search(r'[A-Za-z]{2,}', b) or b.count('(') != b.count(')'):
+                return ''
+            low = b.lower()
+            if low in _AFF_BOARD_EXCLUDE or 'test' in low.split():
+                return ''
+            if low == 'ib board':
+                return 'IB'
+            return b
+
         for _, _, arr in rows:
             if not arr:
                 continue
             seen_in_row = set()
             for raw_b in arr:
-                b = _clean(raw_b)
-                if not b or b.lower() == 'boarding':
+                b = _clean_board(raw_b)
+                if not b:
                     continue
                 k = b.lower()
                 if k not in seen_in_row:
