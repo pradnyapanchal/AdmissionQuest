@@ -340,3 +340,17 @@ export async function resolveRedirectPath(path: string): Promise<{ found: boolea
     return { found: false };
   }
 }
+
+/**
+ * Normalizes media URLs so local backend assets proxy via same-origin /media/... (avoiding HTTPS mixed content
+ * on www.admissionquest.com or unreachable localhost:8000) and drops dead Cloudinary zvyadfox URLs (401).
+ */
+export function normalizeMediaUrl(u?: string | null): string {
+  if (!u || typeof u !== 'string') return '';
+  const s = u.trim();
+  if (!s || /res\.cloudinary\.com\/zvyadfox\//i.test(s)) return '';
+  const m = s.match(
+    /^https?:\/\/(?:www\.)?(?:admissionquest\.com|191\.215\.52\.117(?::\d+)?|127\.0\.0\.1(?::\d+)?|localhost(?::\d+)?)(\/(?:media|api\/media)\/.+)$/i
+  );
+  return m ? m[1] : s;
+}

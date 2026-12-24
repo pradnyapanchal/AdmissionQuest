@@ -4,7 +4,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Script from 'next/script';
 import { useRouter } from 'next/navigation';
-import { api, CollegeItem, BoardingSchoolItem } from '../lib/api';
+import { api, normalizeMediaUrl, CollegeItem, BoardingSchoolItem } from '../lib/api';
 import { TicketCard } from '../components/TicketCard';
 import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
@@ -740,7 +740,7 @@ export const HomeClient: React.FC<{
           chips={bs.boards?.length ? bs.boards : [bs.boarding_type || 'Full Boarding']}
           feeText={bs.annual_fee_min_inr ? `₹${(bs.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
           href={`/boarding-school/${bs.slug}`}
-          imageUrl={bs.cover_image || bs.cover_image_url}
+          imageUrl={normalizeMediaUrl(bs.cover_image_url || bs.cover_image)}
         />
       );
     }
@@ -766,7 +766,7 @@ export const HomeClient: React.FC<{
           chips={col.top_courses?.length ? col.top_courses : col.sections || ['College']}
           feeText={col.min_fee_inr ? `₹${(col.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
           href={`/college/${col.slug}`}
-          imageUrl={col.cover_image || col.cover_image_url}
+          imageUrl={normalizeMediaUrl(col.cover_image_url || col.cover_image)}
         />
       );
     }
@@ -793,7 +793,7 @@ export const HomeClient: React.FC<{
           chips={entry.streams?.length ? entry.streams : entry.sections || [isBs ? 'Boarding' : 'College']}
           feeText={entry.annual_fee_inr ? `₹${(entry.annual_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
           href={entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`)}
-          imageUrl={entry.cover_image_url}
+          imageUrl={normalizeMediaUrl(entry.cover_image_url || entry.cover_image)}
         />
       );
     }
@@ -1664,7 +1664,7 @@ export const HomeClient: React.FC<{
                         const obj = matchedFull ? { ...baseObj, ...matchedFull } : baseObj;
                         const name = obj?.name || 'Featured Campus';
                         const cityState = [obj?.city, obj?.state].filter(Boolean).join(', ');
-                        const imgUrl = obj?.cover_image || obj?.cover_image_url || '';
+                        const imgUrl = normalizeMediaUrl(obj?.cover_image_url || obj?.cover_image);
                         const href = bs
                           ? `/boarding-school/${bs.slug}`
                           : col
@@ -1866,7 +1866,7 @@ export const HomeClient: React.FC<{
                           </button>
                           <div className="flex items-center gap-3 min-w-0 px-1">
                             <img
-                              src={activeObj?.cover_image || activeObj?.cover_image_url || '/images/eng-panel.jpg'}
+                              src={normalizeMediaUrl(activeObj?.cover_image_url || activeObj?.cover_image) || '/images/eng-panel.jpg'}
                               alt=""
                               className="w-10 h-10 rounded-full object-cover border border-white/30 shrink-0"
                             />
@@ -1994,7 +1994,7 @@ export const HomeClient: React.FC<{
                   chips={p.top_courses?.length ? p.top_courses : p.streams || ['Placements']}
                   feeText={`₹${p.highest_package_lpa} LPA`}
                   href={`/college/${p.slug}`}
-                  imageUrl={p.cover_image || p.cover_image_url}
+                  imageUrl={normalizeMediaUrl(p.cover_image_url || p.cover_image)}
                 />
               ))
             ) : (
@@ -2660,7 +2660,7 @@ export const HomeClient: React.FC<{
                     chips={item.boards || ['CBSE']}
                     feeText={item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
                     href={`/boarding-school/${item.slug}`}
-                    imageUrl={item.cover_image || item.cover_image_url}
+                    imageUrl={normalizeMediaUrl(item.cover_image_url || item.cover_image)}
                   />
                 ) : (
                   <TicketCard
@@ -2681,7 +2681,7 @@ export const HomeClient: React.FC<{
                     chips={item.top_courses?.length ? item.top_courses : ['Degree']}
                     feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
                     href={`/college/${item.slug}`}
-                    imageUrl={item.cover_image || item.cover_image_url}
+                    imageUrl={normalizeMediaUrl(item.cover_image_url || item.cover_image)}
                   />
                 )
               )
@@ -2728,7 +2728,7 @@ export const HomeClient: React.FC<{
                     },
                   ];
               return allBlogs.slice(0, 3).map((b: any, i: number) => {
-                const blogImg = b.cover_image || b.image || b.image_url || (i % 2 === 0 ? '/images/eng-panel.jpg' : '/images/bs-panel.jpg');
+                const blogImg = normalizeMediaUrl(b.cover_image || b.image || b.image_url) || (i % 2 === 0 ? '/images/eng-panel.jpg' : '/images/bs-panel.jpg');
                 return (
                   <Link key={b.id} className="aq-blog-pin-card rv" href={b.slug ? `/blogs/${b.slug}` : '/blogs'} style={{ ['--d' as any]: `${(i + 1) * 0.1}s` }}>
                     <svg className="aq-blog-paperclip" viewBox="0 0 48 38" fill="none" aria-hidden="true">

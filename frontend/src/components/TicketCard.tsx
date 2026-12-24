@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BookOpen, GraduationCap } from 'lucide-react';
-import { api, getStoredUser } from '@/lib/api';
+import { api, getStoredUser, normalizeMediaUrl } from '@/lib/api';
 import { FavouriteAuthModal } from '@/components/FavouriteAuthModal';
 
 export interface TicketCardProps {
@@ -71,10 +71,15 @@ export const TicketCard: React.FC<TicketCardProps> = ({
   viewCount = null,
 }) => {
   const router = useRouter();
+  const safeImageUrl = normalizeMediaUrl(imageUrl);
   const [saved, setSaved] = useState(false);
   const [showFavAuth, setShowFavAuth] = useState(false);
   const [cachedViews, setCachedViews] = useState<number | null>(null);
   const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [safeImageUrl]);
 
   useEffect(() => {
     const syncCachedViews = () => {
@@ -154,9 +159,9 @@ export const TicketCard: React.FC<TicketCardProps> = ({
     <div className="tw">
       <div className="tk">
         <div className="tk-p">
-          {imageUrl && !imgFailed ? (
+          {safeImageUrl && !imgFailed ? (
             <img
-              src={imageUrl}
+              src={safeImageUrl}
               alt={imageAlt || `${name}, ${city}, ${state} campus`}
               loading="lazy"
               className="h-full w-full object-cover block"

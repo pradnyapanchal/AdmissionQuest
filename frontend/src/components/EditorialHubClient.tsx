@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, Calendar, Tag, Search, PlayCircle, ArrowRight } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, normalizeMediaUrl } from '@/lib/api';
 import { PublicPageShell } from './PublicPageShell';
 import { PortalLoadingLogo } from './PortalLoadingLogo';
 
@@ -137,9 +137,9 @@ export function EditorialHubClient({ title, subtitle, badge, contentType }: Edit
           {featuredPost && (
             <article className="bg-[#f8fbff] rounded-3xl border border-blue-200/80 p-5 sm:p-8 shadow-[0_18px_40px_-24px_rgba(14,33,64,0.2)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
               <div className="lg:col-span-5 h-60 sm:h-72 rounded-2xl overflow-hidden bg-gradient-to-br from-[#e0ecff] to-[#dbeafe] border border-blue-200/60 flex items-center justify-center">
-                {(featuredPost.cover_image || featuredPost.image || featuredPost.image_url) ? (
+                {normalizeMediaUrl(featuredPost.cover_image || featuredPost.image || featuredPost.image_url) ? (
                   <img
-                    src={featuredPost.cover_image || featuredPost.image || featuredPost.image_url}
+                    src={normalizeMediaUrl(featuredPost.cover_image || featuredPost.image || featuredPost.image_url)}
                     alt={featuredPost.title}
                     loading="lazy"
                     className="w-full h-full object-cover"
@@ -197,7 +197,7 @@ export function EditorialHubClient({ title, subtitle, badge, contentType }: Edit
           {gridPosts.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {gridPosts.map((item) => {
-            const imgSrc = item.cover_image || item.image || item.image_url;
+            const imgSrc = normalizeMediaUrl(item.cover_image || item.image || item.image_url);
             const href = item.slug ? `/blogs/${item.slug}` : '/blogs';
             return (
               <article key={item.id} className="bg-white rounded-2xl border border-blue-200/80 overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#1d4ed8]/45 transition-all flex flex-col">

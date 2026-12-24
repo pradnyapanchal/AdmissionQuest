@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Eye, GraduationCap } from 'lucide-react';
-import { api, type BoardingSchoolItem, type CollegeItem } from '@/lib/api';
+import { api, normalizeMediaUrl, type BoardingSchoolItem, type CollegeItem } from '@/lib/api';
 
 interface FeaturedListingCarouselProps {
   mode: 'colleges' | 'boarding_school';
@@ -47,6 +47,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   city = '',
 }) => {
   const [items, setItems] = useState<FeaturedItem[]>([]);
+  const [failedIds, setFailedIds] = useState<Record<string, true>>({});
   const [scopeLabel, setScopeLabel] = useState<string>('');
   const [loaded, setLoaded] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -119,7 +120,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         const withoutCover: FeaturedItem[] = [];
         const seenCovers = new Set<string>();
         for (const it of merged) {
-          const cov = String(it.cover_image || it.cover_image_url || '').trim();
+          const cov = normalizeMediaUrl(it.cover_image_url || it.cover_image);
           if (cov && !seenCovers.has(cov)) {
             seenCovers.add(cov);
             withUniqueCover.push(it);
@@ -257,7 +258,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           const idx = ((activeIdx + offset) % total + total) % total;
           const item = items[idx];
           const href = mode === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`;
-          const img = item.cover_image || item.cover_image_url || '';
+          const img = normalizeMediaUrl(item.cover_image_url || item.cover_image);
           const fee = formatInrShort(
             mode === 'boarding_school' ? item.annual_fee_min_inr : item.min_fee_inr
           );
@@ -308,15 +309,15 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
             >
               {/* Top Clear Campus Image (54% height; branded gradient initials if no uploaded photo) */}
               <div className="relative w-full h-[54%] bg-gradient-to-br from-[#0b1e4d] via-[#1d4ed8] to-[#0d9488] overflow-hidden shrink-0 flex items-center justify-center">
-                {img ? (
+                {img && !failedIds[String(item.id)] ? (
                   <img
                     src={img}
                     alt={`${item.name} campus`}
                     loading="lazy"
                     className="h-full w-full object-cover"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
+                    onError={() =>
+                      setFailedIds((prev) => ({ ...prev, [String(item.id)]: true }))
+                    }
                   />
                 ) : (
                   <div className="flex flex-col items-center justify-center text-white/90 px-3 text-center">

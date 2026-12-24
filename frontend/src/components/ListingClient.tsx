@@ -5,7 +5,7 @@ import { Building2, SlidersHorizontal } from 'lucide-react';
 import CategoryContactBar from '@/components/CategoryContactBar';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { api, CollegeItem, BoardingSchoolItem } from '@/lib/api';
+import { api, normalizeMediaUrl, CollegeItem, BoardingSchoolItem } from '@/lib/api';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { TicketCard } from '@/components/TicketCard';
 import { FeaturedListingCarousel } from '@/components/FeaturedListingCarousel';
@@ -1929,7 +1929,7 @@ export const ListingClient: React.FC<{
                               item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined
                             }
                             href={`/boarding-school/${item.slug}`}
-                            imageUrl={item.cover_image || item.cover_image_url}
+                            imageUrl={normalizeMediaUrl(item.cover_image_url || item.cover_image)}
                             imageAlt={item.image_alt_text}
                             rating={item.rating}
                             viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : null}
@@ -1951,7 +1951,7 @@ export const ListingClient: React.FC<{
                             chips={item.top_courses?.length ? item.top_courses : item.sections || ['College']}
                             feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
                             href={`/college/${item.slug}`}
-                            imageUrl={item.cover_image || item.cover_image_url}
+                            imageUrl={normalizeMediaUrl(item.cover_image_url || item.cover_image)}
                             imageAlt={item.image_alt_text}
                             rating={item.rating}
                             viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : null}
