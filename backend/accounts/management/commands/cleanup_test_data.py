@@ -43,8 +43,13 @@ class Command(BaseCommand):
         owner_del, _ = test_owners.delete()
         user_del, _ = test_users.delete()
 
+        remaining_users = list(User.objects.values_list('username', 'email', 'is_superuser', 'is_staff').order_by('id'))
+        remaining_regs = list(InstitutionRegistration.objects.values_list('institution_name', 'contact_email', 'status').order_by('id'))
+
         self.stdout.write(self.style.SUCCESS(
             f'AQ Cleanup done — users:{user_del} owners:{owner_del} regs:{reg_del} '
             f'leads:{lead_del} schools:{school_del} plans:{plan_del} notifs:{notif_del} | '
-            f'remaining_users:{User.objects.count()} remaining_regs:{InstitutionRegistration.objects.count()}'
+            f'remaining_users:{len(remaining_users)} remaining_regs:{len(remaining_regs)}'
         ))
+        self.stdout.write(f'AQ remaining_users: {remaining_users}')
+        self.stdout.write(f'AQ remaining_regs: {remaining_regs}')
