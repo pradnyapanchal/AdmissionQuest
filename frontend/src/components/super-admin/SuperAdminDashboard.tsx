@@ -1054,10 +1054,10 @@ export const SuperAdminDashboard: React.FC = () => {
           <button
             type="button"
             onClick={handleAdminBack}
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-blue-400/60 bg-blue-800/60 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg border border-blue-400/60 bg-blue-800/60 px-2 sm:px-3 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Back
+            <span className="hidden sm:inline">Back</span>
           </button>
           <a
             href="/"
@@ -1207,6 +1207,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 title: 'Lead Management',
                 items: [
                   { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `All Enquiries & Leads (${leads.length})` },
+                  { id: 'profile-counselling', icon: <GraduationCap className="w-3.5 h-3.5" />, label: 'Profile Counselling (Paid/Unpaid)' },
                 ],
               },
               {

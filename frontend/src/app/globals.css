@@ -190,3 +190,38 @@ body.aq-listing-light .tk .tk-c span.tk-views-chip {
 .tk .tk-c span.tk-views-chip svg {
   stroke: #7dd3fc !important;
 }
+
+/* Responsive Panel & Dashboard Polish (Super Admin, Owner, Student) */
+.aq-panel-shell {
+  max-width: 100vw;
+  overflow-x: clip;
+}
+.aq-panel-shell main {
+  min-width: 0;
+  overflow-x: hidden;
+}
+.aq-panel-shell table {
+  border-collapse: collapse;
+}
+@media (max-width: 767px) {
+  .aq-panel-shell header {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  .aq-panel-shell main {
+    padding: 12px !important;
+  }
+  .aq-panel-shell .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  .aq-panel-shell table th,
+  .aq-panel-shell table td {
+    white-space: nowrap;
+  }
+  .aq-panel-shell input,
+  .aq-panel-shell select,
+  .aq-panel-shell button {
+    min-height: 36px;
+  }
+}

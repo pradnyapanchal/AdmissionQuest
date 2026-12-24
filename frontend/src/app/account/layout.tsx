@@ -102,15 +102,16 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   if (!ready) return <PortalLoadingLogo label="Loading Student Portal..." />;
 
   return (
-    <div className="min-h-screen bg-[#040d1a] text-slate-100 flex flex-col overflow-x-hidden">
-      <header className="sticky top-0 z-30 min-h-12 bg-[#071633]/95 backdrop-blur border-b border-blue-400/20 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
+    <div className="aq-panel-shell min-h-screen bg-[#040d1a] text-slate-100 flex flex-col overflow-x-hidden">
+      <header className="sticky top-0 z-30 min-h-14 bg-[#081938]/95 backdrop-blur border-b border-blue-400/20 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shadow-md">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="lg:hidden px-2 py-1 rounded bg-slate-800 text-xs text-slate-200"
+            aria-label="Toggle student menu"
+            className="lg:hidden px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/15 cursor-pointer"
           >
-            Menu
+            {mobileOpen ? '✕ Close' : '☰ Menu'}
           </button>
           <Link href="/" className="text-xs font-bold text-white flex items-center gap-2">
             <img src="/logo.png" alt="AdmissionQuest" className="h-6 w-auto" />
@@ -157,8 +158,8 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
         )}
         <aside
           className={`${
-            mobileOpen ? 'fixed inset-y-12 left-0 z-40 block shadow-2xl' : 'hidden'
-          } lg:block w-60 shrink-0 bg-[#061229] border-r border-blue-400/15 p-3 overflow-y-auto`}
+            mobileOpen ? 'fixed inset-y-14 left-0 z-40 block w-72 max-w-[85vw] shadow-2xl overscroll-contain' : 'hidden'
+          } lg:block w-64 shrink-0 bg-[#081938] border-r border-blue-400/15 p-3 overflow-y-auto`}
         >
           <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold px-2.5 mb-2">
             Student Navigation
@@ -208,7 +209,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           </nav>
         </aside>
 
-        <main className="flex-1 p-4 sm:p-6 min-w-0">{children}</main>
+        <main className="flex-1 p-3 sm:p-6 min-w-0 overflow-x-hidden">{children}</main>
       </div>
     </div>
   );

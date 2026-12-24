@@ -275,10 +275,10 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
 
   return (
     <div
-      className={`min-h-screen ${pageBgClass} text-slate-900 flex flex-col`}
+      className={`aq-panel-shell min-h-screen ${pageBgClass} text-slate-900 flex flex-col`}
       style={{ fontSize: fontSizeStyle, fontFamily: themeCfg.fontFamily }}
     >
-      <header className={`sticky top-0 z-30 h-14 ${navBg} border-b border-white/10 px-4 flex items-center justify-between text-white shadow-md`}>
+      <header className={`sticky top-0 z-30 min-h-14 ${navBg} border-b border-white/10 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-white shadow-md`}>
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -339,10 +339,16 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
         </div>
       </header>
 
-      <div className="flex flex-1 w-full">
+      <div className="flex flex-1 w-full relative">
+        {mobileOpen && (
+          <div
+            className="fixed inset-0 top-14 z-30 bg-slate-950/55 backdrop-blur-xs lg:hidden"
+            onClick={() => setMobileOpen(false)}
+          />
+        )}
         <aside
           className={`${
-            mobileOpen ? 'fixed inset-y-14 left-0 z-40 block w-64 shadow-2xl' : 'hidden'
+            mobileOpen ? 'fixed inset-y-14 left-0 z-40 block w-72 max-w-[85vw] shadow-2xl overscroll-contain' : 'hidden'
           } ${sidebarOpen ? 'lg:block lg:w-64' : 'lg:hidden'} shrink-0 ${sideBg} border-r border-white/10 text-slate-200 p-3 overflow-y-auto`}
         >
           <div className="flex items-center justify-between px-2.5 mb-3">
@@ -401,7 +407,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
             })}
           </nav>
         </aside>
-        <main className="flex-1 min-w-0 p-4 sm:p-6 bg-[#f8fafc]">{children}</main>
+        <main className="flex-1 min-w-0 overflow-x-hidden p-3 sm:p-6 bg-[#f8fafc]">{children}</main>
       </div>
     </div>
   );
