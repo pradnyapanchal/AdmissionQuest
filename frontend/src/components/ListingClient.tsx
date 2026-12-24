@@ -89,7 +89,7 @@ export const ListingClient: React.FC<{
   useEffect(() => {
     document.body.classList.add('aq-listing-light');
     if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'auto';
+      window.history.scrollRestoration = 'manual';
     }
     if (typeof window !== 'undefined') {
       let hadInApp = false;

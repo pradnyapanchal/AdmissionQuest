@@ -136,7 +136,7 @@ export const HomeClient: React.FC<{
   useIsoLayoutEffect(() => {
     document.body.classList.add('aq-home-light');
     if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'auto';
+      window.history.scrollRestoration = 'manual';
     }
     try {
       sessionStorage.setItem('aq_in_app', '1');

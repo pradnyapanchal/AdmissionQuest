@@ -15,6 +15,7 @@ export const PortalLoadingLogo: React.FC<PortalLoadingLogoProps> = ({
 }) => {
   return (
     <div
+      data-aq-loading={inline ? undefined : '1'}
       className={
         inline
           ? `w-full py-10 px-4 flex flex-col items-center justify-center gap-3 ${light ? 'text-slate-700' : 'text-slate-100'}`

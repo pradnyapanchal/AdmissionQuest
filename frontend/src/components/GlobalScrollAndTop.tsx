@@ -17,11 +17,11 @@ export default function GlobalScrollAndTop() {
   const restoringRef = useRef(false);
   const didMountRef = useRef(false);
 
-  // Track browser Back/Forward (popstate) globally so component remounts never miss it
+  // Use manual browser scrollRestoration so initial SSR/loading shells never clamp scrollY to 0 and erase saved scroll
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if ('scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'auto';
+      window.history.scrollRestoration = 'manual';
     }
     const onPop = () => {
       isPopRef.current = true;
@@ -29,6 +29,101 @@ export default function GlobalScrollAndTop() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  // Restore scroll position on reload, browser back_forward, or client-side popstate BEFORE scroll-writer can overwrite with 0
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let timerId = 0;
+    let settleId = 0;
+
+    const revealVisibleNear = () => {
+      document.querySelectorAll('.rv:not(.in), .rl:not(.in), .rr:not(.in), .rz:not(.in)').forEach((el) => {
+        if (el.getBoundingClientRect().top < window.innerHeight + 220) {
+          el.classList.add('in');
+        }
+      });
+    };
+
+    const stopOnUserInput = () => {
+      if (!restoringRef.current) return;
+      restoringRef.current = false;
+      if (timerId) window.clearTimeout(timerId);
+      if (settleId) window.clearTimeout(settleId);
+    };
+
+    const restoreSaved = () => {
+      if (window.location.hash) return;
+      let saved = 0;
+      try {
+        saved = Number(sessionStorage.getItem(routeKey) || '0');
+      } catch {
+        saved = 0;
+      }
+      if (saved <= 0) {
+        restoringRef.current = false;
+        return;
+      }
+
+      restoringRef.current = true;
+      window.addEventListener('wheel', stopOnUserInput, { passive: true, once: true });
+      window.addEventListener('touchstart', stopOnUserInput, { passive: true, once: true });
+
+      let attempts = 0;
+      const tryRestore = () => {
+        if (!restoringRef.current) return;
+        attempts += 1;
+        const isLoadingScreen = Boolean(document.querySelector('[data-aq-loading]'));
+        const maxScrollable = document.documentElement.scrollHeight - window.innerHeight;
+        if (!isLoadingScreen && maxScrollable >= saved - 60) {
+          window.scrollTo({ top: saved, left: 0, behavior: 'auto' });
+          revealVisibleNear();
+          setShowTop(window.scrollY > 360);
+          settleId = window.setTimeout(() => {
+            if (!restoringRef.current) return;
+            window.scrollTo({ top: saved, left: 0, behavior: 'auto' });
+            revealVisibleNear();
+            setShowTop(window.scrollY > 360);
+            restoringRef.current = false;
+          }, 180);
+          return;
+        }
+        if (attempts < 40) {
+          timerId = window.setTimeout(tryRestore, 50);
+        } else {
+          if (!isLoadingScreen && maxScrollable > 0) {
+            window.scrollTo({ top: Math.min(saved, maxScrollable), left: 0, behavior: 'auto' });
+            revealVisibleNear();
+          }
+          restoringRef.current = false;
+        }
+      };
+
+      tryRestore();
+    };
+
+    const cleanupListeners = () => {
+      restoringRef.current = false;
+      if (timerId) window.clearTimeout(timerId);
+      if (settleId) window.clearTimeout(settleId);
+      window.removeEventListener('wheel', stopOnUserInput);
+      window.removeEventListener('touchstart', stopOnUserInput);
+    };
+
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      const navEntry = performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined;
+      if (navEntry?.type === 'reload' || navEntry?.type === 'back_forward') {
+        restoreSaved();
+      }
+      return cleanupListeners;
+    }
+
+    if (isPopRef.current) {
+      isPopRef.current = false;
+      restoreSaved();
+    }
+    return cleanupListeners;
+  }, [routeKey]);
 
   // Passive rAF-throttled scroll listener: saves scroll position & toggles Go-to-Top button
   useEffect(() => {
@@ -40,6 +135,10 @@ export default function GlobalScrollAndTop() {
       try {
         sessionStorage.setItem(routeKey, String(window.scrollY));
       } catch {}
+    };
+
+    const onVisChange = () => {
+      if (document.visibilityState === 'hidden') writePos();
     };
 
     const onScroll = () => {
@@ -57,57 +156,14 @@ export default function GlobalScrollAndTop() {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pagehide', writePos);
     window.addEventListener('beforeunload', writePos);
+    document.addEventListener('visibilitychange', onVisChange);
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pagehide', writePos);
       window.removeEventListener('beforeunload', writePos);
+      document.removeEventListener('visibilitychange', onVisChange);
     };
-  }, [routeKey]);
-
-  // Restore scroll position on reload, browser back_forward, or client-side popstate
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const restoreSaved = () => {
-      if (window.location.hash) return;
-      try {
-        const saved = Number(sessionStorage.getItem(routeKey) || '0');
-        if (saved > 0) {
-          restoringRef.current = true;
-          const jump = () => {
-            window.scrollTo({ top: saved, left: 0, behavior: 'auto' });
-            document.querySelectorAll('.rv:not(.in), .rl:not(.in), .rr:not(.in), .rz:not(.in)').forEach((el) => {
-              if (el.getBoundingClientRect().top < window.innerHeight + 160) {
-                el.classList.add('in');
-              }
-            });
-          };
-          jump();
-          window.requestAnimationFrame(jump);
-          window.setTimeout(() => {
-            jump();
-            restoringRef.current = false;
-          }, 140);
-        }
-      } catch {
-        restoringRef.current = false;
-      }
-    };
-
-    if (!didMountRef.current) {
-      didMountRef.current = true;
-      const navEntry = performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined;
-      if (navEntry?.type === 'reload' || navEntry?.type === 'back_forward') {
-        restoreSaved();
-      }
-      return;
-    }
-
-    if (isPopRef.current) {
-      isPopRef.current = false;
-      restoreSaved();
-    }
   }, [routeKey]);
 
   const scrollToTop = () => {

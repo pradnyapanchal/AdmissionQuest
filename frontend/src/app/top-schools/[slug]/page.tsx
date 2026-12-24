@@ -28,7 +28,7 @@ export default function TopListDetailPage() {
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'auto';
+      window.history.scrollRestoration = 'manual';
     }
     document.body.classList.add('aq-listing-light');
     return () => {
