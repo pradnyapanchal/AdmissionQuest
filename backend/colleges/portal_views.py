@@ -869,7 +869,11 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                     .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
                     .values_list('owner_id', flat=True)
                 )
-                paid_q = Q(assigned_owner_id__in=paid_owner_ids) | Q(college__owners__id__in=paid_owner_ids) | Q(boarding_school__owners__id__in=paid_owner_ids)
+                paid_q = (
+                    Q(assigned_owner_id__in=paid_owner_ids)
+                    | Q(college__owner_claims__owner_id__in=paid_owner_ids, college__owner_claims__status='approved')
+                    | Q(boarding_school__owner_claims__owner_id__in=paid_owner_ids, boarding_school__owner_claims__status='approved')
+                )
                 qs = qs.filter(paid_q) if params.get('paid_status') == 'paid' else qs.exclude(paid_q)
             if params.get('search'):
                 s = params.get('search').strip()
@@ -881,10 +885,8 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                 return qs.none()
             owned_col_ids = list(owner.registrations.filter(status='approved', college__isnull=False).values_list('college_id', flat=True))
             owned_sch_ids = list(owner.registrations.filter(status='approved', boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
-            direct_col_ids = list(owner.colleges.values_list('id', flat=True))
-            direct_sch_ids = list(owner.boarding_schools.values_list('id', flat=True))
-            all_col_ids = set(owned_col_ids + direct_col_ids)
-            all_sch_ids = set(owned_sch_ids + direct_sch_ids)
+            all_col_ids = set(owned_col_ids)
+            all_sch_ids = set(owned_sch_ids)
             owner_qs = qs.filter(Q(assigned_owner=owner) | Q(college_id__in=all_col_ids) | Q(boarding_school_id__in=all_sch_ids))
             if params.get('stage'):
                 owner_qs = owner_qs.filter(stage=params.get('stage'))
@@ -1137,8 +1139,8 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
             owner = self._resolve_owner(u)
             if not owner:
                 return _no_store_resp({'error': 'Permission denied.'}, status.HTTP_403_FORBIDDEN)
-            owned_col_ids = set(owner.registrations.filter(status='approved', college__isnull=False).values_list('college_id', flat=True)) | set(owner.colleges.values_list('id', flat=True))
-            owned_sch_ids = set(owner.registrations.filter(status='approved', boarding_school__isnull=False).values_list('boarding_school_id', flat=True)) | set(owner.boarding_schools.values_list('id', flat=True))
+            owned_col_ids = set(owner.registrations.filter(status='approved', college__isnull=False).values_list('college_id', flat=True))
+            owned_sch_ids = set(owner.registrations.filter(status='approved', boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
             if instance.assigned_owner_id != owner.id and instance.college_id not in owned_col_ids and instance.boarding_school_id not in owned_sch_ids:
                 return _no_store_resp({'error': 'Permission denied.'}, status.HTTP_403_FORBIDDEN)
         instance.deleted_at = None
@@ -1290,10 +1292,10 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         sch = serializer.validated_data.get('boarding_school')
         if not auto_owner and col:
             reg = InstitutionRegistration.objects.filter(college=col, status='approved').select_related('owner').first()
-            auto_owner = reg.owner if reg else col.owners.first()
+            auto_owner = reg.owner if reg else None
         if not auto_owner and sch:
             reg = InstitutionRegistration.objects.filter(boarding_school=sch, status='approved').select_related('owner').first()
-            auto_owner = reg.owner if reg else sch.owners.first()
+            auto_owner = reg.owner if reg else None
         lead = serializer.save(user=u, is_profile_counselling=is_profile, assigned_owner=auto_owner)
         inst_name = (
             lead.college.name if lead.college else

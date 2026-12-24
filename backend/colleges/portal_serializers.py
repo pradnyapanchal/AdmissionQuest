@@ -42,9 +42,11 @@ class EnhancedLeadSerializer(serializers.ModelSerializer):
         from django.db.models import Q
         owner = obj.assigned_owner
         if not owner and obj.college_id:
-            owner = obj.college.owners.first()
+            reg = obj.college.owner_claims.filter(status='approved').select_related('owner').first()
+            owner = reg.owner if reg else None
         if not owner and obj.boarding_school_id:
-            owner = obj.boarding_school.owners.first()
+            reg = obj.boarding_school.owner_claims.filter(status='approved').select_related('owner').first()
+            owner = reg.owner if reg else None
         if not owner:
             return None
         now = timezone.now()
