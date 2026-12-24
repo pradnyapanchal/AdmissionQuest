@@ -136,14 +136,14 @@ export function AuthShell({
       />
 
       {/* Top bar with exact homepage logo + Back button */}
-      <header className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
-        <Link href="/" className="flex items-center gap-2.5 group">
+      <header className="relative z-10 w-full max-w-6xl mx-auto px-3 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3">
+        <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group min-w-0">
           <img
             src="/logo.png"
             alt="AdmissionQuest"
-            className="h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+            className="h-7 sm:h-9 w-auto shrink-0 object-contain transition-transform duration-300 group-hover:scale-105"
           />
-          <span className="font-bold text-lg tracking-tight text-white">
+          <span className="font-bold text-sm sm:text-lg tracking-tight text-white truncate">
             Admission<b className="text-[#7db4ff]">Quest</b>
           </span>
         </Link>
@@ -151,7 +151,7 @@ export function AuthShell({
         <button
           type="button"
           onClick={() => (backHref ? router.push(backHref) : router.back())}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-blue-300/30 text-xs font-semibold text-white transition-all duration-200 cursor-pointer"
+          className="inline-flex shrink-0 items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-blue-300/30 text-xs font-semibold text-white transition-all duration-200 cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back
         </button>
