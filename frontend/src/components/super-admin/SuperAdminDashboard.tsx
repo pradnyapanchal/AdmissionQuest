@@ -1177,9 +1177,10 @@ export const SuperAdminDashboard: React.FC = () => {
               },
               {
                 id: 'people',
-                title: 'Admission Seekers & Users',
+                title: 'Users, Owners & Support',
                 items: [
-                  { id: 'users', icon: <Users className="w-3.5 h-3.5" />, label: 'Users, Students & Owners' },
+                  { id: 'owners', icon: <Building2 className="w-3.5 h-3.5" />, label: 'Institution Owners & Plans' },
+                  { id: 'users', icon: <Users className="w-3.5 h-3.5" />, label: 'Students & Registered Users' },
                   { id: 'support-tickets', icon: <Ticket className="w-3.5 h-3.5" />, label: 'Support Tickets' },
                   { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Broadcast Messages' },
                 ],

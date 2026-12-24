@@ -135,16 +135,15 @@ class PortalLoginView(TokenObtainPairView):
                 data['username'] = candidate_user.username
             elif not data.get('username'):
                 data['username'] = ident
-        # Check unapproved Institution Owner BEFORE SimpleJWT active-user check so they see a clear approval message
+        # Block rejected or suspended Institution Owners BEFORE SimpleJWT active-user check; pending owners can sign in to fill profile
         if candidate_user and not candidate_user.is_superuser and not candidate_user.is_staff:
             owner = getattr(candidate_user, 'owner_account', None)
-            if owner:
-                is_owner_approved = (owner.status == 'approved' and bool(owner.is_verified)) or owner.registrations.filter(status='approved').exists()
-                if not is_owner_approved and password_verified:
-                    return Response(
-                        {'error': 'You are not approved yet. Please wait for Super Admin approval — you will receive an email once approved.'},
-                        status=status.HTTP_403_FORBIDDEN,
-                    )
+            if owner and owner.status in ('rejected', 'suspended') and password_verified:
+                reason_txt = f' Reason: {owner.rejection_reason}' if getattr(owner, 'rejection_reason', '') else ''
+                return Response(
+                    {'error': f'Your institution owner account was {owner.status}.{reason_txt} Please contact support.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
         serializer = self.get_serializer(data=data)
         try:
             serializer.is_valid(raise_exception=True)
@@ -199,13 +198,13 @@ class PortalLoginView(TokenObtainPairView):
                 {'error': 'Access restricted to Super Admin / authorized staff accounts only.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        # Block unapproved Institution Owners from logging in until Super Admin approves
+        # Block rejected or suspended Institution Owners from logging in; pending owners may sign in to fill profile (leads stay locked with 403 until verified)
         owner = getattr(user, 'owner_account', None)
         if owner and not user.is_superuser and not user.is_staff:
-            is_owner_approved = (owner.status == 'approved' and bool(owner.is_verified)) or owner.registrations.filter(status='approved').exists()
-            if not is_owner_approved:
+            if owner.status in ('rejected', 'suspended'):
+                reason_txt = f' Reason: {owner.rejection_reason}' if getattr(owner, 'rejection_reason', '') else ''
                 return Response(
-                    {'error': 'You are not approved yet. Please wait for Super Admin approval — you will receive an email once approved.'},
+                    {'error': f'Your institution owner account was {owner.status}.{reason_txt} Please contact support.'},
                     status=status.HTTP_403_FORBIDDEN,
                 )
         try:
@@ -235,6 +234,31 @@ class PortalLoginView(TokenObtainPairView):
                     key='login_alert',
                     to_email=user.email,
                     context={'user_email': user.email, 'ip_address': ip or 'unknown'},
+                )
+            from .field_approvals import notify_super_admins
+            actor_label = (user.get_full_name() or user.email or user.username or 'User').strip()
+            if user.is_superuser or user.is_staff:
+                UserNotification.objects.create(
+                    user=user,
+                    title='New Super Admin Sign-In',
+                    body=f'Signed in from IP {ip or "unknown"}.',
+                    link='/super-admin?tab=audit',
+                )
+            else:
+                role_label = 'Institution Owner' if owner else 'Student / Parent'
+                notify_super_admins(
+                    title=f'{role_label} Signed In: {actor_label}',
+                    body=f'{user.email or user.username} signed into the {"Owner Panel" if owner else "Student Portal"} from IP {ip or "unknown"}.',
+                    link='/super-admin?tab=owners' if owner else '/super-admin?tab=users',
+                    event_key='portal_login',
+                    send_email_alert=True,
+                    email_subject=f'{role_label} Signed In — {actor_label}',
+                )
+                UserNotification.objects.create(
+                    user=user,
+                    title='New Sign-In Detected',
+                    body=f'You signed in from IP {ip or "unknown"}.',
+                    link='/owner/dashboard' if owner else '/account',
                 )
         except Exception:
             pass
@@ -508,6 +532,19 @@ class RegisterView(views.APIView):
             body='Your account is active. Explore Engineering, Management Colleges & Boarding Schools.',
             link='/account',
         )
+        try:
+            from .field_approvals import notify_super_admins
+            notify_super_admins(
+                title=f'New Student Registered: {full_name or email}',
+                body=f'{full_name or email} ({phone or "No phone"}) registered from {city or "India"}, {state or ""}.',
+                link='/super-admin?tab=users',
+                dedup_key=f'student_reg:{user.id}',
+                event_key='new_student_registration',
+                send_email_alert=True,
+                email_subject=f'New Student Registered — {full_name or email}',
+            )
+        except Exception:
+            pass
         send_templated_email(
             key='welcome_registration',
             to_email=email,

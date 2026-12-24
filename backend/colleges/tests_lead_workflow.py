@@ -115,3 +115,33 @@ class AdmissionQuestLeadWorkflowTests(TestCase):
         cfg = get_broadcast_settings()
         self.assertEqual(cfg.batch_size, 15)
         self.assertEqual(cfg.batch_delay_minutes, 5)
+
+    def test_auth_notifications_and_pending_owner_profile_vs_leads_gate(self):
+        # Pending owner can log in to fill profile, yet /api/leads/ strictly returns 403
+        self.client.logout()
+        login_res = self.client.post('/api/auth/portal-login/', {
+            'username': 'ownera_wf@aq.test',
+            'password': 'Pass@12345',
+        }, format='json')
+        self.assertEqual(login_res.status_code, 200)
+        self.assertIn('access', login_res.data)
+        self.assertTrue(UserNotification.objects.filter(user=self.admin, title__icontains='Signed In').exists())
+        self.assertTrue(UserNotification.objects.filter(user=self.user_a, title__icontains='Sign-In').exists())
+
+        # Unverified owner can load their dashboard/overview to fill profile
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login_res.data['access']}")
+        ov = self.client.get('/api/owner/overview/')
+        self.assertEqual(ov.status_code, 200)
+        # Platform leads remain strictly locked (403)
+        self.assertEqual(self.client.get('/api/leads/').status_code, 403)
+
+        # Rejected owner is blocked at login (403)
+        self.owner_a.status = 'rejected'
+        self.owner_a.rejection_reason = 'Incomplete KYC'
+        self.owner_a.save()
+        self.client.credentials()
+        rej_res = self.client.post('/api/auth/portal-login/', {
+            'username': 'ownera_wf@aq.test',
+            'password': 'Pass@12345',
+        }, format='json')
+        self.assertEqual(rej_res.status_code, 403)
