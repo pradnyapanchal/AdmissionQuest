@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
 import './globals.css';
+import { Suspense } from 'react';
 import WebVitalsReporter from '@/components/WebVitalsReporter';
 import DynamicFavicon from '@/components/DynamicFavicon';
+import GlobalScrollAndTop from '@/components/GlobalScrollAndTop';
 
 export const metadata: Metadata = {
   title: 'Find Top Boarding Schools & Colleges in India | AdmissionQuest.com',
@@ -47,6 +49,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <DynamicFavicon />
         {children}
+        <Suspense fallback={null}>
+          <GlobalScrollAndTop />
+        </Suspense>
         <WebVitalsReporter />
         <Script id="aq-gfonts-activate" strategy="afterInteractive">
           {`(function(){var l=document.getElementById('aq-gfonts');if(l)l.media='all';})();`}

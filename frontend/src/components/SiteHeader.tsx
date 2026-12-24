@@ -44,85 +44,9 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
   const restoringRef = useRef(false);
 
   useEffect(() => {
-    const key = `aq_scroll_${pathname}`;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const writePos = () => {
-      if (restoringRef.current) return;
-      try {
-        sessionStorage.setItem(key, String(window.scrollY));
-      } catch {}
-    };
-    const savePos = () => {
-      if (restoringRef.current || timer) return;
-      timer = setTimeout(() => {
-        timer = null;
-        writePos();
-      }, 200);
-    };
-    window.addEventListener('scroll', savePos, { passive: true });
-    window.addEventListener('pagehide', writePos);
-    window.addEventListener('beforeunload', writePos);
-    return () => {
-      if (timer) clearTimeout(timer);
-      window.removeEventListener('scroll', savePos);
-      window.removeEventListener('pagehide', writePos);
-      window.removeEventListener('beforeunload', writePos);
-    };
-  }, [pathname]);
-
-  useEffect(() => {
-    const onPop = () => {
-      isPopRef.current = true;
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-
-  useEffect(() => {
-    const restoreSaved = () => {
-      try {
-        const saved = Number(sessionStorage.getItem(`aq_scroll_${pathname}`) || '0');
-        if (saved > 0) {
-          restoringRef.current = true;
-          const jump = () => window.scrollTo({ top: saved, left: 0, behavior: 'auto' });
-          jump();
-          requestAnimationFrame(jump);
-          setTimeout(() => {
-            jump();
-            restoringRef.current = false;
-          }, 120);
-        }
-      } catch {
-        restoringRef.current = false;
-      }
-    };
-
-    if (!didMountRef.current) {
-      didMountRef.current = true;
-      try {
-        sessionStorage.setItem('aq_in_app', '1');
-      } catch {}
-      const navEntry = performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined;
-      if (navEntry?.type === 'reload' || navEntry?.type === 'back_forward') {
-        restoreSaved();
-      }
-      return;
-    }
-
-    if (prevPathRef.current === pathname) return;
-    prevPathRef.current = pathname;
-    if (typeof window !== 'undefined' && (window as any).__aqSkipNextScrollTop) {
-      (window as any).__aqSkipNextScrollTop = false;
-      return;
-    }
-    if (isPopRef.current) {
-      isPopRef.current = false;
-      restoreSaved();
-      return;
-    }
-    if (!window.location.hash) {
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    }
+    try {
+      sessionStorage.setItem('aq_in_app', '1');
+    } catch {}
   }, [pathname]);
 
   const isActive = (href: string) => {
