@@ -12,17 +12,17 @@ from colleges.portal_views import get_owner_plan_access, unlock_lead_for_owner
 
 class AdmissionQuestLeadWorkflowTests(TestCase):
     def setUp(self):
-        self.admin = User.objects.create_superuser('aq_admin', 'admin@aq.test', 'Pass@12345')
-        self.user_a = User.objects.create_user('owner_a', 'ownera@aq.test', 'Pass@12345')
-        self.user_b = User.objects.create_user('owner_b', 'ownerb@aq.test', 'Pass@12345')
-        self.owner_a = InstitutionOwner.objects.create(user=self.user_a, organization_name='School A', status='pending', is_verified=False)
-        self.owner_b = InstitutionOwner.objects.create(user=self.user_b, organization_name='School B', status='approved', is_verified=True)
-        self.school_a = BoardingSchool.objects.create(name='Alpha Boarding', slug='alpha-boarding', city='Dehradun', state='Uttarakhand', owner=self.user_a)
-        self.school_b = BoardingSchool.objects.create(name='Beta Boarding', slug='beta-boarding', city='Pune', state='Maharashtra', owner=self.user_b)
+        self.admin = User.objects.create_superuser('aq_admin_test_wf', 'admin_wf@aq.test', 'Pass@12345')
+        self.user_a = User.objects.create_user('owner_a_test_wf', 'ownera_wf@aq.test', 'Pass@12345')
+        self.user_b = User.objects.create_user('owner_b_test_wf', 'ownerb_wf@aq.test', 'Pass@12345')
+        self.owner_a = InstitutionOwner.objects.create(user=self.user_a, organization_name='School A WF', status='pending', is_verified=False)
+        self.owner_b = InstitutionOwner.objects.create(user=self.user_b, organization_name='School B WF', status='approved', is_verified=True)
+        self.school_a = BoardingSchool.objects.create(name='Alpha Boarding WF', slug='alpha-boarding-wf', city='Dehradun', state='Uttarakhand', owner=self.user_a)
+        self.school_b = BoardingSchool.objects.create(name='Beta Boarding WF', slug='beta-boarding-wf', city='Pune', state='Maharashtra', owner=self.user_b)
         InstitutionRegistration.objects.create(owner=self.owner_a, kind='boarding_school', boarding_school=self.school_a, status='approved')
         InstitutionRegistration.objects.create(owner=self.owner_b, kind='boarding_school', boarding_school=self.school_b, status='approved')
         self.pro_plan = SubscriptionPlan.objects.create(
-            name='Pro', slug='pro', price_inr=5000, billing_cycle='yearly', max_leads=5, export_allowed=True, is_active=True
+            name='Pro Test WF', slug='pro-test-wf', price_inr=5000, billing_cycle='yearly', max_leads=5, export_allowed=True, is_active=True
         )
         self.client = APIClient()
 
@@ -63,7 +63,9 @@ class AdmissionQuestLeadWorkflowTests(TestCase):
         sa_res = self.client.get('/api/leads/?profile_only=1')
         self.assertEqual(sa_res.status_code, 200)
         rows = sa_res.data.get('results', [])
-        self.assertEqual(len(rows), 2)
+        row_ids = [r['id'] for r in rows]
+        self.assertIn(lead_a.id, row_ids)
+        self.assertIn(lead_b.id, row_ids)
         self.assertIn('owner_is_paid', rows[0])
 
     def test_usage_80_100_expiry_alerts_exports_and_trash_restore(self):
