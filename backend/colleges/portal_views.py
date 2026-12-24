@@ -811,6 +811,12 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
     serializer_class = EnhancedLeadSerializer
     pagination_class = StandardPagination
 
+    def perform_content_negotiation(self, request, force=False):
+        if self.action == 'export_leads' or request.query_params.get('export') or request.query_params.get('format') in ('csv', 'xlsx', 'excel', 'pdf', 'json'):
+            renderers = self.get_renderers()
+            return (renderers[0], renderers[0].media_type)
+        return super().perform_content_negotiation(request, force=force)
+
     def perform_authentication(self, request):
         if self.action == 'create':
             try:
@@ -1218,7 +1224,7 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                 'Paid' if row.get('owner_is_paid') else 'Unpaid',
                 str(row.get('created_at', ''))[:19],
             ])
-        fmt = request.query_params.get('format') or 'csv'
+        fmt = request.query_params.get('export_format') or request.query_params.get('format') or 'csv'
         AuditLog.objects.create(
             actor=u, action='lead_export', target_type='CounsellingLead',
             target_id='bulk', details={'format': fmt, 'count': len(row_tuples)},
