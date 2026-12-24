@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -12,6 +13,9 @@ from colleges.portal_views import get_owner_plan_access, unlock_lead_for_owner
 
 class AdmissionQuestLeadWorkflowTests(TestCase):
     def setUp(self):
+        self._req_logger = logging.getLogger('django.request')
+        self._prev_req_level = self._req_logger.level
+        self._req_logger.setLevel(logging.ERROR)
         self.admin = User.objects.create_superuser('aq_admin_test_wf', 'admin_wf@aq.test', 'Pass@12345')
         self.user_a = User.objects.create_user('owner_a_test_wf', 'ownera_wf@aq.test', 'Pass@12345')
         self.user_b = User.objects.create_user('owner_b_test_wf', 'ownerb_wf@aq.test', 'Pass@12345')
@@ -25,6 +29,10 @@ class AdmissionQuestLeadWorkflowTests(TestCase):
             name='Pro Test WF', slug='pro-test-wf', price_inr=5000, billing_cycle='yearly', max_leads=5, export_allowed=True, is_active=True
         )
         self.client = APIClient()
+
+    def tearDown(self):
+        self._req_logger.setLevel(self._prev_req_level)
+        super().tearDown()
 
     def test_unverified_owner_blocked_then_verified_opens_access(self):
         self.client.force_authenticate(user=self.user_a)

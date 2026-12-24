@@ -61,7 +61,7 @@ async function getRedirectMap(): Promise<Record<string, RedirectRule>> {
   return cachedMap || STATIC_REDIRECT_MAP;
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const host = (req.headers.get('host') || req.nextUrl.hostname || '').split(':')[0].toLowerCase();
 
