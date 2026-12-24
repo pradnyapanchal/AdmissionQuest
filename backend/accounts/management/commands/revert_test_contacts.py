@@ -23,7 +23,7 @@ class Command(BaseCommand):
             prev_phone = None
             snaps = ChangeSnapshot.objects.filter(entity_type='category_contact', entity_id=str(c.id)).order_by('-created_at')
             for snap in snaps:
-                bf = snap.before_state if isinstance(snap.before_state, dict) else {}
+                bf = snap.before_data if isinstance(snap.before_data, dict) else {}
                 cand = str(bf.get('phone') or '').strip()
                 cand_digits = ''.join(ch for ch in cand if ch.isdigit())
                 if cand and '8828912891' not in cand_digits:
