@@ -16,8 +16,9 @@ from .models import (
     College, BoardingSchool,
     CounsellingLead, BDMLead, LeadEvent, LeadStageConfig, LeadTemplate,
     SavedInstitution, CampusVisit, InstitutionApplication, InstitutionReview,
-    SubscriptionPlan, InstitutionSubscription, OwnerLeadAccess, PaymentRecord, InvoiceRecord, RefundRecord,
+    SubscriptionPlan, InstitutionSubscription, OwnerLeadAccess, PlanAlertLog, PaymentRecord, InvoiceRecord, RefundRecord,
 )
+from .export_utils import export_rows_response
 from .portal_serializers import (
     EnhancedLeadSerializer, BDMLeadSerializer, LeadStageConfigSerializer, LeadTemplateSerializer,
     SavedInstitutionSerializer, CampusVisitSerializer, InstitutionApplicationSerializer,
@@ -138,13 +139,92 @@ def build_unique_lead_key(lead: CounsellingLead) -> str:
     return f'id:{lead.id}'
 
 
+def send_dedup_plan_alert(owner, subscription, alert_key: str, title: str, body: str, email_subject: str, email_html: str):
+    """Send a bell + email alert once per (owner, subscription, alert_key)."""
+    if not owner:
+        return False
+    try:
+        _, created = PlanAlertLog.objects.get_or_create(
+            owner=owner,
+            subscription=subscription,
+            alert_key=alert_key,
+        )
+        if not created:
+            return False
+        if owner.user:
+            UserNotification.objects.create(
+                user=owner.user,
+                title=title,
+                body=body,
+                link='/owner/billing',
+            )
+            if owner.user.email:
+                from accounts.email_service import send_email_message
+                send_email_message(
+                    to_email=owner.user.email,
+                    subject=email_subject,
+                    html_body=email_html,
+                    text_body=body,
+                    template_key=f'plan_alert_{alert_key}',
+                )
+        return True
+    except Exception:
+        return False
+
+
+def check_owner_usage_alerts(owner, subscription, used: int, limit: int):
+    if not owner or not limit or limit <= 0:
+        return
+    if used >= limit:
+        send_dedup_plan_alert(
+            owner, subscription, 'usage_100',
+            'Lead Limit Reached (100%)',
+            f'You have used {used} of {limit} leads on your plan. New leads will have contact details masked until you upgrade.',
+            f'Action Required: Lead Limit Reached ({used}/{limit}) — AdmissionQuest',
+            f'<p>Hello {owner.organization_name},</p><p>You have used <strong>{used} of {limit}</strong> leads on your current plan. New incoming leads are saved with masked contact details until you upgrade.</p>',
+        )
+    elif used * 100 >= limit * 80:
+        send_dedup_plan_alert(
+            owner, subscription, 'usage_80',
+            '80% of Lead Allowance Used',
+            f'You have used {used} of {limit} leads (80%). Upgrade soon to avoid masked leads.',
+            f'Heads Up: 80% of Lead Allowance Used ({used}/{limit}) — AdmissionQuest',
+            f'<p>Hello {owner.organization_name},</p><p>You have used <strong>{used} of {limit}</strong> leads (80% of your plan quota).</p>',
+        )
+
+
+def check_owner_expiry_alerts(owner, subscription):
+    if not owner or not subscription or not subscription.expires_at:
+        return
+    delta = subscription.expires_at - timezone.now()
+    days_left = delta.total_seconds() / 86400.0
+    if 0 < days_left <= 1.0:
+        send_dedup_plan_alert(
+            owner, subscription, 'expiry_1d',
+            'Plan Expires Tomorrow (1 Day Left)',
+            f'Your {subscription.plan.name} plan expires within 24 hours. Renew now to keep leads unlocked.',
+            f'Urgent: Your {subscription.plan.name} Plan Expires in 1 Day — AdmissionQuest',
+            f'<p>Hello {owner.organization_name},</p><p>Your <strong>{subscription.plan.name}</strong> plan expires in less than 1 day. Renew now to avoid interruption.</p>',
+        )
+    elif 1.0 < days_left <= 7.0:
+        send_dedup_plan_alert(
+            owner, subscription, 'expiry_7d',
+            'Plan Expiring in 7 Days',
+            f'Your {subscription.plan.name} plan expires on {subscription.expires_at.strftime("%d %b %Y")}. Renew early to keep uninterrupted access.',
+            f'Reminder: Your {subscription.plan.name} Plan Expires in {int(days_left) + 1} Days — AdmissionQuest',
+            f'<p>Hello {owner.organization_name},</p><p>Your <strong>{subscription.plan.name}</strong> plan expires on {subscription.expires_at.strftime("%d %b %Y")}.</p>',
+        )
+
+
 def get_owner_plan_access(u) -> dict:
     """Strict dynamic server-side check of active, unexpired subscription and lead allowance."""
     empty = {
         'is_owner': False, 'is_free': False, 'is_paid': False, 'plan_tier': 'guest',
         'plan_name': '', 'plan_started_at': None, 'plan_expires_at': None, 'subscription': None,
         'lead_limit': None, 'leads_used': 0, 'leads_remaining': None, 'unlimited': False,
-        'over_limit': False, 'upgrade_required': False,
+        'over_limit': False, 'upgrade_required': False, 'export_allowed': False,
+        'max_staff_accounts': 1, 'is_trial': False, 'owner_verified': True, 'owner_status': 'approved',
+        'rejection_reason': '',
     }
     if not u or not getattr(u, 'is_authenticated', False):
         return empty
@@ -152,11 +232,12 @@ def get_owner_plan_access(u) -> dict:
         return {
             **empty,
             'is_paid': True, 'plan_tier': 'admin', 'plan_name': 'Super Admin',
-            'lead_limit': -1, 'unlimited': True,
+            'lead_limit': -1, 'unlimited': True, 'export_allowed': True, 'max_staff_accounts': 999,
         }
     owner = resolve_owner_for_user(u)
     if not owner:
         return {**empty, 'plan_tier': 'student'}
+    owner_verified = (owner.status == 'approved' and bool(owner.is_verified))
     now = timezone.now()
     InstitutionSubscription.objects.filter(
         owner=owner,
@@ -178,7 +259,8 @@ def get_owner_plan_access(u) -> dict:
     )
 
     if active_paid and active_paid.plan:
-        raw_limit = int(active_paid.plan.max_leads)
+        check_owner_expiry_alerts(owner, active_paid)
+        raw_limit = int(active_paid.custom_max_leads if active_paid.custom_max_leads is not None else active_paid.plan.max_leads)
         unlimited = raw_limit < 0
         used = OwnerLeadAccess.objects.filter(owner=owner, subscription=active_paid).count()
         remaining = None if unlimited else max(0, raw_limit - used)
@@ -198,6 +280,12 @@ def get_owner_plan_access(u) -> dict:
             'unlimited': unlimited,
             'over_limit': over_limit,
             'upgrade_required': over_limit,
+            'export_allowed': bool(getattr(active_paid.plan, 'export_allowed', True)) and not over_limit,
+            'max_staff_accounts': int(getattr(active_paid.plan, 'max_staff_accounts', 3) or 3),
+            'is_trial': bool(getattr(active_paid, 'is_trial', False)),
+            'owner_verified': owner_verified,
+            'owner_status': owner.status,
+            'rejection_reason': owner.rejection_reason or '',
         }
 
     # Free tier: honor configured Free plan max_leads if an active Free plan exists (default 0)
@@ -220,6 +308,12 @@ def get_owner_plan_access(u) -> dict:
         'unlimited': False,
         'over_limit': free_used >= free_limit,
         'upgrade_required': free_used >= free_limit,
+        'export_allowed': False,
+        'max_staff_accounts': int(getattr(free_plan, 'max_staff_accounts', 1) or 1) if free_plan else 1,
+        'is_trial': bool(free_plan and getattr(free_plan, 'trial_days', 0) > 0),
+        'owner_verified': owner_verified,
+        'owner_status': owner.status,
+        'rejection_reason': owner.rejection_reason or '',
     }
 
 
@@ -249,7 +343,7 @@ def unlock_lead_for_owner(owner: InstitutionOwner, lead: CounsellingLead, actor=
             .first()
         )
         if active_paid and active_paid.plan:
-            raw_limit = int(active_paid.plan.max_leads)
+            raw_limit = int(active_paid.custom_max_leads if active_paid.custom_max_leads is not None else active_paid.plan.max_leads)
             unlimited = raw_limit < 0
             existing = OwnerLeadAccess.objects.filter(
                 owner=locked_owner, subscription=active_paid, unique_lead_key=lead_key
@@ -265,6 +359,7 @@ def unlock_lead_for_owner(owner: InstitutionOwner, lead: CounsellingLead, actor=
                 }
             used = OwnerLeadAccess.objects.filter(owner=locked_owner, subscription=active_paid).count()
             if not unlimited and used >= raw_limit:
+                check_owner_usage_alerts(locked_owner, active_paid, used, raw_limit)
                 return {
                     'unlocked': False,
                     'limit_reached': True,
@@ -281,6 +376,8 @@ def unlock_lead_for_owner(owner: InstitutionOwner, lead: CounsellingLead, actor=
                 accessed_by=actor,
             )
             new_used = used + 1
+            if not unlimited:
+                check_owner_usage_alerts(locked_owner, active_paid, new_used, raw_limit)
             return {
                 'unlocked': True, 'already_unlocked': False,
                 'lead_limit': None if unlimited else raw_limit,
@@ -304,6 +401,7 @@ def unlock_lead_for_owner(owner: InstitutionOwner, lead: CounsellingLead, actor=
             }
         used = OwnerLeadAccess.objects.filter(owner=locked_owner, subscription__isnull=True).count()
         if used >= free_limit:
+            check_owner_usage_alerts(locked_owner, None, used, free_limit)
             return {
                 'unlocked': False,
                 'limit_reached': True,
@@ -320,6 +418,7 @@ def unlock_lead_for_owner(owner: InstitutionOwner, lead: CounsellingLead, actor=
             accessed_by=actor,
         )
         new_used = used + 1
+        check_owner_usage_alerts(locked_owner, None, new_used, free_limit)
         return {
             'unlocked': True, 'already_unlocked': False,
             'lead_limit': free_limit, 'leads_used': new_used,
@@ -392,6 +491,9 @@ class CampusVisitViewSet(viewsets.ModelViewSet):
         return _no_store_resp(data)
 
     def retrieve(self, request, *args, **kwargs):
+        blocked = self._assert_owner_verified(request)
+        if blocked:
+            return blocked
         instance = self.get_object()
         data = self.get_serializer(instance).data
         access = get_owner_plan_access(request.user)
@@ -446,6 +548,9 @@ class InstitutionApplicationViewSet(viewsets.ModelViewSet):
         return _no_store_resp(data)
 
     def retrieve(self, request, *args, **kwargs):
+        blocked = self._assert_owner_verified(request)
+        if blocked:
+            return blocked
         instance = self.get_object()
         data = self.get_serializer(instance).data
         access = get_owner_plan_access(request.user)
@@ -723,7 +828,10 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         u = self.request.user
-        qs = CounsellingLead.objects.filter(is_merged=False).select_related('college', 'boarding_school', 'assigned_staff').prefetch_related('events')
+        params = self.request.query_params
+        trashed = params.get('trashed') in ('1', 'true')
+        qs = CounsellingLead.objects.filter(is_merged=False).select_related('college', 'boarding_school', 'assigned_staff', 'assigned_owner').prefetch_related('events')
+        qs = qs.filter(deleted_at__isnull=False) if trashed else qs.filter(deleted_at__isnull=True)
         if u.is_superuser or u.is_staff:
             if not u.is_superuser and not (
                 user_has_section(u, 'enquiries')
@@ -731,7 +839,6 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                 or user_has_section(u, 'counsellor-leads')
             ):
                 return qs.none()
-            params = self.request.query_params
             bucket = (params.get('followup_bucket') or '').strip().lower()
             if bucket and bucket != 'all':
                 today = timezone.localdate()
@@ -749,19 +856,46 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                 qs = qs.filter(assigned_staff_id=params.get('assigned_staff'))
             if params.get('stage'):
                 qs = qs.filter(stage=params.get('stage'))
+            if params.get('billing_type'):
+                qs = qs.filter(billing_type=params.get('billing_type'))
+            if params.get('priority'):
+                qs = qs.filter(priority=params.get('priority'))
+            if params.get('profile_only') in ('1', 'true'):
+                qs = qs.filter(Q(is_profile_counselling=True) | Q(college__isnull=False) | Q(boarding_school__isnull=False))
+            if params.get('paid_status') in ('paid', 'unpaid'):
+                now = timezone.now()
+                paid_owner_ids = list(
+                    InstitutionSubscription.objects.filter(status='active', plan__price_inr__gt=0)
+                    .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
+                    .values_list('owner_id', flat=True)
+                )
+                paid_user_ids = list(InstitutionOwner.objects.filter(id__in=paid_owner_ids).values_list('user_id', flat=True))
+                paid_q = Q(assigned_owner_id__in=paid_owner_ids) | Q(college__owner_id__in=paid_user_ids) | Q(boarding_school__owner_id__in=paid_user_ids)
+                qs = qs.filter(paid_q) if params.get('paid_status') == 'paid' else qs.exclude(paid_q)
             if params.get('search'):
                 s = params.get('search').strip()
                 qs = qs.filter(Q(name__icontains=s) | Q(phone__icontains=s) | Q(email__icontains=s) | Q(city_preference__icontains=s))
             return qs
         owner = self._resolve_owner(u)
         if owner:
+            if owner.status != 'approved' or not owner.is_verified:
+                return qs.none()
             owned_col_ids = list(owner.registrations.filter(status='approved', college__isnull=False).values_list('college_id', flat=True))
             owned_sch_ids = list(owner.registrations.filter(status='approved', boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
-            owner_qs = qs.filter(Q(assigned_owner=owner) | Q(college_id__in=owned_col_ids) | Q(boarding_school_id__in=owned_sch_ids))
-            s = (self.request.query_params.get('search') or '').strip()
+            direct_col_ids = list(College.objects.filter(owner=u).values_list('id', flat=True))
+            direct_sch_ids = list(BoardingSchool.objects.filter(owner=u).values_list('id', flat=True))
+            all_col_ids = set(owned_col_ids + direct_col_ids)
+            all_sch_ids = set(owned_sch_ids + direct_sch_ids)
+            owner_qs = qs.filter(Q(assigned_owner=owner) | Q(college_id__in=all_col_ids) | Q(boarding_school_id__in=all_sch_ids))
+            if params.get('stage'):
+                owner_qs = owner_qs.filter(stage=params.get('stage'))
+            if params.get('billing_type'):
+                owner_qs = owner_qs.filter(billing_type=params.get('billing_type'))
+            if params.get('priority'):
+                owner_qs = owner_qs.filter(priority=params.get('priority'))
+            s = (params.get('search') or '').strip()
             if s:
                 if self._is_free_owner(u):
-                    # Prevent search-oracle inference of hidden phone/email on Free Plan
                     owner_qs = owner_qs.filter(
                         Q(name__icontains=s)
                         | Q(stream_interest__icontains=s)
@@ -776,6 +910,23 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                     )
             return owner_qs
         return qs.filter(user=u)
+
+    def _assert_owner_verified(self, request):
+        u = request.user
+        if u.is_superuser or u.is_staff:
+            return None
+        owner = self._resolve_owner(u)
+        if owner and (owner.status != 'approved' or not owner.is_verified):
+            return _no_store_resp(
+                {
+                    'error': 'Your owner account is pending Super Admin verification. Complete your profile and wait for verification to access platform leads.',
+                    'verification_required': True,
+                    'owner_status': owner.status,
+                    'rejection_reason': owner.rejection_reason or '',
+                },
+                status.HTTP_403_FORBIDDEN,
+            )
+        return None
 
     def _resolve_owner(self, u):
         return resolve_owner_for_user(u)
@@ -817,6 +968,9 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         return masked
 
     def retrieve(self, request, *args, **kwargs):
+        blocked = self._assert_owner_verified(request)
+        if blocked:
+            return blocked
         instance = self.get_object()
         data = self.get_serializer(instance).data
         access = get_owner_plan_access(request.user)
@@ -828,6 +982,9 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'], url_path='unlock')
     def unlock(self, request, pk=None):
         """Explicitly unlock a student's contact details if within the owner's configured plan lead allowance."""
+        blocked = self._assert_owner_verified(request)
+        if blocked:
+            return blocked
         lead = self.get_object()
         u = request.user
         if u.is_superuser or u.is_staff:
@@ -867,6 +1024,9 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         })
 
     def update(self, request, *args, **kwargs):
+        blocked = self._assert_owner_verified(request)
+        if blocked:
+            return blocked
         instance = self.get_object()
         u = request.user
         is_privileged = bool(u.is_superuser or u.is_staff or self._resolve_owner(u))
@@ -877,6 +1037,21 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         resp = super().update(request, *args, **kwargs)
         instance.refresh_from_db()
         if instance.stage != prev_stage or ((instance.notes or '') != prev_notes and instance.notes):
+            if instance.stage in ('converted', 'admitted') and instance.billing_type == 'commission' and instance.commission_status in ('none', ''):
+                instance.commission_status = 'pending'
+                instance.save(update_fields=['commission_status', 'updated_at'])
+            elif prev_stage in ('converted', 'admitted') and instance.stage not in ('converted', 'admitted') and instance.commission_status in ('pending', 'paid'):
+                instance.commission_status = 'reversed'
+                if not instance.commission_reversal_reason:
+                    instance.commission_reversal_reason = f'Stage reverted from {prev_stage} to {instance.stage}'
+                instance.save(update_fields=['commission_status', 'commission_reversal_reason', 'updated_at'])
+            AuditLog.objects.create(
+                actor=u,
+                action='lead_update',
+                target_type='CounsellingLead',
+                target_id=str(instance.id),
+                details={'prev_stage': prev_stage, 'new_stage': instance.stage, 'commission_status': instance.commission_status},
+            )
             inst_name = (
                 instance.college.name if instance.college else
                 (instance.boarding_school.name if instance.boarding_school else (instance.stream_interest or 'AdmissionQuest'))
@@ -921,17 +1096,143 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
 
+    def destroy(self, request, *args, **kwargs):
+        blocked = self._assert_owner_verified(request)
+        if blocked:
+            return blocked
+        instance = self.get_object()
+        u = request.user
+        is_admin = bool(u.is_superuser or u.is_staff)
+        permanent = request.query_params.get('permanent') in ('1', 'true')
+        if permanent:
+            if not is_admin:
+                return _no_store_resp({'error': 'Only Super Admin can permanently delete leads.'}, status.HTTP_403_FORBIDDEN)
+            lid = instance.id
+            lname = instance.name
+            instance.delete()
+            AuditLog.objects.create(
+                actor=u, action='lead_delete_forever', target_type='CounsellingLead',
+                target_id=str(lid), details={'name': lname, 'deleted_by': u.email or u.username},
+            )
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        instance.deleted_at = timezone.now()
+        instance.deleted_by = u
+        instance.save(update_fields=['deleted_at', 'deleted_by', 'updated_at'])
+        LeadEvent.objects.create(lead=instance, actor=u, event_type='trashed', message='Lead moved to Trash')
+        AuditLog.objects.create(
+            actor=u, action='lead_trash', target_type='CounsellingLead',
+            target_id=str(instance.id), details={'name': instance.name},
+        )
+        return Response({'id': instance.id, 'trashed': True})
+
+    @action(detail=True, methods=['post'], url_path='restore')
+    def restore(self, request, pk=None):
+        blocked = self._assert_owner_verified(request)
+        if blocked:
+            return blocked
+        u = request.user
+        instance = CounsellingLead.objects.filter(pk=pk, deleted_at__isnull=False).first()
+        if not instance:
+            return _no_store_resp({'error': 'Trashed lead not found.'}, status.HTTP_404_NOT_FOUND)
+        if not (u.is_superuser or u.is_staff):
+            owner = self._resolve_owner(u)
+            if not owner:
+                return _no_store_resp({'error': 'Permission denied.'}, status.HTTP_403_FORBIDDEN)
+            owned_col_ids = set(owner.registrations.filter(status='approved', college__isnull=False).values_list('college_id', flat=True)) | set(College.objects.filter(owner=u).values_list('id', flat=True))
+            owned_sch_ids = set(owner.registrations.filter(status='approved', boarding_school__isnull=False).values_list('boarding_school_id', flat=True)) | set(BoardingSchool.objects.filter(owner=u).values_list('id', flat=True))
+            if instance.assigned_owner_id != owner.id and instance.college_id not in owned_col_ids and instance.boarding_school_id not in owned_sch_ids:
+                return _no_store_resp({'error': 'Permission denied.'}, status.HTTP_403_FORBIDDEN)
+        instance.deleted_at = None
+        instance.deleted_by = None
+        instance.save(update_fields=['deleted_at', 'deleted_by', 'updated_at'])
+        LeadEvent.objects.create(lead=instance, actor=u, event_type='restored', message='Lead restored from Trash')
+        AuditLog.objects.create(
+            actor=u, action='lead_restore', target_type='CounsellingLead',
+            target_id=str(instance.id), details={'name': instance.name},
+        )
+        return Response({'id': instance.id, 'restored': True})
+
+    @action(detail=True, methods=['post'], url_path='revert-admission')
+    def revert_admission(self, request, pk=None):
+        blocked = self._assert_owner_verified(request)
+        if blocked:
+            return blocked
+        lead = self.get_object()
+        u = request.user
+        reason = str(request.data.get('reason') or 'Admission reverted').strip()
+        revert_to = str(request.data.get('revert_to') or 'follow_up').strip()
+        prev_stage = lead.stage
+        lead.stage = revert_to
+        if lead.commission_status in ('pending', 'paid'):
+            lead.commission_status = 'reversed'
+            lead.commission_reversal_reason = reason
+        lead.save(update_fields=['stage', 'commission_status', 'commission_reversal_reason', 'updated_at'])
+        LeadEvent.objects.create(
+            lead=lead, actor=u, event_type='admission_reverted',
+            message=f'Admission reverted ({prev_stage} -> {revert_to}): {reason}',
+        )
+        AuditLog.objects.create(
+            actor=u, action='revert_admission', target_type='CounsellingLead',
+            target_id=str(lead.id), details={'prev_stage': prev_stage, 'revert_to': revert_to, 'reason': reason, 'commission_status': lead.commission_status},
+        )
+        return Response({'id': lead.id, 'stage': lead.stage, 'commission_status': lead.commission_status, 'reason': reason})
+
+    @action(detail=False, methods=['get'], url_path='export')
+    def export_leads(self, request):
+        return self._handle_export(request)
+
+    def _handle_export(self, request):
+        blocked = self._assert_owner_verified(request)
+        if blocked:
+            return blocked
+        u = request.user
+        access = get_owner_plan_access(u)
+        owner = self._resolve_owner(u)
+        is_owner = access.get('is_owner', False)
+        if is_owner and (access['is_free'] or access.get('over_limit') or not access.get('export_allowed', True)):
+            return _no_store_resp(
+                {'error': 'Lead export is restricted by your current plan. Upgrade your plan to export unlocked leads.'},
+                status.HTTP_403_FORBIDDEN,
+            )
+        queryset = self.filter_queryset(self.get_queryset())
+        items = list(queryset[:2000])
+        unlocked_keys = self._unlocked_keys_for_owner(owner, access) if is_owner else set()
+        if is_owner and not access.get('unlimited'):
+            items = [inst for inst in items if build_unique_lead_key(inst) in unlocked_keys]
+        serialized = self.get_serializer(items, many=True).data
+        headers = ['ID', 'Name', 'Phone', 'Email', 'Institution', 'Billing Type', 'Priority', 'Source', 'Stage', 'Paid/Unpaid', 'Created At']
+        row_tuples = []
+        for row in serialized:
+            inst = row.get('college_name') or row.get('boarding_school_name') or row.get('stream_interest') or ''
+            row_tuples.append([
+                str(row.get('id', '')),
+                str(row.get('name', '')),
+                str(row.get('phone', '')),
+                str(row.get('email', '')),
+                str(inst),
+                str(row.get('billing_type', '')),
+                str(row.get('priority', '')),
+                str(row.get('source', '')),
+                str(row.get('stage', '')),
+                'Paid' if row.get('owner_is_paid') else 'Unpaid',
+                str(row.get('created_at', ''))[:19],
+            ])
+        fmt = request.query_params.get('format') or 'csv'
+        AuditLog.objects.create(
+            actor=u, action='lead_export', target_type='CounsellingLead',
+            target_id='bulk', details={'format': fmt, 'count': len(row_tuples)},
+        )
+        return export_rows_response(fmt, 'admissionquest_leads', 'AdmissionQuest Leads Export', headers, row_tuples, list(serialized))
+
     def list(self, request, *args, **kwargs):
+        blocked = self._assert_owner_verified(request)
+        if blocked:
+            return blocked
+        if request.query_params.get('export') or request.query_params.get('format') in ('csv', 'xlsx', 'excel', 'pdf', 'json'):
+            return self._handle_export(request)
         access = get_owner_plan_access(request.user)
         owner = self._resolve_owner(request.user)
         is_owner = access.get('is_owner', False)
-
-        if is_owner and (request.query_params.get('export') or request.query_params.get('format') == 'csv'):
-            if access['is_free'] or access.get('over_limit'):
-                return _no_store_resp(
-                    {'error': 'Lead export is restricted by your current plan lead allowance. Upgrade your plan to export student contact details.'},
-                    status.HTTP_403_FORBIDDEN,
-                )
 
         queryset = self.filter_queryset(self.get_queryset())
         total_received = queryset.count()
@@ -949,6 +1250,11 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
             'unlimited': access.get('unlimited', False),
             'over_limit': access.get('over_limit', False),
             'upgrade_required': access.get('upgrade_required', False),
+            'export_allowed': access.get('export_allowed', False),
+            'max_staff_accounts': access.get('max_staff_accounts', 1),
+            'is_trial': access.get('is_trial', False),
+            'owner_verified': access.get('owner_verified', True),
+            'owner_status': access.get('owner_status', 'approved'),
         }
 
         page = self.paginate_queryset(queryset)
@@ -975,14 +1281,46 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         u = self.request.user if self.request.user.is_authenticated else None
-        lead = serializer.save(user=u)
+        is_profile = bool(
+            serializer.validated_data.get('college')
+            or serializer.validated_data.get('boarding_school')
+            or 'profile' in str(serializer.validated_data.get('source') or '').lower()
+        )
+        auto_owner = serializer.validated_data.get('assigned_owner')
+        col = serializer.validated_data.get('college')
+        sch = serializer.validated_data.get('boarding_school')
+        if not auto_owner and col:
+            reg = InstitutionRegistration.objects.filter(college=col, status='approved').select_related('owner').first()
+            auto_owner = reg.owner if reg else (getattr(col.owner, 'owner_account', None) if col.owner_id else None)
+        if not auto_owner and sch:
+            reg = InstitutionRegistration.objects.filter(boarding_school=sch, status='approved').select_related('owner').first()
+            auto_owner = reg.owner if reg else (getattr(sch.owner, 'owner_account', None) if sch.owner_id else None)
+        lead = serializer.save(user=u, is_profile_counselling=is_profile, assigned_owner=auto_owner)
         inst_name = (
             lead.college.name if lead.college else
             (lead.boarding_school.name if lead.boarding_school else (lead.stream_interest or 'AdmissionQuest'))
         )
+        # Duplicate check (same phone/email + institution in last 30 days)
+        dup_note = ''
+        if lead.phone or lead.email:
+            dup_q = Q()
+            if lead.phone:
+                dup_q |= Q(phone=lead.phone)
+            if lead.email:
+                dup_q |= Q(email__iexact=lead.email)
+            existing_dup = CounsellingLead.objects.filter(
+                dup_q, deleted_at__isnull=True, is_merged=False,
+                college_id=lead.college_id, boarding_school_id=lead.boarding_school_id,
+            ).exclude(id=lead.id).order_by('-created_at').first()
+            if existing_dup:
+                dup_note = f' (Duplicate of Lead #{existing_dup.id})'
         # 1. Lead timeline event & in-app notifications (isolated so errors never block email delivery)
         try:
-            LeadEvent.objects.create(lead=lead, actor=u, event_type='created', message=f'Lead created via {lead.source}')
+            LeadEvent.objects.create(lead=lead, actor=u, event_type='created', message=f'Lead created via {lead.source}{dup_note}')
+            AuditLog.objects.create(
+                actor=u, action='lead_create', target_type='CounsellingLead',
+                target_id=str(lead.id), details={'institution': inst_name, 'profile_counselling': is_profile, 'billing_type': lead.billing_type},
+            )
             if u and not (u.is_superuser or u.is_staff):
                 UserNotification.objects.create(
                     user=u,
@@ -1271,6 +1609,26 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
         expected = hmac.new(key_secret.encode(), f'{order_id}|{payment_id}'.encode(), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(expected, signature):
             PaymentRecord.objects.filter(owner=owner, transaction_id=order_id).update(status='failed')
+            try:
+                if owner.user:
+                    UserNotification.objects.create(
+                        user=owner.user,
+                        title='Payment Failed',
+                        body=f'Your Razorpay payment for order {order_id} could not be verified. Your plan was not changed.',
+                        link='/owner/billing',
+                    )
+                    if owner.user.email:
+                        from accounts.email_service import send_email_message
+                        send_email_message(
+                            to_email=owner.user.email,
+                            subject='Payment Failed — AdmissionQuest',
+                            html_body=f'<p>Hello {owner.organization_name},</p><p>Your payment attempt for order <strong>{order_id}</strong> failed verification. No plan changes were made.</p>',
+                            text_body=f'Payment attempt for order {order_id} failed verification.',
+                            template_key='payment_failed',
+                            sent_by=request.user,
+                        )
+            except Exception:
+                pass
             return Response({'error': 'Razorpay payment signature verification failed.'}, status=status.HTTP_400_BAD_REQUEST)
 
         pay = PaymentRecord.objects.filter(owner=owner, transaction_id=order_id).order_by('-id').first()
@@ -1356,6 +1714,85 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
             'invoice_number': inv.invoice_number,
             'plan': plan.name,
         }, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=['post'], url_path='admin-adjust')
+    @transaction.atomic
+    def admin_adjust(self, request):
+        """Super Admin: change owner plan (upgrade/downgrade), override lead limit, or extend trial/expiry."""
+        if not (request.user.is_superuser or request.user.is_staff):
+            return Response({'error': 'Super Admin access required.'}, status=status.HTTP_403_FORBIDDEN)
+        owner_id = request.data.get('owner_id')
+        owner = InstitutionOwner.objects.filter(pk=owner_id).select_related('user').first()
+        if not owner:
+            return Response({'error': 'Owner not found.'}, status=status.HTTP_404_NOT_FOUND)
+        plan_id = request.data.get('plan_id')
+        custom_max_leads = request.data.get('custom_max_leads')
+        extend_days = request.data.get('extend_days')
+        is_trial = request.data.get('is_trial')
+
+        sub = (
+            InstitutionSubscription.objects.filter(owner=owner, status='active')
+            .select_related('plan')
+            .order_by('-expires_at', '-id')
+            .first()
+        )
+        if plan_id:
+            plan = SubscriptionPlan.objects.filter(pk=plan_id).first()
+            if not plan:
+                return Response({'error': 'Plan not found.'}, status=status.HTTP_404_NOT_FOUND)
+            InstitutionSubscription.objects.filter(owner=owner, status='active').update(status='expired')
+            days = int(extend_days) if extend_days is not None else (30 if plan.billing_cycle == 'monthly' else (90 if plan.billing_cycle == 'quarterly' else 365))
+            sub = InstitutionSubscription.objects.create(
+                owner=owner,
+                plan=plan,
+                status='active',
+                expires_at=timezone.now() + timedelta(days=max(1, days)),
+                custom_max_leads=int(custom_max_leads) if custom_max_leads not in (None, '') else None,
+                is_trial=bool(is_trial) if is_trial is not None else (plan.trial_days > 0),
+            )
+        elif sub:
+            fields = []
+            if custom_max_leads not in (None, ''):
+                sub.custom_max_leads = int(custom_max_leads)
+                fields.append('custom_max_leads')
+            if extend_days not in (None, ''):
+                base = sub.expires_at if (sub.expires_at and sub.expires_at > timezone.now()) else timezone.now()
+                sub.expires_at = base + timedelta(days=int(extend_days))
+                fields.append('expires_at')
+            if is_trial is not None:
+                sub.is_trial = bool(is_trial)
+                fields.append('is_trial')
+            if fields:
+                sub.save(update_fields=fields)
+        else:
+            return Response({'error': 'Provide plan_id to assign a plan to this owner.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        AuditLog.objects.create(
+            actor=request.user,
+            action='admin_plan_adjust',
+            target_type='InstitutionOwner',
+            target_id=str(owner.id),
+            details={
+                'plan': sub.plan.name if sub.plan else '',
+                'custom_max_leads': sub.custom_max_leads,
+                'expires_at': sub.expires_at.isoformat() if sub.expires_at else None,
+                'is_trial': sub.is_trial,
+            },
+        )
+        if owner.user:
+            UserNotification.objects.create(
+                user=owner.user,
+                title=f'Subscription Updated by Admin: {sub.plan.name}',
+                body=f'Your plan ({sub.plan.name}) was updated. Valid until {sub.expires_at.strftime("%d %b %Y") if sub.expires_at else "Unlimited"}.',
+                link='/owner/billing',
+            )
+        return Response({
+            'status': 'updated',
+            'subscription_id': sub.id,
+            'plan': sub.plan.name,
+            'custom_max_leads': sub.custom_max_leads,
+            'expires_at': sub.expires_at.isoformat() if sub.expires_at else None,
+        })
 
     @action(detail=False, methods=['post'], url_path='test-checkout')
     @transaction.atomic

@@ -610,6 +610,18 @@ class CounsellingLead(models.Model):
     next_followup_at = models.DateTimeField(null=True, blank=True, db_index=True)
     user = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='submitted_leads')
     notes = models.TextField(blank=True, default='')
+    billing_type = models.CharField(max_length=24, default='subscription', db_index=True)
+    is_profile_counselling = models.BooleanField(default=False, db_index=True)
+    lead_price_inr = models.IntegerField(default=0)
+    commission_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    commission_amount_inr = models.IntegerField(default=0)
+    commission_status = models.CharField(max_length=24, default='none', db_index=True)
+    commission_reversal_reason = models.TextField(blank=True, default='')
+    admission_proof = models.CharField(max_length=500, blank=True, default='')
+    referrer_name = models.CharField(max_length=120, blank=True, default='')
+    referral_reward = models.CharField(max_length=120, blank=True, default='')
+    deleted_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    deleted_by = models.ForeignKey('auth.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='deleted_leads')
     is_merged = models.BooleanField(default=False, db_index=True)
     merged_into = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='merged_children')
     first_responded_at = models.DateTimeField(null=True, blank=True)
@@ -805,6 +817,9 @@ class SubscriptionPlan(models.Model):
     max_leads = models.IntegerField(default=100)
     featured_boost = models.BooleanField(default=False)
     analytics_access = models.BooleanField(default=True)
+    export_allowed = models.BooleanField(default=True)
+    max_staff_accounts = models.IntegerField(default=3)
+    trial_days = models.IntegerField(default=0)
     description = models.TextField(blank=True, default='')
     features = models.JSONField(default=list, blank=True)
     is_active = models.BooleanField(default=True, db_index=True)
@@ -834,6 +849,8 @@ class InstitutionSubscription(models.Model):
     started_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(null=True, blank=True)
     auto_renew = models.BooleanField(default=True)
+    custom_max_leads = models.IntegerField(null=True, blank=True)
+    is_trial = models.BooleanField(default=False)
 
     class Meta:
         db_table = 'institution_subscriptions'
@@ -865,6 +882,24 @@ class OwnerLeadAccess(models.Model):
         indexes = [
             models.Index(fields=['owner', 'subscription']),
             models.Index(fields=['owner', 'lead']),
+        ]
+
+
+class PlanAlertLog(models.Model):
+    """Deduplicated alert ledger for 80%/100% lead usage and 7d/1d expiry notifications."""
+
+    owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.CASCADE, related_name='plan_alerts')
+    subscription = models.ForeignKey(InstitutionSubscription, on_delete=models.CASCADE, null=True, blank=True, related_name='plan_alerts')
+    alert_key = models.CharField(max_length=64, db_index=True)
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'plan_alert_logs'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['owner', 'subscription', 'alert_key'],
+                name='uniq_owner_sub_alert_key',
+            ),
         ]
 
 

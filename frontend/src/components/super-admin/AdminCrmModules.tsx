@@ -857,6 +857,33 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
                   </span>
                 </td>
                 <td className="px-3 py-2 text-right space-x-2 whitespace-nowrap">
+                  {mode === 'owners' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await api.post(`/auth/owners/${r.id}/approve/`);
+                          setMsg(`Verified ${r.organization_name || r.email}.`);
+                          load();
+                        }}
+                        className="text-emerald-700 hover:underline font-semibold cursor-pointer"
+                      >
+                        Verify
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const reason = window.prompt('Rejection reason:') || 'Details incomplete';
+                          await api.post(`/auth/owners/${r.id}/reject/`, { reason });
+                          setMsg(`Rejected ${r.organization_name || r.email}.`);
+                          load();
+                        }}
+                        className="text-amber-700 hover:underline font-semibold cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleImpersonate(r)}
@@ -900,9 +927,11 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
 /* ------------------------------------------------------------------ */
 /* 4. ALL-SECTIONS LEADS SEGREGATION & TEAM CRM                        */
 /* ------------------------------------------------------------------ */
-export const LeadsSegregationAdmin: React.FC = () => {
+export const LeadsSegregationAdmin: React.FC<{ defaultTab?: 'all' | 'free_counselling' | 'profiles' | 'contacted' | 'converted' | 'sla_reports' }> = ({ defaultTab = 'all' }) => {
   const [leads, setLeads] = useState<any[]>([]);
-  const [filterTab, setFilterTab] = useState<'all' | 'free_counselling' | 'profiles' | 'contacted' | 'converted' | 'sla_reports'>('all');
+  const [filterTab, setFilterTab] = useState<'all' | 'free_counselling' | 'profiles' | 'contacted' | 'converted' | 'sla_reports'>(defaultTab);
+  const [paidFilter, setPaidFilter] = useState<'all' | 'paid' | 'unpaid'>('all');
+  const [trashedOnly, setTrashedOnly] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedLeadIds, setSelectedLeadIds] = useState<number[]>([]);
   const [bulkStage, setBulkStage] = useState('contacted');
@@ -913,7 +942,7 @@ export const LeadsSegregationAdmin: React.FC = () => {
   const load = useCallback(async () => {
     try {
       const [res, rep, own] = await Promise.all([
-        api.get('/leads/?page_size=200'),
+        api.get(`/leads/?page_size=200${trashedOnly ? '&trashed=1' : ''}`),
         api.get('/leads-crm/reports/').catch(() => ({ data: null })),
         api.get('/institution-plans/?filter=all').catch(() => ({ data: { results: [] } })),
       ]);
@@ -921,7 +950,7 @@ export const LeadsSegregationAdmin: React.FC = () => {
       if (rep.data) setReports(rep.data);
       setOwners(own.data?.results || []);
     } catch {}
-  }, []);
+  }, [trashedOnly]);
 
   useEffect(() => {
     load();
@@ -933,22 +962,46 @@ export const LeadsSegregationAdmin: React.FC = () => {
     setMsg(`Updated lead #${id}.`);
   };
 
-  const deleteLead = async (id: number) => {
-    if (!window.confirm('Delete this lead record?')) return;
-    await api.delete(`/leads/${id}/`);
+  const deleteLead = async (id: number, permanent = false) => {
+    if (permanent) {
+      if (!window.confirm('Permanently delete this lead forever? History will retain this action.')) return;
+      await api.delete(`/leads/${id}/?permanent=1`);
+      setMsg(`Lead #${id} permanently deleted.`);
+    } else {
+      if (!window.confirm('Move this lead to Trash?')) return;
+      await api.delete(`/leads/${id}/`);
+      setMsg(`Lead #${id} moved to Trash.`);
+    }
     setLeads((prev) => prev.filter((l) => l.id !== id));
   };
 
+  const restoreLead = async (id: number) => {
+    await api.post(`/leads/${id}/restore/`);
+    setLeads((prev) => prev.filter((l) => l.id !== id));
+    setMsg(`Lead #${id} restored from Trash.`);
+  };
+
+  const downloadExport = async (fmt: 'csv' | 'xlsx' | 'pdf' | 'json') => {
+    const res = await api.get(`/leads/export/?format=${fmt}${filterTab === 'profiles' ? '&profile_only=1' : ''}`, { responseType: 'blob' });
+    const url = URL.createObjectURL(res.data);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `admissionquest_leads.${fmt}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const filtered = leads.filter((l) => {
-    const src = String(l.source || '').toLowerCase();
     const stg = String(l.stage || 'new').toLowerCase();
-    if (filterTab === 'free_counselling' && !src.includes('counselling') && !src.includes('website')) return false;
-    if (filterTab === 'profiles' && !l.college && !l.boarding_school) return false;
+    if (filterTab === 'free_counselling' && (l.college || l.boarding_school || l.is_profile_counselling)) return false;
+    if (filterTab === 'profiles' && !l.college && !l.boarding_school && !l.is_profile_counselling) return false;
     if (filterTab === 'contacted' && stg !== 'contacted' && stg !== 'callback_scheduled') return false;
     if (filterTab === 'converted' && stg !== 'converted' && stg !== 'enrolled') return false;
+    if (paidFilter === 'paid' && !l.owner_is_paid) return false;
+    if (paidFilter === 'unpaid' && l.owner_is_paid) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
-      return `${l.name} ${l.phone} ${l.email} ${l.stream_interest} ${l.assigned_to || ''}`.toLowerCase().includes(q);
+      return `${l.name} ${l.phone} ${l.email} ${l.stream_interest} ${l.college_name || ''} ${l.boarding_school_name || ''} ${l.assigned_to || ''}`.toLowerCase().includes(q);
     }
     return true;
   });
@@ -967,8 +1020,25 @@ export const LeadsSegregationAdmin: React.FC = () => {
             <h2 className="text-base font-bold text-slate-900">Student Enquiries, Leads Segregation &amp; Team CRM</h2>
             <p className="text-xs text-slate-500">All leads from Free Counselling, College Profiles &amp; Boarding School Profiles — segregate contacted vs successfully got leads.</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {msg && <span className="text-xs px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 font-semibold">{msg}</span>}
+            {(['xlsx', 'csv', 'pdf', 'json'] as const).map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                onClick={() => downloadExport(fmt)}
+                className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 uppercase cursor-pointer"
+              >
+                {fmt}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setTrashedOnly((t) => !t)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${trashedOnly ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-300'}`}
+            >
+              {trashedOnly ? 'Viewing Trash' : 'Trash'}
+            </button>
             <DataActionsBar rows={filtered} filename="admissionquest_all_leads" title="All Leads CRM" onRefresh={load} />
           </div>
         </div>
@@ -993,7 +1063,7 @@ export const LeadsSegregationAdmin: React.FC = () => {
             {[
               ['all', `All Enquiries (${totalCount})`],
               ['free_counselling', `Free Counselling (${freeCount})`],
-              ['profiles', 'Institution Profiles'],
+              ['profiles', 'Profile Counselling Leads'],
               ['contacted', `Contacted (${contactedCount})`],
               ['converted', `Successfully Got Lead (${convertedCount})`],
               ['sla_reports', 'SLA & Analytics Reports'],
@@ -1009,6 +1079,15 @@ export const LeadsSegregationAdmin: React.FC = () => {
                 {label}
               </button>
             ))}
+            <select
+              value={paidFilter}
+              onChange={(e) => setPaidFilter(e.target.value as any)}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white text-slate-700"
+            >
+              <option value="all">All (Paid &amp; Unpaid)</option>
+              <option value="paid">Paid Owners Only</option>
+              <option value="unpaid">Unpaid / Free Only</option>
+            </select>
           </div>
           <input
             value={search}
@@ -1182,8 +1261,13 @@ export const LeadsSegregationAdmin: React.FC = () => {
                       <div className="text-[11px] text-slate-600">{l.phone} {l.email ? `· ${l.email}` : ''}</div>
                     </td>
                     <td className="px-3 py-2">
-                      <div className="text-slate-800 font-medium">{l.stream_interest || '—'}</div>
-                      <div className="text-[10px] text-slate-500">{l.college_name || l.source || 'Website'}</div>
+                      <div className="text-slate-800 font-medium">{l.college_name || l.boarding_school_name || l.stream_interest || '—'}</div>
+                      <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                        <span className="text-[10px] text-slate-500">{l.source || 'Website'} · {l.billing_type || 'subscription'}</span>
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${l.owner_is_paid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                          {l.owner_is_paid ? 'Paid' : 'Unpaid'}
+                        </span>
+                      </div>
                     </td>
                     <td className="px-3 py-2">
                       <select
@@ -1220,8 +1304,15 @@ export const LeadsSegregationAdmin: React.FC = () => {
                         className="w-40 border border-slate-200 rounded px-2 py-1 text-xs"
                       />
                     </td>
-                    <td className="px-3 py-2 text-right">
-                      <button type="button" onClick={() => deleteLead(l.id)} className="text-rose-600 hover:underline text-xs">Delete</button>
+                    <td className="px-3 py-2 text-right space-x-2 whitespace-nowrap">
+                      {trashedOnly ? (
+                        <>
+                          <button type="button" onClick={() => restoreLead(l.id)} className="text-emerald-700 hover:underline text-xs font-semibold cursor-pointer">Restore</button>
+                          <button type="button" onClick={() => deleteLead(l.id, true)} className="text-rose-700 hover:underline text-xs font-semibold cursor-pointer">Delete Forever</button>
+                        </>
+                      ) : (
+                        <button type="button" onClick={() => deleteLead(l.id, false)} className="text-rose-600 hover:underline text-xs cursor-pointer">Trash</button>
+                      )}
                     </td>
                   </tr>
                 ))

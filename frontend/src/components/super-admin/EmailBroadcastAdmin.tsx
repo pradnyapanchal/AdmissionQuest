@@ -125,7 +125,7 @@ export const EmailBroadcastAdmin: React.FC = () => {
   });
   const [campaigns, setCampaigns] = useState<BroadcastCampaign[]>([]);
   const [settings, setSettings] = useState<any>({
-    batch_size: 20,
+    batch_size: 15,
     batch_delay_minutes: 5,
     daily_limit: 300,
     max_retries: 3,

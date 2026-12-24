@@ -34,7 +34,7 @@ def get_broadcast_settings() -> EmailBroadcastSettings:
     if obj:
         return obj
     return EmailBroadcastSettings.objects.create(
-        batch_size=20,
+        batch_size=15,
         batch_delay_minutes=5,
         daily_limit=300,
         max_retries=3,
@@ -275,7 +275,7 @@ def process_due_broadcast_batches() -> int:
                     campaign.started_at = now
                 campaign.save(update_fields=['status', 'started_at', 'updated_at'])
 
-            batch_limit = max(1, int(campaign.batch_size or cfg.batch_size or 20))
+            batch_limit = max(1, int(campaign.batch_size or cfg.batch_size or 15))
             delay_mins = max(1, int(campaign.batch_delay_minutes or cfg.batch_delay_minutes or 5))
 
             pending_rows = list(

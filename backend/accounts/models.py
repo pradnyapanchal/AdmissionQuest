@@ -34,6 +34,7 @@ class InstitutionOwner(models.Model):
     STATUS_CHOICES = [
         ('pending', 'Pending Approval'),
         ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
         ('suspended', 'Suspended'),
     ]
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='owner_account')
@@ -42,6 +43,8 @@ class InstitutionOwner(models.Model):
     designation = models.CharField(max_length=120, blank=True, default='Director / Admissions Head')
     status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='pending', db_index=True)
     is_verified = models.BooleanField(default=False)
+    rejection_reason = models.TextField(blank=True, default='')
+    verified_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -563,7 +566,7 @@ class NotificationSetting(models.Model):
 class EmailBroadcastSettings(models.Model):
     """Configurable rate-limit and provider daily-cap settings for bulk email broadcasts."""
 
-    batch_size = models.PositiveIntegerField(default=20)
+    batch_size = models.PositiveIntegerField(default=15)
     batch_delay_minutes = models.PositiveIntegerField(default=5)
     daily_limit = models.PositiveIntegerField(default=300)
     max_retries = models.PositiveIntegerField(default=3)
@@ -596,7 +599,7 @@ class EmailBroadcastCampaign(models.Model):
     audience_filters = models.JSONField(default=dict, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft', db_index=True)
     scheduled_at = models.DateTimeField(null=True, blank=True, db_index=True)
-    batch_size = models.PositiveIntegerField(default=20)
+    batch_size = models.PositiveIntegerField(default=15)
     batch_delay_minutes = models.PositiveIntegerField(default=5)
     total_recipients = models.PositiveIntegerField(default=0)
     sent_count = models.PositiveIntegerField(default=0)

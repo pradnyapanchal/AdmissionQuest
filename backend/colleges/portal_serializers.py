@@ -34,6 +34,34 @@ class EnhancedLeadSerializer(serializers.ModelSerializer):
     college_slug = serializers.CharField(source='college.slug', read_only=True, default='')
     boarding_school_slug = serializers.CharField(source='boarding_school.slug', read_only=True, default='')
     assigned_staff_name = serializers.CharField(source='assigned_staff.name', read_only=True, default='')
+    owner_is_paid = serializers.SerializerMethodField()
+    owner_plan_name = serializers.SerializerMethodField()
+
+    def _get_owner_sub(self, obj):
+        from django.utils import timezone
+        from django.db.models import Q
+        owner = obj.assigned_owner
+        if not owner and obj.college_id and getattr(obj.college, 'owner_id', None):
+            owner = getattr(obj.college.owner, 'owner_account', None)
+        if not owner and obj.boarding_school_id and getattr(obj.boarding_school, 'owner_id', None):
+            owner = getattr(obj.boarding_school.owner, 'owner_account', None)
+        if not owner:
+            return None
+        now = timezone.now()
+        return (
+            InstitutionSubscription.objects.filter(owner=owner, status='active', plan__price_inr__gt=0)
+            .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=now))
+            .select_related('plan')
+            .order_by('-expires_at', '-id')
+            .first()
+        )
+
+    def get_owner_is_paid(self, obj) -> bool:
+        return bool(self._get_owner_sub(obj))
+
+    def get_owner_plan_name(self, obj) -> str:
+        sub = self._get_owner_sub(obj)
+        return sub.plan.name if (sub and sub.plan) else 'Free / Unpaid'
 
     def to_internal_value(self, data):
         if isinstance(data, dict):

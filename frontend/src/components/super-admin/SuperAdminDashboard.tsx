@@ -160,6 +160,7 @@ type TabId =
   | 'all-institutions-full'
   | 'bdm-leads'
   | 'counsellor-leads'
+  | 'profile-counselling'
   | 'staff-management'
   | 'school-seo'
   | 'email-templates'
@@ -945,6 +946,7 @@ export const SuperAdminDashboard: React.FC = () => {
     { id: 'cms', label: 'Website Studio (Brand & Theme)', group: 'Site Settings & Security' },
     { id: 'email-templates', label: 'Email Templates & Broadcasting', group: 'Site Settings & Security' },
     { id: 'leads', label: 'All Enquiries & Leads', group: 'Leads & Admissions' },
+    { id: 'profile-counselling', label: 'Profile Counselling Leads (Paid/Unpaid)', group: 'Leads & Admissions' },
     { id: 'owners', label: 'Institution Owners & Plans', group: 'Users, Owners & Support' },
     { id: 'users', label: 'Students & Registered Users', group: 'Users, Owners & Support' },
     { id: 'manage-reviews', label: 'Reviews & Ratings', group: 'Approvals & Moderation' },
@@ -2817,6 +2819,7 @@ export const SuperAdminDashboard: React.FC = () => {
         </div>
 
         {tab === 'leads' && <div className="space-y-4"><LeadsSegregationAdmin /></div>}
+        {tab === 'profile-counselling' && <div className="space-y-4"><LeadsSegregationAdmin defaultTab="profiles" /></div>}
         {tab === 'photo-queue' && <div className="space-y-4"><PhotoQueueAdmin /></div>}
         {tab === 'watermark' && <div className="space-y-4"><WatermarkStudioAdmin /></div>}
         {tab === 'owners' && <div className="space-y-4"><OwnersUsersAdmin mode="owners" /></div>}

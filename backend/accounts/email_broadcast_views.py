@@ -115,7 +115,7 @@ class EmailBroadcastAudiencePreviewView(APIView):
         res = filter_owner_recipients(filters)
         cfg = get_broadcast_settings()
         count = res['count']
-        batch_size = max(1, int(request.data.get('batch_size') or cfg.batch_size or 20))
+        batch_size = max(1, int(request.data.get('batch_size') or cfg.batch_size or 15))
         delay_mins = max(1, int(request.data.get('batch_delay_minutes') or cfg.batch_delay_minutes or 5))
         batches = max(1, (count + batch_size - 1) // batch_size) if count > 0 else 0
         est_minutes = max(0, (batches - 1) * delay_mins) if batches > 1 else 0
@@ -158,7 +158,7 @@ class EmailBroadcastCampaignViewSet(viewsets.ModelViewSet):
             created_by=self.request.user,
             status=init_status,
             scheduled_at=scheduled_dt,
-            batch_size=int(self.request.data.get('batch_size') or cfg.batch_size or 20),
+            batch_size=int(self.request.data.get('batch_size') or cfg.batch_size or 15),
             batch_delay_minutes=int(self.request.data.get('batch_delay_minutes') or cfg.batch_delay_minutes or 5),
             next_run_at=timezone.now() if init_status == 'running' else scheduled_dt,
             started_at=timezone.now() if init_status == 'running' else None,

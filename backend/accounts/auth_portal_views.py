@@ -643,16 +643,25 @@ class InstitutionOwnerViewSet(viewsets.ModelViewSet):
         owner = self.get_object()
         owner.status = 'approved'
         owner.is_verified = True
-        owner.save(update_fields=['status', 'is_verified', 'updated_at'])
+        owner.rejection_reason = ''
+        owner.verified_at = timezone.now()
+        owner.save(update_fields=['status', 'is_verified', 'rejection_reason', 'verified_at', 'updated_at'])
         if owner.user and not owner.user.is_active:
             owner.user.is_active = True
             owner.user.save(update_fields=['is_active'])
+        AuditLog.objects.create(
+            actor=request.user,
+            action='verify_owner',
+            target_type='InstitutionOwner',
+            target_id=str(owner.id),
+            details={'status': 'approved', 'organization': owner.organization_name},
+        )
         if owner.user:
             UserNotification.objects.create(
                 user=owner.user,
-                title=f'Partner Account Approved: {owner.organization_name}',
-                body='Your institution owner account is approved! You can now sign in to your Owner Panel.',
-                link='/owner/dashboard',
+                title=f'Verified Partner Badge Granted: {owner.organization_name}',
+                body='Your institution owner account is verified! You can now view and manage platform leads in your Owner Panel.',
+                link='/owner/leads',
             )
         target_email = (owner.user.email if owner.user else '').strip()
         if target_email:
@@ -662,11 +671,81 @@ class InstitutionOwnerViewSet(viewsets.ModelViewSet):
                 context={
                     'owner_name': (owner.user.get_full_name() or owner.user.username) if owner.user else owner.organization_name,
                     'college_name': owner.organization_name or 'Your Institution',
-                    'profile_url': 'https://admissionquest.vercel.app/owner/dashboard',
+                    'profile_url': 'https://www.admissionquest.com/owner/dashboard',
                 },
                 sent_by=request.user,
             )
-        return Response({'status': 'approved', 'email_notified': bool(target_email)})
+        return Response({'status': 'approved', 'is_verified': True, 'email_notified': bool(target_email)})
+
+    @action(detail=True, methods=['post'], url_path='reject')
+    def reject(self, request, pk=None):
+        owner = self.get_object()
+        reason = str(request.data.get('reason') or '').strip() or 'Verification details did not meet platform requirements.'
+        owner.status = 'rejected'
+        owner.is_verified = False
+        owner.rejection_reason = reason
+        owner.save(update_fields=['status', 'is_verified', 'rejection_reason', 'updated_at'])
+        AuditLog.objects.create(
+            actor=request.user,
+            action='reject_owner',
+            target_type='InstitutionOwner',
+            target_id=str(owner.id),
+            details={'status': 'rejected', 'reason': reason, 'organization': owner.organization_name},
+        )
+        if owner.user:
+            UserNotification.objects.create(
+                user=owner.user,
+                title=f'Verification Rejected: {owner.organization_name}',
+                body=f'Your owner verification was rejected: {reason}',
+                link='/owner/profile',
+            )
+        target_email = (owner.user.email if owner.user else '').strip()
+        if target_email:
+            from .email_service import send_email_message
+            send_email_message(
+                to_email=target_email,
+                subject=f'Owner Verification Update — {owner.organization_name}',
+                html_body=f'<p>Hello {owner.organization_name},</p><p>Your owner verification request was rejected for the following reason:</p><p><strong>{reason}</strong></p><p>Please update your profile details and contact support for re-verification.</p>',
+                text_body=f'Your owner verification request was rejected: {reason}',
+                template_key='owner_rejected',
+                sent_by=request.user,
+            )
+        return Response({'status': 'rejected', 'is_verified': False, 'reason': reason, 'email_notified': bool(target_email)})
+
+    @action(detail=True, methods=['post'], url_path='suspend')
+    def suspend(self, request, pk=None):
+        owner = self.get_object()
+        reason = str(request.data.get('reason') or '').strip() or 'Account suspended by Super Admin.'
+        owner.status = 'suspended'
+        owner.is_verified = False
+        owner.rejection_reason = reason
+        owner.save(update_fields=['status', 'is_verified', 'rejection_reason', 'updated_at'])
+        AuditLog.objects.create(
+            actor=request.user,
+            action='suspend_owner',
+            target_type='InstitutionOwner',
+            target_id=str(owner.id),
+            details={'status': 'suspended', 'reason': reason, 'organization': owner.organization_name},
+        )
+        if owner.user:
+            UserNotification.objects.create(
+                user=owner.user,
+                title=f'Account Suspended: {owner.organization_name}',
+                body=f'Your owner account has been suspended: {reason}',
+                link='/owner/support',
+            )
+        target_email = (owner.user.email if owner.user else '').strip()
+        if target_email:
+            from .email_service import send_email_message
+            send_email_message(
+                to_email=target_email,
+                subject=f'Owner Account Suspended — {owner.organization_name}',
+                html_body=f'<p>Hello {owner.organization_name},</p><p>Your owner account has been suspended: <strong>{reason}</strong></p>',
+                text_body=f'Your owner account has been suspended: {reason}',
+                template_key='owner_suspended',
+                sent_by=request.user,
+            )
+        return Response({'status': 'suspended', 'is_verified': False, 'reason': reason, 'email_notified': bool(target_email)})
 
 
 class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
