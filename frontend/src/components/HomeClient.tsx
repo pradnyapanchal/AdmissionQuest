@@ -234,10 +234,36 @@ export const HomeClient: React.FC<{
     window.addEventListener('pageshow', onRestore);
     document.addEventListener('visibilitychange', onRestore);
 
+    // Ensure every marquee pauses on hover, focus, or mobile/desktop card click/touch
+    const onMarqueeTouchOrClick = (ev: Event) => {
+      const target = ev.target as HTMLElement | null;
+      const mq = target?.closest?.('.aq-marquee, .hx-mq') as HTMLElement | null;
+      document.querySelectorAll('.aq-marquee.is-paused, .hx-mq.is-paused').forEach((el) => {
+        if (el !== mq) el.classList.remove('is-paused');
+      });
+      if (!mq) return;
+      if (ev.type === 'pointerdown' || ev.type === 'touchstart') {
+        mq.classList.add('is-paused');
+        return;
+      }
+      if (ev.type === 'click') {
+        const insideLink = Boolean(target?.closest?.('a[href], button'));
+        if (!insideLink) {
+          mq.classList.toggle('is-paused');
+        } else {
+          mq.classList.add('is-paused');
+        }
+      }
+    };
+    document.addEventListener('pointerdown', onMarqueeTouchOrClick, { passive: true });
+    document.addEventListener('click', onMarqueeTouchOrClick, true);
+
     return () => {
       cancelled = true;
       if (timerId) clearTimeout(timerId);
       if (cleanupGirlFx) cleanupGirlFx();
+      document.removeEventListener('pointerdown', onMarqueeTouchOrClick);
+      document.removeEventListener('click', onMarqueeTouchOrClick, true);
       document.removeEventListener('click', saveScrollOnLinkClick, true);
       window.removeEventListener('popstate', onRestore);
       window.removeEventListener('pageshow', onRestore);
@@ -1284,9 +1310,13 @@ export const HomeClient: React.FC<{
                 <div
                   key={`${b.slug}-${idx}`}
                   aria-hidden={isClone || undefined}
-                  className="shrink-0 w-[260px] sm:w-[285px] rounded-2xl bg-gradient-to-br from-white via-[#f8fbff] to-[#ebf3ff] border border-[#bfdbfe] hover:border-[#1d4ed8] p-5 shadow-sm hover:shadow-xl hover:shadow-[#1d4ed8]/10 transition-all duration-300 flex flex-col justify-between gap-4"
+                  onClick={(e) => {
+                    const mq = (e.currentTarget as HTMLElement).closest('.aq-marquee');
+                    if (mq) mq.classList.add('is-paused');
+                  }}
+                  className="shrink-0 w-[260px] sm:w-[285px] rounded-2xl bg-gradient-to-br from-white via-[#f8fbff] to-[#ebf3ff] border border-[#bfdbfe] hover:border-[#1d4ed8] p-5 shadow-sm hover:shadow-xl hover:shadow-[#1d4ed8]/10 transition-all duration-300 flex flex-col justify-between gap-4 cursor-pointer"
                 >
-                  <Link href={`/affiliated/${b.slug}/state`} tabIndex={isClone ? -1 : undefined} className="no-underline group block">
+                  <div className="block">
                     <div className="flex items-start justify-between gap-2">
                       <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[10px] font-bold uppercase tracking-wider text-[#1d4ed8]">
                         Affiliated Board
@@ -1296,15 +1326,17 @@ export const HomeClient: React.FC<{
                       </span>
                     </div>
                     <h3
-                      className="text-xl font-extrabold text-[#0b1e4d] group-hover:text-[#1d4ed8] transition-colors mt-3 mb-1"
+                      className="text-xl font-extrabold text-[#0b1e4d] hover:text-[#1d4ed8] transition-colors mt-3 mb-1"
                       style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
                     >
-                      {b.name} Boarding Schools
+                      <Link href={`/affiliated/${b.slug}/state`} tabIndex={isClone ? -1 : undefined} className="no-underline text-inherit hover:text-[#1d4ed8]">
+                        {b.name} Boarding Schools
+                      </Link>
                     </h3>
                     <p className="text-xs text-[#4d6288] m-0">
                       State-wise &amp; city-wise {b.name} residential campuses
                     </p>
-                  </Link>
+                  </div>
                   <div className="flex items-center gap-2 pt-2 border-t border-[#dbeafe]">
                     <Link
                       href={`/affiliated/${b.slug}/state`}

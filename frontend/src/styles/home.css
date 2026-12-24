@@ -699,7 +699,7 @@ header .gs .ar{display:none!important}
 .hx-mq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 .hx-tr{display:flex;width:max-content;animation:hxm var(--t,40s) linear infinite}
 .hx-mq.r .hx-tr{animation-direction:reverse}
-.hx-mq:hover .hx-tr,.hx-mq:focus-within .hx-tr{animation-play-state:paused}
+.hx-mq:hover .hx-tr,.hx-mq:focus-within .hx-tr,.hx-mq:active .hx-tr,.hx-mq.is-paused .hx-tr{animation-play-state:paused !important}
 .hx-cp{display:flex;gap:8px;padding-right:8px}
 @keyframes hxm{to{transform:translateX(-12.5%)}}
 .hx-g{perspective:1000px}
@@ -869,9 +869,19 @@ html{scroll-padding-top:calc(var(--nvh,60px) + var(--jh,46px))}
   width:max-content;
   animation:aqMarqueeRight 90s linear infinite;
 }
+#hx-boards.aq-marquee:hover .aq-marquee-track-left,
+#hx-boards.aq-marquee:focus-within .aq-marquee-track-left,
+#hx-boards.aq-marquee:active .aq-marquee-track-left,
+#hx-boards.aq-marquee.is-paused .aq-marquee-track-left,
 .aq-marquee:hover .aq-marquee-track-left,
-.aq-marquee:hover .aq-marquee-track-right{
-  animation-play-state:paused;
+.aq-marquee:hover .aq-marquee-track-right,
+.aq-marquee:focus-within .aq-marquee-track-left,
+.aq-marquee:focus-within .aq-marquee-track-right,
+.aq-marquee:active .aq-marquee-track-left,
+.aq-marquee:active .aq-marquee-track-right,
+.aq-marquee.is-paused .aq-marquee-track-left,
+.aq-marquee.is-paused .aq-marquee-track-right{
+  animation-play-state:paused !important;
 }
 .aq-state-card{
   width:215px;
