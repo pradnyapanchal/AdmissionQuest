@@ -17,8 +17,10 @@ class AdmissionQuestLeadWorkflowTests(TestCase):
         self.user_b = User.objects.create_user('owner_b_test_wf', 'ownerb_wf@aq.test', 'Pass@12345')
         self.owner_a = InstitutionOwner.objects.create(user=self.user_a, organization_name='School A WF', status='pending', is_verified=False)
         self.owner_b = InstitutionOwner.objects.create(user=self.user_b, organization_name='School B WF', status='approved', is_verified=True)
-        self.school_a = BoardingSchool.objects.create(name='Alpha Boarding WF', slug='alpha-boarding-wf', city='Dehradun', state='Uttarakhand', owner=self.user_a)
-        self.school_b = BoardingSchool.objects.create(name='Beta Boarding WF', slug='beta-boarding-wf', city='Pune', state='Maharashtra', owner=self.user_b)
+        self.school_a = BoardingSchool.objects.create(name='Alpha Boarding WF', slug='alpha-boarding-wf', city='Dehradun', state='Uttarakhand')
+        self.school_b = BoardingSchool.objects.create(name='Beta Boarding WF', slug='beta-boarding-wf', city='Pune', state='Maharashtra')
+        self.owner_a.boarding_schools.add(self.school_a)
+        self.owner_b.boarding_schools.add(self.school_b)
         InstitutionRegistration.objects.create(owner=self.owner_a, kind='boarding_school', boarding_school=self.school_a, status='approved')
         InstitutionRegistration.objects.create(owner=self.owner_b, kind='boarding_school', boarding_school=self.school_b, status='approved')
         self.pro_plan = SubscriptionPlan.objects.create(

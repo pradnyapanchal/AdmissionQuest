@@ -41,10 +41,10 @@ class EnhancedLeadSerializer(serializers.ModelSerializer):
         from django.utils import timezone
         from django.db.models import Q
         owner = obj.assigned_owner
-        if not owner and obj.college_id and getattr(obj.college, 'owner_id', None):
-            owner = getattr(obj.college.owner, 'owner_account', None)
-        if not owner and obj.boarding_school_id and getattr(obj.boarding_school, 'owner_id', None):
-            owner = getattr(obj.boarding_school.owner, 'owner_account', None)
+        if not owner and obj.college_id:
+            owner = obj.college.owners.first()
+        if not owner and obj.boarding_school_id:
+            owner = obj.boarding_school.owners.first()
         if not owner:
             return None
         now = timezone.now()
