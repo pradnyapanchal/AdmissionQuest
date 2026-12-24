@@ -57,7 +57,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
   return (
     <header
       id="nv"
-      className="nv aq-shared-nv sticky top-0 z-50 w-full flex items-center justify-between gap-2 sm:gap-4 px-2.5 sm:px-5 lg:px-8 h-[58px] sm:h-[64px] text-white"
+      className="nv aq-shared-nv sticky top-0 z-50 w-full flex items-center justify-between gap-2 sm:gap-3 xl:gap-4 px-2.5 sm:px-4 xl:px-5 2xl:px-8 h-[58px] sm:h-[64px] text-white"
       style={{
         background: headerBg || 'linear-gradient(90deg, #0b1e4d 0%, #132d6e 52%, #0e245c 100%)',
         color: headerText || '#ffffff',
@@ -97,7 +97,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
       {/* Desktop Navigation Links */}
       <nav
         aria-label="Primary navigation"
-        className="hidden xl:flex items-center gap-5 2xl:gap-6 text-[0.86rem] font-medium whitespace-nowrap"
+        className="hidden xl:flex items-center gap-3.5 2xl:gap-6 text-[0.78rem] 2xl:text-[0.86rem] font-medium whitespace-nowrap min-w-0 shrink overflow-hidden"
       >
         {NAV_LINKS.map((item) => {
           const active = isActive(item.href);
