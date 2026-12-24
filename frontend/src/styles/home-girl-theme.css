@@ -1664,9 +1664,11 @@ body.aq-home-light article.tk::before {
   pointer-events: none;
 }
 body.aq-home-light .tk-i {
-  padding: 16px 16px 14px !important;
+  padding: 12px 13px 11px !important;
   position: relative;
   z-index: 1;
+  min-width: 0 !important;
+  overflow: hidden !important;
 }
 body.aq-home-light .tk-i h4,
 body.aq-home-light .tk h3,
@@ -1679,9 +1681,9 @@ body.aq-home-light article.tk b,
 body.aq-home-light article.tk strong {
   color: #0e2140 !important;
   font-family: 'Fraunces', Georgia, serif !important;
-  font-size: 1.05rem !important;
+  font-size: 0.94rem !important;
   font-weight: 600 !important;
-  line-height: 1.25 !important;
+  line-height: 1.24 !important;
 }
 body.aq-home-light .tk-i .lc,
 body.aq-home-light .tk p,
@@ -1695,33 +1697,42 @@ body.aq-home-light article.tk .m {
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
 }
 body.aq-home-light .tk-i .lc {
-  font-size: 0.82rem !important;
+  font-size: 0.76rem !important;
+}
+body.aq-home-light .tk-c {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+  max-width: 100% !important;
 }
 body.aq-home-light .tk-c span {
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
-  font-size: 0.7rem !important;
+  font-size: 0.64rem !important;
   font-weight: 500 !important;
-  padding: 4px 10px !important;
+  padding: 3px 8px !important;
   border-radius: 99px !important;
   background: #e6eefc !important;
   color: #1d3f7a !important;
   border: 1px solid rgba(30, 70, 140, 0.16) !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 body.aq-home-light .tk-f .v {
   color: #0e2140 !important;
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
-  font-size: 0.78rem !important;
+  font-size: 0.74rem !important;
   font-weight: 600 !important;
 }
 body.aq-home-light .tk-f .btn {
   background: linear-gradient(135deg, #2563eb, #1e3a8a) !important;
   color: #ffffff !important;
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
-  font-size: 0.78rem !important;
+  font-size: 0.72rem !important;
   font-weight: 600 !important;
-  min-height: 34px !important;
-  padding: 7px 14px !important;
-  border-radius: 10px !important;
+  min-height: 30px !important;
+  padding: 5px 10px !important;
+  border-radius: 9px !important;
 }
 @media (max-width: 1024px) {
   body.aq-home-light .tk-i h4 { font-size: 0.98rem !important; }
