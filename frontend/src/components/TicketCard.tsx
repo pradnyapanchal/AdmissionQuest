@@ -163,7 +163,10 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             <img
               src={safeImageUrl}
               alt={imageAlt || `${name}, ${city}, ${state} campus`}
+              width={240}
+              height={260}
               loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover block"
               onError={() => setImgFailed(true)}
             />
@@ -203,7 +206,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           >
             ♥
           </button>
-          <h4 className="shrink-0 line-clamp-1 sm:line-clamp-2">{name}</h4>
+          <h3 className="shrink-0 line-clamp-1 sm:line-clamp-2">{name}</h3>
           <p className="lc shrink-0 truncate">
             {city}, {state}
           </p>
@@ -212,11 +215,11 @@ export const TicketCard: React.FC<TicketCardProps> = ({
               <span key={idx}>{c}</span>
             ))}
             {Number(rating) > 0 ? (
-              <span style={{ background: 'rgba(29,78,216,0.16)', borderColor: 'rgba(59,130,246,0.45)', color: '#dbeafe', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <span style={{ background: '#eff6ff', borderColor: 'rgba(29,78,216,0.35)', color: '#1e3a8a', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}>
                 <GraduationCap className="w-3 h-3" aria-hidden="true" /> {Number(rating).toFixed(1)}
               </span>
             ) : (
-              <span style={{ background: 'rgba(148,163,184,0.14)', borderColor: 'rgba(148,163,184,0.32)', color: '#cbd5e1', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <span style={{ background: '#f1f5f9', borderColor: '#cbd5e1', color: '#1e293b', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 700 }}>
                 <BookOpen className="w-3 h-3" aria-hidden="true" /> Verified
               </span>
             )}

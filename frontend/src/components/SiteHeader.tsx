@@ -29,7 +29,7 @@ const NAV_LINKS = [
  * reused across every public page (Homepage, Listings, Profiles, Top Schools, About, Blogs, Legal, etc.).
  */
 export const SiteHeader: React.FC<SiteHeaderProps> = ({
-  brandLogoUrl = '/logo.png',
+  brandLogoUrl = '/logo.webp',
   brandName = 'AdmissionQuest',
   brandNameColor,
   headerBg,
@@ -73,10 +73,10 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
       >
         <img
           className="lg-mark h-[20px] sm:h-[36px] w-auto object-contain shrink-0"
-          src={brandLogoUrl}
-          alt={brandName}
-          width={83}
-          height={42}
+          src={brandLogoUrl === '/logo.png' ? '/logo.webp' : brandLogoUrl}
+          alt=""
+          width={200}
+          height={101}
           loading="eager"
           fetchPriority="high"
         />

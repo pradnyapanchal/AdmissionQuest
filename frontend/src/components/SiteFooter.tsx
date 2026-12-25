@@ -298,7 +298,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
   const effectivePlaces = places?.cities?.length ? places : fetchedPlaces;
   const effectiveCourses = popularCourses?.length ? popularCourses : fetchedCourses;
 
-  const logoUrl = siteConfig?.logo_url || '/logo.png';
+  const logoUrl = siteConfig?.logo_url || '/logo.webp';
   const logoName = siteConfig?.logo_name || 'AdmissionQuest';
   const footerDesc =
     siteConfig?.footer_desc ||
@@ -471,10 +471,11 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
           <div className="lg:border-r lg:border-white/10 lg:pr-10 flex flex-col items-center sm:items-start text-center sm:text-left">
             <Link href="/" className="inline-flex items-center gap-3 group">
               <img
-                src={logoUrl}
-                alt={logoName}
-                width={80}
-                height={40}
+                src={logoUrl === '/logo.png' ? '/logo.webp' : logoUrl}
+                alt=""
+                width={200}
+                height={101}
+                loading="lazy"
                 className="h-9 w-auto max-w-[150px] object-contain"
               />
               <span className="text-xl font-bold tracking-tight text-white">

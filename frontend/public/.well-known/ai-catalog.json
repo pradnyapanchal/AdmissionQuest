@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "name": "AdmissionQuest",
+  "description": "Verified discovery, comparison, fees, cutoffs, scholarships, entrance exams, and counselling platform for engineering colleges, management B-schools, and residential boarding schools in India.",
+  "url": "https://www.admissionquest.com",
+  "llms_txt": "/llms.txt",
+  "endpoints": [
+    { "name": "homepage", "path": "/api/sections/homepage/", "method": "GET" },
+    { "name": "colleges", "path": "/api/colleges/", "method": "GET" },
+    { "name": "boarding_schools", "path": "/api/boarding-schools/", "method": "GET" },
+    { "name": "search", "path": "/api/search/", "method": "GET" }
+  ]
+}

@@ -40,6 +40,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" type="image/png" href="/logo.png?v=2" />
         <link rel="shortcut icon" href="/logo.png?v=2" />
         <link rel="apple-touch-icon" href="/logo.png?v=2" />
+        <link rel="ard" type="application/json" href="/.well-known/ard.json" />
+        <link rel="ai-catalog" type="application/json" href="/.well-known/ai-catalog.json" />
       </head>
       <body>
         <script

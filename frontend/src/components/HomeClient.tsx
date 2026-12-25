@@ -303,7 +303,7 @@ export const HomeClient: React.FC<{
       sub: (h.subtitle || '').trim() || defSub,
     };
   };
-  const brandLogoUrl = siteConfig.logo_url || '/logo.png';
+  const brandLogoUrl = siteConfig.logo_url || '/logo.webp';
   const brandName = siteConfig.logo_name || 'AdmissionQuest';
   const counsellingImg =
     siteConfig.counselling_image_url ||
@@ -1075,7 +1075,7 @@ export const HomeClient: React.FC<{
             )}
           </div>
           <div className="aq-mobile-girl-wrap" aria-hidden="true">
-            <img src="/hero/girl-mobile.png" alt="" className="aq-mobile-girl-img" loading="eager" fetchPriority="high" decoding="async" />
+            <img src="/hero/girl-mobile.webp" alt="" width={800} height={752} className="aq-mobile-girl-img" loading="eager" fetchPriority="high" decoding="async" />
             <MobileGalaxyOverlay />
           </div>
         </div>
@@ -1217,7 +1217,7 @@ export const HomeClient: React.FC<{
           <div className="pn-v rr">
             <div className="win eng" role="img" aria-label="Engineering illustration">
               <div className="ly eg-st" data-px=".05">
-                <img className="eg-img" src="/images/eng-panel.jpg" alt="" draggable={false} />
+                <img className="eg-img" src="/images/eng-panel.webp" alt="" width={640} height={800} loading="lazy" decoding="async" draggable={false} />
                 <div className="eg-glow"></div>
                 <div className="eg-ringw">
                   <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -1287,7 +1287,7 @@ export const HomeClient: React.FC<{
           <div className="pn-v rr">
             <div className="win bsc" role="img" aria-label="Boarding school campus">
               <div className="ly" data-px=".05">
-                <img className="bs-img" src="/images/bs-panel.jpg" alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable={false} />
+                <img className="bs-img" src="/images/bs-panel.webp" alt="" width={900} height={506} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable={false} />
                 <div className="bs-tint" style={{ position: 'absolute', inset: 0 }}></div>
                 <div className="bs-glow"></div>
               </div>
@@ -1416,19 +1416,14 @@ export const HomeClient: React.FC<{
                       {steps.map((s, idx) => (
                         <li
                           key={`${idx}-${s.title}`}
-                          role="button"
-                          tabIndex={0}
-                          style={{ cursor: 'pointer' }}
                           className={idx <= activeJourneyStep ? 'on' : ''}
-                          onClick={() => handleJourneyStepSelect(idx)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              handleJourneyStepSelect(idx);
-                            }
-                          }}
                         >
-                          {s.title}
+                          <button
+                            type="button"
+                            onClick={() => handleJourneyStepSelect(idx)}
+                          >
+                            {s.title}
+                          </button>
                         </li>
                       ))}
                     </ol>
@@ -1477,7 +1472,7 @@ export const HomeClient: React.FC<{
                 title: 'Class 10 & Foundation',
                 desc: 'Compare senior secondary & residential boarding campuses across CBSE, ICSE and IB.',
                 cta: 'Explore Foundation',
-                img: '/images/bs-panel.jpg',
+                img: '/images/bs-panel.webp',
                 to: '/boarding-schools',
               },
               {
@@ -1487,7 +1482,7 @@ export const HomeClient: React.FC<{
                 title: 'Class 12 & Diploma',
                 desc: 'Filter B.Tech, B.E. and BBA colleges by JEE Main, CET cutoffs, branches and fees.',
                 cta: 'Explore UG Colleges',
-                img: '/images/eng-panel.jpg',
+                img: '/images/eng-panel.webp',
                 to: '/engineering-colleges',
               },
               {
@@ -1534,7 +1529,7 @@ export const HomeClient: React.FC<{
                   style={{ ['--li' as any]: idx }}
                 >
                   <div className="aq-leaf-media">
-                    <img src={opt.img} alt={cardTitle} loading="lazy" />
+                    <img src={opt.img} alt={cardTitle} width={320} height={180} loading="lazy" decoding="async" />
                     <span className="aq-leaf-pill">{cardBadge}</span>
                   </div>
                   <div className="aq-leaf-body">
@@ -1741,15 +1736,18 @@ export const HomeClient: React.FC<{
                               {/* Top Unobstructed Campus Photo */}
                               <div className="relative w-full h-[42%] sm:h-[52%] bg-[#dbeafe] overflow-hidden shrink-0">
                                 <img
-                                  src={imgUrl || (isBs ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg')}
+                                  src={imgUrl || (isBs ? '/images/bs-panel.webp' : '/images/eng-panel.webp')}
                                   alt={`${name} campus`}
+                                  width={355}
+                                  height={240}
                                   loading="lazy"
+                                  decoding="async"
                                   className="w-full h-full object-cover block"
                                   onError={(e) => {
                                     const img = e.currentTarget;
                                     if (img.dataset.fallbackApplied) return;
                                     img.dataset.fallbackApplied = '1';
-                                    img.src = isBs ? '/images/bs-panel.jpg' : '/images/eng-panel.jpg';
+                                    img.src = isBs ? '/images/bs-panel.webp' : '/images/eng-panel.webp';
                                   }}
                                 />
                                 <span
@@ -1841,8 +1839,8 @@ export const HomeClient: React.FC<{
                                 </div>
                                 <div className="mt-2 pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-center sm:justify-between gap-1.5 sm:gap-2">
                                   <div className="min-w-0 max-w-full">
-                                    <div className="text-[10.5px] sm:text-[11px] font-semibold truncate" style={{ color: '#1d4ed8' }}>{cityState || 'India'}</div>
-                                    {feeStr && <div className="text-[11px] sm:text-xs font-bold" style={{ color: '#0d9488' }}>{feeStr}</div>}
+                                    <div className="text-[10.5px] sm:text-[11px] font-semibold truncate" style={{ color: '#1e40af' }}>{cityState || 'India'}</div>
+                                    {feeStr && <div className="text-[11px] sm:text-xs font-bold" style={{ color: '#0f766e' }}>{feeStr}</div>}
                                   </div>
                                   <div className="flex items-center justify-center gap-1.5 shrink-0">
                                     <span
@@ -1892,8 +1890,12 @@ export const HomeClient: React.FC<{
                           </button>
                           <div className="flex items-center gap-3 min-w-0 px-1">
                             <img
-                              src={normalizeMediaUrl(activeObj?.cover_image_url || activeObj?.cover_image) || '/images/eng-panel.jpg'}
+                              src={normalizeMediaUrl(activeObj?.cover_image_url || activeObj?.cover_image) || '/images/eng-panel.webp'}
                               alt=""
+                              width={40}
+                              height={40}
+                              loading="lazy"
+                              decoding="async"
                               className="w-10 h-10 rounded-full object-cover border border-white/30 shrink-0"
                             />
                             <div className="min-w-0 max-w-[200px]">
@@ -1910,17 +1912,21 @@ export const HomeClient: React.FC<{
                             →
                           </button>
                         </div>
-                        <div className="mt-3 flex items-center justify-center gap-1.5">
+                        <div className="mt-2.5 flex items-center justify-center gap-1">
                           {featuredItems.slice(0, 8).map((_, dotIdx) => (
                             <button
                               key={dotIdx}
                               type="button"
                               aria-label={`Select featured ${dotIdx + 1}`}
                               onClick={() => setFeatCenterIdx(dotIdx)}
-                              className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                                activeIdx === dotIdx ? 'w-5 bg-[#1d4ed8]' : 'w-1.5 bg-[#93c5fd]'
-                              }`}
-                            />
+                              className="h-6 min-w-6 px-1 inline-flex items-center justify-center cursor-pointer"
+                            >
+                              <span
+                                className={`h-1.5 rounded-full transition-all block ${
+                                  activeIdx === dotIdx ? 'w-5 bg-[#1d4ed8]' : 'w-1.5 bg-[#93c5fd]'
+                                }`}
+                              />
+                            </button>
                           ))}
                         </div>
                       </div>
@@ -2094,10 +2100,11 @@ export const HomeClient: React.FC<{
                 '/cities/hyderabad.jpg',
                 '/cities/pune.jpg',
               ];
-              const cities: any[] =
+              const cities: any[] = (
                 (homepage?.places?.cities_by_section?.[locTab]?.length
                   ? homepage.places.cities_by_section[locTab]
-                  : homepage?.places?.cities) || [];
+                  : homepage?.places?.cities) || []
+              ).slice(0, 14);
               const loopCities = cities.length > 0 ? [...cities, ...cities] : [];
               return (
                 <div className="aq-marquee" id="hx-city">
@@ -2124,7 +2131,7 @@ export const HomeClient: React.FC<{
                           className="aq-city-card"
                           href={cityHref}
                         >
-                          <img src={img} alt={`${c.city} ${locTypeLabel}`} />
+                          <img src={img} alt={`${c.city} ${locTypeLabel}`} width={220} height={144} loading="lazy" decoding="async" />
                           <div className="aq-city-meta">
                             <strong>{c.city}</strong>
                             <span>
@@ -2161,11 +2168,12 @@ export const HomeClient: React.FC<{
                 '/states/andhra-pradesh.jpg',
                 '/states/madhya-pradesh.jpg',
               ];
-              const statesList: any[] =
+              const statesList: any[] = (
                 (homepage?.places?.states_by_section?.[locTab]?.length
                   ? homepage.places.states_by_section[locTab]
-                  : homepage?.places?.states) || [];
-              const loopStates = [...statesList, ...statesList, ...statesList];
+                  : homepage?.places?.states) || []
+              ).slice(0, 14);
+              const loopStates = [...statesList, ...statesList];
               return (
                 <div className="aq-marquee" id="hx-state">
                   <div className="aq-marquee-track-right">
@@ -2187,7 +2195,7 @@ export const HomeClient: React.FC<{
                           className="aq-city-card aq-state-photo-card"
                           href={stateHref}
                         >
-                          <img src={img} alt={`${s.state} ${locTypeLabel}`} />
+                          <img src={img} alt={`${s.state} ${locTypeLabel}`} width={240} height={148} loading="lazy" decoding="async" />
                           <div className="aq-city-meta">
                             <strong>{s.state}</strong>
                             <span>
@@ -2384,7 +2392,7 @@ export const HomeClient: React.FC<{
                       <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/85 border border-[#93c5fd] text-[10px] font-bold uppercase tracking-wider text-[#1d4ed8]">
                         {ex.stream || 'Entrance Exam'}
                       </span>
-                      <h4 className="text-lg font-bold text-[#0b1e4d] leading-snug m-0">{ex.title}</h4>
+                      <h3 className="text-lg font-bold text-[#0b1e4d] leading-snug m-0">{ex.title}</h3>
                       <p className="text-xs sm:text-[13px] leading-relaxed text-[#334e7b] m-0">
                         {ex.description}
                       </p>
@@ -2770,20 +2778,23 @@ export const HomeClient: React.FC<{
                     </svg>
                     <div className="aq-blog-pin-img-wrap">
                       <img
-                        src={blogImg}
+                        src={blogImg === '/images/eng-panel.jpg' ? '/images/eng-panel.webp' : blogImg === '/images/bs-panel.jpg' ? '/images/bs-panel.webp' : blogImg}
                         alt={b.title}
+                        width={220}
+                        height={150}
                         loading="lazy"
+                        decoding="async"
                         onError={(e) => {
                           const img = e.currentTarget;
                           if (img.dataset.fallbackApplied) return;
                           img.dataset.fallbackApplied = '1';
-                          img.src = '/images/eng-panel.jpg';
+                          img.src = '/images/eng-panel.webp';
                         }}
                       />
                     </div>
                     <div className="aq-blog-pin-body">
                       <span className="aq-blog-pin-meta">{b.category || 'Guide'}</span>
-                      <h4>{b.title}</h4>
+                      <h3>{b.title}</h3>
                       <p>{b.snippet}</p>
                       <span className="aq-blog-pin-btn">
                         Read more <i>→</i>
@@ -2814,6 +2825,10 @@ export const HomeClient: React.FC<{
               <img
                 src={counsellingImg}
                 alt={content.counselling_title || 'Free Admission Counselling'}
+                width={390}
+                height={429}
+                loading="lazy"
+                decoding="async"
                 className="cf-arch-img"
               />
             </div>
@@ -2855,6 +2870,7 @@ export const HomeClient: React.FC<{
               />
               <select
                 name="c"
+                aria-label="Preferred admission category"
                 value={leadForm.stream_interest}
                 onChange={(e) => setLeadForm({ ...leadForm, stream_interest: e.target.value })}
               >

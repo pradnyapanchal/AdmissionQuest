@@ -7,15 +7,30 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: '/(hero|cities|states|images)/:path*',
+        source: '/:path*',
         headers: [
-          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
         ],
       },
       {
-        source: '/(logo\\.png|three\\.min\\.js|home-fx\\.js|aq-home-girl-fx\\.js)',
+        source: '/(hero|cities|states|images)/:path*',
         headers: [
-          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/(logo\\.png|logo\\.webp|three\\.min\\.js|home-fx\\.js|aq-home-girl-fx\\.js)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/.well-known/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=3600' },
         ],
       },
     ];

@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "name": "AdmissionQuest",
+  "description": "Verified discovery, comparison, fees, cutoffs, scholarships, entrance exams, and counselling platform for engineering colleges, management B-schools, and residential boarding schools in India.",
+  "url": "https://www.admissionquest.com",
+  "documentation": "https://www.admissionquest.com/llms.txt",
+  "capabilities": [
+    "search-institutions",
+    "compare-colleges-and-schools",
+    "explore-by-board-state-city",
+    "counselling-enquiry"
+  ],
+  "resources": [
+    {
+      "name": "Homepage Summary API",
+      "url": "/api/sections/homepage/",
+      "method": "GET",
+      "content_type": "application/json"
+    },
+    {
+      "name": "Colleges Directory API",
+      "url": "/api/colleges/",
+      "method": "GET",
+      "content_type": "application/json"
+    },
+    {
+      "name": "Boarding Schools Directory API",
+      "url": "/api/boarding-schools/",
+      "method": "GET",
+      "content_type": "application/json"
+    },
+    {
+      "name": "Smart Search API",
+      "url": "/api/search/",
+      "method": "GET",
+      "content_type": "application/json"
+    }
+  ],
+  "pages": [
+    { "name": "Management Colleges", "path": "/management-colleges" },
+    { "name": "Engineering Colleges", "path": "/engineering-colleges" },
+    { "name": "Boarding Schools", "path": "/boarding-schools" },
+    { "name": "Top Schools", "path": "/top-schools" },
+    { "name": "Boards Directory", "path": "/affiliated/cbse/state" },
+    { "name": "Entrance Exams", "path": "/exams" },
+    { "name": "Scholarships", "path": "/scholarships" },
+    { "name": "Compare Institutions", "path": "/compare" }
+  ]
+}
