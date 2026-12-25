@@ -397,6 +397,7 @@ def send_templated_email(
     override_subject: Optional[str] = None,
     override_body_html: Optional[str] = None,
     override_width: Optional[str] = None,
+    reply_to: str = '',
 ) -> Dict[str, Any]:
     ensure_builtin_templates()
     controls = get_email_controls()
@@ -463,6 +464,7 @@ def send_templated_email(
         html_content=full_html,
         to_name=to_name,
         plain_text=plain,
+        reply_to=reply_to,
     )
     log_status = 'sent' if res.get('sent') else (res.get('mode') or 'failed')
     EmailSendLog.objects.create(

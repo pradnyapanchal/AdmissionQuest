@@ -33,9 +33,11 @@ def get_smtp_settings() -> Dict[str, Any]:
         'smtp_port': int(raw.get('smtp_port') or 587),
         'smtp_user': str(raw.get('smtp_user') or '').strip(),
         'smtp_pass': str(raw.get('smtp_pass') or '').replace(' ', '').strip(),
+        'brevo_api_key': str(raw.get('brevo_api_key') or '').strip(),
         'pop3_host': str(raw.get('pop3_host') or 'pop.gmail.com').strip(),
         'pop3_port': int(raw.get('pop3_port') or 995),
         'sender_email': str(raw.get('sender_email') or '').strip(),
+        'reply_to_email': str(raw.get('reply_to_email') or '').strip(),
         'sender_name': str(raw.get('sender_name') or 'AdmissionQuest').strip(),
     }
 
@@ -45,14 +47,17 @@ def save_smtp_settings(data: Dict[str, Any]) -> Dict[str, Any]:
     cur = get_smtp_settings()
     if 'provider_mode' in data:
         pm = str(data['provider_mode'] or 'gmail').strip().lower()
-        if pm in ('gmail', 'smtp'):
+        if pm in ('gmail', 'smtp', 'brevo'):
             cur['provider_mode'] = pm
             if pm == 'gmail' and not data.get('smtp_host'):
                 cur['smtp_host'] = 'smtp.gmail.com'
                 cur['smtp_port'] = 587
                 cur['pop3_host'] = 'pop.gmail.com'
                 cur['pop3_port'] = 995
-    for k in ('smtp_host', 'smtp_user', 'pop3_host', 'sender_email', 'sender_name'):
+            elif pm == 'brevo' and not data.get('smtp_host'):
+                cur['smtp_host'] = 'smtp-relay.brevo.com'
+                cur['smtp_port'] = 587
+    for k in ('smtp_host', 'smtp_user', 'pop3_host', 'sender_email', 'reply_to_email', 'sender_name'):
         if k in data:
             cur[k] = str(data[k] or '').strip()
     if 'smtp_port' in data:
@@ -67,6 +72,8 @@ def save_smtp_settings(data: Dict[str, Any]) -> Dict[str, Any]:
             pass
     if data.get('smtp_pass') and str(data['smtp_pass']).strip() != '********':
         cur['smtp_pass'] = str(data['smtp_pass']).replace(' ', '').strip()
+    if 'brevo_api_key' in data and str(data['brevo_api_key']).strip() != '********':
+        cur['brevo_api_key'] = str(data['brevo_api_key']).strip()
     HomepageSection.objects.update_or_create(
         section_key='smtp_settings_v1',
         defaults={'content': cur},
@@ -77,7 +84,8 @@ def save_smtp_settings(data: Dict[str, Any]) -> Dict[str, Any]:
 def _provider_config() -> Dict[str, Any]:
     db_smtp = get_smtp_settings()
     brevo_key = (
-        os.environ.get('BREVO_API_KEY')
+        db_smtp['brevo_api_key']
+        or os.environ.get('BREVO_API_KEY')
         or os.environ.get('BRAVO_API_KEY')
         or os.environ.get('BRAVO_KEY')
         or ''
@@ -106,13 +114,13 @@ def _provider_config() -> Dict[str, Any]:
         or os.environ.get('MAIL_FROM_EMAIL')
         or os.environ.get('DEFAULT_FROM_EMAIL')
         or os.environ.get('BREVO_SENDER_EMAIL')
-        or 'no-reply@admissionquest.in'
+        or 'info@admissionquest.com'
     ).strip()
     sender_name = (db_smtp['sender_name'] or os.environ.get('MAIL_FROM_NAME') or os.environ.get('BREVO_SENDER_NAME') or 'AdmissionQuest').strip()
     if '<' in sender_email and '>' in sender_email:
         sender_name = sender_email.split('<')[0].strip() or sender_name
         sender_email = sender_email.split('<')[1].split('>')[0].strip()
-    reply_to = (os.environ.get('MAIL_REPLY_TO') or sender_email).strip()
+    reply_to = (db_smtp['reply_to_email'] or os.environ.get('MAIL_REPLY_TO') or sender_email).strip()
     return {
         'provider_mode': db_smtp['provider_mode'],
         'brevo_key': brevo_key,
@@ -124,6 +132,7 @@ def _provider_config() -> Dict[str, Any]:
         'pop3_host': db_smtp['pop3_host'],
         'pop3_port': db_smtp['pop3_port'],
         'sender_email': sender_email,
+        'reply_to_email': db_smtp['reply_to_email'] or sender_email,
         'sender_name': sender_name,
         'reply_to': reply_to,
     }
@@ -135,15 +144,28 @@ def get_email_provider_status() -> Dict[str, Any]:
     has_brevo = bool(cfg['brevo_key'])
     has_resend = bool(cfg['resend_key'])
     has_smtp = bool(cfg['smtp_host'] and cfg['smtp_user'] and cfg['smtp_pass'])
-    active = 'smtp' if has_smtp else ('resend' if has_resend else ('brevo' if has_brevo else 'none'))
+    if cfg['provider_mode'] == 'brevo' and has_brevo:
+        active = 'brevo'
+    elif has_smtp:
+        active = 'smtp'
+    elif has_brevo:
+        active = 'brevo'
+    elif has_resend:
+        active = 'resend'
+    else:
+        active = 'none'
     configured = active != 'none'
     hint = (
-        f'Active provider: {cfg["provider_mode"].upper()} / SMTP ({cfg["smtp_host"]}:{cfg["smtp_port"]}) — Sender: {cfg["sender_name"]} <{cfg["sender_email"]}>'
-        if has_smtp
+        f'Active provider: BREVO FREE API / DOMAIN AUTH — Sender: {cfg["sender_name"]} <{cfg["sender_email"]}>'
+        if active == 'brevo'
         else (
-            f'Active provider: {active.upper()} (Sender: {cfg["sender_name"]} <{cfg["sender_email"]}>)'
-            if configured
-            else 'Configure your free Gmail / SMTP credentials below (smtp.gmail.com:587 + App Password).'
+            f'Active provider: {cfg["provider_mode"].upper()} / SMTP ({cfg["smtp_host"]}:{cfg["smtp_port"]}) — Sender: {cfg["sender_name"]} <{cfg["sender_email"]}>'
+            if has_smtp
+            else (
+                f'Active provider: {active.upper()} (Sender: {cfg["sender_name"]} <{cfg["sender_email"]}>)'
+                if configured
+                else 'Configure Brevo Free (300/day ₹0) or Free Gmail App Password SMTP below.'
+            )
         )
     )
     return {
@@ -151,11 +173,13 @@ def get_email_provider_status() -> Dict[str, Any]:
         'active_provider': active,
         'provider_mode': cfg['provider_mode'],
         'sender_email': cfg['sender_email'],
+        'reply_to_email': cfg['reply_to_email'],
         'sender_name': cfg['sender_name'],
         'smtp_host': cfg['smtp_host'],
         'smtp_port': cfg['smtp_port'],
         'smtp_user': cfg['smtp_user'],
         'has_smtp_password': bool(cfg['smtp_pass']),
+        'has_brevo_key': has_brevo,
         'pop3_host': cfg['pop3_host'],
         'pop3_port': cfg['pop3_port'],
         'providers': {
@@ -198,7 +222,53 @@ def send_email(
     errors = []
     attempted_provider = 'none'
 
-    # 1. Free SMTP / Gmail FIRST via Django EmailMultiAlternatives (try configured port, then fallback 587 <-> 465)
+    # Helper for Brevo Free Tier HTTP API (300/day, passes custom domain SPF/DKIM without loading Gmail)
+    def _try_brevo() -> Dict[str, Any] | None:
+        nonlocal attempted_provider
+        if not cfg['brevo_key']:
+            return None
+        attempted_provider = 'brevo'
+        payload: Dict[str, Any] = {
+            'sender': {'name': cfg['sender_name'], 'email': cfg['sender_email']},
+            'to': [{'email': recipient, 'name': (to_name or recipient.split('@')[0])[:100]}],
+            'subject': subject,
+            'htmlContent': html_content,
+            'textContent': text_body,
+        }
+        if rep and _is_valid_email(rep):
+            payload['replyTo'] = {'email': rep}
+        req = urllib.request.Request(
+            'https://api.brevo.com/v3/smtp/email',
+            data=json.dumps(payload).encode('utf-8'),
+            headers={
+                'api-key': cfg['brevo_key'],
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+            },
+            method='POST',
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                return {'sent': True, 'mode': 'brevo', 'provider': 'brevo', 'status': resp.status, 'error': ''}
+        except urllib.error.HTTPError as exc:
+            detail = ''
+            try:
+                body = exc.read().decode('utf-8', errors='replace')
+                parsed = json.loads(body)
+                detail = parsed.get('message') or body[:300]
+            except Exception:
+                detail = str(exc)
+            errors.append(f'Brevo HTTP {exc.code}: {detail}')
+        except Exception as exc:
+            errors.append(f'Brevo error: {exc}')
+        return None
+
+    if cfg['provider_mode'] == 'brevo':
+        b_res = _try_brevo()
+        if b_res:
+            return b_res
+
+    # 1. Free SMTP / Gmail via Django EmailMultiAlternatives (try configured port, then fallback 587 <-> 465)
     if cfg['smtp_host'] and cfg['smtp_user'] and cfg['smtp_pass']:
         attempted_provider = 'smtp'
         primary_port = int(cfg['smtp_port'])
@@ -237,50 +307,12 @@ def send_email(
                 print(f'[EMAIL_SMTP_ERROR] To={recipient} | {err_msg}')
                 errors.append(err_msg)
 
-    # 2. Brevo API (if BREVO_API_KEY / BRAVO_API_KEY configured)
-    if cfg['brevo_key']:
-        attempted_provider = 'brevo'
-        from_name = cfg['sender_name'] or 'AdmissionQuest'
-        from_email = cfg['sender_email']
-        payload = {
-            'sender': {'name': from_name, 'email': from_email},
-            'to': [{'email': recipient, 'name': to_name or recipient}],
-            'subject': subject,
-            'htmlContent': html_content,
-            'textContent': text_body,
-        }
-        if rep and _is_valid_email(rep):
-            payload['replyTo'] = {'email': rep}
-        req = urllib.request.Request(
-            'https://api.brevo.com/v3/smtp/email',
-            data=json.dumps(payload).encode('utf-8'),
-            headers={
-                'api-key': cfg['brevo_key'],
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-            },
-            method='POST',
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                return {'sent': True, 'mode': 'brevo', 'provider': 'brevo', 'status': resp.status, 'error': ''}
-        except urllib.error.HTTPError as exc:
-            detail = ''
-            try:
-                body = exc.read().decode('utf-8', errors='replace')
-                parsed = json.loads(body)
-                detail = parsed.get('message') or body[:300]
-            except Exception:
-                detail = str(exc)
-            err_msg = f'Brevo HTTP {exc.code}: {detail}'
-            print(f'[EMAIL_BREVO_ERROR] To={recipient} | {err_msg}')
-            errors.append(err_msg)
-        except Exception as exc:
-            err_msg = f'Brevo error: {exc}'
-            print(f'[EMAIL_BREVO_ERROR] To={recipient} | {err_msg}')
-            errors.append(err_msg)
+    if cfg['provider_mode'] != 'brevo':
+        b_res = _try_brevo()
+        if b_res:
+            return b_res
 
-    # 3. Resend API (optional fallback)
+    # 2. Resend API (optional fallback)
     if cfg['resend_key']:
         attempted_provider = 'resend'
         from_header = f"{cfg['sender_name']} <{cfg['sender_email']}>"

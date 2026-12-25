@@ -19,6 +19,11 @@ import {
   FileText,
   Ban,
   RotateCcw,
+  Inbox,
+  ShieldCheck,
+  Database,
+  Trash2,
+  Reply,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 
@@ -102,7 +107,7 @@ const BG_DESIGNS = [
 ] as const;
 
 export const EmailBroadcastAdmin: React.FC = () => {
-  const [subView, setSubView] = useState<'compose' | 'campaigns' | 'logs' | 'settings' | 'unsubscribes'>('compose');
+  const [subView, setSubView] = useState<'compose' | 'inbox' | 'campaigns' | 'logs' | 'settings' | 'infra' | 'unsubscribes'>('compose');
   const [selectedBgId, setSelectedBgId] = useState<string>('classic_navy');
   const [visualHeadline, setVisualHeadline] = useState('New Features Live in Your Partner Portal');
   const [visualMessage, setVisualMessage] = useState(
@@ -118,11 +123,20 @@ export const EmailBroadcastAdmin: React.FC = () => {
     smtp_port: 587,
     smtp_user: '',
     smtp_pass: '',
+    brevo_api_key: '',
     pop3_host: 'pop.gmail.com',
     pop3_port: 995,
-    sender_email: '',
+    sender_email: 'info@admissionquest.com',
+    reply_to_email: 'info@admissionquest.com',
     sender_name: 'AdmissionQuest',
   });
+  // Inbox & Direct Reply state
+  const [directMail, setDirectMail] = useState({ to_email: '', subject: '', reply_to: '', message: '' });
+  const [inboxData, setInboxData] = useState<any>({ configured: false, messages: [], hint: '' });
+  // DNS Health & DB Cleanup state
+  const [dnsDomain, setDnsDomain] = useState('admissionquest.com');
+  const [dnsHealth, setDnsHealth] = useState<any>(null);
+  const [dbCleanup, setDbCleanup] = useState<any>(null);
   const [campaigns, setCampaigns] = useState<BroadcastCampaign[]>([]);
   const [settings, setSettings] = useState<any>({
     batch_size: 15,
@@ -180,7 +194,8 @@ export const EmailBroadcastAdmin: React.FC = () => {
             smtp_user: p.smtp_user || prev.smtp_user,
             pop3_host: p.pop3_host || prev.pop3_host,
             pop3_port: p.pop3_port || prev.pop3_port,
-            sender_email: p.sender_email || prev.sender_email,
+            sender_email: p.sender_email || prev.sender_email || 'info@admissionquest.com',
+            reply_to_email: p.reply_to_email || prev.reply_to_email || p.sender_email || 'info@admissionquest.com',
             sender_name: p.sender_name || prev.sender_name,
           }));
         }
@@ -373,6 +388,77 @@ export const EmailBroadcastAdmin: React.FC = () => {
     }
   };
 
+  const loadInboxPreview = async () => {
+    setBusy(true);
+    try {
+      const res = await api.get('/auth/email-inbox-preview/');
+      setInboxData(res.data || { configured: false, messages: [] });
+    } catch {
+      setInboxData({ configured: false, messages: [], hint: 'Could not connect to POP3 inbox.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendDirectMail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await api.post('/auth/email-direct-send/', directMail);
+      setNotice({
+        type: 'ok',
+        text: `Sent from ${res.data?.sender_email || smtpForm.sender_email} via ${String(res.data?.provider || 'smtp').toUpperCase()}!`,
+      });
+      setDirectMail({ to_email: '', subject: '', reply_to: '', message: '' });
+    } catch (err: any) {
+      setNotice({ type: 'err', text: err?.response?.data?.error || 'Direct send failed.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loadDnsHealth = async (dom = dnsDomain) => {
+    setBusy(true);
+    try {
+      const res = await api.get(`/auth/email-dns-check/?domain=${encodeURIComponent(dom)}`);
+      setDnsHealth(res.data);
+    } catch {
+      setNotice({ type: 'err', text: 'Could not run DNS check.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loadDbCleanup = async () => {
+    try {
+      const res = await api.get('/auth/email-db-cleanup/');
+      setDbCleanup(res.data);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const handleDbCleanupAction = async (cleanNow: boolean) => {
+    setBusy(true);
+    try {
+      const res = await api.post('/auth/email-db-cleanup/', {
+        ...(dbCleanup?.policy || {}),
+        clean_now: cleanNow,
+      });
+      setDbCleanup(res.data);
+      setNotice({
+        type: 'ok',
+        text: cleanNow
+          ? `Database cleanup complete! Removed ${res.data?.freed?.total_deleted ?? 0} old rows.`
+          : 'Retention cleanup policy saved!',
+      });
+    } catch {
+      setNotice({ type: 'err', text: 'Database cleanup failed.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const saveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -406,9 +492,11 @@ export const EmailBroadcastAdmin: React.FC = () => {
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'compose', label: 'Compose & Templates', icon: <Send className="w-3.5 h-3.5" /> },
+            { id: 'inbox', label: 'Inbox & Direct Reply', icon: <Inbox className="w-3.5 h-3.5" /> },
             { id: 'campaigns', label: `Campaigns (${campaigns.length})`, icon: <Mail className="w-3.5 h-3.5" /> },
             { id: 'logs', label: `Email Logs (${emailLogs.length})`, icon: <FileText className="w-3.5 h-3.5" /> },
-            { id: 'settings', label: `SMTP / Gmail / POP3`, icon: <Sliders className="w-3.5 h-3.5" /> },
+            { id: 'settings', label: 'Domain Email / SMTP', icon: <Sliders className="w-3.5 h-3.5" /> },
+            { id: 'infra', label: 'DNS Auth & DB Cleanup', icon: <ShieldCheck className="w-3.5 h-3.5" /> },
             { id: 'unsubscribes', label: 'Opt-Out List', icon: <Ban className="w-3.5 h-3.5" /> },
           ].map((t) => (
             <button
@@ -418,6 +506,11 @@ export const EmailBroadcastAdmin: React.FC = () => {
                 setSubView(t.id as any);
                 if (t.id === 'unsubscribes') loadUnsubscribes();
                 if (t.id === 'logs') loadEmailLogs();
+                if (t.id === 'inbox') loadInboxPreview();
+                if (t.id === 'infra') {
+                  loadDnsHealth();
+                  loadDbCleanup();
+                }
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition ${
                 subView === t.id ? 'bg-blue-700 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-blue-50'
@@ -990,12 +1083,124 @@ export const EmailBroadcastAdmin: React.FC = () => {
         </div>
       )}
 
-      {/* SETTINGS VIEW (FREE GMAIL / SMTP / POP3 + RATE LIMITS) */}
+      {/* INBOX & DIRECT REPLY VIEW */}
+      {subView === 'inbox' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <form onSubmit={sendDirectMail} className="sa-card p-5 space-y-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Compose / Reply from {smtpForm.sender_email || 'info@admissionquest.com'}</h3>
+              <p className="text-[11px] text-slate-500">
+                Sends directly using authenticated SMTP/Brevo without exposing your personal Gmail or saving body blobs to PostgreSQL.
+              </p>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">To Email</label>
+              <input
+                type="email"
+                required
+                value={directMail.to_email}
+                onChange={(e) => setDirectMail({ ...directMail, to_email: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                placeholder="parent@example.com"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Subject</label>
+                <input
+                  required
+                  value={directMail.subject}
+                  onChange={(e) => setDirectMail({ ...directMail, subject: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                  placeholder="Re: Admission Enquiry"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Reply-To (Optional)</label>
+                <input
+                  type="email"
+                  value={directMail.reply_to}
+                  onChange={(e) => setDirectMail({ ...directMail, reply_to: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                  placeholder={smtpForm.reply_to_email || 'info@admissionquest.com'}
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Message</label>
+              <textarea
+                rows={6}
+                required
+                value={directMail.message}
+                onChange={(e) => setDirectMail({ ...directMail, message: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                placeholder="Type your reply or official admission response..."
+              />
+            </div>
+            <button type="submit" disabled={busy} className="btn">
+              <Send className="w-3.5 h-3.5" /> Send as {smtpForm.sender_email || 'info@admissionquest.com'}
+            </button>
+          </form>
+
+          <div className="sa-card p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Live POP3 Header Inbox (Zero DB Storage)</h3>
+                <p className="text-[11px] text-slate-500">Reads latest 15 message headers on demand without storing mail on the VPS.</p>
+              </div>
+              <button type="button" onClick={loadInboxPreview} disabled={busy} className="btn o">
+                <RefreshCw className="w-3.5 h-3.5" /> Check Inbox
+              </button>
+            </div>
+            {inboxData?.hint && (
+              <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-900">
+                {inboxData.hint}
+              </div>
+            )}
+            <div className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
+              {(inboxData?.messages || []).map((m: any) => (
+                <div key={m.id} className="py-2.5 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 truncate">{m.subject}</div>
+                    <div className="text-[11px] text-slate-600 truncate">From: {m.from}</div>
+                    <div className="text-[10px] text-slate-400">{m.date}</div>
+                  </div>
+                  {m.from_email && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDirectMail({
+                          to_email: m.from_email,
+                          subject: m.subject?.startsWith('Re:') ? m.subject : `Re: ${m.subject || ''}`,
+                          reply_to: smtpForm.sender_email || 'info@admissionquest.com',
+                          message: '',
+                        })
+                      }
+                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-semibold hover:bg-blue-100 cursor-pointer"
+                    >
+                      <Reply className="w-3 h-3" /> Reply
+                    </button>
+                  )}
+                </div>
+              ))}
+              {(!inboxData?.messages || inboxData.messages.length === 0) && (
+                <div className="py-8 text-center text-xs text-slate-400">
+                  Incoming emails forwarded via Cloudflare Email Routing arrive directly in your Gmail inbox with zero load on Gmail sending quota or the Hostinger VPS.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SETTINGS VIEW (FREE DOMAIN EMAIL / BREVO / GMAIL / SMTP / POP3 + RATE LIMITS) */}
       {subView === 'settings' && (
-        <form onSubmit={saveSettings} className="sa-card p-5 max-w-2xl space-y-5">
+        <form onSubmit={saveSettings} className="sa-card p-5 max-w-3xl space-y-5">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Free Email Setup — Gmail / SMTP / POP3 (No Brevo Required)</h3>
-            <p className="text-[11px] text-slate-500">Use your free Gmail account (with a Google App Password) or any free SMTP &amp; POP3 server.</p>
+            <h3 className="text-sm font-bold text-slate-900">Zero-Cost Domain Email Setup (No Hostinger Email Hosting or Google Workspace Required)</h3>
+            <p className="text-[11px] text-slate-500">
+              Send as <strong>info@admissionquest.com</strong> using Brevo Free (300/day, custom SPF/DKIM) or Free Gmail App Password SMTP. Credentials stay encrypted in PostgreSQL, never in code.
+            </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -1007,16 +1212,17 @@ export const EmailBroadcastAdmin: React.FC = () => {
                   setSmtpForm({
                     ...smtpForm,
                     provider_mode: m,
-                    smtp_host: m === 'gmail' ? 'smtp.gmail.com' : smtpForm.smtp_host,
-                    smtp_port: m === 'gmail' ? 587 : smtpForm.smtp_port,
+                    smtp_host: m === 'gmail' ? 'smtp.gmail.com' : m === 'brevo' ? 'smtp-relay.brevo.com' : smtpForm.smtp_host,
+                    smtp_port: 587,
                     pop3_host: m === 'gmail' ? 'pop.gmail.com' : smtpForm.pop3_host,
                     pop3_port: m === 'gmail' ? 995 : smtpForm.pop3_port,
                   });
                 }}
                 className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
               >
-                <option value="gmail">Free Gmail (smtp.gmail.com + POP3)</option>
-                <option value="smtp">Custom Free SMTP / POP3</option>
+                <option value="brevo">Brevo Free API / SMTP (300/day ₹0, Best Domain Auth)</option>
+                <option value="gmail">Free Gmail (smtp.gmail.com + App Password)</option>
+                <option value="smtp">Custom Authenticated SMTP / POP3</option>
               </select>
             </div>
             <div>
@@ -1029,12 +1235,42 @@ export const EmailBroadcastAdmin: React.FC = () => {
               />
             </div>
             <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Business From Email Address</label>
+              <input
+                type="email"
+                value={smtpForm.sender_email}
+                onChange={(e) => setSmtpForm({ ...smtpForm, sender_email: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                placeholder="info@admissionquest.com"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Default Reply-To Address</label>
+              <input
+                type="email"
+                value={smtpForm.reply_to_email}
+                onChange={(e) => setSmtpForm({ ...smtpForm, reply_to_email: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                placeholder="info@admissionquest.com"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Brevo Free API Key (Recommended — Zero Gmail Load, ₹0 / 300 emails/day)</label>
+              <input
+                type="password"
+                value={smtpForm.brevo_api_key}
+                onChange={(e) => setSmtpForm({ ...smtpForm, brevo_api_key: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
+                placeholder={settings.provider?.has_brevo_key ? '•••••••• (saved — leave blank to keep)' : 'xkeysib-... (from free Brevo account -> SMTP & API)'}
+              />
+            </div>
+            <div>
               <label className="block text-[11px] font-semibold text-slate-600 mb-1">SMTP Host</label>
               <input
                 value={smtpForm.smtp_host}
                 onChange={(e) => setSmtpForm({ ...smtpForm, smtp_host: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
-                placeholder="smtp.gmail.com"
+                placeholder="smtp-relay.brevo.com or smtp.gmail.com"
               />
             </div>
             <div>
@@ -1047,27 +1283,27 @@ export const EmailBroadcastAdmin: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Gmail / SMTP Email Username</label>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">SMTP / Gmail Username</label>
               <input
-                type="email"
+                type="text"
                 value={smtpForm.smtp_user}
-                onChange={(e) => setSmtpForm({ ...smtpForm, smtp_user: e.target.value, sender_email: smtpForm.sender_email || e.target.value })}
+                onChange={(e) => setSmtpForm({ ...smtpForm, smtp_user: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
-                placeholder="yourname@gmail.com"
+                placeholder="yourname@gmail.com or Brevo SMTP login"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Gmail App Password / SMTP Password</label>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">App Password / SMTP Password</label>
               <input
                 type="password"
                 value={smtpForm.smtp_pass}
                 onChange={(e) => setSmtpForm({ ...smtpForm, smtp_pass: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
-                placeholder={settings.provider?.has_smtp_password ? '•••••••• (saved — leave blank to keep)' : '16-char Gmail App Password'}
+                placeholder={settings.provider?.has_smtp_password ? '•••••••• (saved — leave blank to keep)' : '16-char Gmail App Password or SMTP Key'}
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">POP3 Host (Free Incoming)</label>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">POP3 Host (Optional Gmail Header Viewer)</label>
               <input
                 value={smtpForm.pop3_host}
                 onChange={(e) => setSmtpForm({ ...smtpForm, pop3_host: e.target.value })}
@@ -1089,7 +1325,7 @@ export const EmailBroadcastAdmin: React.FC = () => {
           <h4 className="text-xs font-bold text-slate-800 pt-2 border-t border-slate-200">Batch Rate-Limiting &amp; Retries</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Emails per Batch (Default 20)</label>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Emails per Batch (Default 15)</label>
               <input
                 type="number"
                 min={1}
@@ -1134,12 +1370,158 @@ export const EmailBroadcastAdmin: React.FC = () => {
             </div>
           </div>
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
-            {settings.provider?.hint || 'Configure free Gmail / SMTP + POP3 above.'}
+            {settings.provider?.hint || 'Configure Brevo Free / Gmail App Password / SMTP above.'}
           </div>
           <button type="submit" disabled={busy} className="btn">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Save Gmail / SMTP &amp; Rate-Limit Settings
+            <CheckCircle2 className="w-3.5 h-3.5" /> Save Domain Email, SMTP &amp; Rate-Limit Settings
           </button>
         </form>
+      )}
+
+      {/* DNS AUTH & DATABASE CLEANUP VIEW */}
+      {subView === 'infra' && (
+        <div className="space-y-4">
+          <div className="sa-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Live DNS, SPF, DKIM &amp; DMARC Checker (Zero-Cost Setup)</h3>
+                <p className="text-[11px] text-slate-500">
+                  Verifies admissionquest.com email authentication records without Hostinger Email Hosting or Google Workspace.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  value={dnsDomain}
+                  onChange={(e) => setDnsDomain(e.target.value)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs w-48"
+                  placeholder="admissionquest.com"
+                />
+                <button type="button" onClick={() => loadDnsHealth(dnsDomain)} disabled={busy} className="btn o">
+                  <RefreshCw className="w-3.5 h-3.5" /> Verify Live DNS
+                </button>
+              </div>
+            </div>
+
+            {dnsHealth?.checks && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {[
+                  { label: 'MX Routing', ok: dnsHealth.checks.mx?.ok, rec: (dnsHealth.checks.mx?.records || [])[0] || 'Missing MX' },
+                  { label: 'SPF (TXT)', ok: dnsHealth.checks.spf?.ok, rec: (dnsHealth.checks.spf?.records || [])[0] || 'Missing v=spf1' },
+                  { label: 'DKIM Signing', ok: dnsHealth.checks.dkim?.ok, rec: dnsHealth.checks.dkim?.selectors?.[0]?.selector ? `Selector: ${dnsHealth.checks.dkim.selectors[0].selector}` : 'Missing DKIM selector' },
+                  { label: 'DMARC Policy', ok: dnsHealth.checks.dmarc?.ok, rec: (dnsHealth.checks.dmarc?.records || [])[0] || 'Missing _dmarc record' },
+                ].map((c) => (
+                  <div key={c.label} className={`p-3 rounded-xl border ${c.ok ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-900">{c.label}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${c.ok ? 'bg-emerald-600 text-white' : 'bg-amber-600 text-white'}`}>
+                        {c.ok ? 'PASS' : 'SETUP'}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-slate-700 break-all font-mono">{c.rec}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {dnsHealth?.zero_cost_blueprint && (
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                <div className="font-bold text-slate-900">₹0 Architecture Blueprint (Zero Load on Gmail &amp; Hostinger VPS)</div>
+                <p className="text-slate-700"><strong>1. Incoming:</strong> {dnsHealth.zero_cost_blueprint.incoming}</p>
+                <p className="text-slate-700"><strong>2. Outgoing Website:</strong> {dnsHealth.zero_cost_blueprint.outgoing_website}</p>
+                <p className="text-slate-700"><strong>3. Reply from Gmail:</strong> {dnsHealth.zero_cost_blueprint.outgoing_gmail_reply}</p>
+              </div>
+            )}
+          </div>
+
+          {/* DATABASE TIME-TO-TIME CLEANUP PANEL */}
+          <div className="sa-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                  <Database className="w-4 h-4 text-blue-700" /> Hostinger VPS Database Retention &amp; Time-to-Time Cleanup
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Prevents PostgreSQL disk bloat on your VPS by automatically purging old email logs, expired OTPs, and completed broadcast rows. Colleges, schools, leads, users, and templates are never deleted.
+                </p>
+              </div>
+              <button type="button" onClick={() => handleDbCleanupAction(true)} disabled={busy} className="btn">
+                <Trash2 className="w-3.5 h-3.5" /> Clean Up Old DB Logs Now
+              </button>
+            </div>
+
+            {dbCleanup?.counts && (
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                {[
+                  ['Email Send Logs', dbCleanup.counts.email_send_logs, dbCleanup.stale?.email_send_logs],
+                  ['Broadcast Recipients', dbCleanup.counts.broadcast_recipients, dbCleanup.stale?.broadcast_recipients],
+                  ['Broadcast Campaigns', dbCleanup.counts.broadcast_campaigns, dbCleanup.stale?.broadcast_campaigns],
+                  ['Email OTP Rows', dbCleanup.counts.email_otps, dbCleanup.stale?.email_otps],
+                  ['Audit Logs', dbCleanup.counts.audit_logs, dbCleanup.stale?.audit_logs],
+                ].map(([label, total, stale]) => (
+                  <div key={String(label)} className="p-3 rounded-xl border border-slate-200 bg-white">
+                    <div className="text-[10px] font-semibold text-slate-500">{label}</div>
+                    <div className="text-lg font-extrabold text-slate-900 tabular-nums">{total ?? 0}</div>
+                    <div className="text-[10px] text-amber-700 font-semibold">{stale ?? 0} stale ready to clean</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {dbCleanup?.policy && (
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Email Logs Retention (Days)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={365}
+                    value={dbCleanup.policy.log_retention_days}
+                    onChange={(e) => setDbCleanup({ ...dbCleanup, policy: { ...dbCleanup.policy, log_retention_days: Number(e.target.value) } })}
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Expired OTPs (Days)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={30}
+                    value={dbCleanup.policy.otp_retention_days}
+                    onChange={(e) => setDbCleanup({ ...dbCleanup, policy: { ...dbCleanup.policy, otp_retention_days: Number(e.target.value) } })}
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Done Campaigns (Days)</label>
+                  <input
+                    type="number"
+                    min={7}
+                    max={365}
+                    value={dbCleanup.policy.campaign_retention_days}
+                    onChange={(e) => setDbCleanup({ ...dbCleanup, policy: { ...dbCleanup.policy, campaign_retention_days: Number(e.target.value) } })}
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 pb-2">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(dbCleanup.policy.auto_cleanup_enabled)}
+                    onChange={(e) => setDbCleanup({ ...dbCleanup, policy: { ...dbCleanup.policy, auto_cleanup_enabled: e.target.checked } })}
+                  />
+                  Auto Daily Cleanup
+                </label>
+                <button type="button" onClick={() => handleDbCleanupAction(false)} disabled={busy} className="btn o">
+                  Save Policy
+                </button>
+              </div>
+            )}
+
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 font-mono">
+              VPS Cron Command (runs automatically at 03:00 AM daily, zero root needed):<br />
+              0 3 * * * cd /opt/development/developers/Pradnya/AdmissionQuest/backend &amp;&amp; ../venv/bin/python manage.py cleanup_email_logs &gt; /tmp/aq_cleanup.log 2&gt;&amp;1
+            </div>
+          </div>
+        </div>
       )}
 
       {/* UNSUBSCRIBES VIEW */}

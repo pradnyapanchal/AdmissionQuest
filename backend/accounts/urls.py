@@ -52,6 +52,12 @@ from .security_team_views import (
     OwnerChangeRequestViewSet,
 )
 from .email_template_views import EmailTemplateViewSet, EmailSendLogViewSet
+from .email_infra_views import (
+    EmailDbCleanupView,
+    EmailDirectSendView,
+    EmailDnsHealthView,
+    EmailInboxPreviewView,
+)
 from .category_contact_views import (
     public_category_contact,
     admin_category_contacts,
@@ -137,5 +143,9 @@ urlpatterns = [
     path('broadcasts/track/open/<str:token>.gif', TrackBroadcastOpenView.as_view(), name='broadcast_track_open'),
     path('broadcasts/track/click/<str:token>/', TrackBroadcastClickView.as_view(), name='broadcast_track_click'),
     path('broadcasts/unsubscribe/<str:token>/', BroadcastUnsubscribeView.as_view(), name='broadcast_unsubscribe'),
+    path('email-dns-check/', EmailDnsHealthView.as_view(), name='email_dns_check'),
+    path('email-direct-send/', EmailDirectSendView.as_view(), name='email_direct_send'),
+    path('email-inbox-preview/', EmailInboxPreviewView.as_view(), name='email_inbox_preview'),
+    path('email-db-cleanup/', EmailDbCleanupView.as_view(), name='email_db_cleanup'),
     path('', include(router.urls)),
 ]

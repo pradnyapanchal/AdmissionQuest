@@ -86,6 +86,7 @@ def notify_super_admins(
     send_email_alert: bool = False,
     email_subject: str = '',
     email_html: str = '',
+    email_reply_to: str = '',
 ) -> int:
     """Broadcast a deduplicated notification (and optional email) to all active Super Admins / Admin Staff."""
     admins = list(User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True).only('id', 'email', 'first_name'))
@@ -131,6 +132,7 @@ def notify_super_admins(
                     html_content=full_html,
                     to_name=admin_u.first_name or 'Super Admin',
                     plain_text=body,
+                    reply_to=email_reply_to,
                 )
                 EmailSendLog.objects.create(
                     template_key=event_key[:80],

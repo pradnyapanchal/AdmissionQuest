@@ -998,6 +998,7 @@ class CounsellingLeadViewSet(viewsets.ModelViewSet):
                 event_key='new_enquiry',
                 send_email_alert=True,
                 email_subject=f'New Student Enquiry for {inst_name} — {lead.name}',
+                email_reply_to=(lead.email or '').strip(),
             )
         except Exception:
             pass
