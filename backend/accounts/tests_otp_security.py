@@ -11,7 +11,7 @@ class AdmissionQuestOtpSecurityTests(TestCase):
         self.client = APIClient()
         self.admin = User.objects.create_superuser('sa_otp_test', 'sa_otp_test@aq.test', 'AdminPass@12345')
 
-    @patch('accounts.security_team_views.send_templated_email', return_value={'sent': True, 'mode': 'smtp', 'provider': 'smtp', 'error': ''})
+    @patch('accounts.email_templates_service.send_templated_email', return_value={'sent': True, 'mode': 'smtp', 'provider': 'smtp', 'error': ''})
     def test_forgot_password_requires_real_otp_and_never_exposes_otp(self, _mock_mail):
         send_res = self.client.post('/api/auth/send-otp/', {'email': 'sa_otp_test@aq.test', 'purpose': 'reset'}, format='json')
         self.assertEqual(send_res.status_code, 200)
