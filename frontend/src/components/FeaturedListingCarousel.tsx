@@ -53,6 +53,8 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const [activeIndex, setActiveIndex] = useState(0);
   const hoveredRef = useRef(false);
   const [viewportW, setViewportW] = useState<number>(1280);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const touchPinnedRef = useRef(false);
   const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
@@ -148,9 +150,25 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
   const total = items.length;
 
   useEffect(() => {
+    const onOutsideTouch = (ev: Event) => {
+      const target = ev.target as HTMLElement | null;
+      if (containerRef.current && (!target || !containerRef.current.contains(target))) {
+        touchPinnedRef.current = false;
+        hoveredRef.current = false;
+      }
+    };
+    document.addEventListener('pointerdown', onOutsideTouch, { passive: true });
+    document.addEventListener('touchstart', onOutsideTouch, { passive: true });
+    return () => {
+      document.removeEventListener('pointerdown', onOutsideTouch);
+      document.removeEventListener('touchstart', onOutsideTouch);
+    };
+  }, []);
+
+  useEffect(() => {
     if (total < 2) return;
     const id = window.setInterval(() => {
-      if (!document.hidden && !hoveredRef.current) {
+      if (!document.hidden && !hoveredRef.current && !touchPinnedRef.current) {
         setActiveIndex((prev) => (prev + 1) % total);
       }
     }, 3400);
@@ -187,6 +205,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
 
   return (
     <div
+      ref={containerRef}
       role="region"
       aria-label={titleText}
       className="relative mb-1 px-0 py-0 bg-transparent"
@@ -194,10 +213,16 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         hoveredRef.current = true;
       }}
       onMouseLeave={() => {
-        hoveredRef.current = false;
+        if (!touchPinnedRef.current) hoveredRef.current = false;
       }}
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0]?.clientX ?? null;
+        touchPinnedRef.current = true;
+        hoveredRef.current = true;
+      }}
+      onClick={() => {
+        touchPinnedRef.current = true;
+        hoveredRef.current = true;
       }}
       onTouchEnd={(e) => {
         const startX = touchStartX.current;

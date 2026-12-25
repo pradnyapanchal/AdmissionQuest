@@ -234,36 +234,57 @@ export const HomeClient: React.FC<{
     window.addEventListener('pageshow', onRestore);
     document.addEventListener('visibilitychange', onRestore);
 
-    // Ensure every marquee pauses on hover, focus, or mobile/desktop card click/touch
+    // Pause marquees on hover, touch, or click; resume when clicking/touching outside or on explicit desktop mouse leave
+    let lastMarqueeTouchAt = 0;
     const onMarqueeTouchOrClick = (ev: Event) => {
       const target = ev.target as HTMLElement | null;
-      const mq = target?.closest?.('.aq-marquee, .hx-mq') as HTMLElement | null;
-      document.querySelectorAll('.aq-marquee.is-paused, .hx-mq.is-paused').forEach((el) => {
+      const mq = target?.closest?.('.aq-marquee, .hx-mq, .mqs') as HTMLElement | null;
+      document.querySelectorAll('.aq-marquee.is-paused, .hx-mq.is-paused, .mqs.is-paused').forEach((el) => {
         if (el !== mq) el.classList.remove('is-paused');
       });
       if (!mq) return;
       if (ev.type === 'pointerdown' || ev.type === 'touchstart') {
+        lastMarqueeTouchAt = Date.now();
         mq.classList.add('is-paused');
         return;
       }
       if (ev.type === 'click') {
         const insideLink = Boolean(target?.closest?.('a[href], button'));
-        if (!insideLink) {
-          mq.classList.toggle('is-paused');
-        } else {
+        if (insideLink || Date.now() - lastMarqueeTouchAt < 500) {
           mq.classList.add('is-paused');
+        } else {
+          mq.classList.toggle('is-paused');
         }
       }
     };
+    const onMarqueePointerOver = (ev: PointerEvent) => {
+      if (ev.pointerType !== 'mouse') return;
+      const mq = (ev.target as HTMLElement | null)?.closest?.('.aq-marquee, .hx-mq, .mqs') as HTMLElement | null;
+      if (mq) mq.classList.add('is-paused');
+    };
+    const onMarqueePointerOut = (ev: PointerEvent) => {
+      if (ev.pointerType !== 'mouse') return;
+      const mq = (ev.target as HTMLElement | null)?.closest?.('.aq-marquee, .hx-mq, .mqs') as HTMLElement | null;
+      const rel = ev.relatedTarget as HTMLElement | null;
+      if (mq && (!rel || !mq.contains(rel))) {
+        mq.classList.remove('is-paused');
+      }
+    };
     document.addEventListener('pointerdown', onMarqueeTouchOrClick, { passive: true });
+    document.addEventListener('touchstart', onMarqueeTouchOrClick, { passive: true });
     document.addEventListener('click', onMarqueeTouchOrClick, true);
+    document.addEventListener('pointerover', onMarqueePointerOver, true);
+    document.addEventListener('pointerout', onMarqueePointerOut, true);
 
     return () => {
       cancelled = true;
       if (timerId) clearTimeout(timerId);
       if (cleanupGirlFx) cleanupGirlFx();
       document.removeEventListener('pointerdown', onMarqueeTouchOrClick);
+      document.removeEventListener('touchstart', onMarqueeTouchOrClick);
       document.removeEventListener('click', onMarqueeTouchOrClick, true);
+      document.removeEventListener('pointerover', onMarqueePointerOver, true);
+      document.removeEventListener('pointerout', onMarqueePointerOut, true);
       document.removeEventListener('click', saveScrollOnLinkClick, true);
       window.removeEventListener('popstate', onRestore);
       window.removeEventListener('pageshow', onRestore);
@@ -1275,31 +1296,31 @@ export const HomeClient: React.FC<{
         </div>
       </article>
 
-      <section id="boards" className="py-14 bg-gradient-to-b from-[#f4f8ff] via-white to-[#eef5ff] border-y border-[#dbeafe]">
-        <div className="w mb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <span className="inline-block px-3 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8] mb-2">
+      <section id="boards" className="py-10 sm:py-14 bg-gradient-to-b from-[#f4f8ff] via-white to-[#eef5ff] border-y border-[#dbeafe]">
+        <div className="w mb-6 sm:mb-7 flex flex-col items-center text-center sm:items-end sm:text-left sm:flex-row justify-between gap-3 sm:gap-4">
+          <div className="w-full sm:w-auto min-w-0">
+            <span className="inline-block px-3 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-[#1d4ed8] mb-2">
               Boarding School Boards
             </span>
             <h2
-              className="text-2xl sm:text-3xl font-extrabold text-[#0b1e4d] m-0"
+              className="text-xl sm:text-3xl font-extrabold text-[#0b1e4d] m-0 leading-tight"
               style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
             >
               Explore Boarding Schools by Affiliation Board
             </h2>
-            <p className="text-sm text-[#475569] mt-1.5 mb-0">
+            <p className="text-xs sm:text-sm text-[#475569] mt-1.5 mb-0 px-2 sm:px-0">
               Select any curriculum board to explore State Wise &amp; City Wise verified residential schools across India.
             </p>
           </div>
           <Link
             href="/affiliated/cbse/state"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0b1e4d] hover:bg-[#1d4ed8] text-white text-xs font-bold transition no-underline shrink-0 self-start sm:self-end"
+            className="inline-flex items-center gap-2 px-4 py-1.5 sm:py-2 rounded-full bg-[#0b1e4d] hover:bg-[#1d4ed8] text-white text-[11px] sm:text-xs font-bold transition no-underline shrink-0 self-center sm:self-end"
           >
             View All Boards &rarr;
           </Link>
         </div>
 
-        <div className="aq-marquee" id="hx-boards">
+        <div className="aq-marquee px-2 sm:px-0" id="hx-boards">
           <div className="aq-marquee-track-left">
             {(() => {
               const base = boardingBoards.length > 0 ? boardingBoards : [];
@@ -1310,30 +1331,35 @@ export const HomeClient: React.FC<{
                 <div
                   key={`${b.slug}-${idx}`}
                   aria-hidden={isClone || undefined}
-                  onClick={(e) => {
-                    const mq = (e.currentTarget as HTMLElement).closest('.aq-marquee');
-                    if (mq) mq.classList.add('is-paused');
+                  onMouseEnter={(e) => {
+                    (e.currentTarget as HTMLElement).closest('.aq-marquee')?.classList.add('is-paused');
                   }}
-                  className="shrink-0 w-[260px] sm:w-[285px] rounded-2xl bg-gradient-to-br from-white via-[#f8fbff] to-[#ebf3ff] border border-[#bfdbfe] hover:border-[#1d4ed8] p-5 shadow-sm hover:shadow-xl hover:shadow-[#1d4ed8]/10 transition-all duration-300 flex flex-col justify-between gap-4 cursor-pointer"
+                  onTouchStart={(e) => {
+                    (e.currentTarget as HTMLElement).closest('.aq-marquee')?.classList.add('is-paused');
+                  }}
+                  onClick={(e) => {
+                    (e.currentTarget as HTMLElement).closest('.aq-marquee')?.classList.add('is-paused');
+                  }}
+                  className="shrink-0 w-[224px] sm:w-[285px] rounded-2xl bg-gradient-to-br from-white via-[#f8fbff] to-[#ebf3ff] border border-[#bfdbfe] hover:border-[#1d4ed8] p-4 sm:p-5 shadow-sm hover:shadow-xl hover:shadow-[#1d4ed8]/10 transition-all duration-300 flex flex-col justify-between gap-3 sm:gap-4 cursor-pointer text-center sm:text-left"
                 >
                   <div className="block">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[10px] font-bold uppercase tracking-wider text-[#1d4ed8]">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-between gap-1.5 sm:gap-2">
+                      <span className="inline-block px-2 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-[#1d4ed8]">
                         Affiliated Board
                       </span>
-                      <span className="text-xs font-extrabold text-[#1d4ed8]">
+                      <span className="text-[11px] sm:text-xs font-extrabold text-[#1d4ed8]">
                         {b.count > 0 ? `${b.count} Schools` : 'Explore'}
                       </span>
                     </div>
                     <h3
-                      className="text-xl font-extrabold text-[#0b1e4d] hover:text-[#1d4ed8] transition-colors mt-3 mb-1"
+                      className="text-[15px] sm:text-xl font-extrabold text-[#0b1e4d] hover:text-[#1d4ed8] transition-colors mt-2.5 sm:mt-3 mb-1 leading-snug break-words"
                       style={{ fontFamily: "'Fraunces', 'Source Serif 4', Georgia, serif" }}
                     >
                       <Link href={`/affiliated/${b.slug}/state`} tabIndex={isClone ? -1 : undefined} className="no-underline text-inherit hover:text-[#1d4ed8]">
                         {b.name} Boarding Schools
                       </Link>
                     </h3>
-                    <p className="text-xs text-[#4d6288] m-0">
+                    <p className="text-[11px] sm:text-xs text-[#4d6288] m-0 leading-relaxed">
                       State-wise &amp; city-wise {b.name} residential campuses
                     </p>
                   </div>
@@ -1341,14 +1367,14 @@ export const HomeClient: React.FC<{
                     <Link
                       href={`/affiliated/${b.slug}/state`}
                       tabIndex={isClone ? -1 : undefined}
-                      className="flex-1 text-center px-3 py-1.5 rounded-lg bg-[#0b1e4d] hover:bg-[#1d4ed8] text-white text-[11px] font-bold transition no-underline"
+                      className="flex-1 text-center px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#0b1e4d] hover:bg-[#1d4ed8] text-white text-[10.5px] sm:text-[11px] font-bold transition no-underline whitespace-nowrap"
                     >
                       State Wise &rarr;
                     </Link>
                     <Link
                       href={`/affiliated/${b.slug}/city`}
                       tabIndex={isClone ? -1 : undefined}
-                      className="flex-1 text-center px-3 py-1.5 rounded-lg bg-white hover:bg-[#eff6ff] text-[#0b1e4d] border border-[#bfdbfe] text-[11px] font-bold transition no-underline"
+                      className="flex-1 text-center px-2.5 sm:px-3 py-1.5 rounded-lg bg-white hover:bg-[#eff6ff] text-[#0b1e4d] border border-[#bfdbfe] text-[10.5px] sm:text-[11px] font-bold transition no-underline whitespace-nowrap"
                     >
                       City Wise &rarr;
                     </Link>
@@ -1592,7 +1618,7 @@ export const HomeClient: React.FC<{
                   </div>
                   <div className="aq-artfy-subwrap">
                     <p className="aq-artfy-sub">{head.sub}</p>
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 w-full min-w-0">
                       <div className="feat-tab-row" role="tablist" aria-label="Featured categories" style={{ margin: 0 }}>
                         {TAB_LABELS.map((t) => (
                           <button
@@ -1681,8 +1707,8 @@ export const HomeClient: React.FC<{
                           .replace(/\s+/g, ' ')
                           .trim();
                         const desc = rawDesc || `Verified ${isBs ? 'residential school' : 'institution'} in ${obj?.city || 'India'} with transparent fees and admissions.`;
-                        const step1 = viewportWidth < 640 ? 92 : viewportWidth < 1024 ? 170 : 268;
-                        const step2 = viewportWidth < 640 ? 78 : viewportWidth < 1024 ? 152 : 255;
+                        const step1 = viewportWidth < 640 ? 84 : viewportWidth < 1024 ? 170 : 268;
+                        const step2 = viewportWidth < 640 ? 72 : viewportWidth < 1024 ? 152 : 255;
                         const tx = offset * (absOff >= 2 ? step2 : step1);
                         const scale = offset === 0 ? 1 : absOff === 1 ? 0.84 : isVisible ? 0.7 : 0.58;
                         const rotY = offset === 0 ? 0 : offset < 0 ? (absOff === 1 ? 14 : 22) : (absOff === 1 ? -14 : -22);
@@ -1765,22 +1791,22 @@ export const HomeClient: React.FC<{
                               </div>
 
                               {/* Bottom Crisp White Details Area (shown on all cards) */}
-                              <div className="flex-1 p-3.5 sm:p-4 flex flex-col justify-between bg-white">
-                                <div>
-                                  <div className="flex items-center justify-between gap-2">
-                                    <h3 className="text-[15px] sm:text-base font-bold leading-snug line-clamp-1 m-0" style={{ color: '#0b1e4d' }}>
+                              <div className="flex-1 p-3 sm:p-4 flex flex-col justify-between bg-white text-center sm:text-left min-w-0 overflow-hidden">
+                                <div className="min-w-0">
+                                  <div className="flex flex-col sm:flex-row items-center sm:justify-between gap-1 sm:gap-2">
+                                    <h3 className="text-[13px] sm:text-base font-bold leading-snug line-clamp-1 m-0 w-full text-center sm:text-left" style={{ color: '#0b1e4d' }}>
                                       {name}
                                     </h3>
                                     {ratingStr && (
                                       <span
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold shrink-0"
                                         style={{ background: '#fef9c3', color: '#854d0e', border: '1px solid #facc15' }}
                                       >
                                         ★ {ratingStr}
                                       </span>
                                     )}
                                   </div>
-                                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                                  <div className="mt-1.5 flex flex-wrap items-center justify-center sm:justify-start gap-1 text-[9.5px] sm:text-[10px] font-bold">
                                     <span className="px-2 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8]">
                                       {isBs ? (obj?.boards?.[0] || 'Boarding') : (obj?.top_courses?.[0] || obj?.sections?.[0] || 'Campus')}
                                     </span>
@@ -1809,16 +1835,16 @@ export const HomeClient: React.FC<{
                                       {(obj?.view_count ?? obj?.views ?? 0).toLocaleString('en-IN')} views
                                     </span>
                                   </div>
-                                  <p className="mt-1.5 text-[11.5px] leading-snug line-clamp-2 m-0" style={{ color: '#334e7b' }}>
+                                  <p className="mt-1.5 text-[10.5px] sm:text-[11.5px] leading-snug line-clamp-2 m-0 px-1 sm:px-0" style={{ color: '#334e7b' }}>
                                     {desc}
                                   </p>
                                 </div>
-                                <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                                  <div className="min-w-0">
-                                    <div className="text-[11px] font-semibold truncate" style={{ color: '#1d4ed8' }}>{cityState || 'India'}</div>
-                                    {feeStr && <div className="text-xs font-bold" style={{ color: '#0d9488' }}>{feeStr}</div>}
+                                <div className="mt-2 pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-center sm:justify-between gap-1.5 sm:gap-2">
+                                  <div className="min-w-0 max-w-full">
+                                    <div className="text-[10.5px] sm:text-[11px] font-semibold truncate" style={{ color: '#1d4ed8' }}>{cityState || 'India'}</div>
+                                    {feeStr && <div className="text-[11px] sm:text-xs font-bold" style={{ color: '#0d9488' }}>{feeStr}</div>}
                                   </div>
-                                  <div className="flex items-center gap-1.5 shrink-0">
+                                  <div className="flex items-center justify-center gap-1.5 shrink-0">
                                     <span
                                       role="button"
                                       tabIndex={0}

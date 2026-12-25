@@ -446,7 +446,7 @@ try {
     const np=document.body.classList.contains('nopin');
     sp.style.transform=`scaleX(${clamp(y/((document.documentElement.scrollHeight-vh)||1))})`;
     if(!RM)px.forEach(e=>{if(!e._p)return;const r=e._p.getBoundingClientRect();if(r.bottom<-300||r.top>vh+300)return;const d=r.top+r.height/2-vh/2;e.style.transform=`translate3d(0,${(-d*e._k).toFixed(1)}px,0)`});
-    mq.forEach(m=>{if(RM||!m.h)return;m.o=(m.o+.6+dv*.35)%m.h;m.e.style.transform=`translate3d(${m.d>0?-m.o:m.o-m.h}px,0,0)`});
+    mq.forEach(m=>{if(RM||!m.h)return;const host=m.e.closest('.mqs');if(host&&(host.classList.contains('is-paused')||host.matches(':hover')))return;m.o=(m.o+.6+dv*.35)%m.h;m.e.style.transform=`translate3d(${m.d>0?-m.o:m.o-m.h}px,0,0)`});
     if(!np){
       pins.forEach(s=>{
         const denom=s.offsetHeight-vh;if(denom<=0)return;

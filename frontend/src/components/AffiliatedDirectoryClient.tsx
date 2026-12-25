@@ -120,13 +120,13 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
       <div className="relative z-10">
         <SiteHeader />
 
-        <main className="w-full px-2.5 sm:px-4 lg:px-6 pt-5 pb-12">
+        <main className="w-full px-4 sm:px-6 lg:px-8 pt-5 pb-12 overflow-x-clip">
           {/* Centered Header Block */}
           <div className="flex flex-col items-center text-center space-y-2 max-w-3xl mx-auto mb-5">
             {/* Top Bar: Left Corner Breadcrumb + Geography Tag, Right Corner State Wise / City Wise */}
             <div className="w-full flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 pb-1">
-              <div className="flex flex-col items-start text-left gap-1">
-                <nav className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#4d6288]">
+              <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-1">
+                <nav className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 text-[11px] sm:text-xs font-medium text-[#4d6288]">
                   <Link href="/" className="hover:text-[#1d4ed8] transition no-underline text-[#4d6288]">
                     Home
                   </Link>
@@ -145,11 +145,11 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+              <div className="flex items-center justify-center gap-2 shrink-0 self-center">
                 <Link
                   href={`/affiliated/${boardSlug}/state`}
                   scroll={false}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all no-underline ${
+                  className={`px-3.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-bold border transition-all no-underline ${
                     scope === 'state'
                       ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-sm'
                       : 'bg-white/90 border-[#bfdbfe] text-[#0b1e4d] hover:border-[#1d4ed8]'
@@ -160,7 +160,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                 <Link
                   href={`/affiliated/${boardSlug}/city`}
                   scroll={false}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all no-underline ${
+                  className={`px-3.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-bold border transition-all no-underline ${
                     scope === 'city'
                       ? 'bg-[#0b1e4d] border-[#0b1e4d] text-white shadow-sm'
                       : 'bg-white/90 border-[#bfdbfe] text-[#0b1e4d] hover:border-[#1d4ed8]'
@@ -172,7 +172,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
             </div>
 
             <h1
-              className="text-2xl sm:text-3xl lg:text-[40px] font-semibold tracking-tight text-[#0b1e4d] leading-[1.12]"
+              className="text-xl sm:text-3xl lg:text-[40px] font-semibold tracking-tight text-[#0b1e4d] leading-[1.15] px-2 sm:px-0"
               style={{
                 margin: 0,
                 maxWidth: 'none',
@@ -182,7 +182,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
               {scopeTitle} {boardLabel} Boarding Schools
             </h1>
 
-            <p className="text-sm text-[#475569] m-0 leading-relaxed max-w-2xl">
+            <p className="text-xs sm:text-sm text-[#475569] m-0 leading-relaxed max-w-2xl px-2 sm:px-0">
               Explore verified {boardLabel} affiliated residential and day-cum-boarding schools across India{' '}
               {scope === 'state' ? 'by state' : 'by city'}.
             </p>
@@ -265,7 +265,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                 return rows.map((rowItems, rowIdx) => (
                   <div
                     key={`row-${rowIdx}`}
-                    className="w-full flex flex-wrap justify-center gap-2 sm:gap-3"
+                    className="w-full flex flex-wrap justify-center gap-3 sm:gap-3.5"
                   >
                     {rowItems.map((item) => {
                       const idx = globalIdx++;
@@ -291,7 +291,7 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                         <Link
                           key={`${item.slug}-${item.name}`}
                           href={targetHref}
-                          className="group relative block w-[calc(33.333%-6px)] sm:w-[210px] lg:w-[228px] p-[3px] sm:p-1 rounded-[16px] sm:rounded-[18px] border border-[#0b1e4d]/20 bg-white/40 transition-all duration-300 no-underline hover:-translate-y-0.5"
+                          className="group relative block w-[calc(50%-6px)] sm:w-[210px] lg:w-[228px] p-[3px] sm:p-1 rounded-[16px] sm:rounded-[18px] border border-[#0b1e4d]/20 bg-white/40 transition-all duration-300 no-underline hover:-translate-y-0.5 overflow-hidden"
                           style={{ boxShadow: `0 10px 24px -14px ${acc.soft}` }}
                         >
                           {acc.topArc ? (
@@ -321,30 +321,30 @@ export const AffiliatedDirectoryClient: React.FC<Props> = ({
                             />
                           )}
 
-                          <div className="relative z-10 rounded-[13px] sm:rounded-[14px] bg-white border border-[#e2e8f0] px-2 py-2 sm:px-3 sm:py-2.5 flex flex-col justify-between gap-1.5 shadow-xs h-full">
-                            <div className="flex items-center justify-between gap-1 sm:gap-1.5">
+                          <div className="relative z-10 rounded-[13px] sm:rounded-[14px] bg-white border border-[#e2e8f0] px-3 py-2.5 sm:px-3.5 sm:py-3 flex flex-col justify-between items-center text-center sm:items-stretch sm:text-left gap-1.5 shadow-xs h-full min-w-0 overflow-hidden">
+                            <div className="flex flex-col sm:flex-row items-center sm:justify-between gap-1 sm:gap-1.5 w-full min-w-0">
                               <h2
-                                className="text-[12px] sm:text-[15px] font-semibold text-[#0b1e4d] group-hover:text-[#1d4ed8] transition-colors m-0 leading-tight truncate"
+                                className="text-[11.5px] sm:text-[15px] font-semibold text-[#0b1e4d] group-hover:text-[#1d4ed8] transition-colors m-0 leading-snug break-words text-center sm:text-left w-full min-w-0"
                                 style={{ fontFamily: displaySerif }}
                               >
                                 {item.name}
                               </h2>
                               <span
-                                className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 group-hover:text-white"
+                                className="hidden sm:flex w-5 h-5 rounded-full items-center justify-center shrink-0 transition-all duration-300 group-hover:text-white"
                                 style={{ backgroundColor: acc.pillBg, color: acc.pillText }}
                               >
                                 <ArrowRight className="w-3 h-3 transition-transform duration-300 group-hover:translate-x-0.5" />
                               </span>
                             </div>
 
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-1.5">
+                            <div className="flex flex-col sm:flex-row items-center sm:justify-between gap-1 sm:gap-1.5 w-full min-w-0">
                               <span
-                                className="inline-block w-fit px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10.5px] font-extrabold truncate max-w-full"
+                                className="inline-block w-fit px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10.5px] font-extrabold max-w-full"
                                 style={{ backgroundColor: acc.pillBg, color: acc.pillText }}
                               >
                                 {item.count > 0 ? `${item.count} ${boardLabel}` : `${boardLabel}`}
                               </span>
-                              <p className="text-[9.5px] sm:text-[10.5px] font-medium text-[#4d6288] m-0 truncate sm:max-w-[52%]" title={subtitle}>
+                              <p className="text-[9.5px] sm:text-[10.5px] font-medium text-[#4d6288] m-0 line-clamp-1 max-w-full sm:max-w-[52%] text-center sm:text-right" title={subtitle}>
                                 {subtitle}
                               </p>
                             </div>
