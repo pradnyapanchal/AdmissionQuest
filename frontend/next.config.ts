@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   skipTrailingSlashRedirect: true,
   images: { unoptimized: true },
+  productionBrowserSourceMaps: true,
   async headers() {
     return [
       {

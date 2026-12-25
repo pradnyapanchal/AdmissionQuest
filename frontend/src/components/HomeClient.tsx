@@ -923,6 +923,7 @@ export const HomeClient: React.FC<{
         </div>
       </div>
 
+      <main id="main-content">
       <div
         className="hero14 aq-exact-hero"
         id="top"
@@ -1075,7 +1076,19 @@ export const HomeClient: React.FC<{
             )}
           </div>
           <div className="aq-mobile-girl-wrap" aria-hidden="true">
-            <img src="/hero/girl-mobile.webp" alt="" width={800} height={752} className="aq-mobile-girl-img" loading="eager" fetchPriority="high" decoding="async" />
+            <picture>
+              <source media="(max-width: 767px)" srcSet="/hero/girl-mobile.webp" />
+              <img
+                src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                alt=""
+                width={648}
+                height={609}
+                className="aq-mobile-girl-img"
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+              />
+            </picture>
             <MobileGalaxyOverlay />
           </div>
         </div>
@@ -1367,6 +1380,7 @@ export const HomeClient: React.FC<{
                     <Link
                       href={`/affiliated/${b.slug}/state`}
                       tabIndex={isClone ? -1 : undefined}
+                      aria-label={`State Wise ${b.name} Boarding Schools`}
                       className="flex-1 text-center px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#0b1e4d] hover:bg-[#1d4ed8] text-white text-[10.5px] sm:text-[11px] font-bold transition no-underline whitespace-nowrap"
                     >
                       State Wise &rarr;
@@ -1374,6 +1388,7 @@ export const HomeClient: React.FC<{
                     <Link
                       href={`/affiliated/${b.slug}/city`}
                       tabIndex={isClone ? -1 : undefined}
+                      aria-label={`City Wise ${b.name} Boarding Schools`}
                       className="flex-1 text-center px-2.5 sm:px-3 py-1.5 rounded-lg bg-white hover:bg-[#eff6ff] text-[#0b1e4d] border border-[#bfdbfe] text-[10.5px] sm:text-[11px] font-bold transition no-underline whitespace-nowrap"
                     >
                       City Wise &rarr;
@@ -3254,7 +3269,7 @@ export const HomeClient: React.FC<{
                         e.preventDefault();
                         document.getElementById('help')?.scrollIntoView({ behavior: 'smooth' });
                       }}
-                      className="px-4 py-2.5 rounded-xl bg-[#f97316] text-white text-xs font-bold hover:brightness-110 transition no-underline"
+                      className="px-4 py-2.5 rounded-xl bg-[#c2410c] text-white text-xs font-bold hover:brightness-110 transition no-underline"
                     >
                       {ed.closing_cta2 || 'Free Counselling'}
                     </a>
@@ -3265,6 +3280,7 @@ export const HomeClient: React.FC<{
           </section>
         );
       })()}
+      </main>
 
       <SiteFooter
         siteConfig={siteConfig}

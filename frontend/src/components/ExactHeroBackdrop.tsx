@@ -1145,16 +1145,18 @@ export const ExactHeroBackdrop: React.FC = () => {
 
   return (
     <div ref={hostRef} className="aq-exact-hero-bg" aria-hidden="true">
-      {/* Layer 0: Seamless Pure Sky Base (Zero duplicate character behind girl) */}
-      <img
-        className="aq-exact-base-img"
-        src="/hero/base.webp"
-        alt=""
-        width={1024}
-        height={402}
-        decoding="async"
-        fetchPriority="high"
-      />
+      {/* Layer 0: Seamless Pure Sky Base (only fetched on tablet/desktop viewports) */}
+      <picture>
+        <source media="(min-width: 768px)" srcSet="/hero/base.webp" />
+        <img
+          className="aq-exact-base-img"
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          alt=""
+          width={1024}
+          height={402}
+          decoding="async"
+        />
+      </picture>
 
       {/* Layer 1: Visible Animated Sky Waves, Dashed Trails & Crisp Vector Icons (Strictly Behind Girl) */}
       <svg
@@ -1318,20 +1320,28 @@ export const ExactHeroBackdrop: React.FC = () => {
         </g>
       </svg>
 
-      {/* Layer 2: Smooth Studio Anime Foreground Girl (Single clean layer, zero duplicates!) */}
-      <img
-        className="aq-girl-fg-img"
-        src="/hero/girl-fg.webp"
-        alt=""
-        width={2048}
-        height={804}
-        decoding="async"
-        fetchPriority="high"
-      />
+      {/* Layer 2: Smooth Studio Anime Foreground Girl (only fetched on tablet/desktop viewports) */}
+      <picture>
+        <source media="(min-width: 768px)" srcSet="/hero/girl-fg.webp" />
+        <img
+          className="aq-girl-fg-img"
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          alt=""
+          width={2048}
+          height={804}
+          decoding="async"
+        />
+      </picture>
 
-      {/* Layer 2.5: Swaying Foliage Leaves (with zero static duplicates underneath!) */}
-      <img className="aq-sway-leaf aq-sway-leaf-l" src="/hero/leaves-left.webp" alt="" width={2048} height={804} decoding="async" />
-      <img className="aq-sway-leaf aq-sway-leaf-r" src="/hero/leaves-right.webp" alt="" width={2048} height={804} decoding="async" />
+      {/* Layer 2.5: Swaying Foliage Leaves (only fetched on tablet/desktop viewports) */}
+      <picture>
+        <source media="(min-width: 768px)" srcSet="/hero/leaves-left.webp" />
+        <img className="aq-sway-leaf aq-sway-leaf-l" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width={2048} height={804} decoding="async" />
+      </picture>
+      <picture>
+        <source media="(min-width: 768px)" srcSet="/hero/leaves-right.webp" />
+        <img className="aq-sway-leaf aq-sway-leaf-r" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" width={2048} height={804} decoding="async" />
+      </picture>
 
       {/* Layer 3: Subtle Book Aura + Pixel-Locked Galaxy Hair Canvas (All 9 Solar System Bodies + 2 Rockets) */}
       <div className="aq-book-aura" />

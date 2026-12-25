@@ -205,14 +205,14 @@ const CITY_TABS: Array<{ key: CityTabKey; label: string; color: string; heading:
   {
     key: 'management',
     label: 'Management',
-    color: '#2563eb',
+    color: '#1d4ed8',
     heading: 'Popular Management College Cities',
     sub: 'Explore verified MBA, PGDM & BBA colleges across top Indian education hubs.',
   },
   {
     key: 'engineering',
     label: 'Engineering',
-    color: '#0d9488',
+    color: '#0f766e',
     heading: 'Popular Engineering College Cities',
     sub: 'Compare B.Tech, B.E. & diploma colleges by city, cutoffs and fees.',
   },
@@ -226,10 +226,10 @@ const CITY_TABS: Array<{ key: CityTabKey; label: string; color: string; heading:
 ];
 
 const SEARCH_TABS: Array<{ key: SearchTabKey; badge: string; label: string; color: string }> = [
-  { key: 'courses', badge: 'DEG', label: 'Popular Courses', color: '#2563eb' },
-  { key: 'management', badge: 'MBA', label: 'Management Searches', color: '#0d9488' },
+  { key: 'courses', badge: 'DEG', label: 'Popular Courses', color: '#1d4ed8' },
+  { key: 'management', badge: 'MBA', label: 'Management Searches', color: '#0f766e' },
   { key: 'engineering', badge: 'ENG', label: 'Engineering Searches', color: '#4f46e5' },
-  { key: 'boarding', badge: 'SCH', label: 'Boarding Searches', color: '#0284c7' },
+  { key: 'boarding', badge: 'SCH', label: 'Boarding Searches', color: '#0369a1' },
 ];
 
 const COURSE_SLUG_MAP: Record<string, string> = {
@@ -620,8 +620,8 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
                     onClick={() => setCityTab(t.key)}
                     className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-full px-2 sm:px-3.5 py-2 text-[0.72rem] sm:text-[0.8rem] font-semibold transition duration-200 whitespace-nowrap cursor-pointer ${
                       selected
-                        ? 'bg-[#2f63e8] text-white shadow-md shadow-blue-600/30'
-                        : 'text-white/80 hover:bg-white/10 hover:text-white'
+                        ? 'bg-[#1d4ed8] text-white shadow-md shadow-blue-600/30'
+                        : 'text-white/85 hover:bg-white/10 hover:text-white'
                     }`}
                   >
                     <span
@@ -658,14 +658,14 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
 
           {dbCitiesForTab.length > 10 && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[0.76rem] text-white/60">
-                Showing <b className="text-white/90">{visibleCities.length}</b> of{' '}
-                <b className="text-white/90">{dbCitiesForTab.length}</b> cities
+              <p className="text-[0.76rem] text-white/75">
+                Showing <b className="text-white/95">{visibleCities.length}</b> of{' '}
+                <b className="text-white/95">{dbCitiesForTab.length}</b> cities
               </p>
               <button
                 type="button"
                 onClick={() => setCitiesExpanded((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-full border border-[#60a5fa]/60 px-4 py-1.5 text-[0.78rem] font-semibold text-[#93c5fd] transition hover:bg-[#2f63e8] hover:text-white cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full border border-[#60a5fa]/60 px-4 py-1.5 text-[0.78rem] font-semibold text-[#93c5fd] transition hover:bg-[#1d4ed8] hover:text-white cursor-pointer"
               >
                 {citiesExpanded ? 'Show fewer cities ↑' : `Load more cities (${dbCitiesForTab.length} options) ↓`}
               </button>
@@ -712,8 +712,8 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
                   }}
                   className={`flex items-center justify-center gap-2 rounded-xl lg:rounded-full px-3 py-2 text-[0.78rem] sm:text-[0.84rem] font-semibold transition duration-200 min-h-[42px] cursor-pointer ${
                     selected
-                      ? 'bg-[#2f63e8] text-white shadow-md shadow-blue-600/30'
-                      : 'text-white/80 hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#1d4ed8] text-white shadow-md shadow-blue-600/30'
+                      : 'text-white/85 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <span
@@ -744,14 +744,14 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
 
           {searchItems.length > 10 && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[0.76rem] text-white/60">
-                Showing <b className="text-white/90">{visibleSearches.length}</b> of{' '}
-                <b className="text-white/90">{searchItems.length}</b> searches
+              <p className="text-[0.76rem] text-white/75">
+                Showing <b className="text-white/95">{visibleSearches.length}</b> of{' '}
+                <b className="text-white/95">{searchItems.length}</b> searches
               </p>
               <button
                 type="button"
                 onClick={() => setSearchesExpanded((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-full border border-[#60a5fa]/60 px-4 py-1.5 text-[0.78rem] font-semibold text-[#93c5fd] transition hover:bg-[#2f63e8] hover:text-white cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full border border-[#60a5fa]/60 px-4 py-1.5 text-[0.78rem] font-semibold text-[#93c5fd] transition hover:bg-[#1d4ed8] hover:text-white cursor-pointer"
               >
                 {searchesExpanded ? 'Show fewer searches ↑' : `Load more searches (${searchItems.length} options) ↓`}
               </button>

@@ -263,14 +263,19 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             </p>
           )}
           <div className="tk-f">
-            <Link href={href} className="v">
+            <Link href={href} className="v" aria-label={`View fees and profile for ${name}`}>
               {feeText || 'Profile →'}
             </Link>
             <div className="flex items-center gap-1.5">
-              <Link href={enquireHref} className="btn" style={{ background: 'linear-gradient(90deg,#14b8a6,#2563eb)' }}>
+              <Link
+                href={enquireHref}
+                className="btn"
+                aria-label={`Enquire about ${name}`}
+                style={{ background: 'linear-gradient(90deg,#0f766e,#1d4ed8)', color: '#ffffff' }}
+              >
                 Enquire
               </Link>
-              <Link href={href} className="btn">
+              <Link href={href} className="btn" aria-label={`Explore ${name}`}>
                 Explore
               </Link>
             </div>
