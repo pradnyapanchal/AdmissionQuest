@@ -135,8 +135,11 @@ export const SuperAdminLogin: React.FC = () => {
         </button>
       </form>
 
-      <div className="mt-5 pt-4 border-t border-white/10 text-center">
-        <Link href="/" className="text-xs text-[#7db4ff] hover:underline">
+      <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs">
+        <Link href="/forgot-password" className="text-cyan-300 hover:underline">
+          Forgot password?
+        </Link>
+        <Link href="/" className="text-[#7db4ff] hover:underline">
           &larr; Return to public homepage
         </Link>
       </div>

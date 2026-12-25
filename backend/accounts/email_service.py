@@ -237,7 +237,50 @@ def send_email(
                 print(f'[EMAIL_SMTP_ERROR] To={recipient} | {err_msg}')
                 errors.append(err_msg)
 
-    # 2. Resend API (optional fallback)
+    # 2. Brevo API (if BREVO_API_KEY / BRAVO_API_KEY configured)
+    if cfg['brevo_key']:
+        attempted_provider = 'brevo'
+        from_name = cfg['sender_name'] or 'AdmissionQuest'
+        from_email = cfg['sender_email']
+        payload = {
+            'sender': {'name': from_name, 'email': from_email},
+            'to': [{'email': recipient, 'name': to_name or recipient}],
+            'subject': subject,
+            'htmlContent': html_content,
+            'textContent': text_body,
+        }
+        if rep and _is_valid_email(rep):
+            payload['replyTo'] = {'email': rep}
+        req = urllib.request.Request(
+            'https://api.brevo.com/v3/smtp/email',
+            data=json.dumps(payload).encode('utf-8'),
+            headers={
+                'api-key': cfg['brevo_key'],
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+            },
+            method='POST',
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                return {'sent': True, 'mode': 'brevo', 'provider': 'brevo', 'status': resp.status, 'error': ''}
+        except urllib.error.HTTPError as exc:
+            detail = ''
+            try:
+                body = exc.read().decode('utf-8', errors='replace')
+                parsed = json.loads(body)
+                detail = parsed.get('message') or body[:300]
+            except Exception:
+                detail = str(exc)
+            err_msg = f'Brevo HTTP {exc.code}: {detail}'
+            print(f'[EMAIL_BREVO_ERROR] To={recipient} | {err_msg}')
+            errors.append(err_msg)
+        except Exception as exc:
+            err_msg = f'Brevo error: {exc}'
+            print(f'[EMAIL_BREVO_ERROR] To={recipient} | {err_msg}')
+            errors.append(err_msg)
+
+    # 3. Resend API (optional fallback)
     if cfg['resend_key']:
         attempted_provider = 'resend'
         from_header = f"{cfg['sender_name']} <{cfg['sender_email']}>"

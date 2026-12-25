@@ -172,13 +172,28 @@ class PortalLoginView(TokenObtainPairView):
                 )
                 try:
                     from .email_templates_service import send_templated_email
-                    send_templated_email(key='otp', to_email=user.email, context={'otp': code})
-                except Exception:
-                    pass
+                    from .email_service import send_email
+                    res = send_templated_email(key='otp', to_email=user.email, context={'otp': code})
+                    if not res.get('sent'):
+                        res = send_email(
+                            to_email=user.email,
+                            subject=f'{code} is your AdmissionQuest Admin 2FA code',
+                            html_content=f'<p>Your 6-digit Super Admin 2FA verification code is <strong>{code}</strong>. It expires in 10 minutes.</p>',
+                        )
+                    if not res.get('sent'):
+                        return _no_store(
+                            {'error': res.get('error') or 'Could not deliver 2FA verification email. Check server email settings.'},
+                            status.HTTP_503_SERVICE_UNAVAILABLE,
+                        )
+                except Exception as exc:
+                    return _no_store(
+                        {'error': f'Could not deliver 2FA verification email: {exc}'},
+                        status.HTTP_503_SERVICE_UNAVAILABLE,
+                    )
                 return _no_store({
                     'requires_2fa': True,
                     'email': user.email,
-                    'message': f'6-digit verification code sent to {user.email}.',
+                    'message': f'6-digit verification code sent to {user.email}. Check your email inbox.',
                 })
             otp_row = EmailOTP.objects.filter(
                 email=(user.email or user.username).lower(),
@@ -563,17 +578,44 @@ class ForgotPasswordView(views.APIView):
 
     def post(self, request):
         email = (request.data.get('email') or '').strip().lower()
-        new_password = request.data.get('new_password') or ''
+        otp_code = (request.data.get('otp_code') or request.data.get('code') or '').strip()
+        new_password = request.data.get('new_password') or request.data.get('newPassword') or ''
+        if not email or '@' not in email:
+            return Response({'error': 'Valid registered email is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not otp_code:
+            return Response({'error': '6-digit email verification OTP is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not new_password or len(new_password) < 6:
+            return Response({'error': 'Password must be at least 6 characters.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        otp_row = EmailOTP.objects.filter(
+            email__iexact=email,
+            code=otp_code,
+            purpose__in=('reset', 'forgot_password'),
+            is_used=False,
+            expires_at__gt=timezone.now(),
+        ).order_by('-created_at').first()
+        if not otp_row:
+            return Response({'error': 'Invalid or expired email verification OTP.'}, status=status.HTTP_400_BAD_REQUEST)
+
         user = User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).first()
         if not user:
-            return Response({'message': 'If an account matches this email, reset instructions are ready.'})
-        if new_password:
-            if len(new_password) < 6:
-                return Response({'error': 'Password must be at least 6 characters.'}, status=status.HTTP_400_BAD_REQUEST)
-            user.set_password(new_password)
-            user.save(update_fields=['password'])
-            return Response({'message': 'Password updated successfully. You can now sign in.'})
-        return Response({'message': 'Email verified. Enter a new password to complete reset.', 'verified': True})
+            return Response({'error': 'Invalid or expired email verification OTP.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if (user.is_superuser or user.is_staff) and len(new_password) < 10:
+            return Response({'error': 'Admin password must be at least 10 characters.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        otp_row.is_used = True
+        otp_row.save(update_fields=['is_used'])
+        user.set_password(new_password)
+        user.save(update_fields=['password'])
+        UserSession.objects.filter(user=user, is_active=True).update(is_active=False)
+        AuditLog.objects.create(
+            actor=user,
+            action='password_reset_verified',
+            target_type='Security',
+            target_id=user.email or user.username,
+        )
+        return Response({'message': 'Password updated successfully. You can now sign in with your new password.'})
 
 
 class PortalProfileUpdateView(views.APIView):
@@ -1570,29 +1612,36 @@ class ChangeEmailRequestView(views.APIView):
         current_pw = request.data.get('current_password') or request.data.get('password') or ''
         if not new_email or '@' not in new_email:
             return _no_store({'error': 'Valid new email is required.'}, status.HTTP_400_BAD_REQUEST)
+        if new_email == (request.user.email or '').strip().lower():
+            return _no_store({'error': 'Please enter a different email address.'}, status.HTTP_400_BAD_REQUEST)
         if not request.user.check_password(current_pw):
             return _no_store({'error': 'Current password is incorrect.'}, status.HTTP_400_BAD_REQUEST)
         if User.objects.filter(email__iexact=new_email).exclude(id=request.user.id).exists():
             return _no_store({'error': 'That email is already registered to another account.'}, status.HTTP_400_BAD_REQUEST)
         code = f"{random.randint(100000, 999999)}"
-        EmailOTP.objects.create(
+        otp_row = EmailOTP.objects.create(
             email=new_email,
             code=code,
             purpose='email_change',
             expires_at=timezone.now() + timedelta(minutes=15),
         )
-        try:
-            from .email_templates_service import send_templated_email
-            res = send_templated_email(key='otp', to_email=new_email, context={'otp': code})
-            mode = res.get('mode', 'sent')
-        except Exception:
-            mode = 'dev_fallback'
+        from .email_templates_service import send_templated_email
+        from .email_service import send_email
+        res = send_templated_email(key='otp', to_email=new_email, context={'otp': code})
+        if not res.get('sent'):
+            res = send_email(
+                to_email=new_email,
+                subject=f'{code} is your AdmissionQuest email verification code',
+                html_content=f'<p>Your 6-digit verification code to update your account email is <strong>{code}</strong>. It expires in 15 minutes.</p>',
+            )
+        if not res.get('sent'):
+            otp_row.delete()
+            return _no_store(
+                {'error': res.get('error') or 'Could not deliver verification email to the new address. Check SMTP/email configuration.'},
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         AuditLog.objects.create(actor=request.user, action='email_change_requested', target_type='Security', target_id=new_email)
-        out = {'sent': True, 'new_email': new_email, 'mode': mode, 'message': f'6-digit verification code sent to {new_email}.'}
-        from django.conf import settings as dj_settings
-        if dj_settings.DEBUG and mode != 'brevo':
-            out['dev_otp'] = code
-        return _no_store(out)
+        return _no_store({'sent': True, 'new_email': new_email, 'message': f'6-digit verification code sent to {new_email}. Check your inbox and spam folder.'})
 
 
 class ChangeEmailConfirmView(views.APIView):
@@ -1602,14 +1651,16 @@ class ChangeEmailConfirmView(views.APIView):
         new_email = (request.data.get('new_email') or '').strip().lower()
         code = (request.data.get('otp_code') or request.data.get('code') or '').strip()
         otp = EmailOTP.objects.filter(
-            email=new_email,
+            email__iexact=new_email,
             code=code,
             purpose='email_change',
             is_used=False,
             expires_at__gt=timezone.now(),
-        ).first()
+        ).order_by('-created_at').first()
         if not otp:
             return _no_store({'error': 'Invalid or expired verification code.'}, status.HTTP_400_BAD_REQUEST)
+        if User.objects.filter(email__iexact=new_email).exclude(id=request.user.id).exists():
+            return _no_store({'error': 'That email is already registered to another account.'}, status.HTTP_400_BAD_REQUEST)
         otp.is_used = True
         otp.save(update_fields=['is_used'])
         old_email = request.user.email
@@ -1617,6 +1668,16 @@ class ChangeEmailConfirmView(views.APIView):
         if request.user.username == old_email:
             request.user.username = new_email
         request.user.save()
+        if old_email and '@' in old_email and old_email.lower() != new_email:
+            try:
+                from .email_service import send_email
+                send_email(
+                    to_email=old_email,
+                    subject='AdmissionQuest account email changed',
+                    html_content=f'<p>Your AdmissionQuest account email was changed from <strong>{old_email}</strong> to <strong>{new_email}</strong>.</p>',
+                )
+            except Exception:
+                pass
         AuditLog.objects.create(
             actor=request.user,
             action='email_changed_verified',
@@ -1631,16 +1692,10 @@ class ChangeEmailView(views.APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        new_email = (request.data.get('new_email') or '').strip().lower()
-        current_pw = request.data.get('password') or ''
-        if not new_email or '@' not in new_email:
-            return _no_store({'error': 'Valid new email is required.'}, status.HTTP_400_BAD_REQUEST)
-        if current_pw and not request.user.check_password(current_pw):
-            return _no_store({'error': 'Password is incorrect.'}, status.HTTP_400_BAD_REQUEST)
-        request.user.email = new_email
-        request.user.save(update_fields=['email'])
-        AuditLog.objects.create(actor=request.user, action='email_changed', target_type='Security', target_id=new_email)
-        return _no_store({'email': new_email, 'message': 'Email updated.'})
+        return _no_store(
+            {'error': 'Email changes require 2-step OTP verification via /auth/change-email/request/ and /auth/change-email/confirm/.'},
+            status.HTTP_400_BAD_REQUEST,
+        )
 
 
 class SignOutEverywhereView(views.APIView):

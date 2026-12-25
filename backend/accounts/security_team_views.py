@@ -145,22 +145,32 @@ class SendOTPView(views.APIView):
             return Response({'error': 'Invalid or expired image security code.'}, status=status.HTTP_400_BAD_REQUEST)
 
         code = ''.join(random.choices(string.digits, k=6))
-        EmailOTP.objects.create(
+        otp_row = EmailOTP.objects.create(
             email=email,
             code=code,
             purpose=purpose,
             expires_at=timezone.now() + timedelta(minutes=10),
         )
         from .email_templates_service import send_templated_email
+        from .email_service import send_email
         res = send_templated_email(
             key='otp',
             to_email=email,
             context={'otp': code},
         )
-        payload = {'sent': True, 'mode': res.get('mode', 'dev_fallback')}
-        if settings.DEBUG and res.get('mode') != 'brevo':
-            payload['dev_otp'] = code
-        return Response(payload)
+        if not res.get('sent'):
+            res = send_email(
+                to_email=email,
+                subject=f'{code} is your AdmissionQuest verification code',
+                html_content=f'<p>Your AdmissionQuest 6-digit verification code is <strong>{code}</strong>.</p><p>This code expires in 10 minutes. Never share this code with anyone.</p>',
+            )
+        if not res.get('sent'):
+            otp_row.delete()
+            return Response(
+                {'error': res.get('error') or 'Could not deliver verification OTP email. Please check server email settings or try again.'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        return Response({'sent': True, 'mode': res.get('mode', 'sent'), 'message': f'6-digit verification code sent to {email}.'})
 
 
 class VerifyOTPView(views.APIView):

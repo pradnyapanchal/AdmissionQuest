@@ -28,7 +28,7 @@ export function EntryPromoModal({
   const [rPassword, setRPassword] = useState('');
   const [rOtp, setROtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
-  const [devOtpHint, setDevOtpHint] = useState('');
+  const [otpHint, setOtpHint] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaCode, setCaptchaCode] = useState('');
   const [captchaRefresh, setCaptchaRefresh] = useState(0);
@@ -80,14 +80,14 @@ export function EntryPromoModal({
     }
     setBusy(true);
     try {
-      const res = await api.post('/auth/send-otp/', {
+      await api.post('/auth/send-otp/', {
         email: rEmail,
         purpose: 'register',
         captcha_token: captchaToken,
         captcha_code: captchaCode,
       });
       setOtpSent(true);
-      setDevOtpHint(res.data?.dev_otp ? `Dev OTP: ${res.data.dev_otp}` : 'OTP sent to your email via Brevo.');
+      setOtpHint(`6-digit verification OTP sent to ${rEmail}. Check your inbox and spam folder.`);
       setCaptchaRefresh((n) => n + 1);
       setCaptchaCode('');
     } catch (err: any) {
@@ -295,7 +295,7 @@ export function EntryPromoModal({
                       <Send className="w-3.5 h-3.5" /> {otpSent ? 'Resend' : 'Send OTP'}
                     </button>
                   </div>
-                  {devOtpHint && <p className="text-[11px] text-blue-700 font-semibold">{devOtpHint}</p>}
+                  {otpHint && <p className="text-[11px] text-blue-700 font-semibold">{otpHint}</p>}
                   <button
                     type="submit"
                     disabled={busy}

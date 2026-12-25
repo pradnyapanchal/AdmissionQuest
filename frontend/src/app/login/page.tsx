@@ -29,9 +29,9 @@ export default function LoginPage() {
     }
     setLoading(true);
     try {
-      const res = await api.post('/auth/send-otp/', { email: identifier.trim(), purpose: 'login' });
+      await api.post('/auth/send-otp/', { email: identifier.trim(), purpose: 'login' });
       setOtpSent(true);
-      setInfoMsg(res.data?.dev_otp ? `OTP sent! (Dev OTP: ${res.data.dev_otp})` : '6-digit OTP sent to your email.');
+      setInfoMsg(`6-digit verification OTP sent to ${identifier.trim()}. Check your inbox and spam folder.`);
     } catch (err: any) {
       setError(err?.response?.data?.error || 'Could not send OTP.');
     } finally {

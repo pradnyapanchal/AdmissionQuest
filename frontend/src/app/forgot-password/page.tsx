@@ -20,13 +20,13 @@ export default function ForgotPasswordPage() {
     setErr('');
     setMsg('');
     try {
-      const res = await api.post('/auth/send-otp/', {
+      await api.post('/auth/send-otp/', {
         email: email.trim(),
         purpose: 'reset',
         captcha_token: captchaToken,
         captcha_code: captchaCode,
       });
-      setMsg(res.data?.dev_otp ? `OTP sent (Dev Preview: ${res.data.dev_otp})` : 'Reset OTP sent to your email via Brevo.');
+      setMsg(`6-digit reset OTP sent to ${email.trim()}. Please check your email inbox and spam folder.`);
     } catch (error: any) {
       setErr(error?.response?.data?.error || 'Could not send OTP.');
     }
@@ -55,7 +55,7 @@ export default function ForgotPasswordPage() {
     <AuthShell
       badge="Account Recovery"
       title="Reset Password with Email OTP"
-      subtitle="Verify your registered email using the security code & Brevo OTP."
+      subtitle="Verify your registered email using the security code & email OTP."
       maxWidthClass="max-w-md"
     >
       <div className="flex justify-end mb-4">

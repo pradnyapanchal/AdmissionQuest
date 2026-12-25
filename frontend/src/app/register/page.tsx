@@ -33,18 +33,14 @@ export default function RegisterPage() {
     }
     setSendingOtp(true);
     try {
-      const res = await api.post('/auth/send-otp/', {
+      await api.post('/auth/send-otp/', {
         email: email.trim(),
         purpose: 'register',
         captcha_token: captchaToken,
         captcha_code: captchaCode,
       });
       setOtpSent(true);
-      setOtpInfo(
-        res.data?.dev_otp
-          ? `OTP sent (Dev Preview: ${res.data.dev_otp})`
-          : '6-digit verification OTP sent to your email via Brevo.'
-      );
+      setOtpInfo(`6-digit verification OTP sent to ${email.trim()}. Check your inbox and spam folder.`);
     } catch (err: any) {
       setError(err?.response?.data?.error || 'Could not send OTP. Check email & image code.');
     } finally {
