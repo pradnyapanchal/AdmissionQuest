@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   images: { unoptimized: true },
   productionBrowserSourceMaps: true,
+  experimental: {
+    inlineCss: true,
+  },
   async headers() {
     return [
       {

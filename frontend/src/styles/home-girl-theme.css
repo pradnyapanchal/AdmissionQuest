@@ -1155,6 +1155,22 @@ body.aq-home-light section {
   background: transparent !important;
   color: #0e2140;
 }
+body.aq-home-light section#recommended,
+body.aq-home-light section#rankings,
+body.aq-home-light section#packages,
+body.aq-home-light section#places,
+body.aq-home-light section#courses,
+body.aq-home-light section#exams,
+body.aq-home-light section#scholarships,
+body.aq-home-light section#budget,
+body.aq-home-light section#blogs,
+body.aq-home-light section#why,
+body.aq-home-light section#help,
+body.aq-home-light section#faq,
+body.aq-home-light section#about-editorial {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 560px;
+}
 body.aq-home-light section.alt,
 body.aq-home-light section.hxs.alt {
   background: linear-gradient(180deg, rgba(37, 99, 235, 0.07), rgba(13, 148, 136, 0.05)) !important;

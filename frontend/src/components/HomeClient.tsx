@@ -164,6 +164,12 @@ export const HomeClient: React.FC<{
     let cancelled = false;
     let attempts = 0;
     let timerId: ReturnType<typeof setTimeout> | null = null;
+    const revealVisible = (margin = 0) => {
+      const vh = window.innerHeight + margin;
+      const targets = Array.from(document.querySelectorAll('.rv:not(.in), .rl:not(.in), .rr:not(.in), .rz:not(.in)'));
+      const toShow = targets.filter((el) => el.getBoundingClientRect().top < vh);
+      toShow.forEach((el) => el.classList.add('in'));
+    };
     const tryInit = () => {
       if (cancelled) return;
       if (typeof window.initAQHomeFX === 'function') {
@@ -175,10 +181,20 @@ export const HomeClient: React.FC<{
       }
       if ((typeof window.initAQHomeFX !== 'function' || !cleanupGirlFx) && attempts < 20) {
         attempts += 1;
-        timerId = setTimeout(tryInit, 150);
+        timerId = setTimeout(tryInit, 200);
       }
     };
-    tryInit();
+    const scheduleIdleInit = () => {
+      const w = window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
+      if (typeof w.requestIdleCallback === 'function') {
+        w.requestIdleCallback(() => {
+          if (!cancelled) tryInit();
+        }, { timeout: 1200 });
+      } else {
+        timerId = setTimeout(tryInit, 450);
+      }
+    };
+    scheduleIdleInit();
 
     const restoreScrollIfReturning = () => {
       try {
@@ -188,11 +204,7 @@ export const HomeClient: React.FC<{
           sessionStorage.removeItem('aq_home_restore_scroll');
           requestAnimationFrame(() => {
             window.scrollTo({ top: savedY, behavior: 'auto' });
-            document.querySelectorAll('.rv:not(.in), .rl:not(.in), .rr:not(.in), .rz:not(.in)').forEach((el) => {
-              if (el.getBoundingClientRect().top < window.innerHeight + 120) {
-                el.classList.add('in');
-              }
-            });
+            revealVisible(120);
           });
         }
       } catch {}
@@ -224,11 +236,7 @@ export const HomeClient: React.FC<{
         if (typeof window.initAQHomeFX === 'function') {
           window.initAQHomeFX();
         }
-        document.querySelectorAll('.rv:not(.in), .rl:not(.in), .rr:not(.in), .rz:not(.in)').forEach((el) => {
-          if (el.getBoundingClientRect().top < window.innerHeight) {
-            el.classList.add('in');
-          }
-        });
+        revealVisible(0);
       }, 40);
     };
     window.addEventListener('popstate', onRestore);
