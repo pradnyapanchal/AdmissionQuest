@@ -223,7 +223,7 @@ class EmailDnsHealthView(APIView):
         spf_records = [r for r in txt_records if 'v=spf1' in r.lower()]
 
         dkim_found = []
-        for sel in ('brevo1', 'brevo2', 'mail', 'google', 'default', 'cf2024-1'):
+        for sel in ('google', 'mail', 'default', 'dkim', 's1', 's2'):
             fqdn = f'{sel}._domainkey.{domain}'
             res_txt = _query_dns('TXT', fqdn)
             res_cn = _query_dns('CNAME', fqdn)
@@ -240,14 +240,13 @@ class EmailDnsHealthView(APIView):
                 'dkim': {'ok': len(dkim_found) > 0, 'selectors': dkim_found},
             },
             'zero_cost_blueprint': {
-                'incoming': f'Cloudflare Email Routing (₹0 Free): forward info@{domain} -> your personal @gmail.com (preserves original From, zero VPS mail server load).',
-                'outgoing_website': f'Brevo Free Tier (₹0, 300 emails/day via API Key or smtp-relay.brevo.com:587) -> From: AdmissionQuest <info@{domain}> with parent email in Reply-To. Zero load on personal Gmail quota.',
-                'outgoing_gmail_reply': f'Gmail -> Settings -> Accounts and Import -> Send mail as info@{domain} (via free smtp-relay.brevo.com:587 or Gmail App Password) -> Set "Reply from the same address the message was sent to".',
+                'incoming': f'Registrar Free Email Forwarding (e.g. Namecheap Redirect Email, ₹0): forward info@{domain} -> your primary @gmail.com (zero Hostinger connection, zero VPS storage).',
+                'outgoing_website': f'Dedicated Free Gmail SMTP (smtp.gmail.com:587 + 16-char Google App Password + pop.gmail.com:995, ₹0). Offloads website alerts/OTPs/broadcasts from your personal Gmail inbox.',
+                'outgoing_gmail_reply': f'Gmail -> Settings -> Accounts and Import -> Send mail as info@{domain} (via smtp.gmail.com:587 + App Password) -> Set "Reply from the same address the message was sent to".',
                 'dns_records': [
-                    {'type': 'MX', 'host': '@', 'value': 'Set automatically by Cloudflare Email Routing (route*.mx.cloudflare.net)', 'note': 'Handles incoming info@ forwarding free'},
-                    {'type': 'TXT', 'host': '@', 'value': 'v=spf1 include:_spf.mx.cloudflare.net include:spf.brevo.com ~all', 'note': 'Authorizes Cloudflare forwarding + Brevo/website'},
-                    {'type': 'CNAME/TXT', 'host': 'brevo1._domainkey / brevo2._domainkey', 'value': 'Copy exact DKIM keys from Brevo -> Senders & Domains', 'note': 'Signs info@admissionquest.com with DKIM'},
-                    {'type': 'TXT', 'host': '_dmarc', 'value': f'v=DMARC1; p=none; rua=mailto:info@{domain}; adkim=r; aspf=r', 'note': 'Start with p=none, move to p=quarantine after 14 days'},
+                    {'type': 'MX', 'host': '@', 'value': 'Set automatically by your domain registrar Email Forwarding (e.g. eforward1..5.registrar-servers.com)', 'note': 'Handles incoming info@ forwarding free without Hostinger'},
+                    {'type': 'TXT', 'host': '@', 'value': 'v=spf1 include:_spf.google.com include:spf.efwd.registrar-servers.com ~all', 'note': 'Authorizes Gmail SMTP + Registrar Email Forwarding'},
+                    {'type': 'TXT', 'host': '_dmarc', 'value': f'v=DMARC1; p=none; rua=mailto:info@{domain}; adkim=r; aspf=r', 'note': 'Start with p=none for monitoring, then p=quarantine'},
                 ],
             },
         })
@@ -306,7 +305,7 @@ class EmailInboxPreviewView(APIView):
             return Response({
                 'configured': False,
                 'messages': [],
-                'hint': 'POP3 header viewer works with pop.gmail.com:995 + Gmail App Password. When using Cloudflare Email Routing + Brevo Free, incoming mails to info@admissionquest.com forward directly to your Gmail Inbox without storing anything on the VPS.',
+                'hint': 'Configure POP3 (pop.gmail.com:995 + Gmail App Password) under Domain Email / SMTP, and enable POP in your Gmail Forwarding and POP/IMAP settings.',
             })
         try:
             pop = poplib.POP3_SSL(host, port, timeout=10)
@@ -339,7 +338,7 @@ class EmailInboxPreviewView(APIView):
                 'configured': False,
                 'messages': [],
                 'error': str(exc),
-                'hint': 'Enable POP in Gmail settings or use Cloudflare Email Routing to receive messages directly in Gmail.',
+                'hint': 'Enable POP in Gmail settings (See all settings -> Forwarding and POP/IMAP -> Enable POP) and verify your 16-char Google App Password.',
             })
 
 

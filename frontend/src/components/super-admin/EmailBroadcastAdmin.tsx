@@ -123,7 +123,6 @@ export const EmailBroadcastAdmin: React.FC = () => {
     smtp_port: 587,
     smtp_user: '',
     smtp_pass: '',
-    brevo_api_key: '',
     pop3_host: 'pop.gmail.com',
     pop3_port: 995,
     sender_email: 'info@admissionquest.com',
@@ -1090,7 +1089,7 @@ export const EmailBroadcastAdmin: React.FC = () => {
             <div>
               <h3 className="text-sm font-bold text-slate-900">Compose / Reply from {smtpForm.sender_email || 'info@admissionquest.com'}</h3>
               <p className="text-[11px] text-slate-500">
-                Sends directly using authenticated SMTP/Brevo without exposing your personal Gmail or saving body blobs to PostgreSQL.
+                Sends directly using Free Gmail SMTP / Custom SMTP without saving message body blobs to PostgreSQL.
               </p>
             </div>
             <div>
@@ -1185,7 +1184,7 @@ export const EmailBroadcastAdmin: React.FC = () => {
               ))}
               {(!inboxData?.messages || inboxData.messages.length === 0) && (
                 <div className="py-8 text-center text-xs text-slate-400">
-                  Incoming emails forwarded via Cloudflare Email Routing arrive directly in your Gmail inbox with zero load on Gmail sending quota or the Hostinger VPS.
+                  Incoming emails forwarded from your domain registrar arrive directly in your Gmail inbox (and appear above when POP3 is connected) with zero email storage on the application database.
                 </div>
               )}
             </div>
@@ -1193,13 +1192,13 @@ export const EmailBroadcastAdmin: React.FC = () => {
         </div>
       )}
 
-      {/* SETTINGS VIEW (FREE DOMAIN EMAIL / BREVO / GMAIL / SMTP / POP3 + RATE LIMITS) */}
+      {/* SETTINGS VIEW (FREE GMAIL / SMTP / POP3 + RATE LIMITS) */}
       {subView === 'settings' && (
         <form onSubmit={saveSettings} className="sa-card p-5 max-w-3xl space-y-5">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Zero-Cost Domain Email Setup (No Hostinger Email Hosting or Google Workspace Required)</h3>
+            <h3 className="text-sm font-bold text-slate-900">Free Gmail / SMTP &amp; POP3 Setup (₹0 — No Hostinger, No Brevo, No Cloudflare)</h3>
             <p className="text-[11px] text-slate-500">
-              Send as <strong>info@admissionquest.com</strong> using Brevo Free (300/day, custom SPF/DKIM) or Free Gmail App Password SMTP. Credentials stay encrypted in PostgreSQL, never in code.
+              Use a dedicated free Gmail account (<strong>smtp.gmail.com:587</strong> + <strong>pop.gmail.com:995</strong> + 16-char Google App Password) so your primary personal Gmail inbox stays unloaded. Credentials stay in PostgreSQL, never in code.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1212,7 +1211,7 @@ export const EmailBroadcastAdmin: React.FC = () => {
                   setSmtpForm({
                     ...smtpForm,
                     provider_mode: m,
-                    smtp_host: m === 'gmail' ? 'smtp.gmail.com' : m === 'brevo' ? 'smtp-relay.brevo.com' : smtpForm.smtp_host,
+                    smtp_host: m === 'gmail' ? 'smtp.gmail.com' : smtpForm.smtp_host,
                     smtp_port: 587,
                     pop3_host: m === 'gmail' ? 'pop.gmail.com' : smtpForm.pop3_host,
                     pop3_port: m === 'gmail' ? 995 : smtpForm.pop3_port,
@@ -1220,9 +1219,8 @@ export const EmailBroadcastAdmin: React.FC = () => {
                 }}
                 className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
               >
-                <option value="brevo">Brevo Free API / SMTP (300/day ₹0, Best Domain Auth)</option>
-                <option value="gmail">Free Gmail (smtp.gmail.com + App Password)</option>
-                <option value="smtp">Custom Authenticated SMTP / POP3</option>
+                <option value="gmail">Free Gmail (smtp.gmail.com + pop.gmail.com App Password)</option>
+                <option value="smtp">Custom Free SMTP / POP3</option>
               </select>
             </div>
             <div>
@@ -1254,23 +1252,13 @@ export const EmailBroadcastAdmin: React.FC = () => {
                 placeholder="info@admissionquest.com"
               />
             </div>
-            <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Brevo Free API Key (Recommended — Zero Gmail Load, ₹0 / 300 emails/day)</label>
-              <input
-                type="password"
-                value={smtpForm.brevo_api_key}
-                onChange={(e) => setSmtpForm({ ...smtpForm, brevo_api_key: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
-                placeholder={settings.provider?.has_brevo_key ? '•••••••• (saved — leave blank to keep)' : 'xkeysib-... (from free Brevo account -> SMTP & API)'}
-              />
-            </div>
             <div>
               <label className="block text-[11px] font-semibold text-slate-600 mb-1">SMTP Host</label>
               <input
                 value={smtpForm.smtp_host}
                 onChange={(e) => setSmtpForm({ ...smtpForm, smtp_host: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
-                placeholder="smtp-relay.brevo.com or smtp.gmail.com"
+                placeholder="smtp.gmail.com"
               />
             </div>
             <div>
@@ -1283,27 +1271,27 @@ export const EmailBroadcastAdmin: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">SMTP / Gmail Username</label>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">SMTP / Dedicated Gmail Username</label>
               <input
                 type="text"
                 value={smtpForm.smtp_user}
                 onChange={(e) => setSmtpForm({ ...smtpForm, smtp_user: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
-                placeholder="yourname@gmail.com or Brevo SMTP login"
+                placeholder="admissionquest.mailer@gmail.com"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">App Password / SMTP Password</label>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Google App Password / SMTP Password</label>
               <input
                 type="password"
                 value={smtpForm.smtp_pass}
                 onChange={(e) => setSmtpForm({ ...smtpForm, smtp_pass: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs"
-                placeholder={settings.provider?.has_smtp_password ? '•••••••• (saved — leave blank to keep)' : '16-char Gmail App Password or SMTP Key'}
+                placeholder={settings.provider?.has_smtp_password ? '•••••••• (saved — leave blank to keep)' : '16-char Google App Password'}
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">POP3 Host (Optional Gmail Header Viewer)</label>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">POP3 Host (Live Header Inbox)</label>
               <input
                 value={smtpForm.pop3_host}
                 onChange={(e) => setSmtpForm({ ...smtpForm, pop3_host: e.target.value })}
@@ -1370,7 +1358,7 @@ export const EmailBroadcastAdmin: React.FC = () => {
             </div>
           </div>
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
-            {settings.provider?.hint || 'Configure Brevo Free / Gmail App Password / SMTP above.'}
+            {settings.provider?.hint || 'Configure Free Gmail App Password (smtp.gmail.com:587 + pop.gmail.com:995) above.'}
           </div>
           <button type="submit" disabled={busy} className="btn">
             <CheckCircle2 className="w-3.5 h-3.5" /> Save Domain Email, SMTP &amp; Rate-Limit Settings
@@ -1386,7 +1374,7 @@ export const EmailBroadcastAdmin: React.FC = () => {
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Live DNS, SPF, DKIM &amp; DMARC Checker (Zero-Cost Setup)</h3>
                 <p className="text-[11px] text-slate-500">
-                  Verifies admissionquest.com email authentication records without Hostinger Email Hosting or Google Workspace.
+                  Verifies admissionquest.com email authentication records (Gmail + Domain Registrar Forwarding — no Hostinger, no Brevo, no Cloudflare).
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -1425,7 +1413,7 @@ export const EmailBroadcastAdmin: React.FC = () => {
 
             {dnsHealth?.zero_cost_blueprint && (
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
-                <div className="font-bold text-slate-900">₹0 Architecture Blueprint (Zero Load on Gmail &amp; Hostinger VPS)</div>
+                <div className="font-bold text-slate-900">₹0 Pure Gmail + Free SMTP/POP3 Blueprint (Zero Mail Storage on DB/Server)</div>
                 <p className="text-slate-700"><strong>1. Incoming:</strong> {dnsHealth.zero_cost_blueprint.incoming}</p>
                 <p className="text-slate-700"><strong>2. Outgoing Website:</strong> {dnsHealth.zero_cost_blueprint.outgoing_website}</p>
                 <p className="text-slate-700"><strong>3. Reply from Gmail:</strong> {dnsHealth.zero_cost_blueprint.outgoing_gmail_reply}</p>
@@ -1438,10 +1426,10 @@ export const EmailBroadcastAdmin: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                  <Database className="w-4 h-4 text-blue-700" /> Hostinger VPS Database Retention &amp; Time-to-Time Cleanup
+                  <Database className="w-4 h-4 text-blue-700" /> Application PostgreSQL Retention &amp; Time-to-Time Cleanup
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Prevents PostgreSQL disk bloat on your VPS by automatically purging old email logs, expired OTPs, and completed broadcast rows. Colleges, schools, leads, users, and templates are never deleted.
+                  Prevents PostgreSQL database bloat by automatically purging old email logs, expired OTPs, and completed broadcast rows. Colleges, schools, leads, users, and templates are never deleted.
                 </p>
               </div>
               <button type="button" onClick={() => handleDbCleanupAction(true)} disabled={busy} className="btn">

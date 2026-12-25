@@ -15,7 +15,7 @@ User = get_user_model()
 
 
 class EmailInfraWorkflowTests(TestCase):
-    """Verify domain email config masking, reply-to routing, DNS check, and DB cleanup."""
+    """Verify Free Gmail SMTP/POP3 secret masking, reply-to routing, DNS check, and DB cleanup."""
 
     def setUp(self):
         self.admin = User.objects.create_user(
@@ -29,16 +29,21 @@ class EmailInfraWorkflowTests(TestCase):
         self.client = APIClient()
         self.client.force_authenticate(user=self.admin)
 
-    def test_settings_save_masks_secrets_and_defaults_info_sender(self):
-        secret_key = 'xkeysib-test-secret-value-999'
+    def test_settings_save_masks_app_password_and_sets_gmail_smtp_pop3(self):
+        secret_app_pw = 'abcd efgh ijkl mnop'
         res = self.client.patch(
             '/api/auth/broadcasts/settings/',
             {
-                'provider_mode': 'brevo',
+                'provider_mode': 'gmail',
+                'smtp_host': 'smtp.gmail.com',
+                'smtp_port': 587,
+                'smtp_user': 'admissionquest.mailer@gmail.com',
+                'smtp_pass': secret_app_pw,
+                'pop3_host': 'pop.gmail.com',
+                'pop3_port': 995,
                 'sender_email': 'info@admissionquest.com',
                 'sender_name': 'AdmissionQuest',
                 'reply_to_email': 'info@admissionquest.com',
-                'brevo_api_key': secret_key,
                 'batch_size': 15,
                 'batch_delay_minutes': 5,
             },
@@ -47,15 +52,18 @@ class EmailInfraWorkflowTests(TestCase):
         self.assertEqual(res.status_code, 200, res.content)
         data = res.json()
         provider = data.get('provider') or {}
-        self.assertEqual(provider.get('provider_mode'), 'brevo')
+        self.assertEqual(provider.get('provider_mode'), 'gmail')
+        self.assertEqual(provider.get('smtp_host'), 'smtp.gmail.com')
+        self.assertEqual(provider.get('pop3_host'), 'pop.gmail.com')
         self.assertEqual(provider.get('sender_email'), 'info@admissionquest.com')
         self.assertEqual(provider.get('reply_to_email'), 'info@admissionquest.com')
-        self.assertTrue(provider.get('has_brevo_key'))
-        self.assertNotIn(secret_key, str(data))
+        self.assertTrue(provider.get('has_smtp_password'))
+        self.assertNotIn('abcdefghijklmnop', str(data))
+        self.assertNotIn(secret_app_pw, str(data))
 
     @patch('accounts.email_infra_views.send_email')
     def test_direct_send_logs_and_forwards_reply_to(self, mock_send):
-        mock_send.return_value = {'sent': True, 'mode': 'brevo', 'provider': 'brevo'}
+        mock_send.return_value = {'sent': True, 'mode': 'smtp', 'provider': 'gmail'}
         res = self.client.post(
             '/api/auth/email-direct-send/',
             {
@@ -81,8 +89,8 @@ class EmailInfraWorkflowTests(TestCase):
     @patch('accounts.email_service.send_email')
     @patch('accounts.email_templates_service.send_email')
     def test_reply_to_forwarded_on_templates_and_admin_alerts(self, mock_tpl_send, mock_alert_send):
-        mock_tpl_send.return_value = {'sent': True, 'mode': 'brevo', 'provider': 'brevo'}
-        mock_alert_send.return_value = {'sent': True, 'mode': 'brevo', 'provider': 'brevo'}
+        mock_tpl_send.return_value = {'sent': True, 'mode': 'smtp', 'provider': 'gmail'}
+        mock_alert_send.return_value = {'sent': True, 'mode': 'smtp', 'provider': 'gmail'}
 
         send_templated_email(
             key='test_reply_to_tpl',
@@ -107,16 +115,14 @@ class EmailInfraWorkflowTests(TestCase):
         self.assertEqual(mock_alert_send.call_args.kwargs.get('reply_to'), 'lead.parent@example.com')
 
     @patch('accounts.email_infra_views._query_dns')
-    def test_dns_health_endpoint_reports_spf_dkim_dmarc(self, mock_dns):
+    def test_dns_health_endpoint_reports_mx_spf_dmarc(self, mock_dns):
         def fake_dns(rrtype, qname):
             if rrtype == 'MX':
-                return ['route1.mx.cloudflare.net']
+                return ['10 eforward1.registrar-servers.com']
             if rrtype == 'TXT' and qname == 'admissionquest.com':
-                return ['v=spf1 include:_spf.mx.cloudflare.net include:spf.brevo.com ~all']
+                return ['v=spf1 include:_spf.google.com include:spf.efwd.registrar-servers.com ~all']
             if rrtype == 'TXT' and qname == '_dmarc.admissionquest.com':
                 return ['v=DMARC1; p=none; rua=mailto:info@admissionquest.com']
-            if qname == 'brevo1._domainkey.admissionquest.com':
-                return ['v=DKIM1; k=rsa; p=MIGfMA0']
             return []
 
         mock_dns.side_effect = fake_dns
@@ -126,7 +132,6 @@ class EmailInfraWorkflowTests(TestCase):
         self.assertTrue(checks['mx']['ok'])
         self.assertTrue(checks['spf']['ok'])
         self.assertTrue(checks['dmarc']['ok'])
-        self.assertTrue(checks['dkim']['ok'])
 
     def test_db_cleanup_endpoint_and_management_command_purge_stale_rows(self):
         old_log = EmailSendLog.objects.create(
@@ -161,5 +166,4 @@ class EmailInfraWorkflowTests(TestCase):
         self.assertTrue(EmailSendLog.objects.filter(id=fresh_log.id).exists())
         self.assertFalse(EmailOTP.objects.filter(id=old_otp.id).exists())
 
-        # Also verify CLI command runs cleanly with explicit retention days
         call_command('cleanup_email_logs', '--days', '7')

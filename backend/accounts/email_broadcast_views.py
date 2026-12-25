@@ -102,7 +102,7 @@ class EmailBroadcastSettingsView(APIView):
             k in request.data
             for k in (
                 'provider_mode', 'smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass',
-                'brevo_api_key', 'pop3_host', 'pop3_port', 'sender_email', 'reply_to_email', 'sender_name',
+                'pop3_host', 'pop3_port', 'sender_email', 'reply_to_email', 'sender_name',
             )
         ):
             from .email_service import save_smtp_settings
