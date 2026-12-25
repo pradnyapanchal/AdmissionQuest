@@ -55,6 +55,7 @@ export const MobileGalaxyOverlay: React.FC = () => {
   const cvRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth >= 768) return;
     const cv = cvRef.current;
     if (!cv) return;
     const cx = cv.getContext('2d');
@@ -70,6 +71,7 @@ export const MobileGalaxyOverlay: React.FC = () => {
     let alive = true;
     let inView = true;
     let rafId = 0;
+    let initRaf = 0;
     let lastDraw = 0;
 
     const resize = () => {
@@ -81,7 +83,6 @@ export const MobileGalaxyOverlay: React.FC = () => {
       cv.height = Math.round(H * dpr);
       cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
 
     const getMobileSpan = (ny: number): [number, number] => {
       const y = Math.max(0.04, Math.min(0.36, ny));
@@ -266,7 +267,7 @@ export const MobileGalaxyOverlay: React.FC = () => {
       if (!prefersReduced) rafId = window.requestAnimationFrame(draw);
     };
 
-    const ro = 'ResizeObserver' in window ? new ResizeObserver(resize) : null;
+    const ro = 'ResizeObserver' in window ? new ResizeObserver(() => window.requestAnimationFrame(resize)) : null;
     if (ro) ro.observe(cv);
     const io =
       'IntersectionObserver' in window
@@ -283,12 +284,18 @@ export const MobileGalaxyOverlay: React.FC = () => {
           })
         : null;
     if (io) io.observe(cv);
-    window.addEventListener('resize', resize);
-    draw(performance.now());
+    const onResize = () => window.requestAnimationFrame(resize);
+    window.addEventListener('resize', onResize);
+    initRaf = window.requestAnimationFrame(() => {
+      if (!alive) return;
+      resize();
+      draw(performance.now());
+    });
     return () => {
       alive = false;
+      window.cancelAnimationFrame(initRaf);
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', onResize);
       if (ro) ro.disconnect();
       if (io) io.disconnect();
     };
@@ -309,6 +316,7 @@ export const ExactHeroBackdrop: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return;
     const host = hostRef.current;
     const cv = canvasRef.current;
     if (!host || !cv) return;
@@ -327,6 +335,7 @@ export const ExactHeroBackdrop: React.FC = () => {
     let alive = true;
     let inView = true;
     let rafId = 0;
+    let initRaf = 0;
     let lastDraw = 0;
 
     const resize = () => {
@@ -338,7 +347,6 @@ export const ExactHeroBackdrop: React.FC = () => {
       cv.height = Math.round(H * dpr);
       cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
 
     // Map normalized 1024x402 coordinates identically to CSS `object-fit: cover; object-position: right top`
     // so planets & rockets NEVER drift outside the girl's hair at ANY screen width or aspect ratio!
@@ -1125,16 +1133,22 @@ export const ExactHeroBackdrop: React.FC = () => {
       last = performance.now();
     };
 
-    window.addEventListener('resize', resize);
+    const onResize = () => window.requestAnimationFrame(resize);
+    window.addEventListener('resize', onResize);
     window.addEventListener('pageshow', onRecover);
     window.addEventListener('popstate', onRecover);
     document.addEventListener('visibilitychange', onRecover);
-    draw(performance.now());
+    initRaf = window.requestAnimationFrame(() => {
+      if (!alive) return;
+      resize();
+      draw(performance.now());
+    });
 
     return () => {
       alive = false;
+      window.cancelAnimationFrame(initRaf);
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('pageshow', onRecover);
       window.removeEventListener('popstate', onRecover);
       document.removeEventListener('visibilitychange', onRecover);

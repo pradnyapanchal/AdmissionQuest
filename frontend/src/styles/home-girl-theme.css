@@ -4351,6 +4351,17 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     font-size: 0.66rem !important;
     padding: 5px 10px !important;
     white-space: nowrap !important;
+    color: #0e2140 !important;
+    background: rgba(255, 255, 255, 0.9) !important;
+    border-color: rgba(14, 33, 64, 0.25) !important;
+  }
+  body.aq-home-light #journey .dots li.on {
+    background: #0f766e !important;
+    border-color: #0f766e !important;
+    color: #ffffff !important;
+  }
+  body.aq-home-light #journey .dots li.on button {
+    color: #ffffff !important;
   }
   body.aq-home-light #journey .jr-r,
   body.aq-home-light #journey .st {

@@ -26,8 +26,10 @@ export const PortalLoadingLogo: React.FC<PortalLoadingLogoProps> = ({
     >
       <div className="relative flex items-center justify-center w-16 h-16 rounded-2xl bg-[#0a1f4c] border border-blue-400/35 shadow-[0_12px_36px_rgba(14,165,233,0.28)]">
         <img
-          src="/logo.png"
+          src="/logo.webp"
           alt="AdmissionQuest"
+          width={40}
+          height={20}
           className="w-10 h-10 object-contain animate-pulse"
         />
         <span className="absolute -inset-1.5 rounded-2xl border-2 border-[#7db4ff]/25 border-t-[#7db4ff] animate-spin" />

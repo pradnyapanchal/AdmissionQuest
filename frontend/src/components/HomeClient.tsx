@@ -1300,7 +1300,7 @@ export const HomeClient: React.FC<{
           <div className="pn-v rr">
             <div className="win bsc" role="img" aria-label="Boarding school campus">
               <div className="ly" data-px=".05">
-                <img className="bs-img" src="/images/bs-panel.webp" alt="" width={900} height={506} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable={false} />
+                <img className="bs-img" src="/images/bs-panel.webp" alt="" width={540} height={304} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable={false} />
                 <div className="bs-tint" style={{ position: 'absolute', inset: 0 }}></div>
                 <div className="bs-glow"></div>
               </div>
@@ -1336,7 +1336,7 @@ export const HomeClient: React.FC<{
         <div className="aq-marquee px-2 sm:px-0" id="hx-boards">
           <div className="aq-marquee-track-left">
             {(() => {
-              const base = boardingBoards.length > 0 ? boardingBoards : [];
+              const base = (boardingBoards.length > 0 ? boardingBoards : []).slice(0, 12);
               const loopBoards = base.length > 0 && base.length < 6 ? [...base, ...base, ...base] : [...base, ...base];
               return loopBoards.map((b, idx) => {
                 const isClone = idx >= base.length;
@@ -1857,28 +1857,37 @@ export const HomeClient: React.FC<{
                                     <div className="text-[10.5px] sm:text-[11px] font-semibold truncate" style={{ color: '#1e40af' }}>{cityState || 'India'}</div>
                                     {feeStr && <div className="text-[11px] sm:text-xs font-bold" style={{ color: '#0f766e' }}>{feeStr}</div>}
                                   </div>
-                                  <div className="flex items-center justify-center gap-1.5 shrink-0">
-                                    <span
-                                      role="button"
-                                      tabIndex={0}
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        window.location.href = `${href}?enquire=1`;
-                                      }}
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
+                                  <div className="flex items-center justify-center gap-2 shrink-0">
+                                    {offset === 0 ? (
+                                      <span
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={(e) => {
                                           e.preventDefault();
                                           e.stopPropagation();
                                           window.location.href = `${href}?enquire=1`;
-                                        }
-                                      }}
-                                      className="px-2.5 py-1 rounded-full border border-[#bfdbfe] bg-[#eff6ff] text-[10.5px] font-bold text-[#1d4ed8] hover:bg-[#dbeafe] transition cursor-pointer"
-                                    >
-                                      Enquire
-                                    </span>
+                                        }}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            window.location.href = `${href}?enquire=1`;
+                                          }
+                                        }}
+                                        className="inline-flex items-center min-h-[28px] px-3 py-1.5 rounded-full border border-[#bfdbfe] bg-[#eff6ff] text-[10.5px] font-bold text-[#1d4ed8] hover:bg-[#dbeafe] transition cursor-pointer"
+                                      >
+                                        Enquire
+                                      </span>
+                                    ) : (
+                                      <span
+                                        aria-hidden="true"
+                                        className="inline-flex items-center px-2.5 py-1 rounded-full border border-[#bfdbfe] bg-[#eff6ff] text-[10.5px] font-bold text-[#1d4ed8]"
+                                      >
+                                        Enquire
+                                      </span>
+                                    )}
                                     <span
-                                      className="px-2.5 py-1 rounded-full text-[10.5px] font-bold"
+                                      className="inline-flex items-center min-h-[28px] px-3 py-1.5 rounded-full text-[10.5px] font-bold"
                                       style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%)', color: '#ffffff' }}
                                     >
                                       View Profile →
@@ -3265,6 +3274,7 @@ export const HomeClient: React.FC<{
                     </Link>
                     <a
                       href="#help"
+                      aria-label="Open Homepage Free Counselling Form"
                       onClick={(e) => {
                         e.preventDefault();
                         document.getElementById('help')?.scrollIntoView({ behavior: 'smooth' });

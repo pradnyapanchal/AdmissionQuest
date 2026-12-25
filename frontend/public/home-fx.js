@@ -225,10 +225,7 @@ img.src='/images/fx-map.webp';
 
 } catch(e) { console.warn('FX block 6:', e); }
 
-// --- Block 7 ---
-try {
-(function(){const nv=document.getElementById('nv');function f(){const jt=document.querySelector('.jt'),r=document.documentElement.style;r.setProperty('--nvh',nv.offsetHeight+'px');r.setProperty('--jh',(jt?jt.offsetHeight:46)+'px')}f();addEventListener('resize',f);addEventListener('load',f)})();
-} catch(e) { console.warn('FX block 7:', e); }
+// --- Block 7 (handled without forced reflow in Block 12) ---
 
 // --- Block 8 ---
 try {
@@ -241,9 +238,9 @@ function size(){if(!sec.isConnected)return;const r=sec.getBoundingClientRect(),d
 function draw(){cx.clearRect(0,0,W,H);const L=Math.min(160,Math.max(90,W/8));cx.lineWidth=1;for(let i=0;i<N.length;i++){const a=N[i];for(let j=i+1;j<N.length;j++){const b=N[j],dx=a.x-b.x,dy=a.y-b.y,d=dx*dx+dy*dy;if(d<L*L){cx.strokeStyle='rgba(120,165,240,'+((1-Math.sqrt(d)/L)*.4).toFixed(3)+')';cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}}}
 for(const a of N){const c=a.g?'216,179,106':'110,210,255',g=cx.createRadialGradient(a.x,a.y,0,a.x,a.y,a.r*4);g.addColorStop(0,'rgba('+c+',.8)');g.addColorStop(1,'rgba('+c+',0)');cx.fillStyle=g;cx.beginPath();cx.arc(a.x,a.y,a.r*4,0,6.283);cx.fill();cx.fillStyle='rgb('+c+')';cx.beginPath();cx.arc(a.x,a.y,a.r*.8,0,6.283);cx.fill()}}
 function step(){if(!vis){run=false;return}for(const a of N){a.x+=a.vx;a.y+=a.vy;if(a.x<0||a.x>W)a.vx*=-1;if(a.y<0||a.y>H)a.vy*=-1;const dx=a.x-mx,dy=a.y-my,d=dx*dx+dy*dy;if(d<16000){const f=1-d/16000;a.x+=dx/(Math.sqrt(d)+1)*f*1.2;a.y+=dy/(Math.sqrt(d)+1)*f*1.2}}draw();requestAnimationFrame(step)}
-size();addEventListener('resize',size);addEventListener('aq-relayout',size);
+addEventListener('resize',()=>requestAnimationFrame(size));addEventListener('aq-relayout',()=>requestAnimationFrame(size));
 sec.addEventListener('pointermove',e=>{const r=sec.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top});sec.addEventListener('pointerleave',()=>{mx=my=-999});
-if(!rm)new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis&&!run){run=true;requestAnimationFrame(step)}}).observe(sec);
+new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis){if(!W||!H)size();if(!rm&&!run){run=true;requestAnimationFrame(step)}}}).observe(sec);
 })();
 
 } catch(e) { console.warn('FX block 8:', e); }
@@ -306,14 +303,16 @@ try {
 (function(){
 /* v27: keep --nvh / --jh equal to the real bar heights at all times (fixes the gap between the two navs) */
 var nv=document.getElementById('nv'),jt=document.querySelector('.jt'),root=document.documentElement;
+var nvhTimer=0;
 function set(){if(!nv||!nv.isConnected)return;var a=nv.getBoundingClientRect().height,b=jt?jt.getBoundingClientRect().height:46;
  root.style.setProperty('--nvh',a+'px');root.style.setProperty('--jh',b+'px')}
-set();if(window.ResizeObserver&&nv){var ro=new ResizeObserver(set);ro.observe(nv);if(jt)ro.observe(jt)}
-addEventListener('resize',set);addEventListener('load',set);document.fonts&&document.fonts.ready.then(set);
+function schedSet(){if(!nvhTimer)nvhTimer=requestAnimationFrame(function(){nvhTimer=0;set()})}
+schedSet();if(window.ResizeObserver&&nv){var ro=new ResizeObserver(schedSet);ro.observe(nv);if(jt)ro.observe(jt)}
+addEventListener('resize',schedSet);addEventListener('load',schedSet);document.fonts&&document.fonts.ready.then(schedSet);
 /* gentle snap only while the visitor is inside the three route panels */
 var P=document.getElementById('paths'),B=document.getElementById('browse'),on=false;
 function sn(){if(!P||!B)return;var y=scrollY,a=P.offsetTop-120,b=B.offsetTop-innerHeight*.4,v=y>=a&&y<=b;if(v!==on){on=v;root.classList.toggle('snap-on',v)}}
-addEventListener('scroll',sn,{passive:true});addEventListener('resize',sn);sn();
+addEventListener('scroll',sn,{passive:true});addEventListener('resize',function(){requestAnimationFrame(sn)});requestAnimationFrame(sn);
 })();
 } catch(e) { console.warn('FX block 12:', e); }
 
@@ -369,7 +368,7 @@ addEventListener('load',function(){var h=location.hash.slice(1);if(h&&h!=='journ
 
 // --- Block 15 ---
 try {
-(function(){const cv=document.getElementById('zc3');if(!cv||getComputedStyle(cv).display==='none')return;const cx=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+(function(){if(document.body.classList.contains('aq-home-light'))return;const cv=document.getElementById('zc3');if(!cv||getComputedStyle(cv).display==='none')return;const cx=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let W=0,H=0,dpr=1,op=0;function rs(){dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cx.setTransform(dpr,0,0,dpr,0,0)}rs();addEventListener('resize',rs);
 const R=85,CW=1.5*R,RH=Math.sqrt(3)*R;
 function hs(a,b,c){let h=(a*374761393+b*668265263+c*2147483)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295}
@@ -523,7 +522,7 @@ try {
 (function(){
   const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const $$=(s,r=document)=>[...r.querySelectorAll(s)];
-  function bg(sec){if(!sec)return;const cv=sec.querySelector('.hx-net');if(!cv||cv._bgInit||getComputedStyle(cv).display==='none')return;cv._bgInit=1;const host=cv.parentElement,m=cv.dataset.m,wt=m=='water'||m=='flow',cx=cv.getContext('2d'),mxp={x:-999,y:-999};let W=0,H=0,P=[],vis=false,run=false;
+  function bg(sec){if(!sec)return;const cv=sec.querySelector('.hx-net');if(!cv||cv._bgInit)return;if(getComputedStyle(cv).display==='none')return;cv._bgInit=1;const host=cv.parentElement,m=cv.dataset.m,wt=m=='water'||m=='flow',cx=cv.getContext('2d'),mxp={x:-999,y:-999};let W=0,H=0,P=[],vis=false,run=false;
    function size(){if(!host||!host.isConnected)return;const r=host.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(!r.width||!r.height)return;W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);cx.setTransform(d,0,0,d,0,0);P=[];if(wt){wf();draw(0);return}
     const n=m=='orbs'?6:Math.round(Math.min(70,Math.max(18,W*H/(m=='net'?20000:24000))));
     for(let i=0;i<n;i++)P.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*(m=='orbs'?.16:.28),vy:m=='rise'?-(.25+Math.random()*.7):(Math.random()-.5)*(m=='orbs'?.16:.28),r:m=='orbs'?140+Math.random()*160:Math.random()*1.6+.9,g:false,p:Math.random()*6.28,s:.6+Math.random()*1.4});draw(0)}
@@ -566,10 +565,14 @@ try {
       if(m=='net'){const dx=a.x-mxp.x,dy=a.y-mxp.y,d=dx*dx+dy*dy;if(d<16000){const f=1-d/16000;a.x+=dx/(Math.sqrt(d)+1)*f*1.2;a.y+=dy/(Math.sqrt(d)+1)*f*1.2}}}}
     draw(t);requestAnimationFrame(step)}
    host.addEventListener('pointermove',e=>{const r=host.getBoundingClientRect();mxp.x=e.clientX-r.left;mxp.y=e.clientY-r.top});host.addEventListener('pointerleave',()=>{mxp.x=mxp.y=-999});
-   addEventListener('resize',size);addEventListener('aq-relayout',size);
+   addEventListener('resize',()=>requestAnimationFrame(size));addEventListener('aq-relayout',()=>requestAnimationFrame(size));
    new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(!vis)return;const r=host.getBoundingClientRect();if(!W||Math.abs(r.width-W)>2||Math.abs(r.height-H)>2)size();if(!RM&&!run){run=true;P.lt=0;requestAnimationFrame(step)}}).observe(host)}
-  $$('.hxs').forEach(bg);bg(document.getElementById('exams'));
-  if('IntersectionObserver'in window)$$('.hx-fallw').forEach(w=>{w.classList.add('off');new IntersectionObserver(es=>w.classList.toggle('off',!es[0].isIntersecting)).observe(w.parentElement)});
+  var initHx=function(){$$('.hxs').forEach(bg);bg(document.getElementById('exams'))};
+  if('IntersectionObserver'in window){
+    $$('.hxs').forEach(function(sec){var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){bg(sec);io.disconnect()}});io.observe(sec)});
+    var ex=document.getElementById('exams');if(ex){var eio=new IntersectionObserver(function(es){if(es[0].isIntersecting){bg(ex);eio.disconnect()}});eio.observe(ex)}
+    $$('.hx-fallw').forEach(w=>{w.classList.add('off');new IntersectionObserver(es=>w.classList.toggle('off',!es[0].isIntersecting)).observe(w.parentElement)});
+  } else { setTimeout(initHx, 450); }
 })();
 } catch(e) { console.warn('FX block 18:', e); }
 

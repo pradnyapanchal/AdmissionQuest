@@ -68,8 +68,8 @@
         if (!document.hidden && t - lastPlx >= 36) { lastPlx = t; draw(t); }
         if (!RM) rafId = requestAnimationFrame(loop);
       }
-      var onResize = function () { size(); draw(2000); };
-      size(); draw(2000); if (!RM) rafId = requestAnimationFrame(loop);
+      var onResize = function () { requestAnimationFrame(function () { size(); draw(2000); }); };
+      requestAnimationFrame(function () { if (!alive) return; size(); draw(2000); if (!RM) rafId = requestAnimationFrame(loop); });
       window.addEventListener('resize', onResize);
       var io = null;
       if ('IntersectionObserver' in window && cv.parentNode) {
@@ -104,7 +104,7 @@
       function t() { if (!q) q = requestAnimationFrame(u); }
       window.addEventListener('scroll', t, { passive: true });
       window.addEventListener('resize', t);
-      u();
+      t();
       cleanups.push(function () {
         window.removeEventListener('scroll', t); window.removeEventListener('resize', t);
         r.style.removeProperty('--hcut');
@@ -191,19 +191,18 @@
           return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
         };
       }
-      var cv = document.createElement('canvas'); cv.id = 'aq-wf'; cv.setAttribute('aria-hidden', 'true');
-      document.body.insertBefore(cv, document.body.firstChild);
-      var cx = cv.getContext('2d'); if (!cx) return;
-      var W = 0, H = 0, D = 1, S = [], topY = 0, botY = 0, y0 = 0, t0 = performance.now(), alive = true, rafId = 0;
       function geo() {
         var a = ex.getBoundingClientRect(), b = sc.getBoundingClientRect();
         topY = a.top + window.scrollY; botY = b.bottom + window.scrollY; y0 = b.top + window.scrollY + b.height * 0.45;
       }
+      var cv = document.createElement('canvas'); cv.id = 'aq-wf'; cv.setAttribute('aria-hidden', 'true');
+      var cx = cv.getContext('2d'); if (!cx) return;
+      var W = 0, H = 0, D = 1, S = [], topY = 0, botY = 0, y0 = 0, t0 = performance.now(), alive = true, rafId = 0, initRaf = 0;
       function size() {
+        geo();
         D = Math.min(window.devicePixelRatio || 1, 2);
         W = window.innerWidth; H = window.innerHeight;
         cv.width = Math.round(W * D); cv.height = Math.round(H * D);
-        geo();
         var R = rng(7), n = Math.round(Math.min(280, Math.max(120, W / 4.8))); S = [];
         for (var i = 0; i < n; i++) {
           var c = (R() + R() + R()) / 3;
@@ -227,10 +226,10 @@
       }
       function frame(t) {
         if (!alive) return;
-        var dt = Math.min(0.05, (t - t0) / 1000 || 0.016); t0 = t; geo();
         var sy = window.scrollY;
-        cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
         if (sy + H > topY && sy < botY) {
+          var dt = Math.min(0.05, (t - t0) / 1000 || 0.016); t0 = t;
+          cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
           cx.save(); cx.translate(0, -sy); cx.lineCap = 'round'; cx.lineJoin = 'round';
           var ya = Math.max(topY, sy - 20), yb = Math.min(botY, sy + H + 20);
           for (var i = 0; i < S.length; i++) {
@@ -259,9 +258,16 @@
         }
         rafId = requestAnimationFrame(frame);
       }
-      window.addEventListener('resize', size); size(); rafId = requestAnimationFrame(frame);
+      var onWfResize = function () { requestAnimationFrame(size); };
+      window.addEventListener('resize', onWfResize);
+      initRaf = requestAnimationFrame(function () {
+        if (!alive) return;
+        size();
+        document.body.insertBefore(cv, document.body.firstChild);
+        rafId = requestAnimationFrame(frame);
+      });
       cleanups.push(function () {
-        alive = false; cancelAnimationFrame(rafId); window.removeEventListener('resize', size);
+        alive = false; cancelAnimationFrame(initRaf); cancelAnimationFrame(rafId); window.removeEventListener('resize', onWfResize);
         if (cv.parentNode) cv.parentNode.removeChild(cv);
       });
     })();
@@ -284,8 +290,8 @@
         cv.height = Math.round(H * dpr);
         cx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-      rs();
-      window.addEventListener('resize', rs);
+      var onHexResize = function () { requestAnimationFrame(function () { rs(); draw(2); }); };
+      window.addEventListener('resize', onHexResize);
       var R = 85, CW = 1.5 * R, RH = Math.sqrt(3) * R;
       function hs(a, b, c) {
         var h = (a * 374761393 + b * 668265263 + c * 2147483) | 0;
@@ -365,19 +371,22 @@
           var nextVis = en[0].isIntersecting;
           if (nextVis === vis) return;
           vis = nextVis;
-          if (vis && !RM && alive) {
-            cancelAnimationFrame(rafId);
-            rafId = requestAnimationFrame(loop);
+          if (vis && alive) {
+            if (!W || !H) { rs(); draw(2); }
+            if (!RM) {
+              cancelAnimationFrame(rafId);
+              rafId = requestAnimationFrame(loop);
+            }
           } else if (!vis) {
             cancelAnimationFrame(rafId);
           }
         });
         io.observe(sec);
+      } else {
+        requestAnimationFrame(function () { rs(); draw(2); if (!RM) rafId = requestAnimationFrame(loop); });
       }
-      draw(2);
-      if (!RM) rafId = requestAnimationFrame(loop);
       cleanups.push(function () {
-        alive = false; cancelAnimationFrame(rafId); window.removeEventListener('resize', rs);
+        alive = false; cancelAnimationFrame(rafId); window.removeEventListener('resize', onHexResize);
         if (io) io.disconnect(); cv.dataset.aqHexInit = '';
       });
     })();

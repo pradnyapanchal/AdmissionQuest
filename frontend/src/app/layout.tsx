@@ -13,8 +13,8 @@ export const metadata: Metadata = {
   keywords:
     'AdmissionQuest.com, Admission Quest, boarding schools India, engineering colleges India, management colleges India, admissions India, online application India, best colleges India',
   icons: {
-    icon: '/logo.png?v=2',
-    shortcut: '/logo.png?v=2',
+    icon: '/logo.webp?v=2',
+    shortcut: '/logo.webp?v=2',
     apple: '/logo.png?v=2',
   },
   robots:
@@ -29,16 +29,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <meta name="theme-color" content="#040d1a" />
+        <link rel="preload" as="image" href="/hero/girl-mobile.webp" media="(max-width: 767px)" fetchPriority="high" />
+        <link rel="preload" as="image" href="/hero/girl-fg.webp" media="(min-width: 768px)" fetchPriority="high" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           id="aq-gfonts"
-          href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Fraunces:wght@600;700&family=Inter:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:wght@400;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:wght@400;600;700&display=swap"
           rel="stylesheet"
           media="print"
         />
-        <link rel="icon" type="image/png" href="/logo.png?v=2" />
-        <link rel="shortcut icon" href="/logo.png?v=2" />
+        <link rel="icon" type="image/webp" href="/logo.webp?v=2" />
+        <link rel="shortcut icon" href="/logo.webp?v=2" />
         <link rel="apple-touch-icon" href="/logo.png?v=2" />
         <link rel="ard" type="application/json" href="/.well-known/ard.json" />
         <link rel="ai-catalog" type="application/json" href="/.well-known/ai-catalog.json" />

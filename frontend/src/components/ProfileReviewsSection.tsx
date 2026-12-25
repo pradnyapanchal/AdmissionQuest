@@ -601,7 +601,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
 
             <div className="flex items-center gap-2.5 pr-8">
               <div className="h-9 w-9 rounded-xl bg-[#0b1e4d] flex items-center justify-center p-1.5 shrink-0">
-                <img src="/logo.png" alt="AdmissionQuest" className="h-full w-auto object-contain" />
+                <img src="/logo.webp" alt="AdmissionQuest" width={48} height={24} className="h-full w-auto object-contain" />
               </div>
               <span className="font-extrabold text-base text-[#0b1e4d]">
                 Admission<b className="text-[#1d4ed8]">Quest</b>

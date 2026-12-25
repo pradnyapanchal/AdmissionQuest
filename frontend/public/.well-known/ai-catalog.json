@@ -1,13 +1,61 @@
 {
-  "schema_version": "1.0",
-  "name": "AdmissionQuest",
-  "description": "Verified discovery, comparison, fees, cutoffs, scholarships, entrance exams, and counselling platform for engineering colleges, management B-schools, and residential boarding schools in India.",
-  "url": "https://www.admissionquest.com",
-  "llms_txt": "/llms.txt",
-  "endpoints": [
-    { "name": "homepage", "path": "/api/sections/homepage/", "method": "GET" },
-    { "name": "colleges", "path": "/api/colleges/", "method": "GET" },
-    { "name": "boarding_schools", "path": "/api/boarding-schools/", "method": "GET" },
-    { "name": "search", "path": "/api/search/", "method": "GET" }
+  "$schema": "https://agenticresourcediscovery.org/schemas/ard.json",
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:admissionquest.com:api:homepage",
+      "displayName": "AdmissionQuest Homepage Summary API",
+      "type": "application/json",
+      "url": "https://www.admissionquest.com/api/sections/homepage/",
+      "description": "Verified statistics, featured engineering and management colleges, boarding schools, entrance exams, and FAQs.",
+      "representativeQueries": [
+        "Show top verified engineering, management, and boarding schools in India",
+        "Get AdmissionQuest platform statistics and featured institutions"
+      ]
+    },
+    {
+      "identifier": "urn:air:admissionquest.com:api:colleges",
+      "displayName": "Colleges Directory API",
+      "type": "application/json",
+      "url": "https://www.admissionquest.com/api/colleges/",
+      "description": "Search and filter management (MBA/PGDM/BBA) and engineering (B.Tech/M.Tech) colleges in India by city, state, course, exam, and fees.",
+      "representativeQueries": [
+        "Find best MBA and B.Tech colleges in Pune or Bengaluru with fees",
+        "List top management and engineering colleges in India"
+      ]
+    },
+    {
+      "identifier": "urn:air:admissionquest.com:api:boarding-schools",
+      "displayName": "Boarding Schools Directory API",
+      "type": "application/json",
+      "url": "https://www.admissionquest.com/api/boarding-schools/",
+      "description": "Browse verified residential and day-cum-boarding schools across India filtered by affiliation board (CBSE, ICSE, CISCE, IB, IGCSE), state, city, and fee range.",
+      "representativeQueries": [
+        "Find CBSE and IB boarding schools in Dehradun or Tamil Nadu",
+        "Compare verified residential boarding schools in India by board and fees"
+      ]
+    },
+    {
+      "identifier": "urn:air:admissionquest.com:api:search",
+      "displayName": "AdmissionQuest Smart Search API",
+      "type": "application/json",
+      "url": "https://www.admissionquest.com/api/search/",
+      "description": "Unified natural search endpoint across colleges, boarding schools, courses, exams, and city/state landing pages.",
+      "representativeQueries": [
+        "Search colleges, boarding schools, entrance exams, or city directories on AdmissionQuest",
+        "Look up institution fee structure and admissions details by name or city"
+      ]
+    },
+    {
+      "identifier": "urn:air:admissionquest.com:docs:llms-txt",
+      "displayName": "AdmissionQuest LLMs Documentation",
+      "type": "text/plain",
+      "url": "https://www.admissionquest.com/llms.txt",
+      "description": "Structured directory guide for AI assistants and agents navigating AdmissionQuest pages and APIs.",
+      "representativeQueries": [
+        "How to discover AdmissionQuest pages, categories, and endpoints",
+        "Overview of AdmissionQuest public documentation and site structure"
+      ]
+    }
   ]
 }

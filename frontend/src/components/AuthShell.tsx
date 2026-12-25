@@ -139,8 +139,10 @@ export function AuthShell({
       <header className="relative z-10 w-full max-w-6xl mx-auto px-3 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group min-w-0">
           <img
-            src="/logo.png"
+            src="/logo.webp"
             alt="AdmissionQuest"
+            width={100}
+            height={51}
             className="h-7 sm:h-9 w-auto shrink-0 object-contain transition-transform duration-300 group-hover:scale-105"
           />
           <span className="font-bold text-sm sm:text-lg tracking-tight text-white truncate">
