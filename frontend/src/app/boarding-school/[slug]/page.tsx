@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { ProfileClient } from '@/components/ProfileClient';
 import { resolveRedirectPath } from '@/lib/api';
 import { buildHreflang, buildInstitutionJsonLd, buildProfileSEO, fetchInstitutionSEO, parseMetaRobots, parseProfileSlug, SITE_URL } from '@/lib/seo';
@@ -20,8 +20,9 @@ export async function generateMetadata({
       robots: { index: false, follow: false },
     };
   }
+  const canonicalSlug = data.slug || slug;
   const computed = buildProfileSEO('boarding_school', data);
-  const canonical = data?.canonical_url || `${SITE_URL}/boarding-school/${slug}`;
+  const canonical = data?.canonical_url || `${SITE_URL}/boarding-school/${canonicalSlug}`;
 
   return {
     title: computed.title,
@@ -30,7 +31,7 @@ export async function generateMetadata({
     robots: parseMetaRobots(data?.meta_robots),
     alternates: {
       canonical,
-      languages: buildHreflang(`/boarding-school/${slug}`, data?.hreflang_tags),
+      languages: buildHreflang(`/boarding-school/${canonicalSlug}`, data?.hreflang_tags),
     },
     openGraph: {
       title: computed.title,
@@ -58,7 +59,12 @@ export default async function BoardingSchoolProfilePage({ params }: { params: Pr
     }
     notFound();
   }
-  const jsonLd = buildInstitutionJsonLd('boarding_school', data, slug);
+  const canonicalSlug = data.slug || slug;
+  if (canonicalSlug !== slug) {
+    const tabSuffix = tab && tab !== 'overview' ? `-${tab}` : '';
+    permanentRedirect(`/boarding-school/${canonicalSlug}${tabSuffix}`);
+  }
+  const jsonLd = buildInstitutionJsonLd('boarding_school', data, canonicalSlug);
   return (
     <>
       {jsonLd && (
@@ -67,7 +73,13 @@ export default async function BoardingSchoolProfilePage({ params }: { params: Pr
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       )}
-      <ProfileClient kind="boarding_school" slug={slug} initialData={data} initialTab={tab} />
+      <ProfileClient
+        kind="boarding_school"
+        slug={canonicalSlug}
+        initialData={data}
+        initialTab={tab}
+        routeBase={`/boarding-school/${canonicalSlug}`}
+      />
     </>
   );
 }

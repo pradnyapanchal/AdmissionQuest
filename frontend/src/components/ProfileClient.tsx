@@ -15,6 +15,7 @@ import { InstitutionMapEmbed } from './InstitutionMapEmbed';
 import { PortalLoadingLogo } from './PortalLoadingLogo';
 import CategoryContactBar from './CategoryContactBar';
 import { getLocationHref } from '@/lib/seo';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 import '@/styles/profile-ribbon.css';
 
 type TabKey = string;
@@ -66,11 +67,13 @@ export const ProfileClient: React.FC<{
   slug: string;
   initialData?: any;
   initialTab?: TabKey;
+  routeBase?: string;
 }> = ({
   kind,
   slug,
   initialData,
   initialTab = 'overview',
+  routeBase,
 }) => {
   const router = useRouter();
   const [data, setData] = useState<any>(initialData || null);
@@ -393,7 +396,11 @@ export const ProfileClient: React.FC<{
   const selectTab = (id: TabKey, tabEl?: HTMLElement | null) => {
     setActiveTab(id);
     if (typeof window !== 'undefined') {
-      const basePath = kind === 'boarding_school' ? `/boarding-school/${slug}` : `/college/${slug}`;
+      const basePath =
+        routeBase ||
+        (kind === 'boarding_school'
+          ? `/boarding-school/${slug}`
+          : getInstitutionProfilePath({ kind: 'college', sections: data?.sections, slug }));
       const nextPath = id === 'overview' ? basePath : `${basePath}-${id}`;
       if (window.location.pathname !== nextPath) {
         (window as any).__aqSkipNextScrollTop = true;
@@ -3330,7 +3337,7 @@ export const ProfileClient: React.FC<{
                       badge={item.ownership || item.boarding_type || 'College'}
                       chips={item.top_courses?.length ? item.top_courses : item.boards || ['Degree']}
                       feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
-                      href={kind === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`}
+                      href={getInstitutionProfilePath({ kind, sections: item.sections, slug: item.slug })}
                       imageUrl={item.cover_image || item.cover_image_url}
                       rating={item.rating}
                       establishedYear={item.established_year}
@@ -3363,7 +3370,7 @@ export const ProfileClient: React.FC<{
                       badge={item.ownership || item.boarding_type || 'Recommended'}
                       chips={item.top_courses?.length ? item.top_courses : item.boards || ['Degree']}
                       feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
-                      href={kind === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`}
+                      href={getInstitutionProfilePath({ kind, sections: item.sections, slug: item.slug })}
                       imageUrl={item.cover_image || item.cover_image_url}
                       rating={item.rating}
                       establishedYear={item.established_year}

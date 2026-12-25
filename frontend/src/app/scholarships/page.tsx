@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { buildSimplePageJsonLd } from '@/lib/seo';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 
 interface ScholarshipRow {
   id: number;
@@ -67,7 +68,7 @@ export default function ScholarshipsDirectoryPage() {
               pageType: 'CollectionPage',
               items: items.slice(0, 20).map((it) => ({
                 name: `${it.name}${it.college__name ? ` - ${it.college__name}` : ''}`,
-                url: `/college/${it.college__slug}-scholarships`,
+                url: getInstitutionProfilePath({ kind: 'college', sections: (it as any).college__sections || (it as any).sections, slug: it.college__slug }, undefined, 'scholarships'),
               })),
             })
           ),
@@ -188,7 +189,7 @@ export default function ScholarshipsDirectoryPage() {
 
                 <div className="pt-3 border-t border-slate-100">
                   <Link
-                    href={`/college/${s.college__slug}-scholarships`}
+                    href={getInstitutionProfilePath({ kind: 'college', sections: (s as any).college__sections || (s as any).sections, slug: s.college__slug }, undefined, 'scholarships')}
                     style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%)', color: '#ffffff' }}
                     className="block w-full text-center px-4 py-2 rounded-full text-xs font-bold hover:brightness-110 transition no-underline"
                   >

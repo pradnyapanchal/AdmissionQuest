@@ -9,6 +9,7 @@ import { TicketCard } from '../components/TicketCard';
 import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
 import { BUNDLED_CORE_SEO, findBundledLocationSEO, getLocationHref } from '../lib/seo';
+import { getInstitutionProfilePath } from '../lib/institutionUrl';
 import { NotificationBell } from '../components/NotificationBell';
 import { EntryPromoModal } from '../components/EntryPromoModal';
 import { ExactHeroBackdrop, MobileGalaxyOverlay } from './ExactHeroBackdrop';
@@ -757,7 +758,7 @@ export const HomeClient: React.FC<{
           viewCount={typeof bs.view_count === 'number' ? bs.view_count : typeof bs.views === 'number' ? bs.views : 0}
           establishedYear={bs.established_year}
           coursesCount={bs.courses_count}
-          shortDescription={bs.short_description || `${bs.name} in ${bs.city || 'India'} — verified residential school with transparent fees and admissions.`}
+          shortDescription={bs.short_description || `${bs.name} in ${[bs.city, bs.state].filter(Boolean).join(', ') || 'India'} — verified residential school with transparent fees and admissions.`}
           chips={bs.boards?.length ? bs.boards : [bs.boarding_type || 'Full Boarding']}
           feeText={bs.annual_fee_min_inr ? `₹${(bs.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
           href={`/boarding-school/${bs.slug}`}
@@ -786,7 +787,7 @@ export const HomeClient: React.FC<{
           shortDescription={col.short_description || `${col.name} in ${col.city || 'India'} — verified courses, fees, cutoffs & placements.`}
           chips={col.top_courses?.length ? col.top_courses : col.sections || ['College']}
           feeText={col.min_fee_inr ? `₹${(col.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
-          href={`/college/${col.slug}`}
+          href={getInstitutionProfilePath({ kind: 'college', sections: col.sections, slug: col.slug })}
           imageUrl={normalizeMediaUrl(col.cover_image_url || col.cover_image)}
         />
       );
@@ -813,7 +814,7 @@ export const HomeClient: React.FC<{
           shortDescription={entry.short_description || `${entry.name} in ${entry.city || 'India'} — verified fees, admissions, and campus overview.`}
           chips={entry.streams?.length ? entry.streams : entry.sections || [isBs ? 'Boarding' : 'College']}
           feeText={entry.annual_fee_inr ? `₹${(entry.annual_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
-          href={entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`)}
+          href={entry.href || getInstitutionProfilePath({ kind: isBs ? 'boarding_school' : 'college', sections: entry.sections || entry.section, slug: entry.slug, id: entry.id })}
           imageUrl={normalizeMediaUrl(entry.cover_image_url || entry.cover_image)}
         />
       );
@@ -1076,19 +1077,16 @@ export const HomeClient: React.FC<{
             )}
           </div>
           <div className="aq-mobile-girl-wrap" aria-hidden="true">
-            <picture>
-              <source media="(max-width: 767px)" srcSet="/hero/girl-mobile.webp" />
-              <img
-                src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-                alt=""
-                width={648}
-                height={609}
-                className="aq-mobile-girl-img"
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-              />
-            </picture>
+            <img
+              src="/hero/girl-mobile.webp"
+              alt=""
+              width={540}
+              height={507}
+              className="aq-mobile-girl-img"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+            />
             <MobileGalaxyOverlay />
           </div>
         </div>
@@ -1704,8 +1702,8 @@ export const HomeClient: React.FC<{
                         const href = bs
                           ? `/boarding-school/${bs.slug}`
                           : col
-                            ? `/college/${col.slug}`
-                            : entry.href || (isBs ? `/boarding-school/${entry.slug || entry.id}` : `/college/${entry.slug || entry.id}`);
+                            ? getInstitutionProfilePath({ kind: 'college', sections: col.sections, slug: col.slug })
+                            : entry.href || getInstitutionProfilePath({ kind: isBs ? 'boarding_school' : 'college', sections: entry.sections || entry.section, slug: entry.slug, id: entry.id });
                         const feeVal = bs?.annual_fee_min_inr || col?.min_fee_inr || obj?.min_fee_inr || obj?.annual_fee_min_inr || entry.annual_fee_inr;
                         const feeStr = feeVal ? `₹${(Number(feeVal) / 100000).toFixed(1)}L/yr` : '';
                         const ratingVal = Number(obj?.rating ?? obj?.avg_rating ?? entry?.rating ?? 0);
@@ -1716,7 +1714,7 @@ export const HomeClient: React.FC<{
                           .replace(/<[^>]+>/g, ' ')
                           .replace(/\s+/g, ' ')
                           .trim();
-                        const desc = rawDesc || `Verified ${isBs ? 'residential school' : 'institution'} in ${obj?.city || 'India'} with transparent fees and admissions.`;
+                        const desc = rawDesc || `Verified ${isBs ? 'residential school' : 'institution'} in ${[obj?.city, obj?.state].filter(Boolean).join(', ') || 'India'} with transparent fees and admissions.`;
                         const step1 = viewportWidth < 640 ? 84 : viewportWidth < 1024 ? 170 : 268;
                         const step2 = viewportWidth < 640 ? 72 : viewportWidth < 1024 ? 152 : 255;
                         const tx = offset * (absOff >= 2 ? step2 : step1);
@@ -1729,6 +1727,8 @@ export const HomeClient: React.FC<{
                           <Link
                             key={`artfy-${featTab}-${idx}`}
                             href={href}
+                            tabIndex={offset === 0 ? undefined : -1}
+                            aria-hidden={offset !== 0 ? true : undefined}
                             onClick={(e) => {
                               if (offset !== 0) {
                                 e.preventDefault();
@@ -1854,8 +1854,8 @@ export const HomeClient: React.FC<{
                                 </div>
                                 <div className="mt-2 pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-center sm:justify-between gap-1.5 sm:gap-2">
                                   <div className="min-w-0 max-w-full">
-                                    <div className="text-[10.5px] sm:text-[11px] font-semibold truncate" style={{ color: '#1e40af' }}>{cityState || 'India'}</div>
-                                    {feeStr && <div className="text-[11px] sm:text-xs font-bold" style={{ color: '#0f766e' }}>{feeStr}</div>}
+                                    <div className="text-[10.5px] sm:text-[11px] font-semibold truncate" style={{ color: '#1e3a8a' }}>{cityState || 'India'}</div>
+                                    {feeStr && <div className="text-[11px] sm:text-xs font-bold" style={{ color: '#0d5c56' }}>{feeStr}</div>}
                                   </div>
                                   <div className="flex items-center justify-center gap-2 shrink-0">
                                     {offset === 0 ? (
@@ -1936,14 +1936,14 @@ export const HomeClient: React.FC<{
                             →
                           </button>
                         </div>
-                        <div className="mt-2.5 flex items-center justify-center gap-1">
+                        <div className="mt-2.5 flex items-center justify-center gap-1.5">
                           {featuredItems.slice(0, 8).map((_, dotIdx) => (
                             <button
                               key={dotIdx}
                               type="button"
                               aria-label={`Select featured ${dotIdx + 1}`}
                               onClick={() => setFeatCenterIdx(dotIdx)}
-                              className="h-6 min-w-6 px-1 inline-flex items-center justify-center cursor-pointer"
+                              className="h-8 min-w-[32px] px-1.5 inline-flex items-center justify-center cursor-pointer"
                             >
                               <span
                                 className={`h-1.5 rounded-full transition-all block ${
@@ -2049,7 +2049,7 @@ export const HomeClient: React.FC<{
                   shortDescription={p.short_description || `${p.name} in ${p.city || 'India'} — top placement outcomes and verified programmes.`}
                   chips={p.top_courses?.length ? p.top_courses : p.streams || ['Placements']}
                   feeText={`₹${p.highest_package_lpa} LPA`}
-                  href={`/college/${p.slug}`}
+                  href={getInstitutionProfilePath({ kind: 'college', sections: p.sections, slug: p.slug })}
                   imageUrl={normalizeMediaUrl(p.cover_image_url || p.cover_image)}
                 />
               ))
@@ -2487,7 +2487,7 @@ export const HomeClient: React.FC<{
                   {visibleSch.map((s: any, idx: number) => (
                     <Link
                       key={s.id || idx}
-                      href={`/college/${s.college__slug}-scholarships`}
+                      href={getInstitutionProfilePath({ kind: 'college', sections: s.college__sections || s.sections, slug: s.college__slug }, undefined, 'scholarships')}
                       className={`group relative rounded-2xl bg-white p-4 border-[1.5px] border-[#93c5fd]/75 shadow-[0_6px_18px_-10px_rgba(11,30,77,0.18)] hover:border-[#1d4ed8] hover:shadow-md transition no-underline flex flex-col justify-between gap-2.5 ${
                         idx % 2 === 1 ? 'lg:translate-y-2' : ''
                       }`}
@@ -2714,7 +2714,7 @@ export const HomeClient: React.FC<{
                     viewCount={typeof item.view_count === 'number' ? item.view_count : typeof item.views === 'number' ? item.views : 0}
                     establishedYear={item.established_year}
                     coursesCount={item.courses_count}
-                    shortDescription={item.short_description || `${item.name} in ${item.city || 'India'} — verified residential campus and fee details.`}
+                    shortDescription={item.short_description || `${item.name} in ${[item.city, item.state].filter(Boolean).join(', ') || 'India'} — verified residential campus and fee details.`}
                     chips={item.boards || ['CBSE']}
                     feeText={item.annual_fee_min_inr ? `₹${(item.annual_fee_min_inr / 100000).toFixed(1)}L / yr` : undefined}
                     href={`/boarding-school/${item.slug}`}
@@ -2738,7 +2738,7 @@ export const HomeClient: React.FC<{
                     shortDescription={item.short_description || `${item.name} in ${item.city || 'India'} — verified courses, fees & placements.`}
                     chips={item.top_courses?.length ? item.top_courses : ['Degree']}
                     feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
-                    href={`/college/${item.slug}`}
+                    href={getInstitutionProfilePath({ kind: 'college', sections: item.sections, slug: item.slug })}
                     imageUrl={normalizeMediaUrl(item.cover_image_url || item.cover_image)}
                   />
                 )

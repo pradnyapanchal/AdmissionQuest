@@ -75,8 +75,8 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
           className="lg-mark h-[20px] sm:h-[36px] w-auto object-contain shrink-0"
           src={brandLogoUrl === '/logo.png' ? '/logo.webp' : brandLogoUrl}
           alt=""
-          width={200}
-          height={101}
+          width={72}
+          height={36}
           loading="eager"
           fetchPriority="high"
         />

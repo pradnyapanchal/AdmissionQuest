@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { BUNDLED_CORE_SEO, findBundledLocationSEO, findBundledSEOBySlug, sanitizeSeoRecord } from '@/lib/seo';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 import {
   AQCategory,
   AQGuideSection,
@@ -386,7 +387,7 @@ export const BelowListingSeoBlock: React.FC<{
               {topRows.map((inst, idx) => (
                 <Link
                   key={inst.slug}
-                  href={pageKey === 'boarding_school' ? `/boarding-school/${inst.slug}` : `/college/${inst.slug}`}
+                  href={getInstitutionProfilePath({ kind: pageKey === 'boarding_school' ? 'boarding_school' : 'college', sections: (inst as any).sections, slug: inst.slug }, pageKey === 'management' ? 'management' : pageKey === 'engineering' ? 'engineering' : undefined)}
                   className="rounded-xl bg-white border border-[#c7daf6] p-3.5 flex flex-col gap-1.5 no-underline hover:border-[#1d4ed8] transition shadow-xs"
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -422,7 +423,7 @@ export const BelowListingSeoBlock: React.FC<{
                       <td className="px-4 py-3 font-extrabold text-[#1d4ed8] border-r border-[#e2ecfb]">#{idx + 1}</td>
                       <td className="px-4 py-3 font-bold border-r border-[#e2ecfb]">
                         <Link
-                          href={pageKey === 'boarding_school' ? `/boarding-school/${inst.slug}` : `/college/${inst.slug}`}
+                          href={getInstitutionProfilePath({ kind: pageKey === 'boarding_school' ? 'boarding_school' : 'college', sections: (inst as any).sections, slug: inst.slug }, pageKey === 'management' ? 'management' : pageKey === 'engineering' ? 'engineering' : undefined)}
                           className="text-[#0c1e3d] hover:text-[#1d4ed8] hover:underline"
                         >
                           {inst.name}

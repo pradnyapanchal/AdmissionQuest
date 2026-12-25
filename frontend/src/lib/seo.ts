@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import bundledSeoPages from '@/data/seo_pages_867.json';
+import { getCollegeBaseRoute, getInstitutionProfilePath } from '@/lib/institutionUrl';
 
 export const API_ORIGIN =
   process.env.NEXT_PUBLIC_API_ORIGIN ||
@@ -495,10 +496,11 @@ export function buildProfileSEO(kind: 'college' | 'boarding_school', data: any) 
     };
   }
   const pop = data.popular_name ? ` (${data.popular_name})` : '';
+  const cityState = [data.city, data.state].filter(Boolean).join(', ');
   const defaultTitle =
     kind === 'boarding_school'
-      ? `${data.name}${pop}, ${data.city}: Fees 2026, Boards & Admissions`
-      : `${data.name}${pop}, ${data.city}: Fees 2026, Courses, Cutoffs & Placements`;
+      ? `${data.name}${pop}, ${cityState || 'India'}: Fees 2026, Boards & Admissions`
+      : `${data.name}${pop}, ${cityState || 'India'}: Fees 2026, Courses, Cutoffs & Placements`;
 
   const streams = (data.streams || data.sections || []).join(', ') || (kind === 'boarding_school' ? 'Boarding' : 'Degree');
   const exams =
@@ -520,15 +522,17 @@ export function buildProfileSEO(kind: 'college' | 'boarding_school', data: any) 
   };
 }
 
-export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data: any, slug: string) {
+export function buildInstitutionJsonLd(kind: 'college' | 'boarding_school', data: any, slug: string, routeBase?: string) {
   if (!data) return null;
   const sameAs = [
     data.website,
     ...(data.social_links || []).map((s: any) => s.url).filter(Boolean),
   ].filter(Boolean);
-  const profileUrl = `${SITE_URL}/${kind === 'boarding_school' ? 'boarding-school' : 'college'}/${slug}`;
-  const parentName = kind === 'boarding_school' ? 'Boarding Schools' : 'Colleges';
-  const parentUrl = `${SITE_URL}/${kind === 'boarding_school' ? 'boarding-schools' : 'colleges'}`;
+  const collegePrefix = routeBase || getCollegeBaseRoute(data.sections);
+  const profileUrl = `${SITE_URL}${kind === 'boarding_school' ? `/boarding-school/${slug}` : `${collegePrefix}/${slug}`}`;
+  const isMgmt = collegePrefix === '/management-college';
+  const parentName = kind === 'boarding_school' ? 'Boarding Schools' : isMgmt ? 'Management Colleges' : 'Engineering Colleges';
+  const parentUrl = `${SITE_URL}/${kind === 'boarding_school' ? 'boarding-schools' : isMgmt ? 'management-colleges' : 'engineering-colleges'}`;
   const hasRating = Number(data.rating) > 0;
   const reviewCountVal = Math.max(1, Number(data.reviews_count || 0));
   const reviewsArr = Array.isArray(data.reviews_list)
@@ -1056,7 +1060,7 @@ export function buildListingJsonLd({
         '@type': 'ListItem',
         position: idx + 1,
         name: it.name,
-        url: `${SITE_URL}/${mode === 'boarding_school' ? 'boarding-school' : 'college'}/${it.slug}`,
+        url: `${SITE_URL}${getInstitutionProfilePath({ kind: mode === 'boarding_school' ? 'boarding_school' : 'college', sections: it.sections, slug: it.slug })}`,
       })),
     },
   ];

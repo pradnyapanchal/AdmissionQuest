@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, getStoredUser, PortalUser, setAuthSession } from '@/lib/api';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 import { DataActionsBar } from '@/components/DataActionsBar';
 import { ImportantDatesPanel } from '@/components/student/ImportantDatesPanel';
 import { pushPanelNotification } from '@/components/NotificationBell';
@@ -437,7 +438,11 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
                         </Link>
                         {item.institution_slug && (
                           <Link
-                            href={(item.institution_kind === 'boarding_school' || item.boarding_school) ? `/boarding-school/${item.institution_slug}` : `/college/${item.institution_slug}`}
+                            href={getInstitutionProfilePath({
+                              kind: item.institution_kind || (item.boarding_school ? 'boarding_school' : 'college'),
+                              sections: item.sections || item.section,
+                              slug: item.institution_slug,
+                            })}
                             className="px-2 py-1 rounded text-[10px] bg-slate-800 text-slate-200 hover:text-white"
                           >
                             View
@@ -601,7 +606,7 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
                 const instHref = l.boarding_school_slug
                   ? `/boarding-school/${l.boarding_school_slug}`
                   : l.college_slug
-                  ? `/college/${l.college_slug}`
+                  ? getInstitutionProfilePath({ kind: 'college', sections: l.sections || l.stream_interest, slug: l.college_slug })
                   : null;
                 const stageKey = String(l.stage || 'new').toLowerCase();
                 const stageSteps = [

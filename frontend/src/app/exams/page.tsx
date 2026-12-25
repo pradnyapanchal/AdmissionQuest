@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { buildSimplePageJsonLd } from '@/lib/seo';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 
 interface ExamDirectoryItem {
   exam: string;
@@ -224,7 +225,7 @@ export default function ExamsDirectoryPage() {
                         {ex.colleges.slice(0, 3).map((c) => (
                           <Link
                             key={c.id}
-                            href={`/college/${c.slug}`}
+                            href={getInstitutionProfilePath({ kind: 'college', sections: ex.streams, slug: c.slug })}
                             className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[#0b1e4d] hover:border-[#1d4ed8] hover:text-[#1d4ed8] transition no-underline truncate max-w-[200px]"
                           >
                             {c.name}

@@ -6,6 +6,7 @@ import { PublicPageShell } from '@/components/PublicPageShell';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 import { FavouriteAuthModal } from '@/components/FavouriteAuthModal';
 import { api, getStoredUser } from '@/lib/api';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 import { GitCompare, Heart, IndianRupee, MapPin, Search, Star } from 'lucide-react';
 
 interface CompareItem {
@@ -249,7 +250,7 @@ export default function ComparePage() {
           {compared.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
               {compared.map((c) => {
-                const profileHref = c.kind === 'college' ? `/college/${c.slug}` : `/boarding-school/${c.slug}`;
+                const profileHref = getInstitutionProfilePath({ kind: c.kind, section: c.section, slug: c.slug });
                 const enquireHref = `/enquire?type=${c.kind}&slug=${encodeURIComponent(c.slug)}&id=${c.id}`;
                 const isFav = Boolean(savedKeys[c.key]);
                 return (

@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 import '@/styles/super-admin.css';
 import {
   LayoutDashboard,
@@ -2320,7 +2321,7 @@ export const SuperAdminDashboard: React.FC = () => {
                             <td className="py-2.5 pr-4 text-xs uppercase text-slate-500">{c.status || 'published'}</td>
                             <td className="py-2.5 text-right space-x-3 whitespace-nowrap">
                               <a
-                                href={`/college/${c.slug}`}
+                                href={getInstitutionProfilePath({ kind: 'college', sections: c.sections, slug: c.slug })}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="text-xs text-slate-500 hover:text-blue-600"

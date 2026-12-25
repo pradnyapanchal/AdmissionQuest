@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { PublicPageShell } from '@/components/PublicPageShell';
 import { api, getStoredUser } from '@/lib/api';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 import { CheckCircle2, MapPin, Search, Send } from 'lucide-react';
 
 interface InstOption {
@@ -176,7 +177,7 @@ function EnquireContent() {
       const res = await api.post('/leads/', payload);
       setSubmitted({
         instName: selected.name,
-        instHref: selected.kind === 'college' ? `/college/${selected.slug}` : `/boarding-school/${selected.slug}`,
+        instHref: getInstitutionProfilePath({ kind: selected.kind, section: selected.badge, slug: selected.slug }),
         leadId: res.data?.id,
       });
     } catch (err: any) {
@@ -281,7 +282,7 @@ function EnquireContent() {
                     </p>
                   </div>
                   <Link
-                    href={selected.kind === 'college' ? `/college/${selected.slug}` : `/boarding-school/${selected.slug}`}
+                    href={getInstitutionProfilePath({ kind: selected.kind, section: selected.badge, slug: selected.slug })}
                     className="text-xs font-bold text-[#7db4ff] hover:underline"
                   >
                     View Profile &rarr;

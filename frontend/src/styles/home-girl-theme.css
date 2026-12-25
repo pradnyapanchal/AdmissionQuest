@@ -1185,7 +1185,7 @@ body.aq-home-light .eb {
   border: 0 !important;
   padding: 0 !important;
   border-radius: 0 !important;
-  color: #0d9488 !important;
+  color: #0d5c56 !important;
   font-weight: 700 !important;
   letter-spacing: 0.14em !important;
   text-transform: uppercase !important;
@@ -1337,7 +1337,7 @@ body.aq-home-light .aq-course-img {
   background: linear-gradient(135deg, #dce9ff, #d7f5f0) !important;
 }
 body.aq-home-light .aq-course-top small {
-  color: #0d9488 !important;
+  color: #0d5c56 !important;
   font-weight: 700 !important;
   letter-spacing: 0.06em !important;
 }
@@ -4344,20 +4344,23 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
   body.aq-home-light #journey .dots {
     display: flex !important;
     flex-wrap: wrap !important;
-    gap: 6px !important;
+    gap: 8px !important;
     max-width: 100% !important;
   }
   body.aq-home-light #journey .dots li {
     font-size: 0.66rem !important;
-    padding: 5px 10px !important;
+    min-height: 28px !important;
+    padding: 6px 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
     white-space: nowrap !important;
     color: #0e2140 !important;
     background: rgba(255, 255, 255, 0.9) !important;
     border-color: rgba(14, 33, 64, 0.25) !important;
   }
   body.aq-home-light #journey .dots li.on {
-    background: #0f766e !important;
-    border-color: #0f766e !important;
+    background: #0d5c56 !important;
+    border-color: #0d5c56 !important;
     color: #ffffff !important;
   }
   body.aq-home-light #journey .dots li.on button {

@@ -11,6 +11,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 import { buildSimplePageJsonLd } from '@/lib/seo';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 import '@/styles/listing-light-theme.css';
 
 interface RelatedTable {
@@ -92,7 +93,7 @@ export default function TopListDetailPage() {
               pageType: 'CollectionPage',
               items: rankedInstitutions.slice(0, 20).map((inst: any) => ({
                 name: inst.name,
-                url: inst._kind === 'boarding_school' ? `/boarding-school/${inst.slug}` : `/college/${inst.slug}`,
+                url: getInstitutionProfilePath({ kind: inst._kind || inst.kind, sections: inst.sections, slug: inst.slug }),
               })),
             })
           ),
@@ -200,7 +201,7 @@ export default function TopListDetailPage() {
                       <div className="relative z-10">
                         <TicketCard
                           id={Number(inst.id || 0)}
-                          href={inst.kind === 'boarding_school' ? `/boarding-school/${inst.slug}` : `/college/${inst.slug}`}
+                          href={getInstitutionProfilePath({ kind: inst.kind || inst._kind, sections: inst.sections, slug: inst.slug })}
                           slug={inst.slug}
                           name={inst.name}
                           city={inst.city || 'India'}

@@ -151,7 +151,7 @@ const FOOTER_COLUMNS = [
     ],
   },
   {
-    title: 'State Portals',
+    title: 'Engineering Colleges',
     links: [
       { label: 'Maharashtra (MHT-CET)', href: '/engineering-college-available-in-maharashtra' },
       { label: 'Karnataka (KEA)', href: '/engineering-college-available-in-karnataka' },
@@ -205,31 +205,31 @@ const CITY_TABS: Array<{ key: CityTabKey; label: string; color: string; heading:
   {
     key: 'management',
     label: 'Management',
-    color: '#1d4ed8',
+    color: '#1e3a8a',
     heading: 'Popular Management College Cities',
     sub: 'Explore verified MBA, PGDM & BBA colleges across top Indian education hubs.',
   },
   {
     key: 'engineering',
     label: 'Engineering',
-    color: '#0f766e',
+    color: '#115e59',
     heading: 'Popular Engineering College Cities',
     sub: 'Compare B.Tech, B.E. & diploma colleges by city, cutoffs and fees.',
   },
   {
     key: 'boarding_school',
     label: 'Boarding Schools',
-    color: '#4f46e5',
+    color: '#3730a3',
     heading: 'Popular Boarding School Cities',
     sub: 'Discover verified residential schools across India by city and board.',
   },
 ];
 
 const SEARCH_TABS: Array<{ key: SearchTabKey; badge: string; label: string; color: string }> = [
-  { key: 'courses', badge: 'DEG', label: 'Popular Courses', color: '#1d4ed8' },
-  { key: 'management', badge: 'MBA', label: 'Management Searches', color: '#0f766e' },
-  { key: 'engineering', badge: 'ENG', label: 'Engineering Searches', color: '#4f46e5' },
-  { key: 'boarding', badge: 'SCH', label: 'Boarding Searches', color: '#0369a1' },
+  { key: 'courses', badge: 'DEG', label: 'Popular Courses', color: '#1e3a8a' },
+  { key: 'management', badge: 'MBA', label: 'Management Searches', color: '#115e59' },
+  { key: 'engineering', badge: 'ENG', label: 'Engineering Searches', color: '#3730a3' },
+  { key: 'boarding', badge: 'SCH', label: 'Boarding Searches', color: '#075985' },
 ];
 
 const COURSE_SLUG_MAP: Record<string, string> = {
@@ -524,7 +524,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
                     <path d="m3 7 9 6 9-6" />
                   </svg>
                 </span>
-                <a href={`mailto:${supportEmail}`} className="text-white/85 hover:text-[#38bdf8] transition truncate">
+                <a href={`mailto:${supportEmail}`} className="py-1 inline-block text-white/85 hover:text-[#38bdf8] transition truncate">
                   {supportEmail}
                 </a>
               </li>
@@ -534,7 +534,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
                     <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92Z" />
                   </svg>
                 </span>
-                <a href={`tel:${supportPhone.replace(/\s+/g, '')}`} className="text-white/85 hover:text-[#38bdf8] transition">
+                <a href={`tel:${supportPhone.replace(/\s+/g, '')}`} className="py-1 inline-block text-white/85 hover:text-[#38bdf8] transition">
                   {supportPhone}
                 </a>
               </li>
@@ -564,12 +564,12 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
               <div key={col.title} className="min-w-0">
                 <h3 className="text-[0.8rem] font-bold uppercase tracking-wider text-[#93c5fd]">{col.title}</h3>
                 <span className="mt-2 block h-[2.5px] w-[28px] rounded-full bg-[#f97316]" />
-                <ul className="mt-3.5 space-y-2">
+                <ul className="mt-3.5 space-y-1.5">
                   {col.links.map((l) => (
                     <li key={l.label}>
                       <Link
                         href={l.href}
-                        className="group flex w-fit max-w-full items-center gap-1.5 text-[0.76rem] leading-snug text-white/85 transition hover:text-[#7dd3fc] no-underline"
+                        className="group flex w-fit max-w-full min-h-[26px] py-1 items-center gap-1.5 text-[0.76rem] leading-snug text-white/85 transition hover:text-[#7dd3fc] no-underline"
                       >
                         <span>{l.label}</span>
                       </Link>

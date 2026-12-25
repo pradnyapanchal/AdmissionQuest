@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { api, clearAuthSession, getAccessToken, getStoredUser, PortalUser } from '@/lib/api';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 import { NotificationBell } from '@/components/NotificationBell';
 
@@ -140,13 +141,13 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
             if (d.data?.slug) setMySiteUrl(`/boarding-school/${d.data.slug}`);
           } else if (!isSchool && approved.college) {
             const d = await api.get(`/colleges/${approved.college}/`);
-            if (d.data?.slug) setMySiteUrl(`/college/${d.data.slug}`);
+            if (d.data?.slug) setMySiteUrl(getInstitutionProfilePath({ kind: 'college', sections: d.data.sections, slug: d.data.slug }));
           } else if (approved.institution_name) {
             const ep = isSchool ? '/boarding-schools/' : '/colleges/';
             const sRes = await api.get(`${ep}?search=${encodeURIComponent(approved.institution_name)}&page_size=1`);
             const list = Array.isArray(sRes.data) ? sRes.data : sRes.data?.results || [];
             if (list[0]?.slug) {
-              setMySiteUrl(`${isSchool ? '/boarding-school' : '/college'}/${list[0].slug}`);
+              setMySiteUrl(getInstitutionProfilePath({ kind: isSchool ? 'boarding_school' : 'college', sections: list[0].sections, slug: list[0].slug }));
             }
           }
         }

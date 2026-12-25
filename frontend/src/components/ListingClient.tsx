@@ -13,6 +13,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter } from '@/components/SiteFooter';
 import { BelowListingSeoBlock } from '@/components/BelowListingSeoBlock';
 import { findBundledLocationSEO, buildListingSEO, getLocationHref } from '@/lib/seo';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 import { AQCategory, AQGuideSection, getAdmissionQuestBottomGuide, getAdmissionQuestGuideSections, getAdmissionQuestListingHeader } from '@/lib/admissionquestTemplates';
 import { DEFAULT_FEE_TIERS, fetchFeeTiers, type FeeTierOption } from '@/lib/feeTiers';
 import '@/styles/listing-light-theme.css';
@@ -1966,7 +1967,7 @@ export const ListingClient: React.FC<{
                             badge={item.ownership || 'College'}
                             chips={item.top_courses?.length ? item.top_courses : item.sections || ['College']}
                             feeText={item.min_fee_inr ? `₹${(item.min_fee_inr / 100000).toFixed(1)}L / yr` : undefined}
-                            href={`/college/${item.slug}`}
+                            href={getInstitutionProfilePath({ kind: 'college', sections: item.sections, slug: item.slug }, section)}
                             imageUrl={normalizeMediaUrl(item.cover_image_url || item.cover_image)}
                             imageAlt={item.image_alt_text}
                             rating={item.rating}

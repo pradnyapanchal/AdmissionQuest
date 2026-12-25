@@ -5,7 +5,9 @@
 ## Key Directories
 - [Home](https://www.admissionquest.com/)
 - [All Boarding Schools](https://www.admissionquest.com/boarding-schools)
-- [All Engineering & Management Colleges](https://www.admissionquest.com/colleges)
+- [All Engineering Colleges](https://www.admissionquest.com/engineering-colleges)
+- [All Management Colleges](https://www.admissionquest.com/management-colleges)
+- [Profile URLs: Engineering / Management / Boarding] `/engineering-college/<name>-<city>-<state>`, `/management-college/<name>-<city>-<state>`, `/boarding-school/<name>-<city>-<state>`
 - [Top Boarding Schools](https://www.admissionquest.com/top-schools)
 - [Compare Institutions](https://www.admissionquest.com/compare)
 - [Admissions Guide](https://www.admissionquest.com/admissions)

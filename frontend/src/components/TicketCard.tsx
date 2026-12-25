@@ -266,12 +266,12 @@ export const TicketCard: React.FC<TicketCardProps> = ({
             <Link href={href} className="v" aria-label={`View fees and profile for ${name}`}>
               {feeText || 'Profile →'}
             </Link>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <Link
                 href={enquireHref}
                 className="btn"
                 aria-label={`Enquire about ${name}`}
-                style={{ background: 'linear-gradient(90deg,#0f766e,#1d4ed8)', color: '#ffffff' }}
+                style={{ background: 'linear-gradient(90deg,#0d5c56,#1e3a8a)', color: '#ffffff' }}
               >
                 Enquire
               </Link>

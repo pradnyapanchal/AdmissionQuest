@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 
 interface ImportantDateItem {
   id: string;
@@ -209,10 +210,11 @@ export const ImportantDatesPanel: React.FC<{ compact?: boolean; maxItems?: numbe
       ) : (
         <div className="space-y-2">
           {shown.map((d) => {
-            const profileHref =
-              d.institution_type === 'boarding_school'
-                ? `/boarding-school/${d.institution_slug}`
-                : `/college/${d.institution_slug}`;
+            const profileHref = getInstitutionProfilePath({
+              kind: d.institution_type,
+              section: d.section,
+              slug: d.institution_slug,
+            });
             const enquireHref = `/enquire?type=${d.institution_type}&slug=${encodeURIComponent(d.institution_slug)}&id=${d.institution_id || ''}`;
             return (
               <div

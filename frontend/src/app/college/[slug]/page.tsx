@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
-import { ProfileClient } from '@/components/ProfileClient';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { resolveRedirectPath } from '@/lib/api';
-import { buildHreflang, buildInstitutionJsonLd, buildProfileSEO, fetchInstitutionSEO, parseMetaRobots, parseProfileSlug, SITE_URL } from '@/lib/seo';
+import { getCollegeBaseRoute } from '@/lib/institutionUrl';
+import { buildProfileSEO, fetchInstitutionSEO, parseProfileSlug, SITE_URL } from '@/lib/seo';
 
 export const revalidate = 60;
 
@@ -20,54 +20,29 @@ export async function generateMetadata({
       robots: { index: false, follow: false },
     };
   }
+  const canonicalBase = getCollegeBaseRoute(data.sections);
+  const canonicalSlug = data.slug || slug;
   const computed = buildProfileSEO('college', data);
-  const canonical = data?.canonical_url || `${SITE_URL}/college/${slug}`;
-
   return {
     title: computed.title,
     description: computed.description,
-    keywords: data?.focus_keyword || undefined,
-    robots: parseMetaRobots(data?.meta_robots),
-    alternates: {
-      canonical,
-      languages: buildHreflang(`/college/${slug}`, data?.hreflang_tags),
-    },
-    openGraph: {
-      title: computed.title,
-      description: computed.description,
-      url: canonical,
-      siteName: 'AdmissionQuest',
-      type: 'website',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: computed.title,
-      description: computed.description,
-    },
+    alternates: { canonical: `${SITE_URL}${canonicalBase}/${canonicalSlug}` },
   };
 }
 
-export default async function CollegeProfilePage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function LegacyCollegeRedirectPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug: rawSlug } = await params;
   const { slug, tab } = parseProfileSlug(rawSlug);
   const data = await fetchInstitutionSEO('college', slug);
-  if (!data) {
-    const redir = await resolveRedirectPath(`/college/${slug}`);
-    if (redir.found && redir.new_path && redir.status_code !== 410) {
-      redirect(redir.new_path);
-    }
-    notFound();
+  if (data) {
+    const targetBase = getCollegeBaseRoute(data.sections);
+    const targetSlug = data.slug || slug;
+    const tabSuffix = tab && tab !== 'overview' ? `-${tab}` : '';
+    permanentRedirect(`${targetBase}/${targetSlug}${tabSuffix}`);
   }
-  const jsonLd = buildInstitutionJsonLd('college', data, slug);
-  return (
-    <>
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-      )}
-      <ProfileClient kind="college" slug={slug} initialData={data} initialTab={tab} />
-    </>
-  );
+  const redir = await resolveRedirectPath(`/college/${slug}`);
+  if (redir.found && redir.new_path && redir.status_code !== 410) {
+    redirect(redir.new_path);
+  }
+  notFound();
 }

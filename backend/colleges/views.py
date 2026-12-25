@@ -112,6 +112,17 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
                 self.check_object_permissions(self.request, obj)
                 return obj
         obj = qs.filter(slug=lookup).first()
+        if obj is None and lookup:
+            from sections.models import SlugRedirect
+            for pfx in ('/college/', '/engineering-college/', '/management-college/'):
+                r = SlugRedirect.objects.filter(old_path=f'{pfx}{lookup}', is_active=True).first()
+                if r and r.new_path:
+                    target_slug = r.new_path.strip('/').split('/')[-1]
+                    obj = qs.filter(slug=target_slug).first()
+                    if obj:
+                        break
+            if obj is None:
+                obj = qs.filter(slug__startswith=f'{lookup}-').first()
         if obj is None:
             from rest_framework.exceptions import NotFound
             raise NotFound('College not found.')
@@ -450,6 +461,14 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
                 self.check_object_permissions(self.request, obj)
                 return obj
         obj = qs.filter(slug=lookup).first()
+        if obj is None and lookup:
+            from sections.models import SlugRedirect
+            r = SlugRedirect.objects.filter(old_path=f'/boarding-school/{lookup}', is_active=True).first()
+            if r and r.new_path:
+                target_slug = r.new_path.strip('/').split('/')[-1]
+                obj = qs.filter(slug=target_slug).first()
+            if obj is None:
+                obj = qs.filter(slug__startswith=f'{lookup}-').first()
         if obj is None:
             from rest_framework.exceptions import NotFound
             raise NotFound('Boarding school not found.')

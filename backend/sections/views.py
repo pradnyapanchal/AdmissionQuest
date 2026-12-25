@@ -887,7 +887,7 @@ class SitemapURLsView(views.APIView):
 
     def get(self, request):
         colleges = list(
-            College.objects.filter(status='published').values('slug', 'updated_at')
+            College.objects.filter(status='published').values('slug', 'sections', 'updated_at')
         )
         schools = list(
             BoardingSchool.objects.filter(status='published').values('slug', 'updated_at')
@@ -934,9 +934,11 @@ class ResolveVendorRedirectView(views.APIView):
             bs = BoardingSchool.objects.filter(status='published', slug=cand).values('slug').first()
             if bs:
                 return Response({'new_path': f"/boarding-school/{bs['slug']}"})
-            col = College.objects.filter(status='published', slug=cand).values('slug').first()
+            col = College.objects.filter(status='published', slug=cand).values('slug', 'sections').first()
             if col:
-                return Response({'new_path': f"/college/{col['slug']}"})
+                from colleges.slug_utils import get_college_route_prefix
+                pfx = get_college_route_prefix(col.get('sections'))
+                return Response({'new_path': f"/{pfx}/{col['slug']}"})
 
         # Clean directory fallback (zero ?search= query strings)
         is_school = bool(re.search(r'(school|gurukul|gurukulam|academy|vidyalaya|public|convent|international|high)', clean_slug))

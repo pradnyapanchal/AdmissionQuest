@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Eye, GraduationCap } from 'lucide-react';
 import { api, normalizeMediaUrl, type BoardingSchoolItem, type CollegeItem } from '@/lib/api';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 
 interface FeaturedListingCarouselProps {
   mode: 'colleges' | 'boarding_school';
@@ -282,7 +283,10 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         {visibleOffsets.map((offset) => {
           const idx = ((activeIdx + offset) % total + total) % total;
           const item = items[idx];
-          const href = mode === 'boarding_school' ? `/boarding-school/${item.slug}` : `/college/${item.slug}`;
+          const href = getInstitutionProfilePath(
+            { kind: mode === 'boarding_school' ? 'boarding_school' : 'college', sections: (item as any).sections, slug: item.slug },
+            section,
+          );
           const img = normalizeMediaUrl(item.cover_image_url || item.cover_image);
           const fee = formatInrShort(
             mode === 'boarding_school' ? item.annual_fee_min_inr : item.min_fee_inr
@@ -291,7 +295,7 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
           const viewsRaw = item.view_count ?? item.views ?? 0;
           const snippet =
             cleanSnippet(item.short_description || item.tagline || item.description) ||
-            `Verified ${mode === 'boarding_school' ? 'residential campus' : 'institution'} in ${item.city || 'India'}.`;
+            `Verified ${mode === 'boarding_school' ? 'residential campus' : 'institution'} in ${[item.city, item.state].filter(Boolean).join(', ') || 'India'}.`;
 
           const absPos = Math.abs(offset);
           const dist = absPos === 0 ? 0 : absPos === 1 ? step1 : absPos === 2 ? step2 : step3;

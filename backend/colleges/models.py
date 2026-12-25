@@ -104,11 +104,12 @@ class College(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            base = slugify(self.name) or 'college'
+            from .slug_utils import build_city_state_slug
+            base = build_city_state_slug(self.name, self.city or '', self.state or '', fallback='college')
             slug_candidate = base
             idx = 1
             while College.objects.filter(slug=slug_candidate).exclude(pk=self.pk).exists():
-                slug_candidate = f"{base}-{idx}"
+                slug_candidate = f"{base[:230]}-{idx}"
                 idx += 1
             self.slug = slug_candidate
         if not self.canonical_key:
@@ -504,11 +505,12 @@ class BoardingSchool(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            base = slugify(self.name) or 'boarding-school'
+            from .slug_utils import build_city_state_slug
+            base = build_city_state_slug(self.name, self.city or '', self.state or '', fallback='boarding-school')
             slug_candidate = base
             idx = 1
             while BoardingSchool.objects.filter(slug=slug_candidate).exclude(pk=self.pk).exists():
-                slug_candidate = f"{base}-{idx}"
+                slug_candidate = f"{base[:230]}-{idx}"
                 idx += 1
             self.slug = slug_candidate
         if not self.canonical_key:

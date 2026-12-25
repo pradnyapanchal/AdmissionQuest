@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 import { API_ORIGIN, SITE_URL } from '@/lib/seo';
 import seoPages867 from '@/data/seo_pages_867.json';
 import redirects301 from '@/data/redirects_301.json';
@@ -88,7 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
       for (const c of data.colleges || []) {
         if (c.slug) {
-          pushEntry(`/college/${c.slug}`, 'weekly', 0.8, c.updated_at ? new Date(c.updated_at) : now);
+          pushEntry(getInstitutionProfilePath({ kind: 'college', sections: c.sections, slug: c.slug }), 'weekly', 0.8, c.updated_at ? new Date(c.updated_at) : now);
         }
       }
       for (const s of data.boarding_schools || []) {

@@ -16,7 +16,11 @@ export function MobileBottomNav({ institutesHref = '/colleges' }: { institutesHr
       icon: Building2,
       active:
         pathname.startsWith('/colleges') ||
+        pathname.startsWith('/engineering-colleges') ||
+        pathname.startsWith('/management-colleges') ||
         pathname.startsWith('/boarding-schools') ||
+        pathname.startsWith('/engineering-college/') ||
+        pathname.startsWith('/management-college/') ||
         pathname.startsWith('/college/') ||
         pathname.startsWith('/boarding-school/'),
     },
