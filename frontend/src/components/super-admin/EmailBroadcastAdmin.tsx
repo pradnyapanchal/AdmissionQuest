@@ -546,7 +546,7 @@ export const EmailBroadcastAdmin: React.FC = () => {
           <div className="xl:col-span-2 sa-card p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Compose Owner Email Broadcast</h3>
+                <h3 className="text-sm font-bold text-slate-900">Compose Campaign for College &amp; School Profile Owners</h3>
                 <p className="text-[11px] text-slate-500">Rate-limited background delivery with unsubscribe compliance &amp; open/click tracking.</p>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -749,7 +749,7 @@ export const EmailBroadcastAdmin: React.FC = () => {
             <div className="sa-card p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-blue-600" /> Target Owners
+                  <Users className="w-4 h-4 text-blue-600" /> Target College &amp; School Profile Owners
                 </h4>
                 <button type="button" onClick={refreshAudience} className="text-[11px] text-blue-700 font-semibold hover:underline cursor-pointer">
                   Recount

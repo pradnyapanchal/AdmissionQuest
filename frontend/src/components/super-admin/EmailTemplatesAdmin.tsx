@@ -166,6 +166,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
+  const [audienceFolder, setAudienceFolder] = useState<'all' | 'students' | 'owners' | 'admin' | 'custom'>('all');
   const [activeTab, setActiveTab] = useState<'edit' | 'html' | 'text' | 'preview' | 'campaign' | 'logs'>('edit');
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [focusedTarget, setFocusedTarget] = useState<'subject' | 'body'>('body');
@@ -297,6 +298,18 @@ export const EmailTemplatesAdmin: React.FC = () => {
 
   const filteredTemplates = useMemo(() => {
     return templates.filter((t) => {
+      if (audienceFolder === 'students') {
+        const st = `${t.send_to} ${t.category} ${t.key}`.toLowerCase();
+        if (!st.includes('student') && !st.includes('parent') && !st.includes('counsel')) return false;
+      } else if (audienceFolder === 'owners') {
+        const st = `${t.send_to} ${t.key}`.toLowerCase();
+        if (!st.includes('owner') && !st.includes('institution') && !st.includes('photo')) return false;
+      } else if (audienceFolder === 'admin') {
+        const st = `${t.send_to} ${t.key}`.toLowerCase();
+        if (!st.includes('admin') && !st.includes('otp') && !st.includes('security')) return false;
+      } else if (audienceFolder === 'custom') {
+        if (t.locked) return false;
+      }
       if (categoryFilter !== 'All' && t.category !== categoryFilter) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
@@ -308,7 +321,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
       }
       return true;
     });
-  }, [templates, categoryFilter, search]);
+  }, [templates, audienceFolder, categoryFilter, search]);
 
   const exec = (cmd: string, val?: string) => {
     if (editorRef.current) {
@@ -542,7 +555,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
         ok: sent,
         msg: sent
           ? `Test email delivered to ${target} via ${String(r.provider || r.mode || 'provider').toUpperCase()}!`
-          : `Test email NOT delivered (${r.mode || 'failed'}): ${r.error || 'Verify BREVO_API_KEY, RESEND_API_KEY, or SMTP_* env vars.'}`,
+          : `Test email NOT delivered (${r.mode || 'failed'}): ${r.error || 'Open Domain Email / SMTP tab to configure your Free Gmail App Password.'}`,
       });
       await loadData(selected.id);
     } catch (e: any) {
@@ -635,7 +648,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
             Email Template Manager &amp; Live Dispatch Logs
           </h2>
           <p className="text-xs text-slate-500">
-            PostgreSQL-backed templates connected to Brevo transactional sending for Institution Approvals, Rejections, Counselling &amp; OTPs.
+            DB-backed templates powered strictly by Free Gmail App Password (smtp.gmail.com + pop.gmail.com) &amp; Custom Free SMTP.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -648,7 +661,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
                 : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
             }`}
           >
-            <Send className="w-3.5 h-3.5 inline mr-1" /> Owner Email Broadcasting
+            <Send className="w-3.5 h-3.5 inline mr-1" /> School &amp; College Profile Owner Studio
           </button>
           <button
             type="button"
@@ -860,6 +873,26 @@ export const EmailTemplatesAdmin: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Left sidebar: template list */}
           <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-3 space-y-3 shadow-2xs h-fit">
+            <div className="flex flex-wrap gap-1">
+              {([
+                ['all', 'All Folders'],
+                ['students', 'Students & Parents'],
+                ['owners', 'College & School Owners'],
+                ['admin', 'Super Admin & Security'],
+                ['custom', 'Custom Templates'],
+              ] as const).map(([fId, fLbl]) => (
+                <button
+                  key={fId}
+                  type="button"
+                  onClick={() => setAudienceFolder(fId)}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                    audienceFolder === fId ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {fLbl}
+                </button>
+              ))}
+            </div>
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
               <input
@@ -1006,8 +1039,8 @@ export const EmailTemplatesAdmin: React.FC = () => {
                     >
                       <option value="Student">Student</option>
                       <option value="Parent">Parent</option>
-                      <option value="Owner">Owner</option>
-                      <option value="College owner">College owner</option>
+                      <option value="Owner">College / School Profile Owner</option>
+                      <option value="College owner">College / School Profile Owner (Primary)</option>
                       <option value="Super Admin">Super Admin</option>
                       <option value="Lead">Lead</option>
                       <option value="Anyone">Anyone</option>
@@ -1333,7 +1366,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h4 className="text-xs font-bold text-slate-900">Bulk Email Campaign — Filter by State, City, Locality &amp; Category</h4>
-                        <p className="text-[11px] text-slate-500">Target specific students, parents, leads, owners, or institutions using live database filters.</p>
+                        <p className="text-[11px] text-slate-500">Target specific students, parents, leads, College &amp; School Profile Owners, or institutions using live database filters.</p>
                       </div>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
@@ -1341,7 +1374,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
                         <option value="all">All Audiences</option>
                         <option value="students">Students / Parents</option>
                         <option value="leads">Counselling Leads</option>
-                        <option value="owners">Institution Owners</option>
+                        <option value="owners">College &amp; School Profile Owners</option>
                         <option value="institutions">Colleges &amp; Schools</option>
                       </select>
                       <select value={campCategory} onChange={(e) => setCampCategory(e.target.value)} className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
@@ -1438,7 +1471,7 @@ export const EmailTemplatesAdmin: React.FC = () => {
               >
                 <option value="Anyone">Anyone</option>
                 <option value="Student">Student</option>
-                <option value="College owner">College owner</option>
+                <option value="College owner">College / School Profile Owner</option>
                 <option value="Admin">Admin</option>
               </select>
             </div>
