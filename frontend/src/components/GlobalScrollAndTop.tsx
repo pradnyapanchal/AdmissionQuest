@@ -120,8 +120,12 @@ export default function GlobalScrollAndTop() {
     const restoreSaved = () => {
       const saved = readSavedScroll(routeKey);
       if (!saved || (saved.y <= 0 && !saved.secId)) {
-        if (window.location.hash) return;
-        restoringRef.current = false;
+        if (!window.location.hash) {
+          document.documentElement.classList.remove('aq-restoring-scroll');
+          restoringRef.current = false;
+          return;
+        }
+        document.documentElement.classList.remove('aq-restoring-scroll');
         return;
       }
 
@@ -133,13 +137,16 @@ export default function GlobalScrollAndTop() {
 
       let attempts = 0;
       const tryRestore = () => {
-        if (!restoringRef.current) return;
+        if (!restoringRef.current) {
+          document.documentElement.classList.remove('aq-restoring-scroll');
+          return;
+        }
         attempts += 1;
         const isLoadingScreen = Boolean(document.querySelector('[data-aq-loading]'));
         const targetY = computeTargetY(saved);
         const maxScrollable = document.documentElement.scrollHeight - window.innerHeight;
         const clampedTarget = Math.min(targetY, Math.max(0, maxScrollable));
-        if (!isLoadingScreen && (maxScrollable >= targetY - 60 || attempts >= 20)) {
+        if (!isLoadingScreen && (maxScrollable >= targetY - 60 || attempts >= 35)) {
           if (Math.abs(window.scrollY - clampedTarget) > 20) {
             instantScrollTo(clampedTarget);
           }
@@ -160,7 +167,7 @@ export default function GlobalScrollAndTop() {
           }, 120);
           return;
         }
-        timerId = window.setTimeout(tryRestore, 40);
+        timerId = window.setTimeout(tryRestore, 35);
       };
 
       tryRestore();
