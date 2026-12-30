@@ -910,10 +910,14 @@ export const HomeClient: React.FC<{
                   });
                   const rectTop = el.getBoundingClientRect().top + window.scrollY;
                   let y = rectTop - bars;
-                  if (secId === 'journey') {
+                  if (secId === 'why') {
+                    y = rectTop + Math.max(0, Math.round((el.offsetHeight - window.innerHeight) * 0.78));
+                    const zcEl = document.getElementById('zc');
+                    const zbgEl = document.getElementById('zbg');
+                    if (zcEl) zcEl.style.opacity = '1';
+                    if (zbgEl) zbgEl.style.clipPath = 'inset(0% 0% round 0px)';
+                  } else if (secId === 'journey') {
                     y = rectTop + 2;
-                  } else if (secId === 'exams') {
-                    y = rectTop - bars;
                   }
                   window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
                 }

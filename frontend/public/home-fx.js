@@ -474,6 +474,7 @@ try {
       const pxRects=!RM?px.map(e=>e._p?e._p.getBoundingClientRect():null):[];
       const pinRects=!np?pins.map(s=>s._denom>0?s.getBoundingClientRect():null):[];
       const hzRect=(!np&&!hzf&&hz&&hz._denom>0&&hzTrack)?hz.getBoundingClientRect():null;
+      if(!np&&zm&&!(zm._denom>0))zm._denom=Math.max(1,zm.offsetHeight-vh);
       const zmRect=(!np&&zm&&zm._denom>0)?zm.getBoundingClientRect():null;
       const zmCountTops=(np&&zm)?$$('b[data-n]',zm).map(b=>({b,top:b.getBoundingClientRect().top})):[];
 
@@ -496,9 +497,11 @@ try {
         if(zmRect){
           const zb=$('#zbg'),zc=$('#zc');
           if(zb&&zc){
-            zb.style.clipPath='';
-            zc.style.opacity='1';
-            $$('b[data-n]',zm).forEach(count);
+            const p=clamp((vh*.35-zmRect.top)/Math.max(1,zm._denom)),e=ss(p/.45),ci=14*(1-e);
+            zb.style.clipPath=`inset(${ci}% ${ci*.6}% round ${(ci*1.1).toFixed(1)}px)`;
+            zb.style.transform=`scale(${(1+(1-e)*.08).toFixed(3)})`;
+            zc.style.opacity=String(Math.max(.92,ss(p/.35)));
+            if(p>.15)$$('b[data-n]',zm).forEach(count);
           }
         }
       } else {

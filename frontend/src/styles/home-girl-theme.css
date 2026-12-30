@@ -1822,45 +1822,12 @@ body.aq-home-light a.btn.o {
   border: 1.5px solid #2b55d1 !important;
 }
 
-/* Why Us Section (#why) — Always visible immediately on first paint & JumpBar click */
-body.aq-home-light section#why,
-body.aq-home-light section#why.zm {
-  height: auto !important;
-  min-height: 0 !important;
-  padding: 36px 4vw !important;
-}
-body.aq-home-light section#why .stick {
-  position: relative !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-width: 1360px !important;
-  margin: 0 auto !important;
-  padding: 64px 28px !important;
-  border-radius: 26px !important;
-  overflow: hidden !important;
-  display: block !important;
-  box-shadow: 0 26px 56px -28px rgba(10, 26, 56, 0.45) !important;
-}
-body.aq-home-light section#why .zbg {
-  clip-path: none !important;
-  transform: none !important;
-  inset: 0 !important;
-  animation: aqWhyMobileZoom 18s ease-in-out infinite alternate !important;
+/* Why Us Section (#why) — Preserves full scroll-zoom animation while keeping text & stats visible */
+body.aq-home-light section#why .zbg::before {
+  background: rgba(14, 34, 68, 0.22) !important;
 }
 body.aq-home-light section#why .zc {
   opacity: 1 !important;
-  padding-top: 0 !important;
-  height: auto !important;
-  text-align: center !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-}
-body.aq-home-light section#why .zbg::before {
-  background: rgba(14, 34, 68, 0.34) !important;
-}
-body.aq-home-light section#why .sg {
-  width: 100% !important;
 }
 body.aq-home-light section#why .eb {
   background: transparent !important;
@@ -4202,10 +4169,10 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     font-size: 11.5px !important;
     white-space: nowrap !important;
   }
-  /* Keep girl anchored right beneath search/popular courses (no floating drift), keep #why compact & immediately open */
+  /* Keep girl anchored right beneath search/popular courses (no floating drift), keep #why zoom active, safe bottom clearance */
   body.aq-home-light section#why.zm {
-    padding: 20px 14px !important;
-    height: auto !important;
+    padding: 0 !important;
+    height: 210vh !important;
   }
   body.aq-home-light section:last-of-type,
   body.aq-home-light footer {
@@ -4480,13 +4447,10 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     white-space: nowrap !important;
   }
   /* Why Us (#why) mobile padding + active zoom animation */
-  body.aq-home-light section#why .stick {
-    padding: 36px 16px !important;
-    border-radius: 20px !important;
-  }
   body.aq-home-light section#why .zc {
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
+    padding-top: 64px !important;
+    padding-bottom: 32px !important;
+    opacity: 1 !important;
   }
   body.aq-home-light section#why .zbg {
     animation: aqWhyMobileZoom 14s ease-in-out infinite alternate !important;
