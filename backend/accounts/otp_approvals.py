@@ -21,9 +21,10 @@ from rest_framework import status, views
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .email_utils import send_brevo_email
+from .email_service import send_email
 from .models import (
     AuditLog,
+    EmailSendLog,
     InstitutionOwner,
     InstitutionRegistration,
     NotificationSetting,
@@ -155,12 +156,22 @@ def dispatch_notification(
 
     if allow_email and email_subject and getattr(user, 'email', ''):
         try:
-            send_brevo_email(
+            res = send_email(
                 to_email=user.email,
                 subject=email_subject,
                 html_content=email_html or f'<p>{message}</p>',
             )
-            sent['email'] = True
+            EmailSendLog.objects.create(
+                template_key=event_type[:80],
+                template_name=f'Approval Event ({event_type})',
+                to_email=user.email,
+                subject=email_subject[:255],
+                status='sent' if res.get('sent') else (res.get('mode') or 'failed'),
+                provider_mode=str(res.get('provider') or res.get('mode') or 'smtp'),
+                error=str(res.get('error') or '')[:500],
+                is_test=False,
+            )
+            sent['email'] = bool(res.get('sent'))
         except Exception:
             pass
 

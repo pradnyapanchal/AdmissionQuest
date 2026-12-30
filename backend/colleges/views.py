@@ -149,15 +149,16 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
         section = params.get('section')
         if section:
             sec_norm = section.lower().strip()
-            if sec_norm in ('m', 'management'):
+            if sec_norm in ('m', 'mgmt', 'management'):
                 sec_norm = 'management'
-            elif sec_norm in ('e', 'engineering'):
+            elif sec_norm in ('e', 'eng', 'engineering'):
                 sec_norm = 'engineering'
             qs = qs.filter(sections__contains=[sec_norm])
 
         stream = params.get('stream')
         if stream:
-            qs = qs.filter(Q(streams__contains=[stream]) | Q(courses__stream__iexact=stream)).distinct()
+            s_opts = list({stream, stream.upper(), stream.lower(), stream.title()})
+            qs = qs.filter(Q(streams__overlap=s_opts) | Q(courses__stream__iexact=stream)).distinct()
 
         state = params.get('state')
         if state:
@@ -183,28 +184,36 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
 
         exam = params.get('exam')
         if exam:
+            ex_opts = list({exam, exam.upper(), exam.lower(), exam.title()})
             qs = qs.filter(
-                Q(entrance_exams__exam__icontains=exam) | Q(courses__exams_accepted__contains=[exam])
+                Q(entrance_exams__exam__icontains=exam) | Q(courses__exams_accepted__overlap=ex_opts)
             ).distinct()
 
         from sections.fee_tiers import apply_budget_filter
-        qs = apply_budget_filter(qs, params.get('budget'), 'fees__annual_fee_min_inr')
+        qs = apply_budget_filter(qs, params.get('budget'), 'fees__annual_fee_min_inr', alt_fee_field='courses__fee_min_inr')
 
         max_fee = params.get('max_fee')
         if max_fee and str(max_fee).isdigit():
-            qs = qs.filter(fees__annual_fee_min_inr__lte=int(max_fee)).distinct()
+            m_val = int(max_fee)
+            qs = qs.filter(Q(fees__annual_fee_min_inr__lte=m_val) | Q(courses__fee_min_inr__lte=m_val)).distinct()
 
         accreditation = params.get('accreditation')
         if accreditation:
-            qs = qs.filter(accreditation__contains=[accreditation])
+            acc_opts = list({accreditation, accreditation.upper(), accreditation.lower(), accreditation.title()})
+            qs = qs.filter(accreditation__overlap=acc_opts)
 
         specialty = params.get('specialty')
         if specialty:
-            qs = qs.filter(Q(specialties__contains=[specialty]) | Q(courses__specialization__icontains=specialty)).distinct()
+            sp_opts = list({specialty, specialty.upper(), specialty.lower(), specialty.title()})
+            qs = qs.filter(Q(specialties__overlap=sp_opts) | Q(courses__specialization__icontains=specialty)).distinct()
 
         status_val = params.get('status')
         if status_val:
             qs = qs.filter(status__iexact=status_val)
+        else:
+            u = getattr(self.request, 'user', None)
+            if not (u and u.is_authenticated and (u.is_superuser or u.is_staff)):
+                qs = qs.filter(status='published')
         feat_val = params.get('is_featured')
         if feat_val in ('true', '1'):
             feat_college_ids = []
@@ -243,12 +252,12 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
         state = (request.query_params.get('state') or '').strip()
         # Live facets without 5-minute stale cache so edits reflect instantly
 
-        qs = College.objects.all()
+        qs = College.objects.filter(status='published')
         if section:
             sec_norm = section
-            if sec_norm in ('eng', 'engineering'):
+            if sec_norm in ('e', 'eng', 'engineering'):
                 sec_norm = 'engineering'
-            elif sec_norm in ('mgmt', 'management'):
+            elif sec_norm in ('m', 'mgmt', 'management'):
                 sec_norm = 'management'
             qs = qs.filter(sections__contains=[sec_norm])
 
@@ -345,6 +354,7 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
         else:
             deleted_count = 0
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         return Response({'deleted': deleted_count})
 
 
@@ -375,72 +385,79 @@ class CourseFeeViewSet(BaseAdminOrReadViewSet):
         return qs.filter(college_id=cid) if cid else qs
 
 
-class CollegePlacementViewSet(BaseAdminOrReadViewSet):
+class CollegeChildViewSet(BaseAdminOrReadViewSet):
+    def get_queryset(self):
+        qs = super().get_queryset()
+        cid = self.request.query_params.get('college')
+        return qs.filter(college_id=cid) if cid else qs
+
+
+class CollegePlacementViewSet(CollegeChildViewSet):
     queryset = CollegePlacement.objects.select_related('college').all()
     serializer_class = CollegePlacementSerializer
 
 
-class CollegeRecruiterViewSet(BaseAdminOrReadViewSet):
+class CollegeRecruiterViewSet(CollegeChildViewSet):
     queryset = CollegeRecruiter.objects.select_related('college').all()
     serializer_class = CollegeRecruiterSerializer
 
 
-class CollegeCutoffViewSet(BaseAdminOrReadViewSet):
+class CollegeCutoffViewSet(CollegeChildViewSet):
     queryset = CollegeCutoff.objects.select_related('college').all()
     serializer_class = CollegeCutoffSerializer
 
 
-class CollegeRankingViewSet(BaseAdminOrReadViewSet):
+class CollegeRankingViewSet(CollegeChildViewSet):
     queryset = CollegeRanking.objects.select_related('college').all()
     serializer_class = CollegeRankingSerializer
 
 
-class CollegeScholarshipViewSet(BaseAdminOrReadViewSet):
+class CollegeScholarshipViewSet(CollegeChildViewSet):
     queryset = CollegeScholarship.objects.select_related('college').all()
     serializer_class = CollegeScholarshipSerializer
 
 
-class CollegeFacilityViewSet(BaseAdminOrReadViewSet):
+class CollegeFacilityViewSet(CollegeChildViewSet):
     queryset = CollegeFacility.objects.select_related('college').all()
     serializer_class = CollegeFacilitySerializer
 
 
-class CollegeHighlightViewSet(BaseAdminOrReadViewSet):
+class CollegeHighlightViewSet(CollegeChildViewSet):
     queryset = CollegeHighlight.objects.select_related('college').all()
     serializer_class = CollegeHighlightSerializer
 
 
-class CollegeContactViewSet(BaseAdminOrReadViewSet):
+class CollegeContactViewSet(CollegeChildViewSet):
     queryset = CollegeContact.objects.select_related('college').all()
     serializer_class = CollegeContactSerializer
 
 
-class CollegeImportantDateViewSet(BaseAdminOrReadViewSet):
+class CollegeImportantDateViewSet(CollegeChildViewSet):
     queryset = CollegeImportantDate.objects.select_related('college').all()
     serializer_class = CollegeImportantDateSerializer
 
 
-class CollegeEntranceExamViewSet(BaseAdminOrReadViewSet):
+class CollegeEntranceExamViewSet(CollegeChildViewSet):
     queryset = CollegeEntranceExam.objects.select_related('college').all()
     serializer_class = CollegeEntranceExamSerializer
 
 
-class CollegeFAQViewSet(BaseAdminOrReadViewSet):
+class CollegeFAQViewSet(CollegeChildViewSet):
     queryset = CollegeFAQ.objects.select_related('college').all()
     serializer_class = CollegeFAQSerializer
 
 
-class CollegeSocialLinkViewSet(BaseAdminOrReadViewSet):
+class CollegeSocialLinkViewSet(CollegeChildViewSet):
     queryset = CollegeSocialLink.objects.select_related('college').all()
     serializer_class = CollegeSocialLinkSerializer
 
 
-class CollegeDocumentViewSet(BaseAdminOrReadViewSet):
+class CollegeDocumentViewSet(CollegeChildViewSet):
     queryset = CollegeDocument.objects.select_related('college').all()
     serializer_class = CollegeDocumentSerializer
 
 
-class CollegeImageViewSet(BaseAdminOrReadViewSet):
+class CollegeImageViewSet(CollegeChildViewSet):
     queryset = CollegeImage.objects.select_related('college').all()
     serializer_class = CollegeImageSerializer
 
@@ -636,7 +653,8 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             qs = qs.filter(city__iexact=city)
         board = params.get('board')
         if board:
-            qs = qs.filter(boards__contains=[board])
+            b_opts = list({board, board.upper(), board.lower(), board.title()})
+            qs = qs.filter(boards__overlap=b_opts)
         gender = params.get('gender_type')
         if gender:
             qs = qs.filter(gender_type__iexact=gender)
@@ -652,6 +670,10 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         status_val = params.get('status')
         if status_val:
             qs = qs.filter(status__iexact=status_val)
+        else:
+            u = getattr(self.request, 'user', None)
+            if not (u and u.is_authenticated and (u.is_superuser or u.is_staff)):
+                qs = qs.filter(status='published')
         feat_val = params.get('is_featured')
         if feat_val in ('true', '1'):
             feat_school_ids = []
@@ -682,7 +704,7 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         state = (request.query_params.get('state') or '').strip()
         # Live boarding facets without 5-minute stale cache
 
-        qs = BoardingSchool.objects.all()
+        qs = BoardingSchool.objects.filter(status='published')
         city_qs = qs.filter(state__iexact=state) if state else qs
 
         def _dedupe_ci(vals):
@@ -926,35 +948,43 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         else:
             deleted_count = 0
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         return Response({'deleted': deleted_count})
 
 
-class BoardingSchoolFeeViewSet(BaseAdminOrReadViewSet):
+class BoardingSchoolChildViewSet(BaseAdminOrReadViewSet):
+    def get_queryset(self):
+        qs = super().get_queryset()
+        sid = self.request.query_params.get('boarding_school') or self.request.query_params.get('school')
+        return qs.filter(school_id=sid) if sid else qs
+
+
+class BoardingSchoolFeeViewSet(BoardingSchoolChildViewSet):
     queryset = BoardingSchoolFee.objects.select_related('school').all()
     serializer_class = BoardingSchoolFeeSerializer
 
 
-class BoardingSchoolFacilityViewSet(BaseAdminOrReadViewSet):
+class BoardingSchoolFacilityViewSet(BoardingSchoolChildViewSet):
     queryset = BoardingSchoolFacility.objects.select_related('school').all()
     serializer_class = BoardingSchoolFacilitySerializer
 
 
-class BoardingSchoolContactViewSet(BaseAdminOrReadViewSet):
+class BoardingSchoolContactViewSet(BoardingSchoolChildViewSet):
     queryset = BoardingSchoolContact.objects.select_related('school').all()
     serializer_class = BoardingSchoolContactSerializer
 
 
-class BoardingSchoolSocialLinkViewSet(BaseAdminOrReadViewSet):
+class BoardingSchoolSocialLinkViewSet(BoardingSchoolChildViewSet):
     queryset = BoardingSchoolSocialLink.objects.select_related('school').all()
     serializer_class = BoardingSchoolSocialLinkSerializer
 
 
-class BoardingSchoolFAQViewSet(BaseAdminOrReadViewSet):
+class BoardingSchoolFAQViewSet(BoardingSchoolChildViewSet):
     queryset = BoardingSchoolFAQ.objects.select_related('school').all()
     serializer_class = BoardingSchoolFAQSerializer
 
 
-class BoardingSchoolImageViewSet(BaseAdminOrReadViewSet):
+class BoardingSchoolImageViewSet(BoardingSchoolChildViewSet):
     queryset = BoardingSchoolImage.objects.select_related('school').all()
     serializer_class = BoardingSchoolImageSerializer
 

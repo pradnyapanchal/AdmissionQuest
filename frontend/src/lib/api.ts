@@ -3,7 +3,7 @@ import axios from 'axios';
 const resolvedBaseUrl =
   typeof window !== 'undefined'
     ? '/api'
-    : process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api';
+    : process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8002/api';
 
 export const api = axios.create({
   baseURL: resolvedBaseUrl,

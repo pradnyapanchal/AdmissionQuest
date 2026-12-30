@@ -38,28 +38,46 @@ class FeeTierViewSet(viewsets.ModelViewSet):
         return qs
 
 
-def apply_budget_filter(qs, budget, fee_field):
+def apply_budget_filter(qs, budget, fee_field, alt_fee_field=None):
     """Filter a queryset by a budget value.
     Accepts a FeeTier slug (low / average / elite or any admin-created slug) and the old
     values (under_1l, 1_3l, 3l_plus) so existing links keep working."""
+    from django.db.models import Q
     if not budget:
         return qs
+
+    def _range_q(lo, hi, inclusive_hi=True):
+        q = Q()
+        if lo is not None:
+            cond_main = Q(**{f'{fee_field}__gte': lo})
+            if alt_fee_field:
+                cond_main = cond_main | Q(**{f'{alt_fee_field}__gte': lo})
+            q &= cond_main
+        if hi is not None:
+            op = 'lte' if inclusive_hi else 'lt'
+            cond_hi = Q(**{f'{fee_field}__{op}': hi})
+            if alt_fee_field:
+                cond_hi = cond_hi | Q(**{f'{alt_fee_field}__{op}': hi})
+            q &= cond_hi
+        return q
+
     legacy = {
-        'under_1l': (None, 100000, 'lt'),
-        '1_3l': (100000, 300000, 'lte'),
-        '3l_plus': (300000, None, 'gt'),
+        'under_1l': (None, 100000, False),
+        '1_3l': (100000, 300000, True),
+        '3l_plus': (300000, None, True),
     }
     if budget in legacy:
-        lo, hi, mode = legacy[budget]
-        if lo is not None:
-            qs = qs.filter(**{f'{fee_field}__gte' if mode == 'lte' else f'{fee_field}__gt': lo})
-        if hi is not None:
-            qs = qs.filter(**{f'{fee_field}__lt' if mode == 'lt' else f'{fee_field}__lte': hi})
-        return qs.distinct()
+        lo, hi, inc_hi = legacy[budget]
+        if budget == '3l_plus':
+            cond = Q(**{f'{fee_field}__gt': 300000})
+            if alt_fee_field:
+                cond = cond | Q(**{f'{alt_fee_field}__gt': 300000})
+            return qs.filter(cond).distinct()
+        return qs.filter(_range_q(lo, hi, inc_hi)).distinct()
+
     tier = FeeTier.objects.filter(slug=budget, is_active=True).first()
     if not tier:
         return qs
-    qs = qs.filter(**{f'{fee_field}__gte': tier.min_lakh * LAKH})
-    if tier.max_lakh is not None:
-        qs = qs.filter(**{f'{fee_field}__lt': tier.max_lakh * LAKH})
-    return qs.distinct()
+    lo_val = tier.min_lakh * LAKH
+    hi_val = tier.max_lakh * LAKH if tier.max_lakh is not None else None
+    return qs.filter(_range_q(lo_val, hi_val, False)).distinct()

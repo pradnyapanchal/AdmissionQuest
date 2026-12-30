@@ -235,12 +235,10 @@ export const ApprovalsCrmAdmin: React.FC = () => {
         const res = await api.post(`/auth/registrations/${id}/approve/`);
         const er = res.data?.email_result;
         const emailNote = res.data?.email_notified || er?.sent
-          ? ' Congratulations email sent via Brevo!'
-          : er?.mode === 'dev_fallback'
-            ? ' (BREVO_API_KEY is not set on Render server.)'
-            : er?.error
-              ? ` (Email error: ${er.error})`
-              : ' (Email not sent.)';
+          ? ' Congratulations email sent!'
+          : er?.error
+            ? ` (Email error: ${er.error})`
+            : ' (Email not sent — check SMTP settings.)';
         setMsg(`Registration #${id} approved!${emailNote}`);
       }
       loadAll();

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 async function fetchLegalDoc(slug: string) {
   const origin =
     process.env.NEXT_PUBLIC_API_ORIGIN ||
-    (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8000');
+    (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8002');
   try {
     const res = await fetch(`${origin}/api/sections/editorial/?kind=legal`, { next: { revalidate: 60 } });
     if (!res.ok) return null;

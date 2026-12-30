@@ -334,7 +334,7 @@ class EmailSendLog(models.Model):
     to_email = models.CharField(max_length=255, db_index=True)
     subject = models.CharField(max_length=255)
     status = models.CharField(max_length=24, default='sent', db_index=True)
-    provider_mode = models.CharField(max_length=32, default='brevo')
+    provider_mode = models.CharField(max_length=32, default='smtp')
     error = models.TextField(blank=True, default='')
     is_test = models.BooleanField(default=False)
     context_preview = models.JSONField(default=dict, blank=True)

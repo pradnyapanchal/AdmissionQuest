@@ -47,7 +47,7 @@ export function EditorialHubClient({ title, subtitle, badge, contentType }: Edit
       setLoading(true);
       try {
         const [edRes, blogRes] = await Promise.allSettled([
-          api.get(`/sections/editorial-content/?content_type=${contentType}`),
+          api.get(`/sections/editorial-content/?kind=${contentType}`),
           contentType === 'blog' ? api.get('/sections/blogs/') : Promise.resolve({ data: [] }),
         ]);
         const list: EditorialItem[] = [];

@@ -18,10 +18,17 @@ export default function robots(): MetadataRoute.Robots {
     '/compare',
     '/admissions',
     '/blogs',
+    '/guides',
+    '/stories',
+    '/videos',
+    '/careers',
     '/about',
     '/counselling',
     '/enquire',
     '/faq',
+    '/refund',
+    '/institution/register',
+    '/list-your-school',
     '/llms.txt',
   ];
 

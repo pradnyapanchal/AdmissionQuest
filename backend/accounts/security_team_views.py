@@ -14,10 +14,11 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from .email_service import send_brevo_email
+from .email_service import send_email
 from .models import (
     AuditLog,
     EmailOTP,
+    EmailSendLog,
     ImageCaptchaChallenge,
     InstitutionOwner,
     OwnerChangeRequest, InstitutionRegistration,
@@ -158,7 +159,7 @@ class SendOTPView(views.APIView):
             to_email=email,
             context={'otp': code},
         )
-        if not res.get('sent'):
+        if res.get('mode') == 'missing_template':
             res = send_email(
                 to_email=email,
                 subject=f'{code} is your AdmissionQuest verification code',
@@ -893,7 +894,17 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
             cr.owner.registrations.exclude(contact_email='').values_list('contact_email', flat=True).first() or ''
         )
         if to_email:
-            send_brevo_email(to_email=to_email, subject=subject, html_content=html)
+            res = send_email(to_email=to_email, subject=subject, html_content=html)
+            EmailSendLog.objects.create(
+                template_key=f'change_request_{cr.status}',
+                template_name='Owner Change Request Update',
+                to_email=to_email,
+                subject=subject[:255],
+                status='sent' if res.get('sent') else (res.get('mode') or 'failed'),
+                provider_mode=str(res.get('provider') or res.get('mode') or 'smtp'),
+                error=str(res.get('error') or '')[:500],
+                is_test=False,
+            )
 
     @action(detail=True, methods=['post'], url_path='approve')
     def approve(self, request, pk=None):

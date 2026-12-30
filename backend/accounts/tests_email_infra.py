@@ -167,3 +167,16 @@ class EmailInfraWorkflowTests(TestCase):
         self.assertFalse(EmailOTP.objects.filter(id=old_otp.id).exists())
 
         call_command('cleanup_email_logs', '--days', '7')
+
+    def test_broadcast_defaults_and_sitemap_json_shape(self):
+        from accounts.models import EmailBroadcastCampaign
+        from accounts.email_broadcast_service import run_broadcast_tick
+
+        self.assertEqual(EmailBroadcastCampaign._meta.get_field('batch_size').default, 15)
+        self.assertTrue(callable(run_broadcast_tick))
+
+        smap = self.client.get('/api/sections/sitemap-urls/')
+        self.assertEqual(smap.status_code, 200, smap.content)
+        payload = smap.json()
+        for key in ('colleges', 'boarding_schools', 'seo_pages', 'blogs', 'top_lists'):
+            self.assertIn(key, payload)

@@ -74,7 +74,7 @@ const PRESET_TEMPLATES: Record<string, { label: string; subject: string; body_ht
       '<h2 style="margin:0 0 12px;color:#0b1e4d;">Boost Admissions for {{school_name}}</h2>' +
       '<p>Dear <strong>{{owner_name}}</strong>,</p>' +
       '<p>Unlock featured placement, verified student enquiries, and priority visibility across AdmissionQuest for the upcoming admissions cycle.</p>' +
-      '<p style="margin:20px 0;"><a href="https://admission-quest.vercel.app/owner/dashboard" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:8px;font-weight:700;">Claim Partner Upgrade</a></p>' +
+      '<p style="margin:20px 0;"><a href="https://www.admissionquest.com/owner/dashboard" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:8px;font-weight:700;">Claim Partner Upgrade</a></p>' +
       '<p style="color:#4d6288;font-size:13px;">Warm regards,<br/>AdmissionQuest Partner Team</p>',
   },
   announcement: {
@@ -84,7 +84,7 @@ const PRESET_TEMPLATES: Record<string, { label: string; subject: string; body_ht
       '<h2 style="margin:0 0 12px;color:#0b1e4d;">New Features Live in Your Partner Portal</h2>' +
       '<p>Dear <strong>{{owner_name}}</strong>,</p>' +
       '<p>We have launched real-time enquiry alerts, enhanced analytics, and updated profile showcases for <strong>{{school_name}}</strong>.</p>' +
-      '<p style="margin:20px 0;"><a href="https://admission-quest.vercel.app/owner/dashboard" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:8px;font-weight:700;">Explore Dashboard</a></p>',
+      '<p style="margin:20px 0;"><a href="https://www.admissionquest.com/owner/dashboard" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:8px;font-weight:700;">Explore Dashboard</a></p>',
   },
   reminder: {
     label: 'Admissions Reminder',
@@ -93,7 +93,7 @@ const PRESET_TEMPLATES: Record<string, { label: string; subject: string; body_ht
       '<h2 style="margin:0 0 12px;color:#0b1e4d;">Keep {{school_name}} Profile Updated</h2>' +
       '<p>Hi <strong>{{owner_name}}</strong>,</p>' +
       '<p>Students and parents are actively shortlisting campuses right now. Please verify your 2027-28 fee structure and admission deadlines in your Partner Portal.</p>' +
-      '<p style="margin:20px 0;"><a href="https://admission-quest.vercel.app/owner/dashboard" style="display:inline-block;background:#f97316;color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:8px;font-weight:700;">Update Institution Profile</a></p>',
+      '<p style="margin:20px 0;"><a href="https://www.admissionquest.com/owner/dashboard" style="display:inline-block;background:#f97316;color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:8px;font-weight:700;">Update Institution Profile</a></p>',
   },
 };
 

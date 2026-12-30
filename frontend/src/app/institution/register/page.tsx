@@ -246,11 +246,7 @@ function InstitutionRegisterInner() {
         captcha_code: captchaCode.trim(),
       });
       setOtpSent(true);
-      setOtpInfo(
-        res.data?.dev_otp
-          ? `OTP sent (Dev Preview: ${res.data.dev_otp})`
-          : '6-digit verification OTP sent to your official email via Brevo.'
-      );
+      setOtpInfo('6-digit verification OTP sent to your official email.');
     } catch (err: any) {
       setError(err?.response?.data?.error || 'Could not send OTP. Check email & image code.');
       setCaptchaCode('');

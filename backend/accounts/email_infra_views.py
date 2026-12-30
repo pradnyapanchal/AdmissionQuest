@@ -297,49 +297,73 @@ class EmailInboxPreviewView(APIView):
 
     def get(self, request):
         cfg = _provider_config()
-        host = cfg.get('pop3_host') or ''
+        host = (cfg.get('pop3_host') or '').strip()
         port = int(cfg.get('pop3_port') or 995)
-        user = cfg.get('smtp_user') or ''
+        user = (cfg.get('smtp_user') or '').strip()
         pw = cfg.get('smtp_pass') or ''
-        if not (host and user and pw and ('pop' in host.lower() or cfg['provider_mode'] == 'gmail')):
+        if not (host and user and pw):
             return Response({
                 'configured': False,
                 'messages': [],
                 'hint': 'Configure POP3 (pop.gmail.com:995 + Gmail App Password) under Domain Email / SMTP, and enable POP in your Gmail Forwarding and POP/IMAP settings.',
             })
+
         try:
-            pop = poplib.POP3_SSL(host, port, timeout=10)
-            pop.user(user)
+            limit = max(1, min(30, int(request.query_params.get('limit') or 15)))
+            offset = max(0, int(request.query_params.get('offset') or 0))
+        except (TypeError, ValueError):
+            limit, offset = 15, 0
+
+        pop_user = f'recent:{user}' if ('gmail' in host.lower() and not user.lower().startswith('recent:')) else user
+        pop = None
+        try:
+            pop = poplib.POP3_SSL(host, port, timeout=12)
+            pop.user(pop_user)
             pop.pass_(pw)
             num_msgs = len(pop.list()[1])
             items = []
-            start = max(1, num_msgs - 14)
-            for idx in range(num_msgs, start - 1, -1):
-                _, raw_lines, _ = pop.top(idx, 12)
-                raw_bytes = b'\r\n'.join(raw_lines)
-                msg = email.message_from_bytes(raw_bytes)
-                from_hdr = _decode_mime_header(msg.get('From', ''))
-                subj_hdr = _decode_mime_header(msg.get('Subject', '(No Subject)'))
-                date_hdr = msg.get('Date', '')
-                m_addr = re.search(r'<([^>]+)>', from_hdr)
-                from_email = m_addr.group(1).strip() if m_addr else from_hdr.strip()
-                items.append({
-                    'id': idx,
-                    'from': from_hdr,
-                    'from_email': from_email,
-                    'subject': subj_hdr,
-                    'date': date_hdr,
-                    'to': _decode_mime_header(msg.get('To', '')),
-                })
-            pop.quit()
-            return Response({'configured': True, 'total_in_mailbox': num_msgs, 'messages': items})
+            end_idx = max(0, num_msgs - offset)
+            start_idx = max(1, end_idx - limit + 1)
+            for idx in range(end_idx, start_idx - 1, -1):
+                try:
+                    _, raw_lines, _ = pop.top(idx, 12)
+                    raw_bytes = b'\r\n'.join(raw_lines)
+                    msg = email.message_from_bytes(raw_bytes)
+                    from_hdr = _decode_mime_header(msg.get('From', ''))
+                    subj_hdr = _decode_mime_header(msg.get('Subject', '(No Subject)'))
+                    date_hdr = msg.get('Date', '')
+                    m_addr = re.search(r'<([^>]+)>', from_hdr)
+                    from_email = m_addr.group(1).strip() if m_addr else from_hdr.strip()
+                    items.append({
+                        'id': idx,
+                        'from': from_hdr,
+                        'from_email': from_email,
+                        'subject': subj_hdr,
+                        'date': date_hdr,
+                        'to': _decode_mime_header(msg.get('To', '')),
+                    })
+                except Exception:
+                    continue
+            return Response({
+                'configured': True,
+                'total_in_mailbox': num_msgs,
+                'offset': offset,
+                'limit': limit,
+                'messages': items,
+            })
         except Exception as exc:
             return Response({
-                'configured': False,
+                'configured': True,
                 'messages': [],
                 'error': str(exc),
                 'hint': 'Enable POP in Gmail settings (See all settings -> Forwarding and POP/IMAP -> Enable POP) and verify your 16-char Google App Password.',
             })
+        finally:
+            if pop is not None:
+                try:
+                    pop.quit()
+                except Exception:
+                    pass
 
 
 class EmailDbCleanupView(APIView):

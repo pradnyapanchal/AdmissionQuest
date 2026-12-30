@@ -17,9 +17,9 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .models import (
     UserProfile, InstitutionOwner, InstitutionRegistration,
     SupportTicket, BroadcastMessage, UserNotification, AuditLog,
-    EmailOTP, UserSession, OwnerChangeRequest, TeamMember, LoginAttempt,
+    EmailOTP, EmailSendLog, UserSession, OwnerChangeRequest, TeamMember, LoginAttempt,
 )
-from .email_service import send_brevo_email
+from .email_service import send_email
 from .email_templates_service import send_templated_email
 from .security_team_views import verify_captcha_challenge
 from .permissions import HasSectionPermission, IsOwnerOrAdmin, IsSuperUserOnly, user_has_section
@@ -174,7 +174,7 @@ class PortalLoginView(TokenObtainPairView):
                     from .email_templates_service import send_templated_email
                     from .email_service import send_email
                     res = send_templated_email(key='otp', to_email=user.email, context={'otp': code})
-                    if not res.get('sent'):
+                    if res.get('mode') == 'missing_template':
                         res = send_email(
                             to_email=user.email,
                             subject=f'{code} is your AdmissionQuest Admin 2FA code',
@@ -268,6 +268,7 @@ class PortalLoginView(TokenObtainPairView):
                     event_key='portal_login',
                     send_email_alert=True,
                     email_subject=f'{role_label} Signed In — {actor_label}',
+                    email_reply_to=(user.email or '').strip(),
                 )
                 UserNotification.objects.create(
                     user=user,
@@ -532,7 +533,7 @@ class RegisterView(views.APIView):
                 context={
                     'owner_name': full_name or email,
                     'college_name': reg.institution_name if reg else (inst_name or org_name or 'Your Institution'),
-                    'profile_url': 'https://admissionquest.vercel.app/owner/login',
+                    'profile_url': 'https://www.admissionquest.com/owner/login',
                 },
             )
             return Response({
@@ -567,7 +568,7 @@ class RegisterView(views.APIView):
             context={
                 'student_name': full_name or email,
                 'role': role,
-                'profile_url': 'https://admissionquest.vercel.app/account',
+                'profile_url': 'https://www.admissionquest.com/account',
             },
         )
         return Response(_issue_tokens_for(user), status=status.HTTP_201_CREATED)
@@ -780,13 +781,22 @@ class InstitutionOwnerViewSet(viewsets.ModelViewSet):
             )
         target_email = (owner.user.email if owner.user else '').strip()
         if target_email:
-            from .email_service import send_email_message
-            send_email_message(
+            subj = f'Owner Verification Update — {owner.organization_name}'
+            res = send_email(
                 to_email=target_email,
-                subject=f'Owner Verification Update — {owner.organization_name}',
-                html_body=f'<p>Hello {owner.organization_name},</p><p>Your owner verification request was rejected for the following reason:</p><p><strong>{reason}</strong></p><p>Please update your profile details and contact support for re-verification.</p>',
-                text_body=f'Your owner verification request was rejected: {reason}',
+                subject=subj,
+                html_content=f'<p>Hello {owner.organization_name},</p><p>Your owner verification request was rejected for the following reason:</p><p><strong>{reason}</strong></p><p>Please update your profile details and contact support for re-verification.</p>',
+                plain_text=f'Your owner verification request was rejected: {reason}',
+            )
+            EmailSendLog.objects.create(
                 template_key='owner_rejected',
+                template_name='Partner Verification Rejected',
+                to_email=target_email,
+                subject=subj[:255],
+                status='sent' if res.get('sent') else (res.get('mode') or 'failed'),
+                provider_mode=str(res.get('provider') or res.get('mode') or 'smtp'),
+                error=str(res.get('error') or '')[:500],
+                is_test=False,
                 sent_by=request.user,
             )
         return Response({'status': 'rejected', 'is_verified': False, 'reason': reason, 'email_notified': bool(target_email)})
@@ -815,13 +825,22 @@ class InstitutionOwnerViewSet(viewsets.ModelViewSet):
             )
         target_email = (owner.user.email if owner.user else '').strip()
         if target_email:
-            from .email_service import send_email_message
-            send_email_message(
+            subj = f'Owner Account Suspended — {owner.organization_name}'
+            res = send_email(
                 to_email=target_email,
-                subject=f'Owner Account Suspended — {owner.organization_name}',
-                html_body=f'<p>Hello {owner.organization_name},</p><p>Your owner account has been suspended: <strong>{reason}</strong></p>',
-                text_body=f'Your owner account has been suspended: {reason}',
+                subject=subj,
+                html_content=f'<p>Hello {owner.organization_name},</p><p>Your owner account has been suspended: <strong>{reason}</strong></p>',
+                plain_text=f'Your owner account has been suspended: {reason}',
+            )
+            EmailSendLog.objects.create(
                 template_key='owner_suspended',
+                template_name='Partner Account Suspended',
+                to_email=target_email,
+                subject=subj[:255],
+                status='sent' if res.get('sent') else (res.get('mode') or 'failed'),
+                provider_mode=str(res.get('provider') or res.get('mode') or 'smtp'),
+                error=str(res.get('error') or '')[:500],
+                is_test=False,
                 sent_by=request.user,
             )
         return Response({'status': 'suspended', 'is_verified': False, 'reason': reason, 'email_notified': bool(target_email)})
@@ -1045,7 +1064,7 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
                         'owner_name': owner_name,
                         'college_name': reg.institution_name,
                         'verified_on': dj_tz.localdate().strftime('%d %b %Y'),
-                        'profile_url': 'https://admissionquest.vercel.app/owner/dashboard',
+                        'profile_url': 'https://www.admissionquest.com/owner/dashboard',
                     },
                     sent_by=request.user,
                 )
@@ -1096,7 +1115,7 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
                         'owner_name': owner_name,
                         'college_name': reg.institution_name,
                         'reason': reg.rejection_reason,
-                        'profile_url': 'https://admissionquest.vercel.app/owner/approvals',
+                        'profile_url': 'https://www.admissionquest.com/owner/approvals',
                     },
                     sent_by=request.user,
                 )
@@ -1628,7 +1647,7 @@ class ChangeEmailRequestView(views.APIView):
         from .email_templates_service import send_templated_email
         from .email_service import send_email
         res = send_templated_email(key='otp', to_email=new_email, context={'otp': code})
-        if not res.get('sent'):
+        if res.get('mode') == 'missing_template':
             res = send_email(
                 to_email=new_email,
                 subject=f'{code} is your AdmissionQuest email verification code',
@@ -1721,7 +1740,7 @@ class SignOutEverywhereView(views.APIView):
 class ImpersonateUserView(views.APIView):
     """
     Silent Super Admin impersonation: issues a scoped JWT for an Owner or Student
-    WITHOUT creating a UserSession, WITHOUT updating last_login, and WITHOUT sending Brevo alerts.
+    WITHOUT creating a UserSession, WITHOUT updating last_login, and WITHOUT sending security alert emails.
     """
     permission_classes = [IsSuperUserOnly]
 

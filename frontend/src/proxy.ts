@@ -5,7 +5,7 @@ const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL ||
   process.env.API_URL ||
   (process.env.NEXT_PUBLIC_API_ORIGIN ? `${process.env.NEXT_PUBLIC_API_ORIGIN.replace(/\/+$/, '')}/api` : '') ||
-  'https://admissionquest-production.up.railway.app/api'
+  'http://127.0.0.1:8002/api'
 ).replace(/\/+$/, '');
 
 function getPublicOrigin(req: NextRequest): string {

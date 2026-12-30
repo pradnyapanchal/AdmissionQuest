@@ -15,6 +15,7 @@ from .email_broadcast_service import (
     get_broadcast_settings,
     get_daily_sent_count,
     render_broadcast_email,
+    run_broadcast_tick,
 )
 from .email_service import get_email_provider_status, send_email
 from .models import (
@@ -299,9 +300,9 @@ class TrackBroadcastClickView(APIView):
     authentication_classes = []
 
     def get(self, request, token: str):
-        target = (request.query_params.get('url') or 'https://admission-quest.vercel.app/').strip()
+        target = (request.query_params.get('url') or 'https://www.admissionquest.com/').strip()
         if not (target.startswith('http://') or target.startswith('https://')):
-            target = 'https://admission-quest.vercel.app/'
+            target = 'https://www.admissionquest.com/'
         rec = EmailBroadcastRecipient.objects.select_related('campaign').filter(tracking_token=token).first()
         if rec:
             if not rec.clicked_at:
@@ -334,7 +335,7 @@ class BroadcastUnsubscribeView(APIView):
             '<div style="max-width:480px;margin:0 auto;background:#fff;padding:32px;border-radius:14px;border:1px solid #cbd5e1;">'
             '<h2 style="margin-top:0;color:#0b1e4d;">Unsubscribed Successfully</h2>'
             f'<p style="color:#475569;font-size:14px;"><strong>{email_display}</strong> has been removed from future AdmissionQuest partner broadcast emails.</p>'
-            '<p style="margin-top:24px;"><a href="https://admission-quest.vercel.app/" style="color:#1d4ed8;font-weight:600;">Return to AdmissionQuest</a></p>'
+            '<p style="margin-top:24px;"><a href="https://www.admissionquest.com/" style="color:#1d4ed8;font-weight:600;">Return to AdmissionQuest</a></p>'
             '</div></body></html>'
         )
         return HttpResponse(html_page, content_type='text/html')

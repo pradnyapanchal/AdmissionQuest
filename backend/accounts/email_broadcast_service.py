@@ -56,31 +56,52 @@ def filter_owner_recipients(filters: Optional[Dict[str, Any]] = None) -> Dict[st
 
     unsub_set = set(e.lower() for e in EmailUnsubscribe.objects.values_list('email', flat=True))
 
-    profiles = (
-        UserProfile.objects.select_related('user')
-        .filter(Q(role='owner') | Q(user__is_staff=False, user__is_superuser=False))
-        .order_by('id')
-    )
+    from .models import InstitutionOwner, InstitutionRegistration
+    from colleges.models import InstitutionSubscription
 
-    # Map owner user_id -> primary college/school info if available
-    from colleges.models import BoardingSchool, College
+    owners = InstitutionOwner.objects.select_related('user').order_by('id')
 
-    colleges_by_owner: Dict[int, Dict[str, str]] = {}
-    for c in College.objects.exclude(owner_id__isnull=True).values('owner_id', 'name', 'city', 'stream', 'category')[:5000]:
-        oid = c['owner_id']
-        if oid not in colleges_by_owner:
-            colleges_by_owner[oid] = {
-                'school_name': c.get('name') or '',
-                'city': c.get('city') or '',
-                'category': c.get('stream') or c.get('category') or 'College',
+    inst_by_owner: Dict[int, Dict[str, str]] = {}
+    for reg in (
+        InstitutionRegistration.objects.select_related('college', 'boarding_school')
+        .filter(status='approved')
+        .order_by('-id')[:10000]
+    ):
+        oid = reg.owner_id
+        if oid in inst_by_owner:
+            continue
+        col = reg.college
+        bs = reg.boarding_school
+        if col:
+            secs = [str(x).title() for x in (col.sections or []) if x]
+            inst_by_owner[oid] = {
+                'school_name': col.name or reg.institution_name or '',
+                'city': col.city or reg.city or '',
+                'category': ', '.join(secs) or reg.section.title() or 'College',
             }
-    for s in BoardingSchool.objects.exclude(owner_id__isnull=True).values('owner_id', 'name', 'city', 'board')[:5000]:
-        oid = s['owner_id']
-        if oid not in colleges_by_owner:
-            colleges_by_owner[oid] = {
-                'school_name': s.get('name') or '',
-                'city': s.get('city') or '',
+        elif bs:
+            inst_by_owner[oid] = {
+                'school_name': bs.name or reg.institution_name or '',
+                'city': bs.city or reg.city or '',
                 'category': 'Boarding School',
+            }
+        else:
+            inst_by_owner[oid] = {
+                'school_name': reg.institution_name or '',
+                'city': reg.city or '',
+                'category': (reg.section or reg.kind or 'Institution').replace('_', ' ').title(),
+            }
+
+    sub_by_owner: Dict[int, Dict[str, Any]] = {}
+    for sub in (
+        InstitutionSubscription.objects.select_related('plan')
+        .filter(status='active')
+        .order_by('-id')
+    ):
+        if sub.owner_id not in sub_by_owner and sub.plan:
+            sub_by_owner[sub.owner_id] = {
+                'plan_name': sub.plan.name,
+                'is_paid': (sub.plan.price_inr or 0) > 0,
             }
 
     seen_emails = set()
@@ -88,10 +109,10 @@ def filter_owner_recipients(filters: Optional[Dict[str, Any]] = None) -> Dict[st
     unsubscribed_excluded = 0
     invalid_excluded = 0
 
-    for prof in profiles:
-        if prof.role != 'owner':
+    for owner in owners:
+        user = owner.user
+        if not user:
             continue
-        user = prof.user
         email = (user.email or '').strip().lower()
         if not _is_valid_email(email):
             invalid_excluded += 1
@@ -102,26 +123,34 @@ def filter_owner_recipients(filters: Optional[Dict[str, Any]] = None) -> Dict[st
             unsubscribed_excluded += 1
             continue
 
-        inst_meta = colleges_by_owner.get(user.id, {})
-        owner_name = (user.get_full_name() or prof.organization_name or email.split('@')[0]).strip()
-        school_name = (inst_meta.get('school_name') or prof.organization_name or 'Your Institution').strip()
-        city = (inst_meta.get('city') or getattr(prof, 'city', '') or '').strip()
+        inst_meta = inst_by_owner.get(owner.id, {})
+        sub_meta = sub_by_owner.get(owner.id, {})
+        prof = getattr(user, 'profile', None)
+        owner_name = (user.get_full_name() or owner.organization_name or email.split('@')[0]).strip()
+        school_name = (inst_meta.get('school_name') or owner.organization_name or 'Your Institution').strip()
+        city = (inst_meta.get('city') or (getattr(prof, 'city', '') if prof else '') or '').strip()
         category = (inst_meta.get('category') or 'Institution').strip()
-        plan_name = (getattr(prof, 'subscription_plan', '') or ('Paid' if getattr(prof, 'is_paid_plan', False) else 'Free')).strip()
-        acc_status = 'approved' if prof.is_approved else 'pending'
+        plan_name = str(sub_meta.get('plan_name') or 'Free Plan').strip()
+        is_paid = bool(sub_meta.get('is_paid', False))
+        acc_status = 'approved' if (owner.status == 'approved' and owner.is_verified) else 'pending'
 
         if city_f and city_f not in city.lower():
             continue
         if category_f and category_f not in category.lower():
             continue
-        if plan_f and plan_f != 'all' and plan_f not in plan_name.lower():
-            continue
+        if plan_f and plan_f != 'all':
+            if plan_f == 'paid' and not is_paid:
+                continue
+            elif plan_f == 'free' and is_paid:
+                continue
+            elif plan_f not in ('paid', 'free') and plan_f not in plan_name.lower():
+                continue
         if status_f and status_f != 'all' and status_f != acc_status:
             continue
 
         seen_emails.add(email)
         recipients.append({
-            'owner_id': user.id,
+            'owner_id': owner.id,
             'email': email,
             'owner_name': owner_name,
             'school_name': school_name,
@@ -166,7 +195,7 @@ def render_broadcast_email(
     subject = _strip_html(_sub(campaign.subject))
     body_html = _sub(campaign.body_html)
 
-    base = (backend_base_url or os.environ.get('BACKEND_PUBLIC_URL') or 'https://admissionquest-production.up.railway.app').rstrip('/')
+    base = (backend_base_url or os.environ.get('BACKEND_PUBLIC_URL') or 'https://www.admissionquest.com').rstrip('/')
     token = recipient.tracking_token if recipient else 'preview-token'
     unsub_url = f'{base}/api/auth/broadcasts/unsubscribe/{token}/'
     open_pixel = f'<img src="{base}/api/auth/broadcasts/track/open/{token}.gif" width="1" height="1" alt="" style="display:none;" />'
@@ -244,11 +273,15 @@ def enqueue_campaign_recipients(campaign: EmailBroadcastCampaign, recipient_rows
     return created
 
 
-def process_due_broadcast_batches() -> int:
+def process_due_broadcast_batches(limit_campaigns: int = 10) -> int:
     """Process one rate-limited batch per due campaign. Safe against restarts and duplicate sends."""
     now = timezone.now()
     cfg = get_broadcast_settings()
     processed_total = 0
+
+    daily_remaining = max(0, int(cfg.daily_limit or 300) - get_daily_sent_count())
+    if daily_remaining <= 0:
+        return 0
 
     due_ids = list(
         EmailBroadcastCampaign.objects.filter(
@@ -256,12 +289,14 @@ def process_due_broadcast_batches() -> int:
         )
         .filter(Q(scheduled_at__isnull=True) | Q(scheduled_at__lte=now))
         .filter(Q(next_run_at__isnull=True) | Q(next_run_at__lte=now))
-        .values_list('id', flat=True)
+        .values_list('id', flat=True)[: max(1, int(limit_campaigns or 10))]
     )
 
     for cid in due_ids:
+        if daily_remaining <= 0:
+            break
         with transaction.atomic():
-            campaign = EmailBroadcastCampaign.objects.select_for_update().filter(id=cid).first()
+            campaign = EmailBroadcastCampaign.objects.select_for_update(skip_locked=True).filter(id=cid).first()
             if not campaign or campaign.status not in ('scheduled', 'running'):
                 continue
             if campaign.scheduled_at and campaign.scheduled_at > now:
@@ -273,9 +308,8 @@ def process_due_broadcast_batches() -> int:
                 campaign.status = 'running'
                 if not campaign.started_at:
                     campaign.started_at = now
-                campaign.save(update_fields=['status', 'started_at', 'updated_at'])
 
-            batch_limit = max(1, int(campaign.batch_size or cfg.batch_size or 15))
+            batch_limit = min(daily_remaining, max(1, int(campaign.batch_size or cfg.batch_size or 15)))
             delay_mins = max(1, int(campaign.batch_delay_minutes or cfg.batch_delay_minutes or 5))
 
             pending_rows = list(
@@ -288,104 +322,120 @@ def process_due_broadcast_batches() -> int:
             )
 
             if not pending_rows:
-                # Check if any delayed retries remain
                 waiting_retry = EmailBroadcastRecipient.objects.filter(campaign=campaign, status='pending').exists()
                 if waiting_retry:
                     campaign.next_run_at = now + timedelta(minutes=1)
-                    campaign.save(update_fields=['next_run_at', 'updated_at'])
                 else:
                     campaign.status = 'completed'
                     campaign.completed_at = now
                     campaign.next_run_at = None
-                    campaign.save(update_fields=['status', 'completed_at', 'next_run_at', 'updated_at'])
+                campaign.save(update_fields=['status', 'started_at', 'completed_at', 'next_run_at', 'updated_at'])
                 continue
 
-            unsub_set = set(e.lower() for e in EmailUnsubscribe.objects.values_list('email', flat=True))
+            # Reserve window before releasing row lock so parallel workers don't pick the same batch
+            campaign.next_run_at = now + timedelta(minutes=delay_mins)
+            campaign.save(update_fields=['status', 'started_at', 'next_run_at', 'updated_at'])
 
-            for rec in pending_rows:
-                if rec.email.lower() in unsub_set:
-                    rec.status = 'unsubscribed'
-                    rec.last_error = 'Recipient opted out'
-                    rec.save(update_fields=['status', 'last_error'])
-                    campaign.skipped_count += 1
-                    continue
-                if not _is_valid_email(rec.email):
-                    rec.status = 'skipped'
-                    rec.last_error = 'Invalid email format'
-                    rec.save(update_fields=['status', 'last_error'])
-                    campaign.skipped_count += 1
-                    continue
+        unsub_set = set(e.lower() for e in EmailUnsubscribe.objects.values_list('email', flat=True))
+        sent_delta = failed_delta = skipped_delta = bounce_delta = 0
 
-                rendered = render_broadcast_email(campaign, rec)
-                res = send_email(
-                    to_email=rec.email,
-                    subject=rendered['subject'],
-                    html_content=rendered['html'],
-                    to_name=rec.owner_name or rec.email,
-                    plain_text=rendered['text'],
-                )
-                rec.attempts += 1
-                if res.get('sent'):
-                    rec.status = 'sent'
-                    rec.sent_at = timezone.now()
-                    rec.last_error = ''
-                    rec.save(update_fields=['status', 'sent_at', 'attempts', 'last_error'])
-                    campaign.sent_count += 1
-                    EmailSendLog.objects.create(
-                        template_key=f'broadcast:{campaign.id}',
-                        template_name=campaign.title[:120],
-                        to_email=rec.email,
-                        subject=rendered['subject'][:255],
-                        status='sent',
-                        provider_mode=res.get('provider') or 'smtp',
-                        is_test=False,
-                    )
-                    processed_total += 1
-                else:
-                    err = str(res.get('error') or 'Delivery failed')[:500]
-                    rec.last_error = err
-                    if 'bounce' in err.lower() or '550 ' in err:
-                        rec.status = 'bounced'
-                        campaign.bounce_count += 1
-                    elif rec.attempts >= max(1, int(cfg.max_retries or 3)):
-                        rec.status = 'failed'
-                        campaign.failed_count += 1
-                    else:
-                        backoff_mins = 2 ** min(rec.attempts, 4)
-                        rec.next_retry_at = timezone.now() + timedelta(minutes=backoff_mins)
-                    rec.save(update_fields=['status', 'attempts', 'last_error', 'next_retry_at'])
-                    EmailSendLog.objects.create(
-                        template_key=f'broadcast:{campaign.id}',
-                        template_name=campaign.title[:120],
-                        to_email=rec.email,
-                        subject=rendered['subject'][:255],
-                        status='failed',
-                        provider_mode=res.get('provider') or 'none',
-                        error=err,
-                        is_test=False,
-                    )
+        for rec in pending_rows:
+            if rec.email.lower() in unsub_set:
+                rec.status = 'unsubscribed'
+                rec.last_error = 'Recipient opted out'
+                rec.save(update_fields=['status', 'last_error'])
+                skipped_delta += 1
+                continue
+            if not _is_valid_email(rec.email):
+                rec.status = 'skipped'
+                rec.last_error = 'Invalid email format'
+                rec.save(update_fields=['status', 'last_error'])
+                skipped_delta += 1
+                continue
 
-            still_pending = EmailBroadcastRecipient.objects.filter(campaign=campaign, status='pending').exists()
-            if still_pending:
-                campaign.next_run_at = timezone.now() + timedelta(minutes=delay_mins)
-            else:
-                campaign.status = 'completed'
-                campaign.completed_at = timezone.now()
-                campaign.next_run_at = None
-            campaign.save(
-                update_fields=[
-                    'status',
-                    'sent_count',
-                    'failed_count',
-                    'skipped_count',
-                    'bounce_count',
-                    'next_run_at',
-                    'completed_at',
-                    'updated_at',
-                ]
+            rendered = render_broadcast_email(campaign, rec)
+            res = send_email(
+                to_email=rec.email,
+                subject=rendered['subject'],
+                html_content=rendered['html'],
+                to_name=rec.owner_name or rec.email,
+                plain_text=rendered['text'],
             )
+            rec.attempts += 1
+            if res.get('sent'):
+                rec.status = 'sent'
+                rec.sent_at = timezone.now()
+                rec.last_error = ''
+                rec.save(update_fields=['status', 'sent_at', 'attempts', 'last_error'])
+                sent_delta += 1
+                daily_remaining = max(0, daily_remaining - 1)
+                EmailSendLog.objects.create(
+                    template_key=f'broadcast:{campaign.id}',
+                    template_name=campaign.title[:120],
+                    to_email=rec.email,
+                    subject=rendered['subject'][:255],
+                    status='sent',
+                    provider_mode=res.get('provider') or 'smtp',
+                    is_test=False,
+                )
+                processed_total += 1
+            else:
+                err = str(res.get('error') or 'Delivery failed')[:500]
+                rec.last_error = err
+                if 'bounce' in err.lower() or '550 ' in err:
+                    rec.status = 'bounced'
+                    bounce_delta += 1
+                elif rec.attempts >= max(1, int(cfg.max_retries or 3)):
+                    rec.status = 'failed'
+                    failed_delta += 1
+                else:
+                    backoff_mins = 2 ** min(rec.attempts, 4)
+                    rec.next_retry_at = timezone.now() + timedelta(minutes=backoff_mins)
+                rec.save(update_fields=['status', 'attempts', 'last_error', 'next_retry_at'])
+                EmailSendLog.objects.create(
+                    template_key=f'broadcast:{campaign.id}',
+                    template_name=campaign.title[:120],
+                    to_email=rec.email,
+                    subject=rendered['subject'][:255],
+                    status='failed',
+                    provider_mode=res.get('provider') or 'none',
+                    error=err,
+                    is_test=False,
+                )
+
+        still_pending = EmailBroadcastRecipient.objects.filter(campaign=campaign, status='pending').exists()
+        campaign.refresh_from_db()
+        campaign.sent_count += sent_delta
+        campaign.failed_count += failed_delta
+        campaign.skipped_count += skipped_delta
+        campaign.bounce_count += bounce_delta
+        if not still_pending:
+            campaign.status = 'completed'
+            campaign.completed_at = timezone.now()
+            campaign.next_run_at = None
+        campaign.save(
+            update_fields=[
+                'status',
+                'sent_count',
+                'failed_count',
+                'skipped_count',
+                'bounce_count',
+                'next_run_at',
+                'completed_at',
+                'updated_at',
+            ]
+        )
 
     return processed_total
+
+
+def run_broadcast_tick(limit_campaigns: int = 3) -> int:
+    """Trigger one immediate worker pass safely inside a background thread."""
+    try:
+        close_old_connections()
+        return process_due_broadcast_batches(limit_campaigns=limit_campaigns)
+    except Exception:
+        return 0
 
 
 def _worker_loop():

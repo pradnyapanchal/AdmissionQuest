@@ -1418,7 +1418,7 @@ export const BoardingSchoolWizard: React.FC<{
                 <div className="p-4 rounded-xl border border-slate-200">
                   <div className="font-bold text-slate-900 mb-1">SEO Google Preview</div>
                   <div className="text-blue-700 font-semibold truncate">{seoTitle || `${name || 'School Name'} in ${city || 'City'}, ${state || 'State'} | AdmissionQuest`}</div>
-                  <div className="text-emerald-700 text-[10px]">https://admission-quest.vercel.app/boarding-school/{slug || 'school-slug'}</div>
+                  <div className="text-emerald-700 text-[10px]">https://www.admissionquest.com/boarding-school/{slug || 'school-slug'}</div>
                   <div className="text-slate-500 text-[11px] line-clamp-2 mt-0.5">{seoDesc || description || 'Explore fees, admission dates, facilities, and reviews.'}</div>
                 </div>
               </div>

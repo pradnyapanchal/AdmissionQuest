@@ -3,8 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Calendar, Clock, Tag, User, ArrowLeft } from 'lucide-react';
-import { api } from '@/lib/api';
+import { Calendar, Clock, Tag, User, ArrowLeft, ExternalLink } from 'lucide-react';
+import { api, normalizeMediaUrl } from '@/lib/api';
 import { PublicPageShell } from '@/components/PublicPageShell';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 
@@ -16,12 +16,39 @@ export default function BlogDetailPage() {
 
   useEffect(() => {
     if (!slug) return;
+    let active = true;
     setLoading(true);
     api
       .get(`/sections/blogs/${encodeURIComponent(slug)}/`)
-      .then((res) => setBlog(res.data))
-      .catch(() => setBlog(null))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (active) setBlog(res.data);
+      })
+      .catch(async () => {
+        try {
+          const edRes = await api.get(`/sections/editorial-content/?slug=${encodeURIComponent(slug)}`);
+          const rows = Array.isArray(edRes.data) ? edRes.data : edRes.data?.results || [];
+          const match = rows.find((r: any) => r.slug === slug) || rows[0] || null;
+          if (active) {
+            setBlog(
+              match
+                ? {
+                    ...match,
+                    snippet: match.summary || match.snippet || '',
+                    content: match.body || match.content || `<p>${match.summary || ''}</p>`,
+                  }
+                : null
+            );
+          }
+        } catch {
+          if (active) setBlog(null);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   if (loading) {
@@ -73,7 +100,7 @@ export default function BlogDetailPage() {
       <article className="w-full bg-white border border-[#bfdbfe] rounded-2xl overflow-hidden shadow-sm">
         {(blog.banner_url || blog.image || blog.image_url) && (
           <img
-            src={blog.banner_url || blog.image || blog.image_url}
+            src={normalizeMediaUrl(blog.banner_url || blog.image || blog.image_url) || (blog.banner_url || blog.image || blog.image_url)}
             alt={blog.title}
             className="w-full max-h-[420px] object-cover border-b border-[#dbeafe]"
           />
@@ -117,6 +144,86 @@ export default function BlogDetailPage() {
             className="aq-article-body max-w-none"
             dangerouslySetInnerHTML={{ __html: blog.content || `<p>${blog.snippet || ''}</p>` }}
           />
+
+          {(() => {
+            const rawTags = Array.isArray(blog.tags)
+              ? blog.tags
+              : typeof blog.tags === 'string'
+                ? blog.tags.split(',').map((t: string) => t.trim())
+                : [];
+            const tags = rawTags.filter(Boolean);
+            const relatedSlugs: string[] = Array.isArray(blog.related_slugs) ? blog.related_slugs.filter(Boolean) : [];
+            const internalLinks: Array<{ label?: string; url?: string }> = Array.isArray(blog.internal_links)
+              ? blog.internal_links.filter((l: any) => l && (l.url || l.href))
+              : [];
+            const externalLinks: Array<{ label?: string; url?: string }> = Array.isArray(blog.external_links)
+              ? blog.external_links.filter((l: any) => l && (l.url || l.href))
+              : [];
+            if (!tags.length && !relatedSlugs.length && !internalLinks.length && !externalLinks.length) return null;
+            return (
+              <div className="pt-5 border-t border-[#e2e8f0] space-y-4">
+                {tags.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#4d6288]">Tags:</span>
+                    {tags.map((t: string) => (
+                      <Link
+                        key={t}
+                        href={`/blogs?search=${encodeURIComponent(t)}`}
+                        className="px-2.5 py-1 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8] text-xs font-semibold no-underline hover:bg-[#dbeafe]"
+                      >
+                        #{t}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {(internalLinks.length > 0 || relatedSlugs.length > 0 || externalLinks.length > 0) && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[#f8fbff] border border-[#dbeafe] rounded-xl p-4">
+                    {(internalLinks.length > 0 || relatedSlugs.length > 0) && (
+                      <div>
+                        <div className="text-xs font-bold uppercase tracking-wider text-[#0b1e4d] mb-2">Related Reading on AdmissionQuest</div>
+                        <ul className="space-y-1.5 text-xs">
+                          {internalLinks.map((lnk: any, i: number) => (
+                            <li key={`il-${i}`}>
+                              <Link href={lnk.url || lnk.href || '/blogs'} className="text-[#1d4ed8] font-semibold hover:underline">
+                                {lnk.label || lnk.title || lnk.url}
+                              </Link>
+                            </li>
+                          ))}
+                          {relatedSlugs.map((rs: string) => (
+                            <li key={`rs-${rs}`}>
+                              <Link href={`/blogs/${encodeURIComponent(rs)}`} className="text-[#1d4ed8] font-semibold hover:underline">
+                                {rs.replace(/-/g, ' ')}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {externalLinks.length > 0 && (
+                      <div>
+                        <div className="text-xs font-bold uppercase tracking-wider text-[#0b1e4d] mb-2">Official References</div>
+                        <ul className="space-y-1.5 text-xs">
+                          {externalLinks.map((lnk: any, i: number) => (
+                            <li key={`el-${i}`}>
+                              <a
+                                href={lnk.url || lnk.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[#0d9488] font-semibold hover:underline"
+                              >
+                                <span>{lnk.label || lnk.title || lnk.url}</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <div className="pt-6 border-t border-[#e2e8f0] flex flex-wrap items-center justify-between gap-3">
             <Link href="/blogs" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1d4ed8] hover:underline no-underline">

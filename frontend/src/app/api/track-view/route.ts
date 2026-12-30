@@ -25,11 +25,7 @@ function getBackendApiCandidates(): string[] {
 
   if (explicit.length > 0) return Array.from(new Set(explicit));
 
-  if (process.env.VERCEL) {
-    return ['https://admissionquest-backend.onrender.com/api'];
-  }
-
-  return ['http://127.0.0.1:8002/api', 'http://127.0.0.1:8000/api'];
+  return ['http://127.0.0.1:8002/api'];
 }
 
 function extractForwardIp(req: NextRequest): string {

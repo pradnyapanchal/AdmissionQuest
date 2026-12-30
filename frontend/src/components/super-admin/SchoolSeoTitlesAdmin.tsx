@@ -363,7 +363,7 @@ export const SchoolSeoTitlesAdmin: React.FC = () => {
             </div>
             <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
               <div className="text-[10px] text-emerald-700 truncate">
-                https://admission-quest.vercel.app/{previewTarget._kind === 'boarding_school' ? 'boarding-school' : 'college'}/{previewTarget.slug}
+                https://www.admissionquest.com/{previewTarget._kind === 'boarding_school' ? 'boarding-school' : 'college'}/{previewTarget.slug}
               </div>
               <div className="text-sm font-semibold text-blue-700 leading-snug">{renderedTplTitle}</div>
               <div className="text-xs text-slate-600 leading-relaxed">{renderedTplDesc}</div>
@@ -492,7 +492,7 @@ export const SchoolSeoTitlesAdmin: React.FC = () => {
               <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Live Google Search Preview</div>
                 <div className="text-[11px] text-emerald-700 truncate">
-                  https://admission-quest.vercel.app/{editing._kind === 'boarding_school' ? 'boarding-school' : 'college'}/{editing.slug}
+                  https://www.admissionquest.com/{editing._kind === 'boarding_school' ? 'boarding-school' : 'college'}/{editing.slug}
                 </div>
                 <div className="text-base font-semibold text-blue-700 leading-snug">
                   {resolveSeoTemplate(form.seo_title || tplTitle, editing)}

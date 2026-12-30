@@ -63,12 +63,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   pushEntry('/compare', 'weekly', 0.75);
   pushEntry('/admissions', 'weekly', 0.8);
   pushEntry('/blogs', 'weekly', 0.8);
+  pushEntry('/guides', 'weekly', 0.75);
+  pushEntry('/stories', 'weekly', 0.75);
+  pushEntry('/videos', 'weekly', 0.7);
+  pushEntry('/careers', 'monthly', 0.65);
   pushEntry('/about', 'monthly', 0.7);
   pushEntry('/counselling', 'monthly', 0.75);
   pushEntry('/enquire', 'monthly', 0.7);
   pushEntry('/faq', 'monthly', 0.65);
+  pushEntry('/institution/register', 'monthly', 0.7);
+  pushEntry('/list-your-school', 'monthly', 0.7);
   pushEntry('/privacy', 'yearly', 0.4);
   pushEntry('/terms', 'yearly', 0.4);
+  pushEntry('/refund', 'yearly', 0.4);
 
   // Seed all 867 bundled state & city SEO landing pages
   for (const p of seoPages867 as Array<{ url_path?: string; page_key?: string }>) {
@@ -77,7 +84,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     pushEntry(`/${slug}`, 'weekly', 0.85, now);
   }
 
-  // Merge live SEO pages & institution profiles from Django API
+  // Merge live SEO pages, institution profiles, curated top-lists, and blogs from Django API
   try {
     const res = await fetch(`${API_ORIGIN}/api/sections/sitemap-urls/`, { cache: 'no-store' });
     if (res.ok) {
@@ -89,12 +96,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
       for (const c of data.colleges || []) {
         if (c.slug) {
-          pushEntry(getInstitutionProfilePath({ kind: 'college', sections: c.sections, slug: c.slug }), 'weekly', 0.8, c.updated_at ? new Date(c.updated_at) : now);
+          const lm = c.updated_at ? new Date(c.updated_at) : now;
+          const secs = Array.isArray(c.sections) ? c.sections.map((s: any) => String(s).toLowerCase()) : [];
+          pushEntry(getInstitutionProfilePath({ kind: 'college', sections: c.sections, slug: c.slug }), 'weekly', 0.8, lm);
+          if (secs.some((s: string) => s.includes('eng')) && secs.some((s: string) => s.includes('manage'))) {
+            pushEntry(`/management-college/${c.slug}`, 'weekly', 0.8, lm);
+          }
         }
       }
       for (const s of data.boarding_schools || []) {
         if (s.slug) {
           pushEntry(`/boarding-school/${s.slug}`, 'weekly', 0.8, s.updated_at ? new Date(s.updated_at) : now);
+        }
+      }
+      for (const b of data.blogs || []) {
+        if (b.slug) {
+          pushEntry(`/blogs/${b.slug}`, 'weekly', 0.75, b.updated_at ? new Date(b.updated_at) : now);
+        }
+      }
+      for (const tl of data.top_lists || []) {
+        if (tl.slug) {
+          pushEntry(`/top-schools/${tl.slug}`, 'weekly', 0.8, tl.updated_at ? new Date(tl.updated_at) : now);
         }
       }
     }

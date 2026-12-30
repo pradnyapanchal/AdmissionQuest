@@ -842,6 +842,13 @@ export const SuperAdminDashboard: React.FC = () => {
     }, 4200);
   };
 
+  useEffect(() => {
+    if (!msg) return;
+    pushPanelNotification('Super Admin Update', msg);
+    addToast(msg, 'success');
+    setMsg('');
+  }, [msg]);
+
   const triggerInstantRevalidate = async (paths: string[] = ['/']) => {
     try {
       await fetch('/api/revalidate', {
@@ -1415,7 +1422,6 @@ export const SuperAdminDashboard: React.FC = () => {
             </button>
           </div>
         )}
-        {msg && (() => { pushPanelNotification('Super Admin Update', msg); addToast(msg, 'success'); setMsg(''); return null; })()}
 
         <div className={tab === 'overview' ? 'space-y-5' : 'hidden'}>
             {/* 6-Stat Study-Icon Overview Strip (No Trophy or Star Icons) */}

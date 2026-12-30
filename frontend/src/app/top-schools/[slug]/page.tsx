@@ -42,7 +42,7 @@ export default function TopListDetailPage() {
       .get(`/sections/top-lists/?_t=${Date.now()}`)
       .then((res) => {
         const rows = Array.isArray(res.data) ? res.data : res.data?.results || [];
-        const match = rows.find((r: any) => r.slug === slug) || rows[0] || null;
+        const match = rows.find((r: any) => r.slug === slug) || null;
         setList(match);
         if (match?.seo_title || match?.title) {
           document.title = match.seo_title || `${match.title} | AdmissionQuest`;

@@ -114,8 +114,8 @@ const SAMPLE_VALUES: Record<string, string> = {
   counselor_name: 'Rohan Verma',
   session_date: '15 Dec 2026',
   session_time: '11:30 AM IST',
-  meeting_link: 'https://meet.admissionquest.in/counseling-demo',
-  profile_url: 'https://admissionquest.vercel.app/owner/dashboard',
+  meeting_link: 'https://www.admissionquest.com/counselling',
+  profile_url: 'https://www.admissionquest.com/owner/dashboard',
   verified_on: '08 Dec 2026',
   otp: '482910',
   reason: 'Please upload a valid AICTE approval letter and updated fee structure PDF.',
@@ -283,10 +283,10 @@ export const EmailTemplatesAdmin: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (activeTab === 'edit' && editorRef.current && editorRef.current.innerHTML !== bodyHtml) {
+    if (studioMode === 'templates' && activeTab === 'edit' && editorRef.current && editorRef.current.innerHTML !== bodyHtml) {
       editorRef.current.innerHTML = bodyHtml;
     }
-  }, [activeTab, selectedId]);
+  }, [activeTab, selectedId, studioMode]);
 
   const categories = useMemo(() => {
     const set = new Set<string>(['All']);

@@ -1500,6 +1500,7 @@ class AQLandingCmsPagesView(APIView):
             obj.custom_faqs = clean_faqs
         obj.save()
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
 
         LandingPageVersion.objects.create(
             landing_page=obj,
@@ -1856,6 +1857,7 @@ class AQLandingCmsSharedView(APIView):
         shared_map[scope] = {'sharedSections': secs, 'updatedAt': _now_iso()[:10]}
         _kv_save(SHARED_STORE_KEY, shared_map)
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         return Response({'saved': True, 'scope': scope})
 
 

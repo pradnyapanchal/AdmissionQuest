@@ -12,8 +12,8 @@ SAMPLE_VARIABLES: Dict[str, str] = {
     'counselor_name': 'Rohan Verma',
     'session_date': '15 Dec 2026',
     'session_time': '11:30 AM IST',
-    'meeting_link': 'https://meet.admissionquest.in/counseling-demo',
-    'profile_url': 'https://admissionquest.vercel.app/owner/dashboard',
+    'meeting_link': 'https://www.admissionquest.com/counselling',
+    'profile_url': 'https://www.admissionquest.com/owner/dashboard',
     'verified_on': '08 Dec 2026',
     'otp': '482910',
     'reason': 'Please upload a valid AICTE approval letter and updated fee structure PDF.',
@@ -250,6 +250,24 @@ BUILTIN_TEMPLATES = [
             '<h2 style="margin:0 0 12px;color:#0f172a;">New Super Admin Login Detected</h2>'
             '<p>A Super Admin sign-in occurred for <strong>{{user_email}}</strong> from IP <strong>{{ip_address}}</strong>.</p>'
             '<p style="color:#64748b;font-size:13px;">If this was not you, change your password immediately.</p>'
+        ),
+    },
+    {
+        'key': 'enquiry_status_update',
+        'name': 'Enquiry / Counselling Status Update',
+        'category': 'Booking',
+        'send_to': 'Student',
+        'status': 'active',
+        'width': '600px',
+        'locked': True,
+        'subject': 'Enquiry Update for {{college_name}}: {{status}}',
+        'body_html': (
+            '<h2 style="margin:0 0 12px;color:#0f172a;">Your Enquiry Status Has Been Updated</h2>'
+            '<p>Hi <strong>{{student_name}}</strong>,</p>'
+            '<p>There is an update regarding your enquiry for <strong>{{college_name}}</strong>:</p>'
+            '<p><strong>Current Stage:</strong> {{status}}</p>'
+            '<blockquote style="margin:14px 0;padding:12px 16px;background:#eff6ff;border-left:4px solid #2563eb;color:#1e3a8a;">{{response_note}}</blockquote>'
+            '<p style="margin:24px 0;"><a href="{{profile_url}}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;">Track Enquiry</a></p>'
         ),
     },
 ]
@@ -491,6 +509,7 @@ def send_templated_email(
                 html_content=full_html,
                 to_name='Super Admin',
                 plain_text=plain,
+                reply_to=reply_to,
             )
             EmailSendLog.objects.create(
                 template_key=tpl.key if tpl else key,

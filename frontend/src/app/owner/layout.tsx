@@ -118,10 +118,6 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
         if (rawCfg) {
           const parsed = JSON.parse(rawCfg);
           setThemeCfg((prev) => ({ ...prev, ...parsed }));
-          if (typeof document !== 'undefined') {
-            document.documentElement.style.fontSize =
-              parsed.fontSize === 'small' ? '14px' : parsed.fontSize === 'large' ? '18px' : '16px';
-          }
         }
       } catch {}
     };
@@ -223,17 +219,13 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4">
         <div className="max-w-lg w-full bg-white border border-amber-300 rounded-2xl p-8 shadow-lg text-center space-y-4">
           <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase">
-            {ownerApprovalStatus === 'rejected' ? 'Account Rejected' : 'Pending Super Admin Approval'}
+            Account Rejected
           </span>
           <h1 className="text-xl font-extrabold text-slate-900">
-            {ownerApprovalStatus === 'rejected'
-              ? 'Your Institution Account Was Not Approved'
-              : 'Owner Panel Locked Until Super Admin Approves'}
+            Your Institution Account Was Not Approved
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            {ownerApprovalStatus === 'rejected'
-              ? 'Your registration was rejected by Super Admin. Please contact AdmissionQuest support or submit a new registration.'
-              : 'Your institution registration is under review by Super Admin. You will receive an approval email once verified, and only then will your Owner Panel unlock.'}
+            Your registration was rejected by Super Admin. Please contact AdmissionQuest support or submit a new registration.
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-3">
             <button

@@ -149,11 +149,18 @@ export const ListingClient: React.FC<{
   const isFeaturedOnly = featured === 'true' || featured === '1' || (defaultFeatured && featured !== 'false');
   const [sortOrder, setSortOrder] = useState(searchParams.get('ordering') || '');
   useEffect(() => {
+    const paramOrd = searchParams.get('ordering') || '';
+    if (paramOrd) {
+      setSortOrder(paramOrd);
+      return;
+    }
     if (typeof window === 'undefined') return;
     try {
       const saved = sessionStorage.getItem(`aq_sort_${window.location.pathname}`);
-      if (saved && !searchParams.get('ordering')) setSortOrder(saved);
-    } catch {}
+      setSortOrder(saved || '');
+    } catch {
+      setSortOrder('');
+    }
   }, [searchParams]);
   const handleSortChange = (val: string) => {
     setSortOrder(val);
@@ -163,8 +170,9 @@ export const ListingClient: React.FC<{
         else sessionStorage.removeItem(`aq_sort_${window.location.pathname}`);
       } catch {}
     }
+    updateParam('ordering', val);
   };
-  const ordering = sortOrder || searchParams.get('ordering') || '';
+  const ordering = searchParams.get('ordering') || sortOrder || '';
   const page = Number(searchParams.get('page') || 1);
   const totalPages = Math.max(1, Math.ceil(count / 20));
 
@@ -1468,16 +1476,25 @@ export const ListingClient: React.FC<{
                   Sort By
                 </label>
                 <select
-                  value={sortOrder}
+                  value={ordering}
                   onChange={(e) => handleSortChange(e.target.value)}
                   className="w-full rounded-xl bg-[#f8fbff] border border-slate-200 px-3 py-2 text-xs sm:text-sm text-[#0b1e4d] outline-none focus:border-[#1d4ed8] cursor-pointer"
                 >
                   <option value="">Recommended</option>
                   <option value="-rating">High Rating (High to Low)</option>
                   <option value="rating">Low Rating (Low to High)</option>
-                  <option value="annual_fee">Fees (Low to High)</option>
-                  <option value="-annual_fee">Fees (High to Low)</option>
-                  <option value="-views_count">Most Viewed</option>
+                  {mode === 'boarding_school' ? (
+                    <>
+                      <option value="annual_fee_min_inr">Fees (Low to High)</option>
+                      <option value="-annual_fee_min_inr">Fees (High to Low)</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="-highest_package_lpa">Highest Package (LPA)</option>
+                      <option value="-average_package_lpa">Average Package (LPA)</option>
+                    </>
+                  )}
+                  <option value="-created_at">Newest Listed</option>
                   <option value="name">Name (A–Z)</option>
                 </select>
               </div>

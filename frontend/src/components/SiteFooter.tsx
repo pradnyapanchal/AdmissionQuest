@@ -305,7 +305,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
     'Verified fees, cutoffs, placements, and admission guidance across Engineering Colleges, Management Colleges, and Boarding Schools in India.';
   const footerCopyright =
     siteConfig?.footer_copyright || `© ${new Date().getFullYear()} AdmissionQuest. All rights reserved.`;
-  const supportEmail = siteConfig?.support_email || 'admissions@admissionquest.in';
+  const supportEmail = siteConfig?.support_email || 'info@admissionquest.com';
   const supportPhone = siteConfig?.support_phone || '+91 98100 00000';
   const addr1 = siteConfig?.office_address_1 || 'AdmissionQuest Education Advisory';
   const addr2 = siteConfig?.office_address_2 || 'India — Pan-India Admissions Desk';

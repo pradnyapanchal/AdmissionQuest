@@ -86,6 +86,7 @@ export default async function BoardingSchoolsPage({
       mode: 'boarding_school',
       state: sp.state,
       city: sp.city,
+      search: sp.search,
     }),
     fetchListingInitialData('boarding_school', sp),
   ]);

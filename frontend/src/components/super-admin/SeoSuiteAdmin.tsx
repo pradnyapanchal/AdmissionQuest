@@ -247,7 +247,7 @@ export const SeoSuiteAdmin: React.FC = () => {
                 {bulkImporting ? 'Importing...' : 'Upload Sitemap / SEO CSV'}
               </label>
               <a
-                href={`${process.env.NEXT_PUBLIC_API_URL || 'https://admissionquest-production.up.railway.app/api'}/sections/redirects/nginx-export/`}
+                href="/api/sections/redirects/nginx-export/"
                 target="_blank"
                 rel="noreferrer"
                 className="block text-center w-full py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-[11px]"

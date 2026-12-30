@@ -83,6 +83,7 @@ class HomepageContentViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         from accounts.change_history_views import record_change_and_notify
         from django.forms.models import model_to_dict
         record_change_and_notify(self.request.user, 'site_settings', obj.pk, 'Homepage & Site Settings', 'create', None, model_to_dict(obj), notify_owners=True)
@@ -234,6 +235,7 @@ class HomepageContentViewSet(viewsets.ModelViewSet):
         before = model_to_dict(serializer.instance)
         obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         record_change_and_notify(self.request.user, 'site_settings', obj.pk, 'Homepage & Site Settings', 'update', before, model_to_dict(obj), notify_owners=True)
 
     def perform_destroy(self, instance):
@@ -243,6 +245,7 @@ class HomepageContentViewSet(viewsets.ModelViewSet):
         pk = instance.pk
         instance.delete()
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         record_change_and_notify(self.request.user, 'site_settings', pk, 'Homepage & Site Settings', 'delete', before, None, notify_owners=True)
 
 
@@ -284,6 +287,7 @@ class FeaturedInstitutionViewSet(viewsets.ModelViewSet):
         cache.delete('aq_featured_keys')
         cache.delete('aq_homepage_aggregate_v1')
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         try:
             record_change_and_notify(
                 self.request.user,
@@ -361,6 +365,7 @@ class NewsBlogViewSet(viewsets.ModelViewSet):
         else:
             obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         record_change_and_notify(self.request.user, 'blog', obj.pk, obj.title, 'create', None, model_to_dict(obj), notify_owners=True, link=f'/news/{obj.slug}')
 
     def perform_update(self, serializer):
@@ -369,6 +374,7 @@ class NewsBlogViewSet(viewsets.ModelViewSet):
         before = model_to_dict(serializer.instance)
         obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         record_change_and_notify(self.request.user, 'blog', obj.pk, obj.title, 'update', before, model_to_dict(obj), notify_owners=True, link=f'/news/{obj.slug}')
 
     def perform_destroy(self, instance):
@@ -379,6 +385,7 @@ class NewsBlogViewSet(viewsets.ModelViewSet):
         title = instance.title
         instance.delete()
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         record_change_and_notify(self.request.user, 'blog', pk, title, 'delete', before, None, notify_owners=True)
 
 
@@ -466,6 +473,7 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
                 saved_by=saved_by,
             )
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
 
     @action(detail=True, methods=['post'], url_path='recalculate-stats')
     def recalculate_stats(self, request, pk=None):
@@ -616,6 +624,7 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
             )
             created.append(obj.id)
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         return Response({'created_count': len(created), 'created_ids': created})
 
 
@@ -705,6 +714,7 @@ class TopRankingListViewSet(viewsets.ModelViewSet):
         from accounts.change_history_views import record_change_and_notify
         obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         record_change_and_notify(
             self.request.user, 'top_ranking_list', obj.pk, obj.title or obj.slug,
             'create', None, model_to_dict(obj), notify_owners=True, notify_admins=True,
@@ -717,6 +727,7 @@ class TopRankingListViewSet(viewsets.ModelViewSet):
         before = model_to_dict(serializer.instance)
         obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         record_change_and_notify(
             self.request.user, 'top_ranking_list', obj.pk, obj.title or obj.slug,
             'update', before, model_to_dict(obj), notify_owners=True, notify_admins=True,
@@ -730,6 +741,7 @@ class TopRankingListViewSet(viewsets.ModelViewSet):
         pk, label = instance.pk, instance.title or instance.slug
         instance.delete()
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         record_change_and_notify(
             self.request.user, 'top_ranking_list', pk, label,
             'delete', before, None, notify_owners=True, notify_admins=True,
@@ -763,6 +775,7 @@ class RankingSystemConfigView(views.APIView):
         sec.content = merged
         sec.save()
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         record_change_and_notify(
             request.user,
             'ranking_system',
@@ -821,6 +834,7 @@ class ListingGuideConfigView(views.APIView):
         sec.content = merged
         sec.save()
         cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         record_change_and_notify(
             request.user,
             'listing_guide_config',
@@ -886,26 +900,45 @@ class SitemapURLsView(views.APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
+        from django.utils import timezone
+        now = timezone.now()
         colleges = list(
-            College.objects.filter(status='published').values('slug', 'sections', 'updated_at')
+            College.objects.filter(status='published')
+            .exclude(slug__isnull=True)
+            .exclude(slug='')
+            .values('slug', 'sections', 'updated_at')
         )
         schools = list(
-            BoardingSchool.objects.filter(status='published').values('slug', 'updated_at')
+            BoardingSchool.objects.filter(status='published')
+            .exclude(slug__isnull=True)
+            .exclude(slug='')
+            .values('slug', 'updated_at')
         )
         blogs = list(
-            NewsBlog.objects.filter(is_active=True).values('slug', 'updated_at')
+            NewsBlog.objects.filter(is_active=True)
+            .filter(Q(scheduled_publish_at__isnull=True) | Q(scheduled_publish_at__lte=now))
+            .exclude(slug='')
+            .values('slug', 'updated_at')
         )
         seo_pages = list(
-            ListingPageSEO.objects.filter(status='published')
+            ListingPageSEO.objects.filter(status='published', no_index=False)
+            .exclude(meta_robots__icontains='noindex')
+            .exclude(url_path='')
             .exclude(page_key__startswith='shared_')
             .exclude(page_key__in=['home', 'colleges', 'engineering', 'management', 'boarding_school'])
             .values('url_path', 'page_key', 'updated_at')
+        )
+        top_lists = list(
+            TopRankingList.objects.filter(is_active=True)
+            .exclude(slug='')
+            .values('slug', 'updated_at')
         )
         return Response({
             'colleges': colleges,
             'boarding_schools': schools,
             'blogs': blogs,
             'seo_pages': seo_pages,
+            'top_lists': top_lists,
         })
 
 
@@ -1306,6 +1339,7 @@ class HomepageAggregateView(views.APIView):
                 or {}
             ),
         }
+        cache.set(cache_key, payload, timeout=120)
         resp = Response(payload)
         resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         return resp
@@ -1474,7 +1508,6 @@ class RedirectMapAPIView(views.APIView):
                 mapping[op] = {'new_path': r['new_path'], 'status_code': r['status_code'] or 301}
         payload = {'redirects': mapping, 'count': len(mapping)}
         cache.set('aq_redirect_map_v1', payload, timeout=60)
-        cache.set(cache_key, payload, 45)
         return Response(payload)
 
 
@@ -1677,7 +1710,7 @@ class IndexNowPingAPIView(views.APIView):
             return Response({'detail': 'Provide at least one URL.'}, status=status.HTTP_400_BAD_REQUEST)
         import urllib.request
         import json as _json
-        host = request.data.get('host') or 'admissionquest.in'
+        host = request.data.get('host') or 'www.admissionquest.com'
         key = request.data.get('key') or 'admissionquest-indexnow-key'
         payload = _json.dumps({
             'host': host,
@@ -1720,8 +1753,9 @@ class MediaUploadAPIView(views.APIView):
         rel_path = f"uploads/{uuid.uuid4().hex}{ext}"
         saved_path = default_storage.save(rel_path, file_obj)
         media_url = f"{settings.MEDIA_URL}{saved_path}".replace('//', '/')
-        abs_url = request.build_absolute_uri(media_url)
-        return Response({'url': abs_url, 'path': media_url}, status=status.HTTP_201_CREATED)
+        if not media_url.startswith('/'):
+            media_url = '/' + media_url
+        return Response({'url': media_url, 'path': media_url}, status=status.HTTP_201_CREATED)
 
 
 class WatermarkSettingsView(views.APIView):

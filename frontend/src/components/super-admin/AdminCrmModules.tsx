@@ -1827,7 +1827,7 @@ export const SecurityAccountAdmin: React.FC = () => {
           </div>
           {[
             ['require_captcha_login', 'Image code (captcha)', 'Require security image code to sign in and change password.'],
-            ['require_email_otp_login', 'E-mail 2FA 6-digit code', 'Ask for a one-time email OTP code via Brevo after password.'],
+            ['require_email_otp_login', 'E-mail 2FA 6-digit code', 'Ask for a one-time email OTP code via SMTP email after password.'],
             ['login_alert_email', 'Sign-in notification emails', 'Send email alerts whenever a new Super Admin login occurs.'],
           ].map(([key, title, desc]) => {
             const on = Boolean(sec[key]);
@@ -3451,7 +3451,7 @@ export const PerInstitutionSeoTableAdmin: React.FC = () => {
           </div>
           <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-0.5">
             <div className="text-[11px] text-emerald-700 truncate">
-              https://admission-quest.vercel.app/{previewRow._kind === 'college' ? 'college' : 'boarding-school'}/{previewRow.slug}
+              https://www.admissionquest.com/{previewRow._kind === 'college' ? 'college' : 'boarding-school'}/{previewRow.slug}
             </div>
             <div className="text-sm font-semibold text-blue-700">
               {previewRow.seo_title || `${previewRow.name} in ${previewRow.city}, ${previewRow.state} | AdmissionQuest`}

@@ -140,6 +140,7 @@ export default async function CollegesPage({
     state: sp.state,
     city: sp.city,
     degree: sp.course,
+    search: sp.search,
     count: initialData.count,
     seoOverride: seo,
   });

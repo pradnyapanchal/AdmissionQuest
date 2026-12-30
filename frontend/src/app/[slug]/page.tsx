@@ -16,7 +16,9 @@ import { AQCategory, getAdmissionQuestFaqs } from '@/lib/admissionquestTemplates
 export const revalidate = 60;
 
 const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || 'https://admissionquest-production.up.railway.app/api'
+  process.env.NEXT_PUBLIC_API_URL ||
+  (process.env.NEXT_PUBLIC_API_ORIGIN ? `${process.env.NEXT_PUBLIC_API_ORIGIN.replace(/\/+$/, '')}/api` : '') ||
+  `${API_ORIGIN}/api`
 ).replace(/\/+$/, '');
 
 const INDIAN_STATES_SLUGS = new Set([

@@ -5,8 +5,10 @@ import { getCollegeBaseRoute, getInstitutionProfilePath } from '@/lib/institutio
 
 export const API_ORIGIN =
   process.env.NEXT_PUBLIC_API_ORIGIN ||
-  (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8000');
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:3000';
+  (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8002');
+export const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.NODE_ENV === 'production' ? 'https://www.admissionquest.com' : 'http://127.0.0.1:3002');
 
 const PROFILE_TABS = ['overview', 'courses', 'fees', 'admission', 'cutoffs', 'placements', 'rankings', 'scholarships', 'reviews', 'campus'] as const;
 export type ProfileTabKey = (typeof PROFILE_TABS)[number];
@@ -94,26 +96,26 @@ export const BUNDLED_CORE_SEO: Record<string, BundledSeoEntry> = {
   },
   engineering: {
     page_key: 'engineering',
-    url_path: 'colleges?section=engineering',
+    url_path: 'engineering-colleges',
     h1: 'Best Engineering Colleges in India',
     seo_title: 'Build Your Engineering Dreams: AdmissionQuest.com',
     seo_description:
       "Ready to build the future? AdmissionQuest.com connects you with India's best engineering colleges, top entrance exams, verified fees, placements, and admission details.",
     focus_keyword:
       'engineering colleges India, engineering entrance exams, best engineering colleges, B.Tech admissions India, JEE Main colleges, AdmissionQuest.com',
-    canonical_url: 'https://www.admissionquest.com/colleges?section=engineering',
+    canonical_url: 'https://www.admissionquest.com/engineering-colleges',
     meta_robots: 'index, follow',
   },
   management: {
     page_key: 'management',
-    url_path: 'colleges?section=management',
+    url_path: 'management-colleges',
     h1: 'Best Management & MBA Colleges in India',
     seo_title: 'Chart Your Management Course: AdmissionQuest.com',
     seo_description:
       "Stop overthinking your MBA. AdmissionQuest.com connects you with India's best management colleges, MBA/PGDM programs, fees, placements, and CAT/MAT/XAT cutoffs.",
     focus_keyword:
       'management colleges India, MBA programs India, PGDM colleges India, business administration India, CAT colleges, AdmissionQuest.com',
-    canonical_url: 'https://www.admissionquest.com/colleges?section=management',
+    canonical_url: 'https://www.admissionquest.com/management-colleges',
     meta_robots: 'index, follow',
   },
   boarding_school: {
@@ -256,7 +258,7 @@ export function getLocationHref({
   if (mode === 'boarding_school') return `/boarding-school-available-in-${slug}`;
   if (section === 'management') return `/management-college-available-in-${slug}`;
   if (section === 'engineering') return `/engineering-college-available-in-${slug}`;
-  return `/engineering-college-available-in-${slug}`;
+  return `/colleges?state=${encodeURIComponent(state || slug)}`;
 }
 
 export const fetchListingSEO = cache(async function fetchListingSEO(pageKey: string) {

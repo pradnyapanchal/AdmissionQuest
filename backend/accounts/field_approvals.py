@@ -31,10 +31,10 @@ from .permissions import IsOwnerOrAdmin, IsSuperUserOnly
 # ---------------------------------------------------------------------------
 
 def is_notification_channel_enabled(event_key: str = 'other_events', channel: str = 'in_app') -> bool:
-    """Check NotificationSettings master, channel, and per-event toggles."""
+    """Check NotificationSetting master, channel, and per-event toggles."""
     try:
-        from .models import NotificationSettings
-        ns = NotificationSettings.objects.first()
+        from .models import NotificationSetting
+        ns = NotificationSetting.objects.filter(user__is_superuser=True).first() or NotificationSetting.objects.first()
         if not ns:
             return True
         if not ns.master_enabled:
@@ -113,16 +113,24 @@ def notify_super_admins(
                 f'<h2 style="margin:0 0 12px;color:#0b1e4d;">{title}</h2>'
                 f'<p style="color:#334155;line-height:1.6;">{body}</p>'
                 + (
-                    f'<p style="margin:20px 0;"><a href="https://admissionquest.vercel.app{link}" '
+                    f'<p style="margin:20px 0;"><a href="https://www.admissionquest.com{link}" '
                     f'style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:8px;font-weight:700;">Open Super Admin Panel</a></p>'
                     if link and link.startswith('/')
                     else ''
                 )
             )
             full_html = wrap_email_layout(inner, width='600px')
+            from .email_templates_service import _resolve_super_admin_emails, get_email_controls
             seen_emails = set()
-            for admin_u in admins:
-                em = (admin_u.email or '').strip()
+            target_recipients: list[tuple[str, str]] = [
+                ((admin_u.email or '').strip(), admin_u.first_name or 'Super Admin')
+                for admin_u in admins
+                if (admin_u.email or '').strip()
+            ]
+            for extra_em in _resolve_super_admin_emails(get_email_controls()):
+                if extra_em and extra_em.strip():
+                    target_recipients.append((extra_em.strip(), 'Super Admin'))
+            for em, disp_name in target_recipients:
                 if not em or em.lower() in seen_emails:
                     continue
                 seen_emails.add(em.lower())
@@ -130,7 +138,7 @@ def notify_super_admins(
                     to_email=em,
                     subject=subj,
                     html_content=full_html,
-                    to_name=admin_u.first_name or 'Super Admin',
+                    to_name=disp_name,
                     plain_text=body,
                     reply_to=email_reply_to,
                 )

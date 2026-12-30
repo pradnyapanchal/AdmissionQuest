@@ -2032,7 +2032,7 @@ export const HomeClient: React.FC<{
               {renderSteppedTitle('Highest packages', 'hx-pk')}
               <p className="sub">Top institutions by highest placement package reported.</p>
             </div>
-            <Link className="btn o" href="/colleges?sort=highest_package" style={{ position: 'static', alignSelf: 'center', margin: 0 }}>
+            <Link className="btn o" href="/colleges?ordering=-highest_package_lpa" style={{ position: 'static', alignSelf: 'center', margin: 0 }}>
               View all packages →
             </Link>
           </div>
@@ -2463,7 +2463,7 @@ export const HomeClient: React.FC<{
                 const filterQ = String(siteConfig.scholarships_filter_college || '').trim().toLowerCase();
                 const filteredSch = filterQ
                   ? allSch.filter((s: any) =>
-                      String(s.college_name || s.institution_name || s.title || '').toLowerCase().includes(filterQ)
+                      String(s.college__name || s.college_name || s.institution_name || s.name || s.title || '').toLowerCase().includes(filterQ)
                     )
                   : allSch;
                 return filteredSch.length > 3 ? (

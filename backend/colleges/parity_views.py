@@ -274,12 +274,11 @@ class ParentBatchSubmitView(views.APIView):
                 user=request.user,
                 college_id=col_id,
                 boarding_school_id=bs_id,
-                student_name=it.get('student_name') or student_name,
+                applicant_name=it.get('student_name') or student_name,
                 phone=it.get('phone') or phone,
                 email=it.get('email') or email,
-                program_name=it.get('program_name') or program_name,
+                target_programme=it.get('program_name') or program_name,
                 status='submitted',
-                submitted_at=timezone.now(),
             )
             created.append(app.id)
         AuditLog.objects.create(
@@ -408,9 +407,9 @@ class ParentPrivacyDownloadView(views.APIView):
                 {
                     'id': a.id,
                     'institution': a.college.name if a.college else (a.boarding_school.name if a.boarding_school else ''),
-                    'program_name': a.program_name,
+                    'program_name': a.target_programme,
                     'status': a.status,
-                    'submitted_at': a.submitted_at.isoformat() if a.submitted_at else None,
+                    'submitted_at': a.created_at.isoformat() if a.created_at else None,
                 }
                 for a in InstitutionApplication.objects.filter(user=u).select_related('college', 'boarding_school')
             ],
@@ -609,7 +608,7 @@ class OwnerPlanToggleView(views.APIView):
             )
         SubscriptionHistory.objects.create(
             subscription=sub,
-            institution_name=owner.institution_name,
+            institution_name=owner.organization_name,
             action='plan_switched',
             previous_plan=prev_name,
             new_plan=new_plan.name,
@@ -708,7 +707,7 @@ class SubscriptionLifecycleActionView(views.APIView):
 
         SubscriptionHistory.objects.create(
             subscription=sub,
-            institution_name=sub.owner.institution_name if sub.owner else '',
+            institution_name=sub.owner.organization_name if sub.owner else '',
             action=act_name,
             previous_plan=prev_plan,
             new_plan=prev_plan if action != 'cancel' else 'Cancelled',
@@ -796,7 +795,7 @@ class PaymentRefundView(views.APIView):
         pay.status = 'refunded'
         pay.save(update_fields=['status'])
         SubscriptionHistory.objects.create(
-            institution_name=pay.owner.institution_name if pay.owner else '',
+            institution_name=pay.owner.organization_name if pay.owner else '',
             action='payment_refunded',
             notes=f'Refund ₹{amount} on payment #{pay.id} ({reason})',
             actor=request.user.email or request.user.username,

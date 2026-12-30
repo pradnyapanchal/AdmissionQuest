@@ -167,7 +167,7 @@ export function ProfileReviewsSection({ kind, institutionId, institutionName }: 
         captcha_code: captchaCode,
       });
       setRegOtpSent(true);
-      setRegInfo(res.data?.message || 'OTP sent to your email via Brevo.');
+      setRegInfo(res.data?.message || 'OTP sent to your email.');
     } catch (error: any) {
       setLoginErr(error?.response?.data?.error || 'Could not send OTP. Check email & image code.');
     }

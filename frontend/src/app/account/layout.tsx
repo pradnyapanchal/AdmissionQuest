@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { clearAuthSession, getStoredUser, PortalUser } from '@/lib/api';
+import { api, clearAuthSession, getStoredUser, PortalUser } from '@/lib/api';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 import { NotificationBell } from '@/components/NotificationBell';
 
@@ -68,6 +68,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   const [user, setUser] = useState<PortalUser | null>(null);
   const [ready, setReady] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [themePrefs, setThemePrefs] = useState<{ bg?: string; card?: string; font?: string; accent?: string }>({});
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     overview: true,
     enquiries: true,
@@ -85,7 +86,27 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
     }
     setUser(u);
     setReady(true);
+    api
+      .get('/auth/security-account/')
+      .then((res) => {
+        const prefs = res.data?.appearance_prefs;
+        if (prefs && typeof prefs === 'object') {
+          setThemePrefs(prefs);
+        }
+      })
+      .catch(() => {});
   }, [router]);
+
+  useEffect(() => {
+    const onTheme = (ev: Event) => {
+      const detail = (ev as CustomEvent<Record<string, string>>).detail;
+      if (detail && typeof detail === 'object') {
+        setThemePrefs(detail);
+      }
+    };
+    window.addEventListener('aq-student-theme-changed', onTheme);
+    return () => window.removeEventListener('aq-student-theme-changed', onTheme);
+  }, []);
 
   // Auto-expand the dropdown group containing the current route
   useEffect(() => {
@@ -102,7 +123,19 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   if (!ready) return <PortalLoadingLogo label="Loading Student Portal..." />;
 
   return (
-    <div className="aq-panel-shell min-h-screen bg-[#040d1a] text-slate-100 flex flex-col overflow-x-hidden">
+    <div
+      className="aq-panel-shell min-h-screen bg-[#040d1a] text-slate-100 flex flex-col overflow-x-hidden"
+      style={
+        themePrefs.bg
+          ? ({
+              backgroundColor: themePrefs.bg,
+              color: themePrefs.font || undefined,
+              ['--aq-student-card' as string]: themePrefs.card || undefined,
+              ['--aq-student-accent' as string]: themePrefs.accent || undefined,
+            } as React.CSSProperties)
+          : undefined
+      }
+    >
       <header className="sticky top-0 z-30 min-h-14 bg-[#081938]/95 backdrop-blur border-b border-blue-400/20 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shadow-md">
         <div className="flex items-center gap-2.5 sm:gap-3">
           <button

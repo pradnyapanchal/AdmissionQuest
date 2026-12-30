@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 async function fetchAboutSSR() {
   const origin =
     process.env.NEXT_PUBLIC_API_ORIGIN ||
-    (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8000');
+    (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : 'http://127.0.0.1:8002');
   try {
     const [stRes, edRes] = await Promise.allSettled([
       fetch(`${origin}/api/sections/about-stats/`, { next: { revalidate: 60 } }),

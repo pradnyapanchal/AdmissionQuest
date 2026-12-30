@@ -1022,6 +1022,9 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
                 type="button"
                 onClick={async () => {
                   setThemeAccent(p.id);
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('aq-student-theme-changed', { detail: p }));
+                  }
                   await api.patch('/auth/security-account/', { appearance_prefs: { student_preset: p.id, ...p } }).catch(() => {});
                   setMsg(`Theme preset "${p.name}" saved.`);
                 }}

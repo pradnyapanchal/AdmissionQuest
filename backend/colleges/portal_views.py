@@ -139,6 +139,24 @@ def build_unique_lead_key(lead: CounsellingLead) -> str:
     return f'id:{lead.id}'
 
 
+def _assert_owner_verified_for_user(request):
+    u = request.user
+    if u.is_superuser or u.is_staff:
+        return None
+    owner = resolve_owner_for_user(u)
+    if owner and (owner.status != 'approved' or not owner.is_verified):
+        return _no_store_resp(
+            {
+                'error': 'Your owner account is pending Super Admin verification. Complete your profile and wait for verification to access platform leads.',
+                'verification_required': True,
+                'owner_status': owner.status,
+                'rejection_reason': owner.rejection_reason or '',
+            },
+            status.HTTP_403_FORBIDDEN,
+        )
+    return None
+
+
 def send_dedup_plan_alert(owner, subscription, alert_key: str, title: str, body: str, email_subject: str, email_html: str):
     """Send a bell + email alert once per (owner, subscription, alert_key)."""
     if not owner:
@@ -159,13 +177,23 @@ def send_dedup_plan_alert(owner, subscription, alert_key: str, title: str, body:
                 link='/owner/billing',
             )
             if owner.user.email:
-                from accounts.email_service import send_email_message
-                send_email_message(
+                from accounts.email_service import send_email
+                from accounts.models import EmailSendLog
+                res = send_email(
                     to_email=owner.user.email,
                     subject=email_subject,
-                    html_body=email_html,
-                    text_body=body,
+                    html_content=email_html,
+                    plain_text=body,
+                )
+                EmailSendLog.objects.create(
                     template_key=f'plan_alert_{alert_key}',
+                    template_name=f'Plan Alert ({alert_key})',
+                    to_email=owner.user.email,
+                    subject=email_subject[:255],
+                    status='sent' if res.get('sent') else (res.get('mode') or 'failed'),
+                    provider_mode=str(res.get('provider') or res.get('mode') or 'smtp'),
+                    error=str(res.get('error') or '')[:500],
+                    is_test=False,
                 )
         return True
     except Exception:
@@ -491,7 +519,7 @@ class CampusVisitViewSet(viewsets.ModelViewSet):
         return _no_store_resp(data)
 
     def retrieve(self, request, *args, **kwargs):
-        blocked = self._assert_owner_verified(request)
+        blocked = _assert_owner_verified_for_user(request)
         if blocked:
             return blocked
         instance = self.get_object()
@@ -548,7 +576,7 @@ class InstitutionApplicationViewSet(viewsets.ModelViewSet):
         return _no_store_resp(data)
 
     def retrieve(self, request, *args, **kwargs):
-        blocked = self._assert_owner_verified(request)
+        blocked = _assert_owner_verified_for_user(request)
         if blocked:
             return blocked
         instance = self.get_object()
@@ -741,7 +769,7 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
         clear_aq_request_display_cache()
         from django.core.cache import cache
         from accounts.change_history_views import record_change_and_notify
-        cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         try:
             record_change_and_notify(
                 self.request.user,
@@ -975,7 +1003,7 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         return masked
 
     def retrieve(self, request, *args, **kwargs):
-        blocked = self._assert_owner_verified(request)
+        blocked = _assert_owner_verified_for_user(request)
         if blocked:
             return blocked
         instance = self.get_object()
@@ -1091,7 +1119,7 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                             'school_name': inst_name,
                             'status': stage_pretty,
                             'response_note': instance.notes or f'Status updated to {stage_pretty}',
-                            'profile_url': 'https://admission-quest.vercel.app/account/enquiries',
+                            'profile_url': 'https://www.admissionquest.com/account/enquiries',
                         },
                     )
             except Exception as _upd_err:
@@ -1335,13 +1363,21 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                     body=f'Your enquiry for {inst_name} has been received. Track status updates in My Enquiries.',
                     link='/account/enquiries',
                 )
-            for admin_u in User.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True):
-                UserNotification.objects.create(
-                    user=admin_u,
+            try:
+                from accounts.field_approvals import notify_super_admins
+                notify_super_admins(
                     title=f'New Counselling Lead: {lead.name}',
-                    body=f'{lead.name} enquired for {inst_name} ({lead.stream_interest or lead.city_preference or "General"}).',
+                    body=f'{lead.name} ({lead.phone or "No phone"}) enquired for {inst_name} ({lead.stream_interest or lead.city_preference or "General"}).',
                     link='/super-admin?tab=leads',
+                    dedup_key=f'lead_superadmin:{lead.id}',
+                    event_key='new_enquiry',
+                    send_email_alert=True,
+                    email_subject=f'New Student Enquiry for {inst_name} — {lead.name}',
+                    email_reply_to=(lead.email or '').strip(),
                 )
+            except Exception as exc:
+                print(f'[CRMLeadViewSet super_admin alert error] lead_id={lead.id}: {exc}')
+
             owner_users = set()
             if lead.assigned_owner and lead.assigned_owner.user:
                 owner_users.add(lead.assigned_owner.user)
@@ -1353,6 +1389,8 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                 for reg in InstitutionRegistration.objects.filter(boarding_school_id=lead.boarding_school_id, status='approved').select_related('owner__user'):
                     if reg.owner and reg.owner.user:
                         owner_users.add(reg.owner.user)
+            from accounts.email_service import send_email
+            from accounts.models import EmailSendLog
             for ou in owner_users:
                 UserNotification.objects.create(
                     user=ou,
@@ -1360,6 +1398,35 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                     body=f'New counselling enquiry for {inst_name}. View in Leads CRM.',
                     link='/owner/leads',
                 )
+                if getattr(ou, 'email', ''):
+                    try:
+                        o_subj = f'New Admission Enquiry for {inst_name} — {lead.name}'
+                        o_html = (
+                            f'<h3>New Student Enquiry Received</h3>'
+                            f'<p><strong>Institution:</strong> {inst_name}</p>'
+                            f'<p><strong>Student / Parent:</strong> {lead.name}</p>'
+                            f'<p><strong>Interest / City:</strong> {lead.stream_interest or lead.city_preference or "General"}</p>'
+                            f'<p><a href="https://www.admissionquest.com/owner/leads">Open Leads CRM</a></p>'
+                        )
+                        ores = send_email(
+                            to_email=ou.email,
+                            subject=o_subj,
+                            html_content=o_html,
+                            to_name=ou.first_name or ou.username,
+                            reply_to=(lead.email or '').strip(),
+                        )
+                        EmailSendLog.objects.create(
+                            template_key='owner_new_lead',
+                            template_name='Owner New Enquiry Alert',
+                            to_email=ou.email,
+                            subject=o_subj[:255],
+                            status='sent' if ores.get('sent') else (ores.get('mode') or 'failed'),
+                            provider_mode=str(ores.get('provider') or ores.get('mode') or 'smtp'),
+                            error=str(ores.get('error') or '')[:500],
+                            is_test=False,
+                        )
+                    except Exception:
+                        pass
         except Exception as exc:
             print(f'[CRMLeadViewSet notify error] lead_id={lead.id}: {exc}')
 
@@ -1383,8 +1450,8 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                         'counselor_name': 'AdmissionQuest Counseling Team',
                         'session_date': dj_tz.localdate().strftime('%d %b %Y'),
                         'session_time': 'Within 24 hours',
-                        'meeting_link': 'https://admissionquest.vercel.app/counselling',
-                        'profile_url': 'https://admissionquest.vercel.app',
+                        'meeting_link': 'https://www.admissionquest.com/counselling',
+                        'profile_url': 'https://www.admissionquest.com',
                     },
                 )
             except Exception as exc:
@@ -1536,8 +1603,8 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
             )
 
         gw = (
-            PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner=owner).order_by('-is_default', '-id').first()
-            or PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner__isnull=True).order_by('-is_default', '-id').first()
+            PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner=owner).order_by('-id').first()
+            or PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner__isnull=True).order_by('-id').first()
         )
         key_id = (gw.key_id if gw else '') or os.environ.get('RAZORPAY_KEY_ID', '').strip()
         key_secret = (gw.key_secret if gw else '') or os.environ.get('RAZORPAY_KEY_SECRET', '').strip()
@@ -1606,8 +1673,8 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
             return Response({'error': 'Owner account not found.'}, status=status.HTTP_404_NOT_FOUND)
 
         gw = (
-            PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner=owner).order_by('-is_default', '-id').first()
-            or PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner__isnull=True).order_by('-is_default', '-id').first()
+            PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner=owner).order_by('-id').first()
+            or PaymentGatewayConfig.objects.filter(gateway='razorpay', is_active=True, owner__isnull=True).order_by('-id').first()
         )
         key_secret = (gw.key_secret if gw else '') or os.environ.get('RAZORPAY_KEY_SECRET', '').strip()
         if not key_secret:
@@ -1625,13 +1692,23 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
                         link='/owner/billing',
                     )
                     if owner.user.email:
-                        from accounts.email_service import send_email_message
-                        send_email_message(
+                        from accounts.email_service import send_email
+                        from accounts.models import EmailSendLog
+                        fres = send_email(
                             to_email=owner.user.email,
                             subject='Payment Failed — AdmissionQuest',
-                            html_body=f'<p>Hello {owner.organization_name},</p><p>Your payment attempt for order <strong>{order_id}</strong> failed verification. No plan changes were made.</p>',
-                            text_body=f'Payment attempt for order {order_id} failed verification.',
+                            html_content=f'<p>Hello {owner.organization_name},</p><p>Your payment attempt for order <strong>{order_id}</strong> failed verification. No plan changes were made.</p>',
+                            plain_text=f'Payment attempt for order {order_id} failed verification.',
+                        )
+                        EmailSendLog.objects.create(
                             template_key='payment_failed',
+                            template_name='Payment Verification Failed',
+                            to_email=owner.user.email,
+                            subject='Payment Failed — AdmissionQuest',
+                            status='sent' if fres.get('sent') else (fres.get('mode') or 'failed'),
+                            provider_mode=str(fres.get('provider') or fres.get('mode') or 'smtp'),
+                            error=str(fres.get('error') or '')[:500],
+                            is_test=False,
                             sent_by=request.user,
                         )
             except Exception:
@@ -1922,7 +1999,7 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
                         'transaction_id': str(txn_id),
                         'invoice_number': str(inv.invoice_number),
                         'valid_until': sub.expires_at.strftime('%d %b %Y'),
-                        'profile_url': 'https://admissionquest.vercel.app/owner/billing',
+                        'profile_url': 'https://www.admissionquest.com/owner/billing',
                     },
                     sent_by=request.user,
                 )
@@ -2699,7 +2776,7 @@ class DisplayCountsView(views.APIView):
             fc_sec.content = after_cfg
             fc_sec.save()
             cache.delete('aq_display_counts')
-            cache.delete('aq_homepage_aggregate')
+            cache.delete('aq_homepage_aggregate_v1')
             record_change_and_notify(
                 request.user,
                 'featured_config',
@@ -2802,7 +2879,7 @@ class DisplayCountsView(views.APIView):
             from .serializers import clear_aq_request_display_cache
             cache.delete('aq_display_counts')
             cache.delete('aq_featured_keys')
-            cache.delete('aq_homepage_aggregate')
+            cache.delete('aq_homepage_aggregate_v1')
             clear_aq_request_display_cache()
 
             total_updated = len(col_ids) + len(sch_ids)
@@ -2872,7 +2949,7 @@ class DisplayCountsView(views.APIView):
             sec.content = overrides
             sec.save()
             cache.delete('aq_display_counts')
-            cache.delete('aq_homepage_aggregate')
+            cache.delete('aq_homepage_aggregate_v1')
             record_change_and_notify(
                 request.user,
                 'display_counts',
@@ -2929,7 +3006,7 @@ class DisplayCountsView(views.APIView):
         from .models import InstitutionReview
         cache.delete('aq_display_counts')
         cache.delete('aq_featured_keys')
-        cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         clear_aq_request_display_cache()
 
         after_snap = {
@@ -3022,7 +3099,7 @@ class DisplayCountsView(views.APIView):
         sec.save()
         cache.delete('aq_display_counts')
         cache.delete('aq_featured_keys')
-        cache.delete('aq_homepage_aggregate')
+        cache.delete('aq_homepage_aggregate_v1')
         record_change_and_notify(
             request.user,
             'display_counts',
@@ -3099,10 +3176,12 @@ class AllImportantDatesAPIView(views.APIView):
             c = row.college
             if not c:
                 continue
-            cat_key, cat_label = _classify_cat(row.event_name)
+            ev_label = (row.event or '').strip()
+            cat_key, cat_label = _classify_cat(ev_label)
             st_raw = (row.status or 'upcoming').lower()
             st = 'past' if 'past' in st_raw or 'closed' in st_raw else ('urgent' if 'urgent' in st_raw or 'closing' in st_raw or 'ongoing' in st_raw else 'upcoming')
-            sec = 'management' if 'manage' in (c.stream or '').lower() or 'mba' in (c.stream or '').lower() else 'engineering'
+            streams_txt = ' '.join(str(x) for x in (c.streams or []))
+            sec = 'management' if 'manage' in streams_txt.lower() or 'mba' in streams_txt.lower() or 'management' in (c.sections or []) else 'engineering'
             _add({
                 'id': f'cid-{row.id}',
                 'institution_id': c.id,
@@ -3114,10 +3193,10 @@ class AllImportantDatesAPIView(views.APIView):
                 'state': c.state or '',
                 'category': cat_key,
                 'category_label': cat_label,
-                'title': row.event_name or 'Important Admission Date',
+                'title': ev_label or 'Important Admission Date',
                 'date_text': row.date_text or 'Check schedule',
                 'status': st,
-                'description': f'{c.name} ({c.city or "India"}) — {row.event_name}',
+                'description': f'{c.name} ({c.city or "India"}) — {ev_label or "Admissions Schedule"}',
                 'is_saved': c.id in saved_col_ids,
                 'is_personal': False,
             })
@@ -3125,9 +3204,10 @@ class AllImportantDatesAPIView(views.APIView):
         # 2. CollegeEntranceExam records
         for ex in CollegeEntranceExam.objects.select_related('college').filter(college__status='published')[:200]:
             c = ex.college
-            if not c or not ex.exam_name:
+            if not c or not ex.exam:
                 continue
-            sec = 'management' if 'manage' in (c.stream or '').lower() or 'mba' in (c.stream or '').lower() else 'engineering'
+            streams_txt = ' '.join(str(x) for x in (c.streams or []))
+            sec = 'management' if 'manage' in streams_txt.lower() or 'mba' in streams_txt.lower() or 'management' in (c.sections or []) else 'engineering'
             _add({
                 'id': f'cex-{ex.id}',
                 'institution_id': c.id,
@@ -3139,8 +3219,8 @@ class AllImportantDatesAPIView(views.APIView):
                 'state': c.state or '',
                 'category': 'entrance_exam',
                 'category_label': 'Entrance Exam & Interaction',
-                'title': f'{ex.exam_name} Entrance Exam',
-                'date_text': 'Session 2026-27 Cycle',
+                'title': f'{ex.exam} Entrance Exam',
+                'date_text': ex.date_text or 'Session 2026-27 Cycle',
                 'status': 'upcoming',
                 'description': f'Accepted entrance exam for admission at {c.name}.',
                 'is_saved': c.id in saved_col_ids,
@@ -3150,6 +3230,7 @@ class AllImportantDatesAPIView(views.APIView):
         # 3. BoardingSchool deadlines, urgent_dates, and fee apply_by dates
         for bs in BoardingSchool.objects.filter(status='published').prefetch_related('fees')[:250]:
             is_saved = bs.id in saved_sch_ids
+            boards_lbl = ', '.join(str(b) for b in (bs.boards or [])[:3]) or 'Boarding School'
             if bs.deadline_date:
                 _add({
                     'id': f'bs-dl-{bs.id}',
@@ -3165,7 +3246,7 @@ class AllImportantDatesAPIView(views.APIView):
                     'title': 'Admission Application Deadline',
                     'date_text': bs.deadline_date,
                     'status': 'urgent',
-                    'description': f'Official admission deadline for {bs.name} ({bs.board or "Boarding School"}).',
+                    'description': f'Official admission deadline for {bs.name} ({boards_lbl}).',
                     'is_saved': is_saved,
                     'is_personal': False,
                 })
@@ -3197,6 +3278,7 @@ class AllImportantDatesAPIView(views.APIView):
                 })
             for bf in bs.fees.all():
                 if bf.apply_by and bf.apply_by.strip():
+                    cls_lbl = bf.grade_group or 'All Grades'
                     _add({
                         'id': f'bs-fee-{bf.id}',
                         'institution_id': bs.id,
@@ -3208,10 +3290,10 @@ class AllImportantDatesAPIView(views.APIView):
                         'state': bs.state or '',
                         'category': 'application_deadline',
                         'category_label': 'Application Deadline',
-                        'title': f'Apply By ({bf.class_name})',
+                        'title': f'Apply By ({cls_lbl})',
                         'date_text': bf.apply_by.strip(),
                         'status': 'upcoming',
-                        'description': f'Admission window for {bf.class_name} at {bs.name}.',
+                        'description': f'Admission window for {cls_lbl} at {bs.name}.',
                         'is_saved': is_saved,
                         'is_personal': False,
                     })
@@ -3230,7 +3312,7 @@ class AllImportantDatesAPIView(views.APIView):
                     'title': 'Admissions Open — Session 2026-27',
                     'date_text': 'Open Now',
                     'status': 'open',
-                    'description': f'Accepting enquiries and applications for {bs.grades_offered or "all grades"} ({bs.board or "Boarding School"}).',
+                    'description': f'Accepting enquiries and applications for {bs.grades_offered or "all grades"} ({boards_lbl}).',
                     'is_saved': is_saved,
                     'is_personal': False,
                 })
