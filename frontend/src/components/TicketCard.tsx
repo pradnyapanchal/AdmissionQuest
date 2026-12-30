@@ -206,7 +206,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           >
             ♥
           </button>
-          <h3 className="shrink-0 line-clamp-1 sm:line-clamp-2 text-[#0e2140]">{name}</h3>
+          <h3 className="shrink-0 line-clamp-1 sm:line-clamp-2 text-[#0e2140]" style={{ color: '#0e2140' }}>{name}</h3>
           <p className="lc shrink-0 truncate">
             {city}, {state}
           </p>

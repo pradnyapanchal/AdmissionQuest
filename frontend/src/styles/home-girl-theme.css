@@ -1653,6 +1653,10 @@ body.aq-home-light .bc:hover {
   transform: none !important;
   transition: none !important;
 }
+.aq-listing-root .tk-i h3,
+.aq-listing-root .tk-i h4 {
+  color: #0e2140 !important;
+}
 /* Stack listing cards cleanly on mobile so text is never squeezed into a narrow strip */
 @media (max-width: 640px) {
   .aq-listing-root .tk,
