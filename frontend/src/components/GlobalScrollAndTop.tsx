@@ -23,7 +23,7 @@ function captureSectionScroll(): SavedScrollState {
   let bestOffset = 0;
   for (let i = 0; i < sections.length; i += 1) {
     const el = sections[i];
-    if (!el.id) continue;
+    if (!el || !el.id) continue;
     const r = el.getBoundingClientRect();
     if (r.height < 24) continue;
     if (r.top <= probeY && r.bottom > probeY) {

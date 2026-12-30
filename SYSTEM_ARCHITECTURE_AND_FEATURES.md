@@ -156,24 +156,20 @@ Restart the Django server (`python manage.py runserver 127.0.0.1:8000`) after sa
 NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api
 ```
 
-#### C. Render (Backend Production)
-1. Open your **Render Dashboard** -> select the **AdmissionQuest Django Backend** Web Service.
-2. Go to **Environment** -> **Add Environment Variable**:
-   - `DATABASE_URL` = your PostgreSQL connection string
+#### C. Hostinger VPS (Backend Production — Gunicorn)
+1. Configure `backend/.env` on `/opt/development/developers/Pradnya/AdmissionQuest/backend/.env`:
+   - `DATABASE_URL` = local PostgreSQL connection string
    - `SECRET_KEY` = strong random production secret
    - `DEBUG` = `False`
-   - `ALLOWED_HOSTS` = `your-backend.onrender.com`
-   - `CORS_ALLOWED_ORIGINS` = `https://your-frontend.vercel.app`
-   - `BREVO_API_KEY` = `xkeysib-...`
-   - `BREVO_SENDER_EMAIL` = `noreply@yourdomain.com`
-   - `BREVO_SENDER_NAME` = `AdmissionQuest`
-3. Click **Save Changes** (Render automatically redeploys with live Brevo email delivery).
+   - `ALLOWED_HOSTS` = `localhost,127.0.0.1,admissionquest.com,www.admissionquest.com,191.215.52.117`
+   - `CORS_ALLOWED_ORIGINS` = `https://admissionquest.com,https://www.admissionquest.com`
+   - `SMTP` credentials can be managed directly inside Super Admin Email Studio (`smtp.gmail.com` / Domain SMTP).
+2. Restart Gunicorn on port `8002`.
 
-#### D. Vercel (Frontend Production)
-1. Open your **Vercel Dashboard** -> select the **AdmissionQuest Frontend** project.
-2. Go to **Settings** -> **Environment Variables** and set:
-   - `NEXT_PUBLIC_API_URL` = `https://your-backend.onrender.com/api`
-3. Redeploy after saving. (Keep `BREVO_API_KEY` strictly on the Django backend — never put secret API keys in `NEXT_PUBLIC_*`.)
+#### D. Hostinger VPS (Frontend Production — Next.js + Nginx)
+1. Configure `frontend/.env.local` on `/opt/development/developers/Pradnya/AdmissionQuest/frontend/.env.local`:
+   - `NEXT_PUBLIC_API_ORIGIN` = `http://127.0.0.1:8002`
+2. Run `npm run build` and start Next.js on port `3002` behind Nginx SSL (`https://www.admissionquest.com`).
 
 ---
 
