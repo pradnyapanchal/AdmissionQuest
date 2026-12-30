@@ -1053,16 +1053,26 @@ class CounsellingLeadViewSet(viewsets.ModelViewSet):
         if getattr(lead, 'email', ''):
             try:
                 from django.utils import timezone as dj_tz
+                from accounts.email_service import (
+                    get_channel_counsellor_emails,
+                    resolve_aq_counselling_channel,
+                    send_email,
+                )
                 from accounts.email_templates_service import send_templated_email
-                tpl_key = (
-                    'counseling_booked'
-                    if (getattr(lead, 'college_id', None) or getattr(lead, 'boarding_school_id', None))
-                    else 'homepage_counseling_success'
+                is_prof = bool(getattr(lead, 'college_id', None) or getattr(lead, 'boarding_school_id', None))
+                tpl_key = 'counseling_booked' if is_prof else 'homepage_counseling_success'
+                chan_key = resolve_aq_counselling_channel(
+                    college=getattr(lead, 'college', None),
+                    boarding_school=getattr(lead, 'boarding_school', None),
+                    stream=getattr(lead, 'stream_interest', '') or '',
+                    source_page=getattr(lead, 'source', '') or '',
+                    is_profile=is_prof,
                 )
                 send_templated_email(
                     key=tpl_key,
                     to_email=lead.email,
                     to_name=lead.name,
+                    channel=chan_key,
                     context={
                         'student_name': lead.name,
                         'college_name': inst_name,
@@ -1073,5 +1083,24 @@ class CounsellingLeadViewSet(viewsets.ModelViewSet):
                         'profile_url': 'https://www.admissionquest.com',
                     },
                 )
+                lead_low = (lead.email or '').strip().lower()
+                for c_email in get_channel_counsellor_emails(chan_key):
+                    if c_email.lower() == lead_low:
+                        continue
+                    try:
+                        send_email(
+                            to_email=c_email,
+                            subject=f'[{chan_key.replace("_", " ").title()} Desk] New Lead for {inst_name} — {lead.name}',
+                            html_content=(
+                                f'<h3>Counselling Lead ({chan_key})</h3>'
+                                f'<p><strong>Institution:</strong> {inst_name}</p>'
+                                f'<p><strong>Student / Parent:</strong> {lead.name}</p>'
+                                f'<p><strong>Contact:</strong> {lead.phone or "N/A"} | {lead.email}</p>'
+                            ),
+                            reply_to=lead.email.strip(),
+                            channel=chan_key,
+                        )
+                    except Exception:
+                        pass
             except Exception as exc:
                 print(f'[CounsellingLeadViewSet email error] lead_id={lead.id}: {exc}')

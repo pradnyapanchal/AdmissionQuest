@@ -17,7 +17,14 @@ from rest_framework.views import APIView
 
 from sections.models import HomepageSection
 
-from .email_service import _provider_config, get_email_provider_status, send_email
+from .email_service import (
+    _provider_config,
+    get_email_provider_status,
+    get_mail_channels,
+    public_mail_channels_list,
+    save_mail_channels,
+    send_email,
+)
 from .email_templates_service import wrap_email_layout
 from .models import (
     AuditLog,
@@ -260,6 +267,7 @@ class EmailDirectSendView(APIView):
         subject = (request.data.get('subject') or '').strip()
         message = (request.data.get('message') or '').strip()
         reply_to = (request.data.get('reply_to') or '').strip()
+        channel = (request.data.get('channel') or '').strip().lower()
         if not to_email or '@' not in to_email:
             return Response({'error': 'Valid recipient email is required.'}, status=status.HTTP_400_BAD_REQUEST)
         if not subject or not message:
@@ -268,35 +276,40 @@ class EmailDirectSendView(APIView):
         escaped = html_lib.escape(message).replace('\n\n', '</p><p style="margin:0 0 12px;line-height:1.6;">').replace('\n', '<br/>')
         inner_html = f'<div style="color:#0f172a;font-size:14px;line-height:1.6;"><p style="margin:0 0 12px;">{escaped}</p></div>'
         full_html = wrap_email_layout(inner_html, width='600px')
-        res = send_email(
-            to_email=to_email,
-            subject=subject,
-            html_content=full_html,
-            plain_text=message,
-            reply_to=reply_to,
-        )
+        send_kwargs: Dict[str, Any] = {
+            'to_email': to_email,
+            'subject': subject,
+            'html_content': full_html,
+            'plain_text': message,
+            'reply_to': reply_to,
+        }
+        if channel:
+            send_kwargs['channel'] = channel
+        res = send_email(**send_kwargs)
+        eff_cfg = _provider_config(channel=channel)
         EmailSendLog.objects.create(
-            template_key='direct_admin_reply',
-            template_name='Super Admin Direct / Reply',
+            template_key=f'direct_admin_reply:{channel}' if channel else 'direct_admin_reply',
+            template_name=f"Super Admin Direct ({eff_cfg.get('channel_label')})" if channel else 'Super Admin Direct / Reply',
             to_email=to_email,
             subject=subject[:255],
             status='sent' if res.get('sent') else (res.get('mode') or 'failed'),
             provider_mode=str(res.get('provider') or res.get('mode') or 'none'),
             error=str(res.get('error') or '')[:500],
             is_test=False,
-            context_preview={'reply_to': reply_to[:120], 'preview': message[:140]},
+            context_preview={'channel': channel or 'global', 'reply_to': reply_to[:120], 'preview': message[:140]},
             sent_by=request.user,
         )
         if not res.get('sent'):
             return Response({'sent': False, 'error': res.get('error') or 'Delivery failed'}, status=status.HTTP_502_BAD_GATEWAY)
-        return Response({'sent': True, 'provider': res.get('provider'), 'sender_email': _provider_config()['sender_email']})
+        return Response({'sent': True, 'provider': res.get('provider'), 'sender_email': eff_cfg['sender_email'], 'channel': channel or 'global'})
 
 
 class EmailInboxPreviewView(APIView):
     permission_classes = [IsSuperAdminOrStaff]
 
     def get(self, request):
-        cfg = _provider_config()
+        channel = (request.query_params.get('channel') or '').strip().lower()
+        cfg = _provider_config(channel=channel)
         host = (cfg.get('pop3_host') or '').strip()
         port = int(cfg.get('pop3_port') or 995)
         user = (cfg.get('smtp_user') or '').strip()
@@ -390,3 +403,71 @@ class EmailDbCleanupView(APIView):
             )
         stats = get_db_storage_stats(pol)
         return Response({'ok': True, 'policy': pol, 'freed': freed, **stats})
+
+
+class EmailChannelsView(APIView):
+    permission_classes = [IsSuperAdminOrStaff]
+
+    def get(self, request):
+        return Response({
+            'channels': public_mail_channels_list(),
+            'global_provider': get_email_provider_status(),
+        })
+
+    def post(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        save_mail_channels(data)
+        AuditLog.objects.create(
+            actor=request.user,
+            action='update_email_channels',
+            target_type='MailChannels',
+            target_id='mail_channels_v1',
+            details={'keys': [c['key'] for c in get_mail_channels()]},
+        )
+        return Response({
+            'ok': True,
+            'channels': public_mail_channels_list(),
+            'global_provider': get_email_provider_status(),
+        })
+
+
+class EmailChannelTestView(APIView):
+    permission_classes = [IsSuperAdminOrStaff]
+
+    def post(self, request):
+        channel = (request.data.get('channel') or '').strip().lower()
+        to_email = (request.data.get('to_email') or '').strip()
+        if not to_email or '@' not in to_email:
+            return Response({'error': 'Valid recipient email is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        cfg = _provider_config(channel=channel)
+        subj = f"[{cfg.get('channel_label') or 'AdmissionQuest'}] Mailbox Channel Test"
+        html_body = wrap_email_layout(
+            f"<h3 style='margin:0 0 10px;'>Channel Test: {html_lib.escape(cfg.get('channel_label') or 'Global')}</h3>"
+            f"<p><strong>From:</strong> {html_lib.escape(cfg['sender_name'])} &lt;{html_lib.escape(cfg['sender_email'])}&gt;</p>"
+            f"<p><strong>SMTP Host:</strong> {html_lib.escape(cfg['smtp_host'] or 'not set')}:{cfg['smtp_port']}</p>"
+            f"<p><strong>Counsellor Desk Inboxes:</strong> {html_lib.escape(', '.join(cfg.get('counsellor_emails') or []) or 'Global Super Admin only')}</p>",
+            width='600px',
+        )
+        send_kwargs: Dict[str, Any] = {
+            'to_email': to_email,
+            'subject': subj,
+            'html_content': html_body,
+            'plain_text': f"Channel test from {cfg['sender_email']} via {cfg['smtp_host']}",
+            'reply_to': cfg.get('reply_to_email') or '',
+        }
+        if channel:
+            send_kwargs['channel'] = channel
+        res = send_email(**send_kwargs)
+        EmailSendLog.objects.create(
+            template_key=f'channel_test:{channel}' if channel else 'channel_test',
+            template_name=f"Channel Test ({cfg.get('channel_label') or 'Global'})",
+            to_email=to_email,
+            subject=subj[:255],
+            status='sent' if res.get('sent') else (res.get('mode') or 'failed'),
+            provider_mode=str(res.get('provider') or res.get('mode') or 'none'),
+            error=str(res.get('error') or '')[:500],
+            is_test=True,
+            context_preview={'channel': channel or 'global', 'sender_email': cfg['sender_email']},
+            sent_by=request.user,
+        )
+        return Response({'ok': bool(res.get('sent')), 'result': res, 'sender_email': cfg['sender_email'], 'channel': channel or 'global'})

@@ -1389,8 +1389,20 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                 for reg in InstitutionRegistration.objects.filter(boarding_school_id=lead.boarding_school_id, status='approved').select_related('owner__user'):
                     if reg.owner and reg.owner.user:
                         owner_users.add(reg.owner.user)
-            from accounts.email_service import send_email
+            from accounts.email_service import (
+                get_channel_counsellor_emails,
+                resolve_aq_counselling_channel,
+                send_email,
+            )
             from accounts.models import EmailSendLog
+            chan_key = resolve_aq_counselling_channel(
+                college=getattr(lead, 'college', None),
+                boarding_school=getattr(lead, 'boarding_school', None),
+                stream=getattr(lead, 'stream_interest', '') or '',
+                source_page=getattr(lead, 'source', '') or '',
+                is_profile=bool(is_profile),
+            )
+            notified_emails = set()
             for ou in owner_users:
                 UserNotification.objects.create(
                     user=ou,
@@ -1414,7 +1426,9 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                             html_content=o_html,
                             to_name=ou.first_name or ou.username,
                             reply_to=(lead.email or '').strip(),
+                            channel=chan_key,
                         )
+                        notified_emails.add(ou.email.strip().lower())
                         EmailSendLog.objects.create(
                             template_key='owner_new_lead',
                             template_name='Owner New Enquiry Alert',
@@ -1427,6 +1441,41 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
                         )
                     except Exception:
                         pass
+            lead_email_low = (getattr(lead, 'email', '') or '').strip().lower()
+            for c_email in get_channel_counsellor_emails(chan_key):
+                if c_email.lower() in notified_emails or c_email.lower() == lead_email_low:
+                    continue
+                try:
+                    c_subj = f'[{chan_key.replace("_", " ").title()} Desk] New Lead for {inst_name} — {lead.name}'
+                    c_html = (
+                        f'<h3>Dedicated Stream Lead Alert ({chan_key})</h3>'
+                        f'<p><strong>Institution:</strong> {inst_name}</p>'
+                        f'<p><strong>Student / Parent:</strong> {lead.name}</p>'
+                        f'<p><strong>Phone / Email:</strong> {lead.phone or "N/A"} | {lead.email or "N/A"}</p>'
+                        f'<p><strong>Stream / City:</strong> {lead.stream_interest or "General"} — {lead.city_preference or "India"}</p>'
+                        f'<p><a href="https://www.admissionquest.com/super-admin?tab=leads">Open Super Admin Leads</a></p>'
+                    )
+                    cres = send_email(
+                        to_email=c_email,
+                        subject=c_subj,
+                        html_content=c_html,
+                        to_name='Counselling Desk',
+                        reply_to=(lead.email or '').strip(),
+                        channel=chan_key,
+                    )
+                    notified_emails.add(c_email.lower())
+                    EmailSendLog.objects.create(
+                        template_key=f'counsellor_lead_alert:{chan_key}',
+                        template_name=f'Counsellor Alert ({chan_key})',
+                        to_email=c_email,
+                        subject=c_subj[:255],
+                        status='sent' if cres.get('sent') else (cres.get('mode') or 'failed'),
+                        provider_mode=str(cres.get('provider') or cres.get('mode') or 'smtp'),
+                        error=str(cres.get('error') or '')[:500],
+                        is_test=False,
+                    )
+                except Exception:
+                    pass
         except Exception as exc:
             print(f'[CRMLeadViewSet notify error] lead_id={lead.id}: {exc}')
 
@@ -1434,16 +1483,25 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
         if getattr(lead, 'email', ''):
             try:
                 from django.utils import timezone as dj_tz
+                from accounts.email_service import resolve_aq_counselling_channel
                 from accounts.email_templates_service import send_templated_email
                 tpl_key = (
                     'counseling_booked'
                     if (getattr(lead, 'college_id', None) or getattr(lead, 'boarding_school_id', None))
                     else 'homepage_counseling_success'
                 )
+                chan_key = resolve_aq_counselling_channel(
+                    college=getattr(lead, 'college', None),
+                    boarding_school=getattr(lead, 'boarding_school', None),
+                    stream=getattr(lead, 'stream_interest', '') or '',
+                    source_page=getattr(lead, 'source', '') or '',
+                    is_profile=bool(is_profile),
+                )
                 send_templated_email(
                     key=tpl_key,
                     to_email=lead.email,
                     to_name=lead.name,
+                    channel=chan_key,
                     context={
                         'student_name': lead.name,
                         'college_name': inst_name,

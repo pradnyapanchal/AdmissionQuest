@@ -180,3 +180,83 @@ class EmailInfraWorkflowTests(TestCase):
         payload = smap.json()
         for key in ('colleges', 'boarding_schools', 'seo_pages', 'blogs', 'top_lists'):
             self.assertIn(key, payload)
+
+    @patch('accounts.email_infra_views.send_email')
+    def test_multi_channel_crud_masking_resolution_and_channel_send(self, mock_infra_send):
+        from types import SimpleNamespace
+        from accounts.email_service import (
+            _provider_config,
+            resolve_aq_counselling_channel,
+        )
+
+        mock_infra_send.return_value = {'sent': True, 'mode': 'smtp', 'provider': 'smtp', 'sender_email': 'engineering@admissionquest.com'}
+
+        # 1. Default channels load cleanly
+        g_res = self.client.get('/api/auth/email-channels/')
+        self.assertEqual(g_res.status_code, 200, g_res.content)
+        keys = [c['key'] for c in g_res.json().get('channels', [])]
+        for expected in ('general', 'engineering', 'management', 'boarding', 'profile_counselling', 'owners', 'otp_auth'):
+            self.assertIn(expected, keys)
+
+        # 2. Save custom SMTP + counsellor desk emails on engineering channel (masks password)
+        secret_pw = 'MailcowEngSecret99!'
+        p_res = self.client.post(
+            '/api/auth/email-channels/',
+            {
+                'channel': {
+                    'key': 'engineering',
+                    'label': 'Engineering Counselling',
+                    'enabled': True,
+                    'sender_name': 'AQ Engineering Desk',
+                    'sender_email': 'engineering@admissionquest.com',
+                    'reply_to_email': 'engineering@admissionquest.com',
+                    'counsellor_emails': ['eng.desk@admissionquest.com', 'btech.lead@admissionquest.com'],
+                    'smtp_mode': 'custom',
+                    'provider_mode': 'smtp',
+                    'smtp_host': 'mail.admissionquest.com',
+                    'smtp_port': 587,
+                    'smtp_user': 'engineering@admissionquest.com',
+                    'smtp_pass': secret_pw,
+                    'pop3_host': 'mail.admissionquest.com',
+                    'pop3_port': 995,
+                }
+            },
+            format='json',
+        )
+        self.assertEqual(p_res.status_code, 200, p_res.content)
+        self.assertNotIn(secret_pw, str(p_res.json()))
+        eng_item = next(c for c in p_res.json()['channels'] if c['key'] == 'engineering')
+        self.assertTrue(eng_item['has_smtp_password'])
+        self.assertEqual(eng_item['sender_email'], 'engineering@admissionquest.com')
+        self.assertEqual(eng_item['counsellor_emails'], ['eng.desk@admissionquest.com', 'btech.lead@admissionquest.com'])
+
+        # 3. Verify _provider_config resolves channel overrides + resolution helper maps streams properly
+        cfg = _provider_config(channel='engineering')
+        self.assertEqual(cfg['smtp_host'], 'mail.admissionquest.com')
+        self.assertEqual(cfg['sender_email'], 'engineering@admissionquest.com')
+        self.assertEqual(resolve_aq_counselling_channel(college=SimpleNamespace(category='Engineering', stream='B.Tech', name='IIT')), 'engineering')
+        self.assertEqual(resolve_aq_counselling_channel(college=SimpleNamespace(category='Management', stream='MBA', name='IIM')), 'management')
+        self.assertEqual(resolve_aq_counselling_channel(boarding_school=SimpleNamespace(name='Doon')), 'boarding')
+        self.assertEqual(resolve_aq_counselling_channel(is_profile=True), 'profile_counselling')
+        self.assertEqual(resolve_aq_counselling_channel(), 'general')
+
+        # 4. Channel test send & Direct send with channel
+        t_res = self.client.post(
+            '/api/auth/email-channels/test/',
+            {'channel': 'engineering', 'to_email': 'qa@example.com'},
+            format='json',
+        )
+        self.assertEqual(t_res.status_code, 200, t_res.content)
+        self.assertEqual(mock_infra_send.call_args.kwargs.get('channel'), 'engineering')
+
+        # 5. Add & delete a custom channel
+        add_res = self.client.post(
+            '/api/auth/email-channels/',
+            {'channel': {'key': 'medical_neet', 'label': 'Medical Desk', 'sender_email': 'medical@admissionquest.com'}},
+            format='json',
+        )
+        self.assertEqual(add_res.status_code, 200)
+        self.assertTrue(any(c['key'] == 'medical_neet' for c in add_res.json()['channels']))
+        del_res = self.client.post('/api/auth/email-channels/', {'delete_key': 'medical_neet'}, format='json')
+        self.assertEqual(del_res.status_code, 200)
+        self.assertFalse(any(c['key'] == 'medical_neet' for c in del_res.json()['channels']))

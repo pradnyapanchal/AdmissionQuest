@@ -53,6 +53,8 @@ from .security_team_views import (
 )
 from .email_template_views import EmailTemplateViewSet, EmailSendLogViewSet
 from .email_infra_views import (
+    EmailChannelsView,
+    EmailChannelTestView,
     EmailDbCleanupView,
     EmailDirectSendView,
     EmailDnsHealthView,
@@ -147,5 +149,7 @@ urlpatterns = [
     path('email-direct-send/', EmailDirectSendView.as_view(), name='email_direct_send'),
     path('email-inbox-preview/', EmailInboxPreviewView.as_view(), name='email_inbox_preview'),
     path('email-db-cleanup/', EmailDbCleanupView.as_view(), name='email_db_cleanup'),
+    path('email-channels/', EmailChannelsView.as_view(), name='email_channels'),
+    path('email-channels/test/', EmailChannelTestView.as_view(), name='email_channel_test'),
     path('', include(router.urls)),
 ]
