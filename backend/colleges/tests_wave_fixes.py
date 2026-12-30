@@ -55,6 +55,7 @@ class AdmissionQuestWaveFixesTests(TestCase):
 
     def test_clean_directory_pollutions_and_facets(self):
         bs = BoardingSchool.objects.create(
+            canonical_key='polluted-wave-school',
             name='Polluted Wave School',
             slug='polluted-wave-school',
             city='Pune',
@@ -65,14 +66,15 @@ class AdmissionQuestWaveFixesTests(TestCase):
             status='published',
         )
         col = College.objects.create(
+            canonical_key='polluted-wave-college',
             name='Polluted Wave College',
             slug='polluted-wave-college',
             city='Pune',
             state='Maharashtra',
-            fees_display='125000',
+            fee_label='125000',
             status='published',
         )
-        CollegeCourse.objects.create(college=col, name='Course 1', degree='12345')
+        CollegeCourse.objects.create(college=col, degree='12345', specialization='Finance')
 
         out = StringIO()
         call_command('clean_directory_pollutions', stdout=out)
@@ -86,7 +88,7 @@ class AdmissionQuestWaveFixesTests(TestCase):
 
         f_col = self.client.get('/api/colleges/facets/')
         self.assertEqual(f_col.status_code, 200)
-        self.assertNotIn('125000', f_col.data.get('fees', []))
+        self.assertNotIn('12345', f_col.data.get('degrees', []))
 
         f_bs = self.client.get('/api/boarding-schools/facets/')
         self.assertEqual(f_bs.status_code, 200)
