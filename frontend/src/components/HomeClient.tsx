@@ -83,7 +83,13 @@ export const HomeClient: React.FC<{
   const [budgetBoardFilter, setBudgetBoardFilter] = useState('');
   const [budgetGenderFilter, setBudgetGenderFilter] = useState('');
   const [budgetCategoryFilter, setBudgetCategoryFilter] = useState('');
-  useEffect(() => { setBudgetBoardFilter(''); }, [budgetTab]);
+  const prevBudgetTabRef = React.useRef<SectionTab>('management');
+  useEffect(() => {
+    if (prevBudgetTabRef.current !== budgetTab) {
+      prevBudgetTabRef.current = budgetTab;
+      setBudgetBoardFilter('');
+    }
+  }, [budgetTab]);
   const [searchQ, setSearchQ] = useState('');
   const [searchSec, setSearchSec] = useState<SectionTab>('management');
   const [leadForm, setLeadForm] = useState({ name: '', phone: '', email: '', stream_interest: 'Management Colleges' });
@@ -134,6 +140,8 @@ export const HomeClient: React.FC<{
 
   const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
+  const uiHydratedRef = React.useRef(false);
+
   useIsoLayoutEffect(() => {
     document.body.classList.add('aq-home-light');
     if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
@@ -141,11 +149,67 @@ export const HomeClient: React.FC<{
     }
     try {
       sessionStorage.setItem('aq_in_app', '1');
+      const raw = sessionStorage.getItem('aq_home_ui_state_v1');
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s.featTab) setFeatTab(s.featTab);
+        if (s.recTab) setRecTab(s.recTab);
+        if (s.rankTab) setRankTab(s.rankTab);
+        if (s.locTab) setLocTab(s.locTab);
+        if (s.budgetTab) {
+          prevBudgetTabRef.current = s.budgetTab;
+          setBudgetTab(s.budgetTab);
+        }
+        if (s.eligChoice) setEligChoice(s.eligChoice);
+        if (typeof s.budgetFilter === 'string') setBudgetFilter(s.budgetFilter);
+        if (typeof s.budgetBoardFilter === 'string') setBudgetBoardFilter(s.budgetBoardFilter);
+        if (typeof s.budgetGenderFilter === 'string') setBudgetGenderFilter(s.budgetGenderFilter);
+        if (typeof s.budgetCategoryFilter === 'string') setBudgetCategoryFilter(s.budgetCategoryFilter);
+        if (typeof s.showAllScholarships === 'boolean') setShowAllScholarships(s.showAllScholarships);
+        if (typeof s.activeJourneyStep === 'number') setActiveJourneyStep(s.activeJourneyStep);
+      }
     } catch {}
+    uiHydratedRef.current = true;
     return () => {
       document.body.classList.remove('aq-home-light');
     };
   }, []);
+
+  useEffect(() => {
+    if (!uiHydratedRef.current) return;
+    try {
+      sessionStorage.setItem(
+        'aq_home_ui_state_v1',
+        JSON.stringify({
+          featTab,
+          recTab,
+          rankTab,
+          locTab,
+          budgetTab,
+          eligChoice,
+          budgetFilter,
+          budgetBoardFilter,
+          budgetGenderFilter,
+          budgetCategoryFilter,
+          showAllScholarships,
+          activeJourneyStep,
+        })
+      );
+    } catch {}
+  }, [
+    featTab,
+    recTab,
+    rankTab,
+    locTab,
+    budgetTab,
+    eligChoice,
+    budgetFilter,
+    budgetBoardFilter,
+    budgetGenderFilter,
+    budgetCategoryFilter,
+    showAllScholarships,
+    activeJourneyStep,
+  ]);
 
   useEffect(() => {
     document.body.classList.add('aq-home-light');
@@ -188,40 +252,10 @@ export const HomeClient: React.FC<{
       if (!cancelled) tryInit();
     });
 
-    const restoreScrollIfReturning = () => {
-      try {
-        const shouldRestore = sessionStorage.getItem('aq_home_restore_scroll') === '1';
-        const savedY = Number(sessionStorage.getItem('aq_home_scroll_y') || 0);
-        if (shouldRestore && savedY > 0) {
-          sessionStorage.removeItem('aq_home_restore_scroll');
-          requestAnimationFrame(() => {
-            window.scrollTo({ top: savedY, behavior: 'auto' });
-            revealVisible(120);
-          });
-        }
-      } catch {}
-    };
-    restoreScrollIfReturning();
-
-    const saveScrollOnLinkClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      const link = target?.closest?.('a[href]');
-      if (!link) return;
-      const href = link.getAttribute('href') || '';
-      if (href.startsWith('/') && !href.startsWith('/#')) {
-        try {
-          sessionStorage.setItem('aq_home_scroll_y', String(window.scrollY || 0));
-          sessionStorage.setItem('aq_home_restore_scroll', '1');
-        } catch {}
-      }
-    };
-    document.addEventListener('click', saveScrollOnLinkClick, true);
-
     const onRestore = (ev?: Event) => {
       if (ev && ev.type === 'pageshow' && !(ev as PageTransitionEvent).persisted) return;
       if (cancelled || document.hidden) return;
       document.body.classList.add('aq-home-light');
-      restoreScrollIfReturning();
       setTimeout(() => {
         if (cancelled || document.hidden) return;
         document.body.classList.add('aq-home-light');
@@ -286,7 +320,6 @@ export const HomeClient: React.FC<{
       document.removeEventListener('click', onMarqueeTouchOrClick, true);
       document.removeEventListener('pointerover', onMarqueePointerOver, true);
       document.removeEventListener('pointerout', onMarqueePointerOut, true);
-      document.removeEventListener('click', saveScrollOnLinkClick, true);
       window.removeEventListener('popstate', onRestore);
       window.removeEventListener('pageshow', onRestore);
       document.removeEventListener('visibilitychange', onRestore);

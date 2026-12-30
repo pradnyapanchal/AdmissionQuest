@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 type SolarPlanetKind =
   | 'mercury'
@@ -76,7 +76,7 @@ export const MobileGalaxyOverlay: React.FC = () => {
 
     const resize = () => {
       const r = cv.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       W = Math.max(1, r.width);
       H = Math.max(1, r.height);
       cv.width = Math.round(W * dpr);
@@ -314,19 +314,9 @@ export const MobileGalaxyOverlay: React.FC = () => {
 export const ExactHeroBackdrop: React.FC = () => {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [isDesktopViewport, setIsDesktopViewport] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mql = window.matchMedia('(min-width: 768px)');
-    const sync = () => setIsDesktopViewport(mql.matches);
-    sync();
-    mql.addEventListener('change', sync);
-    return () => mql.removeEventListener('change', sync);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.innerWidth < 768) return;
+    if (typeof window !== 'undefined' && window.innerWidth <= 960) return;
     const host = hostRef.current;
     const cv = canvasRef.current;
     if (!host || !cv) return;
@@ -350,7 +340,7 @@ export const ExactHeroBackdrop: React.FC = () => {
 
     const resize = () => {
       const r = cv.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       W = Math.max(1, r.width);
       H = Math.max(1, r.height);
       cv.width = Math.round(W * dpr);
@@ -1179,17 +1169,20 @@ export const ExactHeroBackdrop: React.FC = () => {
 
   return (
     <div ref={hostRef} className="aq-exact-hero-bg" aria-hidden="true">
-      {/* Layer 0: Seamless Pure Sky Base (rendered only on tablet/desktop viewports) */}
-      {isDesktopViewport && (
+      {/* Layer 0: Seamless Pure Sky Base (instant SSR on desktop, 0 bytes downloaded on <=960px) */}
+      <picture>
+        <source media="(min-width: 961px)" srcSet="/hero/base.webp" />
         <img
           className="aq-exact-base-img"
-          src="/hero/base.webp"
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
           alt=""
           width={1024}
           height={402}
+          loading="eager"
+          fetchPriority="high"
           decoding="async"
         />
-      )}
+      </picture>
 
       {/* Layer 1: Visible Animated Sky Waves, Dashed Trails & Crisp Vector Icons (Strictly Behind Girl) */}
       <svg
@@ -1353,21 +1346,42 @@ export const ExactHeroBackdrop: React.FC = () => {
         </g>
       </svg>
 
-      {/* Layer 2 & 2.5: Foreground Girl & Swaying Foliage (rendered only on tablet/desktop viewports) */}
-      {isDesktopViewport && (
-        <>
-          <img
-            className="aq-girl-fg-img"
-            src="/hero/girl-fg.webp"
-            alt=""
-            width={2048}
-            height={804}
-            decoding="async"
-          />
-          <img className="aq-sway-leaf aq-sway-leaf-l" src="/hero/leaves-left.webp" alt="" width={2048} height={804} decoding="async" />
-          <img className="aq-sway-leaf aq-sway-leaf-r" src="/hero/leaves-right.webp" alt="" width={2048} height={804} decoding="async" />
-        </>
-      )}
+      {/* Layer 2 & 2.5: Foreground Girl & Swaying Foliage (instant SSR on desktop, 0 bytes on <=960px) */}
+      <picture>
+        <source media="(min-width: 961px)" srcSet="/hero/girl-fg.webp" />
+        <img
+          className="aq-girl-fg-img"
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          alt=""
+          width={2048}
+          height={804}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+        />
+      </picture>
+      <picture>
+        <source media="(min-width: 961px)" srcSet="/hero/leaves-left.webp" />
+        <img
+          className="aq-sway-leaf aq-sway-leaf-l"
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          alt=""
+          width={2048}
+          height={804}
+          decoding="async"
+        />
+      </picture>
+      <picture>
+        <source media="(min-width: 961px)" srcSet="/hero/leaves-right.webp" />
+        <img
+          className="aq-sway-leaf aq-sway-leaf-r"
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          alt=""
+          width={2048}
+          height={804}
+          decoding="async"
+        />
+      </picture>
 
       {/* Layer 3: Subtle Book Aura + Pixel-Locked Galaxy Hair Canvas (All 9 Solar System Bodies + 2 Rockets) */}
       <div className="aq-book-aura" />

@@ -29,8 +29,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <meta name="theme-color" content="#040d1a" />
-        <link rel="preload" as="image" href="/hero/girl-mobile.webp" media="(max-width: 767px)" fetchPriority="high" />
-        <link rel="preload" as="image" href="/hero/girl-fg.webp" media="(min-width: 768px)" fetchPriority="high" />
+        <link rel="preload" as="image" href="/hero/girl-mobile.webp" media="(max-width: 960px)" fetchPriority="high" />
+        <link rel="preload" as="image" href="/hero/girl-fg.webp" media="(min-width: 961px)" fetchPriority="high" />
         <link
           id="aq-gfonts"
           href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:wght@400;600;700&display=swap"

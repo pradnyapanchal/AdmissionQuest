@@ -197,13 +197,13 @@
       }
       var cv = document.createElement('canvas'); cv.id = 'aq-wf'; cv.setAttribute('aria-hidden', 'true');
       var cx = cv.getContext('2d'); if (!cx) return;
-      var W = 0, H = 0, D = 1, S = [], topY = 0, botY = 0, y0 = 0, t0 = performance.now(), alive = true, rafId = 0, initRaf = 0;
+      var W = 0, H = 0, D = 1, S = [], topY = 0, botY = 0, y0 = 0, t0 = performance.now(), lastWf = 0, exVis = false, scVis = false, wfRun = false, alive = true, rafId = 0, initRaf = 0;
       function size() {
         geo();
-        D = Math.min(window.devicePixelRatio || 1, 2);
+        D = Math.min(window.devicePixelRatio || 1, 1.25);
         W = window.innerWidth; H = window.innerHeight;
         cv.width = Math.round(W * D); cv.height = Math.round(H * D);
-        var R = rng(7), n = Math.round(Math.min(280, Math.max(120, W / 4.8))); S = [];
+        var R = rng(7), n = Math.round(Math.min(130, Math.max(60, W / 10))); S = [];
         for (var i = 0; i < n; i++) {
           var c = (R() + R() + R()) / 3;
           S.push({ x: 0.5 + (c - 0.5) * 0.85, w: 0.6 + R() * 1.15, a: 0.07 + R() * 0.11, p: [topY - 280 + R() * (botY - topY + 280), topY - 280 + R() * (botY - topY + 280)], v: 220 + R() * 480, l: 130 + R() * 300 });
@@ -225,12 +225,15 @@
         cx.fillStyle = 'rgba(14,165,233,.65)'; cx.beginPath(); cx.arc(xAt(a, y1), y1, a.w * 0.75 + 0.35, 0, 6.283); cx.fill();
       }
       function frame(t) {
-        if (!alive) return;
+        if (!alive || (!exVis && !scVis)) { wfRun = false; return; }
+        rafId = requestAnimationFrame(frame);
+        if (document.hidden || t - lastWf < 34) return;
+        lastWf = t;
         var sy = window.scrollY;
         var ra = ex.getBoundingClientRect(), rb = sc.getBoundingClientRect();
         topY = ra.top + sy; botY = rb.bottom + sy; y0 = rb.top + sy + rb.height * 0.45;
         if (sy + H > topY && sy < botY) {
-          var dt = Math.min(0.05, (t - t0) / 1000 || 0.016); t0 = t;
+          var dt = Math.min(0.05, (t - t0) / 1000 || 0.034); t0 = t;
           var clipTop = Math.max(0, topY - sy), clipBot = Math.min(H, botY - sy);
           cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
           if (clipBot > clipTop) {
@@ -244,7 +247,7 @@
               var a = S[i];
               cx.strokeStyle = 'rgba(59,130,246,' + a.a.toFixed(3) + ')'; cx.lineWidth = a.w; cx.beginPath();
               var first = true;
-              for (var y = Math.floor(ya / 10) * 10; y <= yb + 10; y += 10) {
+              for (var y = Math.floor(ya / 18) * 18; y <= yb + 18; y += 18) {
                 var yy = Math.min(y, yb), xx = xAt(a, yy);
                 if (first) { cx.moveTo(xx, yy); first = false; } else cx.lineTo(xx, yy);
               }
@@ -268,7 +271,15 @@
         } else {
           cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
         }
-        rafId = requestAnimationFrame(frame);
+      }
+      var wfIo = null;
+      function syncWfRun() {
+        if ((exVis || scVis) && alive) {
+          if (!wfRun) { wfRun = true; t0 = performance.now(); rafId = requestAnimationFrame(frame); }
+        } else {
+          wfRun = false; cancelAnimationFrame(rafId);
+          cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
+        }
       }
       var onWfResize = function () { requestAnimationFrame(size); };
       window.addEventListener('resize', onWfResize);
@@ -276,10 +287,23 @@
         if (!alive) return;
         size();
         document.body.insertBefore(cv, document.body.firstChild);
-        rafId = requestAnimationFrame(frame);
+        if ('IntersectionObserver' in window) {
+          wfIo = new IntersectionObserver(function (en) {
+            for (var n = 0; n < en.length; n++) {
+              if (en[n].target === ex) exVis = en[n].isIntersecting;
+              if (en[n].target === sc) scVis = en[n].isIntersecting;
+            }
+            syncWfRun();
+          }, { rootMargin: '120px 0px' });
+          wfIo.observe(ex);
+          wfIo.observe(sc);
+        } else {
+          exVis = true; syncWfRun();
+        }
       });
       cleanups.push(function () {
         alive = false; cancelAnimationFrame(initRaf); cancelAnimationFrame(rafId); window.removeEventListener('resize', onWfResize);
+        if (wfIo) wfIo.disconnect();
         if (cv.parentNode) cv.parentNode.removeChild(cv);
       });
     })();
@@ -295,7 +319,7 @@
       var W = 0, H = 0, dpr = 1, vis = true, alive = true, rafId = 0;
       function rs() {
         var r = sec.getBoundingClientRect();
-        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        dpr = Math.min(window.devicePixelRatio || 1, 1.25);
         W = Math.max(r.width, 1);
         H = Math.max(r.height, 1);
         cv.width = Math.round(W * dpr);
@@ -316,9 +340,9 @@
       for (var j = 0; j < 28; j++) PR.push({ x: Math.random(), y: Math.random(), s: 0.008 + Math.random() * 0.015, p: Math.random() * 6.28, r: 0.7 + Math.random() * 1.2 });
       function plane(t, sg) {
         var k = W / 1000, dz = t * 55, sh = Math.floor(dz / RH), off = dz % RH;
-        for (var r = 0; r < 26; r++) {
+        for (var r = 0; r < 16; r++) {
           var zb = 300 + r * RH - off;
-          for (var q = -26; q <= 26; q++) {
+          for (var q = -14; q <= 14; q++) {
             var z = zb + ((q & 1) ? RH / 2 : 0), x = q * CW;
             if (z < 230) continue;
             var f = 700 / z;
@@ -375,7 +399,7 @@
       var io = null, lastHexT = 0;
       function loop(n) {
         if (!alive || !vis) return;
-        if (!document.hidden && n - lastHexT >= 36) { lastHexT = n; draw(n / 1000); }
+        if (!document.hidden && n - lastHexT >= 45) { lastHexT = n; draw(n / 1000); }
         if (!RM) rafId = requestAnimationFrame(loop);
       }
       if ('IntersectionObserver' in window) {

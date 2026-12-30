@@ -292,6 +292,9 @@ body.aq-home-light .aq-exact-hero-bg {
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 100%);
   mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 100%);
 }
+body.aq-home-light .aq-exact-hero-bg picture {
+  display: contents;
+}
 body.aq-home-light .aq-exact-base-img {
   position: absolute;
   inset: 0;
@@ -1198,8 +1201,18 @@ body.aq-home-light section#blogs,
 body.aq-home-light section#help,
 body.aq-home-light section#faq,
 body.aq-home-light section#about-editorial {
-  content-visibility: auto;
-  contain-intrinsic-size: 0 560px;
+  contain: layout style;
+}
+body.aq-home-light .sc,
+body.aq-home-light .bc,
+body.aq-home-light details,
+body.aq-home-light .st,
+body.aq-home-light .res,
+body.aq-home-light .ch button,
+body.aq-home-light .sg,
+body.aq-home-light .abi {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 body.aq-home-light section.alt,
 body.aq-home-light section.hxs.alt {
@@ -1302,8 +1315,7 @@ body.aq-home-light #scholarships,
 body.aq-home-light #budget,
 body.aq-home-light #blogs,
 body.aq-home-light #about {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 560px;
+  contain: layout style;
 }
 body.aq-home-light .tk-p {
   background: linear-gradient(155deg, #0e2046, #0a1936) !important;

@@ -1,10 +1,58 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { ArrowUp } from 'lucide-react';
 
 const SCROLL_KEY_PREFIX = 'aq_scroll_';
+
+type SavedScrollState = {
+  y: number;
+  secId?: string;
+  secOffset?: number;
+};
+
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+function captureSectionScroll(): SavedScrollState {
+  const y = Math.round(window.scrollY || 0);
+  if (y <= 20) return { y: 0 };
+  const probeY = 128;
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('main section[id], main article[id]'));
+  let bestId = '';
+  let bestOffset = 0;
+  for (let i = 0; i < sections.length; i += 1) {
+    const el = sections[i];
+    if (!el.id) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height < 24) continue;
+    if (r.top <= probeY && r.bottom > probeY) {
+      bestId = el.id;
+      bestOffset = Math.round(probeY - r.top);
+      break;
+    }
+    if (r.top <= probeY) {
+      bestId = el.id;
+      bestOffset = Math.round(probeY - r.top);
+    }
+  }
+  return bestId ? { y, secId: bestId, secOffset: bestOffset } : { y };
+}
+
+function readSavedScroll(routeKey: string): SavedScrollState | null {
+  try {
+    const raw = sessionStorage.getItem(routeKey);
+    if (!raw) return null;
+    if (raw.startsWith('{')) {
+      const parsed = JSON.parse(raw) as SavedScrollState;
+      return typeof parsed?.y === 'number' ? parsed : null;
+    }
+    const y = Number(raw);
+    return Number.isFinite(y) && y > 0 ? { y } : null;
+  } catch {
+    return null;
+  }
+}
 
 export default function GlobalScrollAndTop() {
   const pathname = usePathname() || '/';
@@ -17,7 +65,6 @@ export default function GlobalScrollAndTop() {
   const restoringRef = useRef(false);
   const didMountRef = useRef(false);
 
-  // Use manual browser scrollRestoration so initial SSR/loading shells never clamp scrollY to 0 and erase saved scroll
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if ('scrollRestoration' in window.history) {
@@ -30,8 +77,8 @@ export default function GlobalScrollAndTop() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  // Restore scroll position on reload, browser back_forward, or client-side popstate BEFORE scroll-writer can overwrite with 0
-  useEffect(() => {
+  // Restore scroll BEFORE paint on reload / back_forward anchored to section ID + offset (never drifts onto wrong section)
+  useIsoLayoutEffect(() => {
     if (typeof window === 'undefined') return;
     let timerId = 0;
     let settleId = 0;
@@ -44,6 +91,25 @@ export default function GlobalScrollAndTop() {
       });
     };
 
+    const instantScrollTo = (y: number) => {
+      const root = document.documentElement;
+      const prevBehavior = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      window.scrollTo({ top: Math.max(0, y), left: 0, behavior: 'auto' });
+      root.style.scrollBehavior = prevBehavior;
+    };
+
+    const computeTargetY = (saved: SavedScrollState): number => {
+      if (saved.secId) {
+        const el = document.getElementById(saved.secId);
+        if (el && el.getBoundingClientRect().height >= 24) {
+          const anchorY = el.getBoundingClientRect().top + window.scrollY - 128 + (saved.secOffset || 0);
+          return Math.max(0, Math.round(anchorY));
+        }
+      }
+      return Math.max(0, saved.y);
+    };
+
     const stopOnUserInput = () => {
       if (!restoringRef.current) return;
       restoringRef.current = false;
@@ -52,50 +118,44 @@ export default function GlobalScrollAndTop() {
     };
 
     const restoreSaved = () => {
-      if (window.location.hash) return;
-      let saved = 0;
-      try {
-        saved = Number(sessionStorage.getItem(routeKey) || '0');
-      } catch {
-        saved = 0;
-      }
-      if (saved <= 0) {
+      const saved = readSavedScroll(routeKey);
+      if (!saved || (saved.y <= 0 && !saved.secId)) {
+        if (window.location.hash) return;
         restoringRef.current = false;
         return;
       }
 
+      (window as any).__aqRestoredReloadScroll = true;
       restoringRef.current = true;
       window.addEventListener('wheel', stopOnUserInput, { passive: true, once: true });
       window.addEventListener('touchstart', stopOnUserInput, { passive: true, once: true });
+      window.addEventListener('keydown', stopOnUserInput, { passive: true, once: true });
 
       let attempts = 0;
       const tryRestore = () => {
         if (!restoringRef.current) return;
         attempts += 1;
         const isLoadingScreen = Boolean(document.querySelector('[data-aq-loading]'));
+        const targetY = computeTargetY(saved);
         const maxScrollable = document.documentElement.scrollHeight - window.innerHeight;
-        if (!isLoadingScreen && maxScrollable >= saved - 60) {
-          window.scrollTo({ top: saved, left: 0, behavior: 'auto' });
+        if (!isLoadingScreen && (maxScrollable >= targetY - 60 || attempts >= 20)) {
+          instantScrollTo(Math.min(targetY, Math.max(0, maxScrollable)));
           revealVisibleNear();
           setShowTop(window.scrollY > 360);
           settleId = window.setTimeout(() => {
             if (!restoringRef.current) return;
-            window.scrollTo({ top: saved, left: 0, behavior: 'auto' });
-            revealVisibleNear();
-            setShowTop(window.scrollY > 360);
+            const settledY = computeTargetY(saved);
+            const settledMax = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            if (Math.abs(window.scrollY - Math.min(settledY, settledMax)) > 16) {
+              instantScrollTo(Math.min(settledY, settledMax));
+              revealVisibleNear();
+              setShowTop(window.scrollY > 360);
+            }
             restoringRef.current = false;
-          }, 180);
+          }, 120);
           return;
         }
-        if (attempts < 40) {
-          timerId = window.setTimeout(tryRestore, 50);
-        } else {
-          if (!isLoadingScreen && maxScrollable > 0) {
-            window.scrollTo({ top: Math.min(saved, maxScrollable), left: 0, behavior: 'auto' });
-            revealVisibleNear();
-          }
-          restoringRef.current = false;
-        }
+        timerId = window.setTimeout(tryRestore, 40);
       };
 
       tryRestore();
@@ -107,6 +167,7 @@ export default function GlobalScrollAndTop() {
       if (settleId) window.clearTimeout(settleId);
       window.removeEventListener('wheel', stopOnUserInput);
       window.removeEventListener('touchstart', stopOnUserInput);
+      window.removeEventListener('keydown', stopOnUserInput);
     };
 
     if (!didMountRef.current) {
@@ -125,15 +186,16 @@ export default function GlobalScrollAndTop() {
     return cleanupListeners;
   }, [routeKey]);
 
-  // Passive rAF-throttled scroll listener: saves scroll position & toggles Go-to-Top button
+  // Passive rAF scroll listener for Go-to-Top + debounced sessionStorage write (zero scroll jank)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     let rafId = 0;
+    let saveTimer = 0;
 
     const writePos = () => {
       if (restoringRef.current) return;
       try {
-        sessionStorage.setItem(routeKey, String(window.scrollY));
+        sessionStorage.setItem(routeKey, JSON.stringify(captureSectionScroll()));
       } catch {}
     };
 
@@ -142,14 +204,22 @@ export default function GlobalScrollAndTop() {
     };
 
     const onScroll = () => {
-      if (rafId) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = 0;
-        const y = window.scrollY;
-        const shouldShow = y > 360;
-        setShowTop((prev) => (prev === shouldShow ? prev : shouldShow));
-        writePos();
-      });
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = 0;
+          const shouldShow = window.scrollY > 360;
+          setShowTop((prev) => (prev === shouldShow ? prev : shouldShow));
+        });
+      }
+      if (saveTimer) window.clearTimeout(saveTimer);
+      saveTimer = window.setTimeout(writePos, 150);
+    };
+
+    const onLinkClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href') || '';
+      if (href.startsWith('/') && !href.startsWith('/#')) writePos();
     };
 
     setShowTop(window.scrollY > 360);
@@ -157,12 +227,15 @@ export default function GlobalScrollAndTop() {
     window.addEventListener('pagehide', writePos);
     window.addEventListener('beforeunload', writePos);
     document.addEventListener('visibilitychange', onVisChange);
+    document.addEventListener('click', onLinkClick, true);
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (saveTimer) window.clearTimeout(saveTimer);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pagehide', writePos);
       window.removeEventListener('beforeunload', writePos);
       document.removeEventListener('visibilitychange', onVisChange);
+      document.removeEventListener('click', onLinkClick, true);
     };
   }, [routeKey]);
 
@@ -176,7 +249,7 @@ export default function GlobalScrollAndTop() {
       onClick={scrollToTop}
       aria-label="Go to top"
       title="Go to top"
-      className={`fixed bottom-14 right-3 sm:bottom-16 sm:right-5 z-40 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-[#0b1e4d]/95 text-white border border-white/25 shadow-lg backdrop-blur-sm transform-gpu will-change-transform transition-[opacity,transform] duration-200 ease-out hover:bg-[#1d4ed8] hover:scale-105 active:scale-95 cursor-pointer ${
+      className={`fixed bottom-14 right-3 sm:bottom-16 sm:right-5 z-40 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-[#0b1e4d]/95 text-white border border-white/25 shadow-lg transform-gpu will-change-transform transition-[opacity,transform] duration-200 ease-out hover:bg-[#1d4ed8] hover:scale-105 active:scale-95 cursor-pointer ${
         showTop ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-3 pointer-events-none'
       }`}
     >
