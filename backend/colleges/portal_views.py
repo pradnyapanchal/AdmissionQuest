@@ -2468,9 +2468,12 @@ class SalesReportView(views.APIView):
         date_from = (request.query_params.get('date_from') or '').strip()
         date_to = (request.query_params.get('date_to') or '').strip()
 
+        include_sandbox = str(request.query_params.get('include_sandbox') or '').lower() in ('1', 'true', 'yes')
         qs = PaymentRecord.objects.select_related(
             'owner', 'owner__user', 'plan', 'subscription', 'subscription__college', 'subscription__boarding_school'
         ).order_by('-created_at')
+        if not include_sandbox:
+            qs = qs.filter(is_sandbox=False)
 
         if date_from:
             qs = qs.filter(created_at__date__gte=date_from)
@@ -2490,6 +2493,8 @@ class SalesReportView(views.APIView):
                 inst_name = sub.boarding_school.name
             elif pay.owner:
                 inst_name = pay.owner.organization_name or (pay.owner.user.email if pay.owner.user else '')
+            elif pay.payer_name or pay.payer_email:
+                inst_name = f'{pay.payer_name or "Direct Payer"}{f" ({pay.payer_email})" if pay.payer_email else ""}'
 
             plan_name = pay.plan.name if pay.plan else 'Custom Plan'
             if search and search not in inst_name.lower() and search not in plan_name.lower() and search not in (pay.transaction_id or '').lower():
@@ -2504,10 +2509,12 @@ class SalesReportView(views.APIView):
                 'transaction_id': pay.transaction_id,
                 'institution_name': inst_name or '—',
                 'owner_id': pay.owner_id,
-                'owner_name': pay.owner.user.get_full_name() if pay.owner and pay.owner.user else '',
-                'owner_email': pay.owner.user.email if pay.owner and pay.owner.user else '',
+                'owner_name': (pay.owner.user.get_full_name() if pay.owner and pay.owner.user else '') or pay.payer_name,
+                'owner_email': (pay.owner.user.email if pay.owner and pay.owner.user else '') or pay.payer_email,
                 'plan_name': plan_name,
-                'payment_mode': pay.payment_method,
+                'payment_mode': pay.gateway_provider or pay.payment_method,
+                'utr_number': pay.utr_number,
+                'is_sandbox': pay.is_sandbox,
                 'activated_at': sub.started_at if sub else pay.created_at,
                 'expires_at': sub.expires_at if sub else None,
                 'duration': pay.plan.billing_cycle if pay.plan else 'yearly',

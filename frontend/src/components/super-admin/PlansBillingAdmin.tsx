@@ -418,7 +418,8 @@ export const PlansBillingAdmin: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
               <tr>
-                <th className="px-3 py-2">Txn ID</th>
+                <th className="px-3 py-2">Txn ID / UTR</th>
+                <th className="px-3 py-2">Payer</th>
                 <th className="px-3 py-2">Amount</th>
                 <th className="px-3 py-2">Gateway</th>
                 <th className="px-3 py-2">Status</th>
@@ -428,11 +429,36 @@ export const PlansBillingAdmin: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {payments.map((p) => (
                 <tr key={p.id}>
-                  <td className="px-3 py-2 font-mono text-[11px]">{p.transaction_id}</td>
-                  <td className="px-3 py-2">&#8377;{p.amount_inr}</td>
-                  <td className="px-3 py-2">{p.gateway}</td>
-                  <td className="px-3 py-2 uppercase">{p.status}</td>
-                  <td className="px-3 py-2 text-right space-x-1">
+                  <td className="px-3 py-2 font-mono text-[11px]">
+                    <div>{p.transaction_id}</div>
+                    {p.utr_number && <div className="text-[10px] text-indigo-700">UTR: {p.utr_number}</div>}
+                  </td>
+                  <td className="px-3 py-2 text-slate-700">{p.owner_name || p.payer_name || 'Direct Payer'}</td>
+                  <td className="px-3 py-2 font-semibold">&#8377;{p.amount_inr}</td>
+                  <td className="px-3 py-2 uppercase">{p.gateway_provider || p.payment_method}</td>
+                  <td className="px-3 py-2">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${p.status === 'paid' ? 'bg-emerald-50 text-emerald-700' : p.status === 'pending' ? 'bg-amber-50 text-amber-800' : 'bg-rose-50 text-rose-700'}`}>
+                      {p.status}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 text-right space-x-1 whitespace-nowrap">
+                    {p.status === 'pending' && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await api.post(`/super-admin/payments/${p.id}/approve-upi/`, { decision: 'approve' });
+                            setMsg(`Payment #${p.id} approved & invoice generated.`);
+                            loadAll();
+                          } catch (e: any) {
+                            setErr(e?.response?.data?.error || 'Could not approve payment.');
+                          }
+                        }}
+                        className="px-2 py-1 rounded bg-emerald-600 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        Approve UPI
+                      </button>
+                    )}
                     {p.status === 'paid' && (
                       <button onClick={() => handleRefund(p.id)} className="px-2 py-1 rounded bg-amber-100 text-amber-800 text-[11px]">
                         Refund

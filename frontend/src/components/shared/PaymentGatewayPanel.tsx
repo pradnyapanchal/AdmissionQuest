@@ -24,7 +24,9 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway & Beneficiary Man
   const [displayName, setDisplayName] = useState('AdmissionQuest Razorpay');
   const [keyId, setKeyId] = useState('');
   const [keySecret, setKeySecret] = useState('');
+  const [salt, setSalt] = useState('');
   const [webhookSecret, setWebhookSecret] = useState('');
+  const [checkoutMode, setCheckoutMode] = useState<'single' | 'multi'>('multi');
   const [upiId, setUpiId] = useState('');
   const [beneficiaryType, setBeneficiaryType] = useState('platform');
   const [beneficiaryName, setBeneficiaryName] = useState('AdmissionQuest EduTech Pvt Ltd');
@@ -42,8 +44,12 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway & Beneficiary Man
   const load = async () => {
     setLoading(true);
     try {
-      const res = await api.get('/payment-gateways/');
+      const [res, modeRes] = await Promise.all([
+        api.get('/payment-gateways/'),
+        api.get('/payment-gateways/checkout-mode/').catch(() => ({ data: { checkout_mode: 'multi' } })),
+      ]);
       setItems(Array.isArray(res.data) ? res.data : res.data?.results || res.data?.items || []);
+      if (modeRes.data?.checkout_mode) setCheckoutMode(modeRes.data.checkout_mode === 'single' ? 'single' : 'multi');
     } catch {
       setItems([]);
     } finally {
@@ -71,6 +77,7 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway & Beneficiary Man
         display_name: displayName,
         key_id: keyId,
         key_secret: keySecret,
+        salt,
         webhook_secret: webhookSecret,
         upi_id: upiId,
         beneficiary_type: beneficiaryType,
@@ -87,6 +94,7 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway & Beneficiary Man
       setMsg('Payment gateway & beneficiary account configured and validated.');
       setKeyId('');
       setKeySecret('');
+      setSalt('');
       setWebhookSecret('');
       setUpiId('');
       setAccountNumber('');
@@ -115,12 +123,34 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway & Beneficiary Man
     setMsg('');
     setErr('');
     try {
-      const res = await api.post(`/payment-gateways/${gw.id}/validate/`, {});
-      setMsg(res.data?.message || 'Gateway validated.');
+      const res = await api.post(`/payment-gateways/${gw.id}/test/`, {});
+      setMsg(res.data?.message || 'Gateway connection verified.');
       await load();
     } catch (e: any) {
       setErr(e?.response?.data?.error || 'Gateway validation failed.');
       await load();
+    }
+  };
+
+  const handleSetDefault = async (gw: any) => {
+    setMsg('');
+    setErr('');
+    try {
+      await api.post(`/payment-gateways/${gw.id}/set-default/`, {});
+      setMsg(`${gw.display_name} set as Platform Default.`);
+      await load();
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not set default gateway.');
+    }
+  };
+
+  const handleCheckoutModeChange = async (mode: 'single' | 'multi') => {
+    setCheckoutMode(mode);
+    try {
+      await api.post('/payment-gateways/checkout-mode/', { checkout_mode: mode });
+      setMsg(`Checkout mode switched to ${mode === 'single' ? 'Single Default Gateway' : 'Multi-Gateway Picker'}.`);
+    } catch (e: any) {
+      setErr(e?.response?.data?.error || 'Could not update checkout mode.');
     }
   };
 
@@ -140,14 +170,34 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway & Beneficiary Man
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2 m-0">
             <CreditCard className="w-4 h-4 text-blue-600" /> {title}
           </h3>
           <p className="text-xs text-slate-500 mt-1 mb-0">
-            Configure Razorpay, Stripe, Cashfree, PayU, or Direct UPI/Bank gateways, validate keys, and define the exact beneficiary receiving each payment.
+            Configure Razorpay, Instamojo (with Private Salt), PayU (with Salt), Cashfree, Stripe, or Direct UPI QR and choose your active checkout mode.
           </p>
+        </div>
+        <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-100 p-1 border border-slate-200 self-start">
+          <button
+            type="button"
+            onClick={() => handleCheckoutModeChange('multi')}
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+              checkoutMode === 'multi' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Multi-Gateway Options
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCheckoutModeChange('single')}
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+              checkoutMode === 'single' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Single Default Only
+          </button>
         </div>
       </div>
 
@@ -211,10 +261,11 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway & Beneficiary Man
               className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
             >
               <option value="razorpay">Razorpay</option>
-              <option value="stripe">Stripe</option>
+              <option value="instamojo">Instamojo (API + Auth + Salt)</option>
+              <option value="payu">PayU (Merchant Key + Salt)</option>
               <option value="cashfree">Cashfree</option>
-              <option value="payu">PayU</option>
-              <option value="upi">UPI / Direct Bank</option>
+              <option value="stripe">Stripe</option>
+              <option value="upi">UPI / Direct QR</option>
             </select>
           </div>
           <div>
@@ -269,28 +320,57 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway & Beneficiary Man
             <>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  {provider === 'razorpay' ? 'Key ID (rzp_test_... / rzp_live_...)' : provider === 'stripe' ? 'Publishable Key (pk_test_...)' : 'Merchant / App ID'}
+                  {provider === 'razorpay'
+                    ? 'Key ID (rzp_test_... / rzp_live_...)'
+                    : provider === 'instamojo'
+                      ? 'Instamojo API Key (X-Api-Key)'
+                      : provider === 'payu'
+                        ? 'PayU Merchant Key'
+                        : provider === 'stripe'
+                          ? 'Publishable Key (pk_test_...)'
+                          : 'Merchant / App ID'}
                 </label>
                 <input
                   type="text"
                   value={keyId}
                   onChange={(e) => setKeyId(e.target.value)}
-                  placeholder={provider === 'razorpay' ? 'rzp_test_12345678' : 'Enter Key ID'}
+                  placeholder={provider === 'razorpay' ? 'rzp_test_12345678' : 'Enter Key / Merchant ID'}
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
                   required
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Key Secret / Salt</label>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  {provider === 'instamojo'
+                    ? 'Auth Token (X-Auth-Token) *'
+                    : provider === 'payu'
+                      ? 'Merchant Key Alt / Secret (Optional)'
+                      : 'Key Secret *'}
+                </label>
                 <input
                   type="password"
                   value={keySecret}
                   onChange={(e) => setKeySecret(e.target.value)}
-                  placeholder="Min 8 characters"
+                  placeholder="Enter secret / auth token"
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
-                  required
+                  required={provider !== 'payu'}
                 />
               </div>
+              {(provider === 'instamojo' || provider === 'payu') && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    {provider === 'instamojo' ? 'Private Salt (MAC Verification) *' : 'Merchant Salt (v1 / v2) *'}
+                  </label>
+                  <input
+                    type="password"
+                    value={salt}
+                    onChange={(e) => setSalt(e.target.value)}
+                    placeholder="Enter Private / Merchant Salt"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
+                    required
+                  />
+                </div>
+              )}
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">Webhook Secret (Optional)</label>
                 <input
@@ -427,8 +507,17 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway & Beneficiary Man
               items.map((gw) => (
                 <tr key={gw.id} className="hover:bg-slate-50/70">
                   <td className="px-3 py-2.5 font-semibold text-slate-900">
-                    <div>{gw.display_name}</div>
-                    <div className="text-[10px] uppercase text-slate-500 font-bold">{gw.provider}</div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span>{gw.display_name}</span>
+                      {gw.is_default && (
+                        <span className="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[9px] font-bold uppercase">
+                          Default
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[10px] uppercase text-slate-500 font-bold">
+                      {gw.provider} {gw.salt_masked ? `• Salt ${gw.salt_masked}` : ''}
+                    </div>
                     {gw.last_error && <div className="text-[11px] font-normal text-rose-600">{gw.last_error}</div>}
                   </td>
                   <td className="px-3 py-2.5 text-slate-700">
@@ -481,19 +570,28 @@ export function PaymentGatewayPanel({ title = 'Payment Gateway & Beneficiary Man
                     </span>
                   </td>
                   <td className="px-3 py-2.5 text-right space-x-1.5 whitespace-nowrap">
+                    {!gw.is_default && (
+                      <button
+                        type="button"
+                        onClick={() => handleSetDefault(gw)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-[11px] font-semibold cursor-pointer"
+                      >
+                        Set Default
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleToggle(gw)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${gw.is_active ? 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100' : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'}`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${gw.is_active ? 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100' : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'}`}
                     >
                       <Power className="w-3 h-3" /> {gw.is_active ? 'Deactivate' : 'Activate'}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleValidate(gw)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 text-[11px] font-semibold"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 text-[11px] font-semibold cursor-pointer"
                     >
-                      <ShieldCheck className="w-3 h-3" /> Validate
+                      <ShieldCheck className="w-3 h-3" /> Test API
                     </button>
                     <button
                       type="button"

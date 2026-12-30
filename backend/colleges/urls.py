@@ -34,6 +34,14 @@ from .portal_views import (
     AllImportantDatesAPIView,
 )
 from .gateway_views import PaymentGatewayViewSet
+from .unified_payment_views import (
+    ActiveGatewaysPublicView,
+    ApproveManualUpiPaymentView,
+    CreateUnifiedCheckoutView,
+    GatewayWebhookView,
+    PaymentStatusView,
+    VerifyUnifiedPaymentView,
+)
 from .smart_search import (
     SmartSearchAPIView,
     RecommendationsAPIView,
@@ -132,6 +140,12 @@ urlpatterns = [
     path('billing/coupons/', SubscriptionCouponView.as_view(), name='sub_coupons'),
     path('billing/validate-coupon/', OwnerCouponValidateView.as_view(), name='owner_validate_coupon'),
     path('billing/payments/<int:pk>/refund/', PaymentRefundView.as_view(), name='payment_refund'),
+    path('payments/active-gateways/', ActiveGatewaysPublicView.as_view(), name='active_gateways_public'),
+    path('payments/create-checkout/', CreateUnifiedCheckoutView.as_view(), name='create_unified_checkout'),
+    path('payments/verify/', VerifyUnifiedPaymentView.as_view(), name='verify_unified_payment'),
+    path('payments/status/', PaymentStatusView.as_view(), name='payment_status'),
+    path('payments/webhook/<str:provider>/', GatewayWebhookView.as_view(), name='payment_gateway_webhook'),
+    path('super-admin/payments/<int:pk>/approve-upi/', ApproveManualUpiPaymentView.as_view(), name='approve_manual_upi'),
     path('display-counts/', DisplayCountsView.as_view(), name='display_counts'),
     path('view-settings/', ViewSettingsAPIView.as_view(), name='view_settings'),
     path('all-important-dates/', AllImportantDatesAPIView.as_view(), name='all_important_dates'),

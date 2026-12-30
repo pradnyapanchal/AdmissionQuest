@@ -910,16 +910,26 @@ class PlanAlertLog(models.Model):
 
 class PaymentRecord(models.Model):
     STATUS_CHOICES = [
-        ('paid', 'Paid (Test Mode)'),
+        ('pending', 'Pending'),
+        ('paid', 'Paid'),
         ('failed', 'Failed'),
         ('refunded', 'Refunded'),
     ]
-    owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.CASCADE, related_name='payments')
+    owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.CASCADE, null=True, blank=True, related_name='payments')
     subscription = models.ForeignKey(InstitutionSubscription, on_delete=models.SET_NULL, null=True, blank=True, related_name='payments')
     plan = models.ForeignKey(SubscriptionPlan, on_delete=models.SET_NULL, null=True, blank=True)
     amount_inr = models.IntegerField(default=0)
     payment_method = models.CharField(max_length=48, default='test_sandbox')
+    gateway_provider = models.CharField(max_length=32, blank=True, default='', db_index=True)
+    gateway_order_id = models.CharField(max_length=120, blank=True, default='', db_index=True)
     transaction_id = models.CharField(max_length=120, unique=True)
+    utr_number = models.CharField(max_length=64, blank=True, default='')
+    purpose = models.CharField(max_length=64, default='subscription', db_index=True)
+    payer_name = models.CharField(max_length=160, blank=True, default='')
+    payer_email = models.CharField(max_length=160, blank=True, default='')
+    payer_phone = models.CharField(max_length=40, blank=True, default='')
+    is_sandbox = models.BooleanField(default=True, db_index=True)
+    metadata = models.JSONField(default=dict, blank=True)
     status = models.CharField(max_length=24, choices=STATUS_CHOICES, default='paid', db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -930,9 +940,12 @@ class PaymentRecord(models.Model):
 
 class InvoiceRecord(models.Model):
     payment = models.OneToOneField(PaymentRecord, on_delete=models.CASCADE, related_name='invoice')
-    owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.CASCADE, related_name='invoices')
+    owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.CASCADE, null=True, blank=True, related_name='invoices')
     invoice_number = models.CharField(max_length=64, unique=True)
     amount_inr = models.IntegerField(default=0)
+    payer_name = models.CharField(max_length=160, blank=True, default='')
+    payer_email = models.CharField(max_length=160, blank=True, default='')
+    is_sandbox = models.BooleanField(default=True, db_index=True)
     issued_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -965,6 +978,7 @@ class PlanSettingsConfig(models.Model):
     tax_label = models.CharField(max_length=32, default='GST')
     invoice_prefix = models.CharField(max_length=32, default='AQ-INV-')
     invoice_next_seq = models.IntegerField(default=1001)
+    checkout_mode = models.CharField(max_length=16, default='multi')  # 'single' | 'multi'
     auto_downgrade_to_free = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.CharField(max_length=160, blank=True, default='')
@@ -1006,18 +1020,21 @@ class SubscriptionHistory(models.Model):
 class PaymentGatewayConfig(models.Model):
     GATEWAY_CHOICES = [
         ('razorpay', 'Razorpay'),
-        ('stripe', 'Stripe'),
-        ('cashfree', 'Cashfree'),
+        ('instamojo', 'Instamojo'),
         ('payu', 'PayU'),
-        ('upi', 'UPI / Direct Bank'),
+        ('cashfree', 'Cashfree'),
+        ('stripe', 'Stripe'),
+        ('upi', 'UPI / Direct QR'),
     ]
     owner = models.ForeignKey('accounts.InstitutionOwner', on_delete=models.CASCADE, null=True, blank=True, related_name='payment_gateways')
     gateway = models.CharField(max_length=32, choices=GATEWAY_CHOICES, default='razorpay', db_index=True)
     display_name = models.CharField(max_length=120, default='Razorpay Live')
     is_active = models.BooleanField(default=False, db_index=True)
+    is_default = models.BooleanField(default=False, db_index=True)
     is_sandbox = models.BooleanField(default=True)
     key_id = models.CharField(max_length=255, blank=True, default='')
     key_secret = models.CharField(max_length=255, blank=True, default='')
+    salt = models.CharField(max_length=255, blank=True, default='')
     webhook_secret = models.CharField(max_length=255, blank=True, default='')
     upi_id = models.CharField(max_length=120, blank=True, default='')
     BENEFICIARY_CHOICES = [
@@ -1041,7 +1058,7 @@ class PaymentGatewayConfig(models.Model):
 
     class Meta:
         db_table = 'payment_gateway_configs'
-        ordering = ['-is_active', '-updated_at']
+        ordering = ['-is_default', '-is_active', '-updated_at']
 
 
 class ViewTrackingSetting(models.Model):

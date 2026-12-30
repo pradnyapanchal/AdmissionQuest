@@ -230,22 +230,32 @@ class InstitutionSubscriptionSerializer(serializers.ModelSerializer):
 
 class PaymentRecordSerializer(serializers.ModelSerializer):
     plan_name = serializers.CharField(source='plan.name', read_only=True, default='')
-    owner_name = serializers.CharField(source='owner.organization_name', read_only=True)
+    owner_name = serializers.SerializerMethodField()
 
     class Meta:
         model = PaymentRecord
         fields = '__all__'
         read_only_fields = ['owner']
 
+    def get_owner_name(self, obj):
+        if obj.owner:
+            return obj.owner.organization_name
+        return obj.payer_name or 'Direct Online Payer'
+
 
 class InvoiceRecordSerializer(serializers.ModelSerializer):
-    owner_name = serializers.CharField(source='owner.organization_name', read_only=True)
+    owner_name = serializers.SerializerMethodField()
     transaction_id = serializers.CharField(source='payment.transaction_id', read_only=True)
     plan_name = serializers.CharField(source='payment.plan.name', read_only=True, default='')
 
     class Meta:
         model = InvoiceRecord
         fields = '__all__'
+
+    def get_owner_name(self, obj):
+        if obj.owner:
+            return obj.owner.organization_name
+        return obj.payer_name or 'Direct Online Payer'
 
 
 class RefundRecordSerializer(serializers.ModelSerializer):

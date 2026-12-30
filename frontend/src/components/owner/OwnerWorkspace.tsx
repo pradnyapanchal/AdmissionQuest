@@ -8,6 +8,7 @@ import { AddInstitutionWizard } from '@/components/super-admin/AddInstitutionWiz
 import { BoardingSchoolWizard } from '@/components/super-admin/BoardingSchoolWizard';
 import { ImageUploadField } from '@/components/ImageUploadField';
 import { PaymentGatewayPanel } from '@/components/shared/PaymentGatewayPanel';
+import { UnifiedGatewayCheckout } from '@/components/shared/UnifiedGatewayCheckout';
 import { OtpChangeApprovalPanel } from './OtpChangeApprovalPanel';
 
 export type OwnerSection =
@@ -99,6 +100,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   const [couponCode, setCouponCode] = useState('');
   const [couponResult, setCouponResult] = useState<{ code: string; discount_percent?: number; discount_amount_inr?: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState('');
+  const [checkoutPlan, setCheckoutPlan] = useState<any | null>(null);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [checkingOutId, setCheckingOutId] = useState<number | null>(null);
@@ -328,6 +330,30 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       if (rawCfg) setThemeCfg((prev) => ({ ...prev, ...JSON.parse(rawCfg) }));
     } catch {}
     loadSectionData();
+    if ((section === 'checkout' || section === 'subscription') && typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      const aqRef = sp.get('aq_ref');
+      if (aqRef) {
+        const params: Record<string, string> = { order_ref: aqRef };
+        ['payment_id', 'payment_request_id', 'stripe_session_id', 'cf_order_id', 'txnid', 'status', 'hash', 'mac', 'amount', 'productinfo', 'firstname', 'email', 'mihpayid'].forEach((k) => {
+          const val = sp.get(k);
+          if (val) params[k] = val;
+        });
+        const vCall =
+          params.payment_id || params.stripe_session_id || params.cf_order_id || params.hash
+            ? api.post('/payments/verify/', params)
+            : api.get(`/payments/status/?ref=${encodeURIComponent(aqRef)}`);
+        vCall
+          .then((res) => {
+            const d = res.data || {};
+            if (d.status === 'paid' || d.verified) {
+              setMsg(`Subscription payment verified! Invoice ${d.invoice_number || d.transaction_id || aqRef} issued.`);
+              loadSectionData();
+            }
+          })
+          .catch((e: any) => setErr(e?.response?.data?.error || 'Could not confirm payment return status.'));
+      }
+    }
     const id = setInterval(loadSectionData, 45000);
     return () => {
       clearInterval(id);
@@ -1855,16 +1881,61 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                     <ul className="mt-3 space-y-1 text-[11px] text-slate-600">{(p.features || []).map((f: string, idx: number) => <li key={idx}>&#10003; {f}</li>)}</ul>
                   </div>
                   <button
-                    onClick={() => handleTestCheckout(p.id)}
+                    onClick={() => {
+                      if (isFreeTier) {
+                        handleTestCheckout(p.id);
+                      } else {
+                        setCheckoutPlan(p);
+                      }
+                    }}
                     disabled={checkingOutId === p.id || isCurrent}
                     className={`mt-4 w-full py-2 rounded-lg text-white text-xs font-semibold ${isCurrent ? 'bg-emerald-600 opacity-80 cursor-default' : 'bg-gradient-to-r from-blue-600 to-cyan-600 cursor-pointer'}`}
                   >
-                    {isCurrent ? 'Currently Active ✓' : checkingOutId === p.id ? 'Processing...' : isFreeTier ? 'Activate Free Plan' : 'Subscribe & Upgrade'}
+                    {isCurrent ? 'Currently Active ✓' : checkingOutId === p.id ? 'Processing...' : isFreeTier ? 'Activate Free Plan' : 'Subscribe & Pay'}
                   </button>
                 </div>
               );
             })}
           </div>
+          {checkoutPlan && (
+            <div className={`${cardCls} p-5 border-2 border-blue-200 space-y-4`}>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Complete Payment — {checkoutPlan.name}</h3>
+                  <p className="text-[11px] text-slate-500">Base Price: &#8377;{Number(checkoutPlan.price_inr).toLocaleString('en-IN')} (+ applicable GST &amp; coupon discount)</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCheckoutPlan(null)}
+                  className="text-xs font-semibold text-slate-500 hover:text-slate-900 cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+              <UnifiedGatewayCheckout
+                purpose="subscription"
+                planId={checkoutPlan.id}
+                amountInr={Number(checkoutPlan.price_inr || 0)}
+                description={`${checkoutPlan.name} Subscription`}
+                couponCode={couponResult?.code}
+                payerName={user?.name || user?.username || 'Institution Owner'}
+                payerEmail={user?.email || 'owner@admissionquest.com'}
+                payerPhone={user?.phone || '9999999999'}
+                returnPath="/owner/checkout"
+                onSuccess={(res) => {
+                  setCheckoutPlan(null);
+                  setMsg(`Payment verified! "${checkoutPlan.name}" activated (Invoice: ${res.invoice_number || res.transaction_id}).`);
+                  loadSectionData();
+                }}
+                onPendingUpi={(res) => {
+                  setCheckoutPlan(null);
+                  setMsg(res.message || 'UPI UTR submitted for Super Admin verification.');
+                  loadSectionData();
+                }}
+                onError={(e) => setErr(e)}
+              />
+            </div>
+          )}
           {subs.some((s) => s.status === 'active') && (
             <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-emerald-800">
               <span>
