@@ -83,6 +83,7 @@ export const HomeClient: React.FC<{
   const [budgetBoardFilter, setBudgetBoardFilter] = useState('');
   const [budgetGenderFilter, setBudgetGenderFilter] = useState('');
   const [budgetCategoryFilter, setBudgetCategoryFilter] = useState('');
+  const [activeJourneyStep, setActiveJourneyStep] = useState<number>(0);
   const prevBudgetTabRef = React.useRef<SectionTab>('management');
   useEffect(() => {
     if (prevBudgetTabRef.current !== budgetTab) {
@@ -480,7 +481,6 @@ export const HomeClient: React.FC<{
   const [openFaqId, setOpenFaqId] = useState<number | string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSubNav, setActiveSubNav] = useState<string>('top');
-  const [activeJourneyStep, setActiveJourneyStep] = useState<number>(0);
   const jtRef = React.useRef<HTMLDivElement | null>(null);
   const subNavLockUntil = React.useRef<number>(0);
 
