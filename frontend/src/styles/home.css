@@ -57,8 +57,8 @@ section{position:relative;z-index:1;padding:90px 0}.eb{color:var(--teal);font-we
 .bp{background:linear-gradient(rgba(5,18,36,.9),rgba(5,18,36,.95)),#06152a}.bpg{position:absolute;inset:-9% 0;background-image:linear-gradient(rgba(90,150,255,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(90,150,255,.11) 1px,transparent 1px);background-size:25px 25px}
 .bp svg{fill:none;stroke-linecap:round;stroke-linejoin:round}.bp .dr{stroke:var(--teal);stroke-width:2;stroke-dasharray:900;stroke-dashoffset:900}.in .bp .dr,.bp.in .dr{animation:dw 3.2s ease forwards}.bp .dr.s2{stroke:#7fb0ff;animation-delay:.7s!important;stroke-width:1.6}.bp .dr.s3{stroke:var(--gold);animation-delay:1.3s!important;stroke-width:1.4}@keyframes dw{to{stroke-dashoffset:0}}
 .bp .ax{stroke:rgba(170,205,255,.4);stroke-width:1}.bp text{fill:rgba(190,215,255,.8);font-family:var(--serif);font-style:italic;font-size:20px;stroke:none}.bp .dial{stroke:rgba(170,205,255,.5);stroke-dasharray:2 5}
-/* journey pinned */
-.pin{height:480vh;padding:0}.stick{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center;padding-top:110px;overflow:hidden}
+/* journey pinned (compact 240vh scroll track) */
+.pin{height:240vh;padding:0}.stick{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center;padding-top:110px;overflow:hidden}
 .jr{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(30px,6vw,90px);align-items:center;width:100%}
 .rail{height:3px;background:var(--line);border-radius:3px;margin:26px 0 18px;overflow:hidden}.rail i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--ac),var(--teal))}
 .dots{list-style:none;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap}.dots li{font-size:.76rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding:6px 12px;border:1px solid var(--line);border-radius:99px;transition:.35s}.dots li button{all:unset;cursor:pointer;display:block;font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit}.dots li.on{background:var(--teal);color:#04222a;border-color:var(--teal)}
@@ -72,9 +72,9 @@ section{position:relative;z-index:1;padding:90px 0}.eb{color:var(--teal);font-we
 .hz{height:auto;padding:0}.hz .stick{position:relative;height:auto;min-height:100svh;padding:86px 0 68px;overflow:visible;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:28px}.hz-vp{overflow:hidden}.hz-track{display:flex;gap:20px;width:max-content;padding:0 4vw;will-change:transform}
 .xc{width:min(360px,80vw);flex:none;background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:28px;display:flex;flex-direction:column;min-height:300px;transition:border-color .3s,box-shadow .3s}.xc:hover{border-color:var(--teal);box-shadow:var(--sh)}
 .xc small{font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--teal)}.xc h3{font-size:1.7rem;margin:14px 0 8px}.xc p{color:var(--mut);font-size:.92rem;margin:0}.xc em{margin-top:auto;padding-top:20px;font-style:normal;font-size:.82rem;color:var(--gold);font-weight:500}.xc.n{background:rgba(216,179,106,.08);border-color:rgba(216,179,106,.35)}
-/* zoom */
-.zm{height:300vh;padding:0}.zm .stick{padding:0;display:block}.zbg{position:absolute;inset:0;background:linear-gradient(rgba(4,13,26,.6),rgba(4,13,26,.82)),url(/images/why-bg.webp) center/cover;will-change:clip-path,transform;clip-path:inset(24% 14% round 26px)}
-.zc{position:relative;height:100%;display:flex;flex-direction:column;justify-content:center;opacity:0;padding-top:70px}.zc h2{max-width:640px}
+/* why-us zoom banner — immediately visible on first paint & JumpBar click */
+.zm{height:auto;min-height:420px;padding:40px 0}.zm .stick{position:relative;height:auto;padding:64px 0;display:block;overflow:hidden;border-radius:24px}.zbg{position:absolute;inset:0;background:linear-gradient(rgba(4,13,26,.55),rgba(4,13,26,.78)),url(/images/why-bg.webp) center/cover;clip-path:none}
+.zc{position:relative;height:auto;display:flex;flex-direction:column;justify-content:center;opacity:1;padding-top:0}.zc h2{max-width:680px;margin-inline:auto}
 .sg{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(12,32,66,.65);backdrop-filter:blur(10px);overflow:hidden;margin-top:12px}.sg div{padding:26px 10px;text-align:center;color:var(--mut);font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;border-right:1px solid var(--line)}.sg div:last-child{border:0}.sg b{display:block;font-family:var(--serif);font-size:2rem;color:var(--ink);font-weight:600;text-transform:none;letter-spacing:-.02em}
 .zl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 /* cards */
@@ -1285,8 +1285,8 @@ button {
   display: flex !important;
   align-items: center;
   justify-content: space-between;
-  gap: 14px !important;
-  width: min(1360px, 96vw) !important;
+  gap: 10px !important;
+  width: min(1380px, 96vw) !important;
 }
 .jt .jt-btn {
   position: relative;
@@ -1295,11 +1295,11 @@ button {
   box-shadow: none !important;
   border-radius: 0 !important;
   color: #cbd5e1;
-  font-size: 0.82rem !important;
+  font-size: 0.78rem !important;
   font-weight: 500 !important;
   letter-spacing: 0.01em;
-  padding: 10px 4px !important;
-  min-height: 38px;
+  padding: 9px 4px !important;
+  min-height: 36px;
   white-space: nowrap;
   cursor: pointer;
   transition: color 0.2s ease;

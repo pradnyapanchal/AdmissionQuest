@@ -421,7 +421,7 @@ try {
 
   function count(el){if(el._c)return;el._c=1;const t=+el.dataset.n;if(isNaN(t))return;const s=performance.now();(function f(n){const p=Math.min((n-s)/1500,1);el.textContent=Math.round(t*(1-Math.pow(1-p,3))).toLocaleString();if(p<1)requestAnimationFrame(f)})(s)}
   const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;cio.unobserve(e.target);count(e.target)}));
-  $$('b[data-n]').forEach(e=>{if(!e.closest('.zm'))cio.observe(e)});
+  $$('b[data-n]').forEach(e=>{cio.observe(e)});
 
   const px=$$('[data-px]').map(e=>(e._k=+e.dataset.px,e._p=e.classList.contains('sym')?e.closest('section,.hero'):e.parentElement,e));
   const mq=$$('[data-mq]').map(e=>{if(!e._mqInit){e._mqInit=1;e.innerHTML+=e.innerHTML}const item={e,d:+e.dataset.mq,o:0,h:0,vis:true};if('IntersectionObserver'in window){new IntersectionObserver(es=>{item.vis=es[0].isIntersecting}).observe(e.closest('.mqs')||e)}return item});
@@ -495,11 +495,9 @@ try {
         if(zmRect){
           const zb=$('#zbg'),zc=$('#zc');
           if(zb&&zc){
-            const p=clamp((vh*.35-zmRect.top)/Math.max(1,zm._denom)),e=ss(p/.45),ci=14*(1-e);
-            zb.style.clipPath=`inset(${ci}% ${ci*.6}% round ${(ci*1.1).toFixed(1)}px)`;
-            zb.style.transform=`scale(${(1+(1-e)*.08).toFixed(3)})`;
-            zc.style.opacity=Math.max(.25,ss(p/.35));
-            if(p>.2)$$('b[data-n]',zm).forEach(count);
+            zb.style.clipPath='';
+            zc.style.opacity='1';
+            $$('b[data-n]',zm).forEach(count);
           }
         }
       } else {

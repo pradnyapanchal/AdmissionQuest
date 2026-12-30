@@ -184,17 +184,9 @@ export const HomeClient: React.FC<{
         timerId = setTimeout(tryInit, 200);
       }
     };
-    const scheduleIdleInit = () => {
-      const w = window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
-      if (typeof w.requestIdleCallback === 'function') {
-        w.requestIdleCallback(() => {
-          if (!cancelled) tryInit();
-        }, { timeout: 1200 });
-      } else {
-        timerId = setTimeout(tryInit, 450);
-      }
-    };
-    scheduleIdleInit();
+    requestAnimationFrame(() => {
+      if (!cancelled) tryInit();
+    });
 
     const restoreScrollIfReturning = () => {
       try {
@@ -913,14 +905,15 @@ export const HomeClient: React.FC<{
                       ? document.getElementById('about') || document.getElementById('faq')
                       : document.getElementById(secId);
                 if (el) {
+                  el.querySelectorAll('.rv:not(.in), .rl:not(.in), .rr:not(.in), .rz:not(.in)').forEach((node) => {
+                    node.classList.add('in');
+                  });
                   const rectTop = el.getBoundingClientRect().top + window.scrollY;
                   let y = rectTop - bars;
-                  if (secId === 'why') {
-                    y = rectTop + Math.max(0, Math.round((el.offsetHeight - window.innerHeight) * 0.78));
-                  } else if (secId === 'journey') {
+                  if (secId === 'journey') {
                     y = rectTop + 2;
                   } else if (secId === 'exams') {
-                    y = rectTop;
+                    y = rectTop - bars;
                   }
                   window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
                 }
@@ -2338,7 +2331,7 @@ export const HomeClient: React.FC<{
         </div>
       </section>
 
-      <section id="exams" className="hz alt" data-hz data-hx="exams" style={{ scrollMarginTop: '112px' }}>
+      <section id="exams" className="alt" data-hx="exams" style={{ scrollMarginTop: '112px' }}>
         <div className="stick">
           <div className="hx-fallw" aria-hidden="true">
             <canvas className="hx-net" data-m="water"></canvas>
@@ -3309,8 +3302,8 @@ export const HomeClient: React.FC<{
         floatingCtaLabel={siteConfig.floating_cta_label}
         floatingCtaShortLabel={siteConfig.floating_cta_short_label}
       />
-      <Script src="/home-fx.js" strategy="lazyOnload" />
-      <Script src="/aq-home-girl-fx.js" strategy="lazyOnload" />
+      <Script src="/home-fx.js" strategy="afterInteractive" />
+      <Script src="/aq-home-girl-fx.js" strategy="afterInteractive" />
     </>
   );
 };
