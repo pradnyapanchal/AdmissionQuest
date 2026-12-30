@@ -272,7 +272,8 @@ export const SeoSuiteAdmin: React.FC = () => {
               </div>
               <DataActionsBar rows={redirects} filename="slug_redirects" title="Slug Redirects" onRefresh={loadAll} />
             </div>
-            <table className="w-full text-left text-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[540px] text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
                 <tr>
                   <th className="px-3 py-2 w-8">
@@ -344,6 +345,7 @@ export const SeoSuiteAdmin: React.FC = () => {
                 )}
               </tbody>
             </table>
+            </div>
           </div>
           <ChangeHistoryRevertPanel entityType="redirect" title="Redirect History & Revert" compact onReverted={loadAll} />
         </div>

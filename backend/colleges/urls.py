@@ -57,6 +57,7 @@ from .parity_views import (
     SubscriptionLifecycleActionView,
     SubscriptionHistoryView,
     SubscriptionCouponView,
+    OwnerCouponValidateView,
     PaymentRefundView,
 )
 from .view_tracking import ViewSettingsAPIView
@@ -129,6 +130,7 @@ urlpatterns = [
     path('billing/subscriptions/<int:pk>/<str:action>/', SubscriptionLifecycleActionView.as_view(), name='sub_lifecycle_action'),
     path('billing/history/', SubscriptionHistoryView.as_view(), name='sub_history'),
     path('billing/coupons/', SubscriptionCouponView.as_view(), name='sub_coupons'),
+    path('billing/validate-coupon/', OwnerCouponValidateView.as_view(), name='owner_validate_coupon'),
     path('billing/payments/<int:pk>/refund/', PaymentRefundView.as_view(), name='payment_refund'),
     path('display-counts/', DisplayCountsView.as_view(), name='display_counts'),
     path('view-settings/', ViewSettingsAPIView.as_view(), name='view_settings'),

@@ -13,6 +13,7 @@ import { getInstitutionProfilePath } from '../lib/institutionUrl';
 import { NotificationBell } from '../components/NotificationBell';
 import { EntryPromoModal } from '../components/EntryPromoModal';
 import { ExactHeroBackdrop, MobileGalaxyOverlay } from './ExactHeroBackdrop';
+import '@/styles/home.css';
 import '@/styles/home-girl-theme.css';
 
 declare global {
@@ -869,7 +870,6 @@ export const HomeClient: React.FC<{
 
   return (
     <>
-      <canvas id="bg3d"></canvas>
       <canvas id="zc3" aria-hidden="true"></canvas>
       <div className="vg"></div>
       <div id="sp"></div>
@@ -882,7 +882,7 @@ export const HomeClient: React.FC<{
         headerText={siteConfig.theme?.headerText && siteConfig.theme.headerText !== '#e8f0fb' ? siteConfig.theme.headerText : undefined}
       />
 
-      <div className="jt" ref={jtRef}>
+      <div className="jt" ref={jtRef} role="navigation" aria-label="Homepage section navigation">
         <div className="w">
           {[
             ['top', 'Home'],
@@ -994,7 +994,7 @@ export const HomeClient: React.FC<{
             <p style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
               {(
                 content.hero_subtitle ||
-                'Compare verified fees, admission dates and rankings across 6,000+ management and engineering colleges in 620 cities — then talk to a free counsellor.'
+                `Compare verified fees, admission dates and rankings across ${(stats.total_listed || ((stats.management_count || 0) + (stats.engineering_count || 0) + (stats.boarding_school_count || 0))) > 0 ? `${Number(stats.total_listed || ((stats.management_count || 0) + (stats.engineering_count || 0) + (stats.boarding_school_count || 0))).toLocaleString('en-IN')}+` : 'verified'} colleges and boarding schools${stats.cities_count ? ` in ${stats.cities_count} cities` : ' across India'} — then talk to a free counsellor.`
               ).slice(0, 180)}
             </p>
             <form className="hs14" id="hs" role="search" onSubmit={handleHeroSearch}>

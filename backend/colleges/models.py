@@ -100,6 +100,7 @@ class College(models.Model):
             models.Index(fields=['rating']),
             models.Index(fields=['status']),
             models.Index(fields=['is_verified']),
+            models.Index(fields=['view_count']),
         ]
 
     def save(self, *args, **kwargs):
@@ -501,6 +502,8 @@ class BoardingSchool(models.Model):
             models.Index(fields=['gender_type']),
             models.Index(fields=['rating']),
             models.Index(fields=['status']),
+            models.Index(fields=['view_count']),
+            GinIndex(fields=['boards'], name='idx_schools_boards'),
         ]
 
     def save(self, *args, **kwargs):

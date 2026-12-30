@@ -1119,7 +1119,7 @@ export const BoardingSchoolProfileView: React.FC<BoardingSchoolProfileViewProps>
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                      <span className="absolute bottom-2 right-2 rounded-full bg-black/65 p-1.5 text-white opacity-0 group-hover:opacity-100 transition">
+                      <span className="absolute bottom-2 right-2 rounded-full bg-black/65 p-1.5 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition">
                         <Maximize2 className="w-3.5 h-3.5" />
                       </span>
                     </button>

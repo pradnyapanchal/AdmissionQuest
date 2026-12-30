@@ -453,8 +453,8 @@ export function LandingSectionsRenderer({
           {sec.intro && <p className="mt-2 text-sm leading-relaxed text-slate-600">{sec.intro}</p>}
 
           {sec.type === 'key_highlights' && (sec.resolvedHighlights || sec.highlightsRows) && (
-            <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
-              <table className="w-full border-collapse text-left text-sm">
+            <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full min-w-[420px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-600">
                     <th className="w-1/3 px-4 py-3">Category</th>

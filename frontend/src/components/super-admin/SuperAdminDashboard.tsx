@@ -542,6 +542,7 @@ export const SuperAdminDashboard: React.FC = () => {
       ...(markVerified ? { is_verified: true } : {}),
     });
     setMsg(markVerified ? 'Warnings cleared & college marked Verified!' : 'Warnings cleared.');
+    void triggerInstantRevalidate(['/', '/colleges', '/engineering-colleges', '/management-colleges']);
     loadAll();
   };
 
@@ -591,7 +592,9 @@ export const SuperAdminDashboard: React.FC = () => {
       fee_breakdown_override: editingCollege.fee_breakdown_override || {},
     });
     setMsg(`Saved changes for ${editingCollege.name}!`);
+    const savedSlug = editingCollege.slug;
     setEditingCollege(null);
+    void triggerInstantRevalidate(['/', '/colleges', '/engineering-colleges', '/management-colleges', ...(savedSlug ? [`/college/${savedSlug}`] : [])]);
     loadAll();
   };
 
@@ -793,6 +796,7 @@ export const SuperAdminDashboard: React.FC = () => {
       bottom_text: page.bottom_text ?? '',
     });
     setMsg(`Saved SEO metadata for "${page.page_key}"!`);
+    void triggerInstantRevalidate(['/', '/colleges', '/boarding-schools', ...(page.url_path ? [`/${String(page.url_path).replace(/^\/+/, '')}`] : [])]);
   };
 
   const handleLoadInstSEO = async (kind: 'college' | 'boarding_school', id: string) => {
@@ -816,6 +820,7 @@ export const SuperAdminDashboard: React.FC = () => {
       seoInstForm
     );
     setMsg('Saved institution SEO & image alt text!');
+    void triggerInstantRevalidate(['/', '/colleges', '/boarding-schools']);
     loadAll();
   };
 
@@ -851,9 +856,13 @@ export const SuperAdminDashboard: React.FC = () => {
 
   const triggerInstantRevalidate = async (paths: string[] = ['/']) => {
     try {
+      const tok = getAccessToken();
       await fetch('/api/revalidate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+        },
         body: JSON.stringify({ paths }),
       });
     } catch {
@@ -987,9 +996,6 @@ export const SuperAdminDashboard: React.FC = () => {
       <style>{`
         .aq-sa-root, .aq-sa-root main, .aq-sa-root input, .aq-sa-root select, .aq-sa-root textarea, .aq-sa-root button {
           font-family: ${adminTheme.fontFamily}, 'Plus Jakarta Sans', system-ui, sans-serif !important;
-        }
-        .aq-sa-root main {
-          zoom: ${adminFontScale};
         }
       `}</style>
       <header
@@ -2803,16 +2809,17 @@ export const SuperAdminDashboard: React.FC = () => {
             )}
         </div>
 
-        {tab === 'leads' && <div className="space-y-4"><LeadsSegregationAdmin /></div>}
-        {tab === 'profile-counselling' && <div className="space-y-4"><LeadsSegregationAdmin defaultTab="profiles" /></div>}
-        {tab === 'photo-queue' && <div className="space-y-4"><PhotoQueueAdmin /></div>}
-        {tab === 'watermark' && <div className="space-y-4"><WatermarkStudioAdmin /></div>}
-        {tab === 'owners' && <div className="space-y-4"><OwnersUsersAdmin mode="owners" /></div>}
-        {tab === 'users' && <div className="space-y-4"><OwnersUsersAdmin mode="users" /></div>}
-        {tab === 'support-tickets' && <div className="space-y-4"><SupportTicketsAdmin /></div>}
-        {tab === 'broadcasts' && <div className="space-y-4"><BroadcastMessagesAdmin /></div>}
+        {tab === 'leads' && canViewSection('leads') && <div className="space-y-4"><LeadsSegregationAdmin /></div>}
+        {tab === 'profile-counselling' && canViewSection('leads') && <div className="space-y-4"><LeadsSegregationAdmin defaultTab="profiles" /></div>}
+        {tab === 'photo-queue' && canViewSection('photo-queue') && <div className="space-y-4"><PhotoQueueAdmin /></div>}
+        {tab === 'watermark' && canViewSection('watermark') && <div className="space-y-4"><WatermarkStudioAdmin /></div>}
+        {tab === 'owners' && canViewSection('owners') && <div className="space-y-4"><OwnersUsersAdmin mode="owners" /></div>}
+        {tab === 'users' && canViewSection('users') && <div className="space-y-4"><OwnersUsersAdmin mode="users" /></div>}
+        {tab === 'support-tickets' && canViewSection('support-tickets') && <div className="space-y-4"><SupportTicketsAdmin /></div>}
+        {tab === 'broadcasts' && canViewSection('broadcasts') && <div className="space-y-4"><BroadcastMessagesAdmin /></div>}
 
-        <div className={tab === 'appearance' ? 'bg-white shadow-2xs border border-slate-200 rounded-xl p-6 space-y-5' : 'hidden'}>
+        {tab === 'appearance' && canViewSection('appearance') && (
+        <div className="bg-white shadow-2xs border border-slate-200 rounded-xl p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Appearance &amp; Theme</h2>
@@ -2876,8 +2883,9 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
           </div>
         </div>
+        )}
 
-        {tab === 'security' && (
+        {tab === 'security' && canViewSection('security') && (
           <div className="space-y-4">
             <ViewTrackingSettingsCard />
             <SecurityAccountAdmin />
@@ -2885,31 +2893,31 @@ export const SuperAdminDashboard: React.FC = () => {
           </div>
         )}
 
-        {tab === 'top-lists' && <div className="space-y-4"><TopListsCuratedAdmin /></div>}
-        {tab === 'editorial-crud' && <div className="space-y-4"><EditorialPagesCrudAdmin /></div>}
-        {tab === 'legal-pages' && <div className="space-y-4"><LegalPagesManagerAdmin /></div>}
-        {tab === 'faqs-manager' && <div className="space-y-4"><FaqsManagerAdmin /></div>}
+        {tab === 'top-lists' && canViewSection('top-lists') && <div className="space-y-4"><TopListsCuratedAdmin /></div>}
+        {tab === 'editorial-crud' && canViewSection('editorial-crud') && <div className="space-y-4"><EditorialPagesCrudAdmin /></div>}
+        {tab === 'legal-pages' && canViewSection('legal-pages') && <div className="space-y-4"><LegalPagesManagerAdmin /></div>}
+        {tab === 'faqs-manager' && canViewSection('faqs-manager') && <div className="space-y-4"><FaqsManagerAdmin /></div>}
 
-        {tab === 'notifications-history' && (
+        {tab === 'notifications-history' && canViewSection('notifications-history') && (
           <div className="space-y-4">
             <NotificationHistoryAdmin />
             <ChangeHistoryRevertPanel />
           </div>
         )}
 
-        {tab === 'all-institutions-full' && <div className="space-y-4"><AllInstitutionsFullDataAdmin /></div>}
-        {tab === 'plans-billing' && <div className="space-y-4"><PlansBillingAdmin /></div>}
-        {tab === 'approvals' && <div className="space-y-4"><ApprovalsCrmAdmin /></div>}
-        {tab === 'featured-schools' && <div className="space-y-4"><ViewsAndReviewsPanel initialSection="featured" /></div>}
-        {tab === 'featured-views' && <div className="space-y-4"><ViewsAndReviewsPanel initialSection="counts" /></div>}
-        {tab === 'featured-history' && (
+        {tab === 'all-institutions-full' && canViewSection('all-institutions-full') && <div className="space-y-4"><AllInstitutionsFullDataAdmin /></div>}
+        {tab === 'plans-billing' && canViewSection('plans-billing') && <div className="space-y-4"><PlansBillingAdmin /></div>}
+        {tab === 'approvals' && canViewSection('approvals') && <div className="space-y-4"><ApprovalsCrmAdmin /></div>}
+        {tab === 'featured-schools' && canViewSection('featured-schools') && <div className="space-y-4"><ViewsAndReviewsPanel initialSection="featured" /></div>}
+        {tab === 'featured-views' && canViewSection('featured-views') && <div className="space-y-4"><ViewsAndReviewsPanel initialSection="counts" /></div>}
+        {tab === 'featured-history' && canViewSection('featured-history') && (
           <div className="space-y-4">
             <ChangeHistoryRevertPanel />
           </div>
         )}
-        {tab === 'manage-reviews' && <div className="space-y-4"><ViewsAndReviewsPanel initialSection="reviews" /></div>}
-        {tab === 'views-reviews' && <div className="space-y-4"><ViewsAndReviewsPanel initialSection="counts" /></div>}
-        {tab === 'seo-suite' && <div className="space-y-4"><SeoSuiteAdmin /></div>}
+        {tab === 'manage-reviews' && canViewSection('manage-reviews') && <div className="space-y-4"><ViewsAndReviewsPanel initialSection="reviews" /></div>}
+        {tab === 'views-reviews' && canViewSection('views-reviews') && <div className="space-y-4"><ViewsAndReviewsPanel initialSection="counts" /></div>}
+        {tab === 'seo-suite' && canViewSection('seo-suite') && <div className="space-y-4"><SeoSuiteAdmin /></div>}
 
         {tab === 'staff-management' && canViewSection('staff-management') && (
           <div className="space-y-4">
@@ -2923,13 +2931,13 @@ export const SuperAdminDashboard: React.FC = () => {
           </div>
         )}
 
-        {tab === 'landing-seo' && <div className="space-y-4"><LandingPagesSeoAdmin /></div>}
-        {tab === 'rank-institutions' && <div className="space-y-4"><InstitutionRankerAdmin /></div>}
-        {tab === 'blogs-cms' && <div className="space-y-4"><BlogCmsAdmin /></div>}
-        {tab === 'email-templates' && <div className="space-y-4"><EmailTemplatesAdmin /></div>}
-        {tab === 'category-contacts' && <div className="space-y-4"><CategoryContactsAdmin /></div>}
-        {tab === 'fee-tiers' && <div className="space-y-4"><FeeTiersAdmin /></div>}
-        {tab === 'notification-settings' && <div className="space-y-4"><NotificationSettingsAdmin /></div>}
+        {tab === 'landing-seo' && canViewSection('landing-seo') && <div className="space-y-4"><LandingPagesSeoAdmin /></div>}
+        {tab === 'rank-institutions' && canViewSection('rank-institutions') && <div className="space-y-4"><InstitutionRankerAdmin /></div>}
+        {tab === 'blogs-cms' && canViewSection('blogs-cms') && <div className="space-y-4"><BlogCmsAdmin /></div>}
+        {tab === 'email-templates' && canViewSection('email-templates') && <div className="space-y-4"><EmailTemplatesAdmin /></div>}
+        {tab === 'category-contacts' && canViewSection('category-contacts') && <div className="space-y-4"><CategoryContactsAdmin /></div>}
+        {tab === 'fee-tiers' && canViewSection('fee-tiers') && <div className="space-y-4"><FeeTiersAdmin /></div>}
+        {tab === 'notification-settings' && canViewSection('notification-settings') && <div className="space-y-4"><NotificationSettingsAdmin /></div>}
         </>
         )}
         </main>

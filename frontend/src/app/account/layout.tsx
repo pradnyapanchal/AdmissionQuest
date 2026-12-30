@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { api, clearAuthSession, getStoredUser, PortalUser } from '@/lib/api';
+import { api, clearAuthSession, getAccessToken, getStoredUser, PortalUser } from '@/lib/api';
 import { PortalLoadingLogo } from '@/components/PortalLoadingLogo';
 import { NotificationBell } from '@/components/NotificationBell';
 
@@ -79,9 +79,20 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     const u = getStoredUser();
-    const token = typeof window !== 'undefined' ? localStorage.getItem('aq_access_token') : null;
+    const token = getAccessToken();
     if (!u || !token) {
       router.replace('/login');
+      return;
+    }
+    const role = String(u.role || '').toLowerCase();
+    if (role !== 'student' && role !== 'parent') {
+      if (role === 'owner' || role === 'school_owner') {
+        router.replace('/owner/dashboard');
+      } else if (u.is_superuser || u.is_staff || role === 'super_admin' || role === 'admin') {
+        router.replace('/super-admin');
+      } else {
+        router.replace('/login');
+      }
       return;
     }
     setUser(u);

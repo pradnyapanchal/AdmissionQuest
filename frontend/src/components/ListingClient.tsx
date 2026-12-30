@@ -227,7 +227,7 @@ export const ListingClient: React.FC<{
         setItems(Array.isArray(list) ? list : []);
         setCount(res.data?.count ?? (Array.isArray(list) ? list.length : 0));
       })
-      .catch(() => setError('Failed to load institutions from PostgreSQL API.'))
+      .catch(() => setError('Failed to load institutions. Please try again.'))
       .finally(() => setLoading(false));
   }, [
     mode,

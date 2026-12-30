@@ -419,7 +419,7 @@ try {
   function tilt(){$$('.tk,.xc,#eligibility .res').forEach(e=>{if(e._t)return;e._t=1;e.onmousemove=ev=>{if(RM)return;const r=e.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;e.style.transform=`rotateY(${x*4}deg) rotateX(${-y*4}deg)`};e.onmouseleave=()=>e.style.transform=''})}
   function hxTilt(){if(RM)return;$$('.hx-card').forEach(e=>{if(e._ht)return;e._ht=1;e.addEventListener('pointermove',ev=>{const r=e.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;e.style.transform=`perspective(900px) rotateY(${x*5}deg) rotateX(${-y*5}deg) translateY(-4px)`});e.addEventListener('pointerleave',()=>{e.style.transform=''})})}
 
-  function count(el){if(el._c)return;el._c=1;const t=+el.dataset.n;if(isNaN(t))return;const s=performance.now();(function f(n){const p=Math.min((n-s)/1500,1);el.textContent=Math.round(t*(1-Math.pow(1-p,3))).toLocaleString();if(p<1)requestAnimationFrame(f)})(s)}
+  function count(el){if(el._c)return;el._c=1;const t=+el.dataset.n;if(isNaN(t))return;if(window.__aqRestoredReloadScroll){el.textContent=t.toLocaleString();return;}const startVal=Math.round(t*0.55);const s=performance.now();(function f(n){const p=Math.min((n-s)/900,1);const val=Math.round(startVal+(t-startVal)*(1-Math.pow(1-p,3)));el.textContent=val.toLocaleString();if(p<1)requestAnimationFrame(f)})(s)}
   const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;cio.unobserve(e.target);count(e.target)}));
   $$('b[data-n]').forEach(e=>{cio.observe(e)});
 

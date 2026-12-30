@@ -304,17 +304,26 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
             .values_list('exam', flat=True)
             .distinct()[:30]
         )
+        import re as _re
+        clean_degrees = []
+        for d in degrees:
+            ds = str(d or '').strip()
+            if not ds or len(ds) > 60:
+                continue
+            if _re.fullmatch(r'[\d,.\s₹$+/-]+', ds):
+                continue
+            clean_degrees.append(ds)
         payload = {
             'sections': sorted(sections_set),
             'states': states,
             'cities': cities,
             'ownerships': ownerships,
             'accreditations': sorted(acc_set),
-            'degrees': sorted({d.strip() for d in degrees if d and d.strip()}),
+            'degrees': sorted(set(clean_degrees)),
             'exams': sorted({e.strip() for e in exams if e and e.strip()}),
         }
         resp = Response(payload)
-        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        resp['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=120'
         return resp
 
     @action(detail=True, methods=['post'], url_path='view', permission_classes=[AllowAny], authentication_classes=[])
@@ -463,7 +472,7 @@ class CollegeImageViewSet(CollegeChildViewSet):
 
 
 class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
-    queryset = BoardingSchool.objects.all()
+    queryset = BoardingSchool.objects.prefetch_related('images').all()
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['name', 'popular_name', 'city', 'state', 'locality', 'boarding_type']
     ordering_fields = ['name', 'rating', 'annual_fee_min_inr', 'established_year', 'created_at']
@@ -723,16 +732,34 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         states = _dedupe_ci(qs.values_list('state', flat=True))
         cities = _dedupe_ci(city_qs.values_list('city', flat=True))
         ownerships = sorted({o.strip() for o in qs.values_list('ownership', flat=True) if o and o.strip()})
-        gender_types = sorted({g.strip() for g in qs.values_list('gender_type', flat=True) if g and g.strip()})
-        boarding_types = sorted({b.strip() for b in qs.values_list('boarding_type', flat=True) if b and b.strip()})
+        import re as _re
+        _VALID_GENDERS = {
+            'co-ed': 'Co-ed',
+            'coed': 'Co-ed',
+            'co-educational': 'Co-ed',
+            'boys': 'Boys',
+            'boys only': 'Boys',
+            'girls': 'Girls',
+            'girls only': 'Girls',
+            'boys & girls': 'Co-ed',
+        }
+        gender_map = {}
+        for g in qs.values_list('gender_type', flat=True):
+            gs = str(g or '').strip()
+            if not gs:
+                continue
+            norm_g = _VALID_GENDERS.get(gs.lower())
+            if norm_g:
+                gender_map.setdefault(norm_g.lower(), norm_g)
+        gender_types = sorted(gender_map.values())
+        boarding_types = sorted({b.strip() for b in qs.values_list('boarding_type', flat=True) if b and b.strip() and len(b.strip()) <= 40})
         classes = sorted({g.strip() for g in qs.values_list('grades_offered', flat=True) if g and g.strip()})
 
-        import re as _re
         _BOARD_EXCLUDE = {
             'boarding', 'other', 'test', 'dummy', 'sample', 'na', 'n/a', 'none',
             'ugc', 'ugc deemed university', 'ugc recognized', 'aicte', 'nba', 'naac a++',
             'engineering', 'management', 'management & it', 'skill-based', 'professional',
-            'university', 'university partnered', 'autonomous', 'aviation',
+            'university', 'university partnered', 'autonomous', 'aviation', 'finland', 'pu', 'karnataka pu',
             'institute of eminence', 'makaut', 'makaut west bengal', 'gtu', 'rtu',
             'rtu kota', 'bput odisha', 'csvtu bhilai', 'mlsu', 'sgbau amravati',
             'university of kerala', 'university of rajasthan', 'tamil nadu dr. m.g.r. medical university',
@@ -773,7 +800,7 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             'boards': sorted(boards_seen.values(), key=lambda x: (_BOARD_PRIORITY.get(x.lower(), 99), x)),
         }
         resp = Response(payload)
-        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        resp['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=120'
         return resp
 
     @action(detail=False, methods=['get'], url_path='affiliated-summary', permission_classes=[AllowAny])
@@ -784,7 +811,7 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         board_param = (request.query_params.get('board') or '').strip()
         board_norm = board_param.lower().replace('-', ' ').strip()
 
-        rows = list(BoardingSchool.objects.values_list('state', 'city', 'boards'))
+        rows = list(BoardingSchool.objects.filter(status='published').values_list('state', 'city', 'boards'))
         board_counts = Counter()
         board_display = {}
 

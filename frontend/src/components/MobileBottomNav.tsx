@@ -1,12 +1,33 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeftRight, Building2, Home, User } from 'lucide-react';
+import { getStoredUser } from '@/lib/api';
 
 export function MobileBottomNav({ institutesHref = '/colleges' }: { institutesHref?: string }) {
   const pathname = usePathname() || '/';
+  const [accountNav, setAccountNav] = useState<{ label: string; href: string }>({
+    label: 'Login',
+    href: '/login',
+  });
+
+  useEffect(() => {
+    const u = getStoredUser();
+    if (!u) {
+      setAccountNav({ label: 'Login', href: '/login' });
+      return;
+    }
+    const role = String(u.role || '').toLowerCase();
+    if (role === 'super_admin' || role === 'admin' || role === 'staff') {
+      setAccountNav({ label: 'Admin', href: '/super-admin' });
+    } else if (role === 'institution_owner' || role === 'owner' || role === 'owner_team') {
+      setAccountNav({ label: 'Portal', href: '/owner/dashboard' });
+    } else {
+      setAccountNav({ label: 'Account', href: '/account' });
+    }
+  }, [pathname]);
 
   const items = [
     { label: 'Home', href: '/', icon: Home, active: pathname === '/' },
@@ -25,7 +46,16 @@ export function MobileBottomNav({ institutesHref = '/colleges' }: { institutesHr
         pathname.startsWith('/boarding-school/'),
     },
     { label: 'Compare', href: '/compare', icon: ArrowLeftRight, active: pathname.startsWith('/compare') },
-    { label: 'Login', href: '/login', icon: User, active: pathname.startsWith('/login') },
+    {
+      label: accountNav.label,
+      href: accountNav.href,
+      icon: User,
+      active:
+        pathname.startsWith('/login') ||
+        pathname.startsWith('/account') ||
+        pathname.startsWith('/owner') ||
+        pathname.startsWith('/super-admin'),
+    },
   ];
 
   return (

@@ -95,6 +95,10 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   const [resubmitBusy, setResubmitBusy] = useState(false);
   const [leadEntitlement, setLeadEntitlement] = useState<any>(null);
   const [unlockingLeadId, setUnlockingLeadId] = useState<number | null>(null);
+  const [leadSearch, setLeadSearch] = useState('');
+  const [couponCode, setCouponCode] = useState('');
+  const [couponResult, setCouponResult] = useState<{ code: string; discount_percent?: number; discount_amount_inr?: number } | null>(null);
+  const [couponMsg, setCouponMsg] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [checkingOutId, setCheckingOutId] = useState<number | null>(null);
@@ -453,9 +457,13 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
   async function handleDeleteRow(endpoint: string, id: number, label: string) {
     if (!confirm(`Delete ${label} #${id}?`)) return;
-    await api.delete(`${endpoint}${id}/`);
-    setMsg(`${label} #${id} deleted.`);
-    loadSectionData();
+    try {
+      await api.delete(`${endpoint}${id}/`);
+      setMsg(`${label} #${id} deleted.`);
+      loadSectionData();
+    } catch (e: any) {
+      setErr(e?.response?.data?.detail || e?.response?.data?.error || `Failed to delete ${label}.`);
+    }
   }
 
   async function loadRazorpayScript(): Promise<boolean> {
@@ -475,7 +483,10 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     setMsg('');
     setErr('');
     try {
-      const orderRes = await api.post('/subscriptions/razorpay-create-order/', { plan_id: planId });
+      const orderRes = await api.post('/subscriptions/razorpay-create-order/', {
+        plan_id: planId,
+        ...(couponResult?.code ? { coupon_code: couponResult.code } : {}),
+      });
       if (orderRes.data?.free_plan) {
         const res = await api.post('/subscriptions/test-checkout/', { plan_id: planId });
         setMsg(`Plan "${res.data?.plan}" activated!`);
@@ -1551,12 +1562,30 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
             </div>
           )}
 
+          {(() => {
+            const q = leadSearch.trim().toLowerCase();
+            const filteredLeads = q
+              ? leads.filter((l) =>
+                  [l.name, l.phone, l.email, l.city_preference, l.stream_interest, l.stage, l.college_name, l.boarding_school_name]
+                    .some((v) => String(v || '').toLowerCase().includes(q))
+                )
+              : leads;
+            return (
           <div className={`${cardCls} p-4`}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h2 className="text-xs font-bold text-slate-900">
-                {section === 'enquiries' ? `Counselling Enquiries (${leads.length})` : `Leads CRM (${leads.length})`}
-              </h2>
-              <DataActionsBar rows={leads} filename="owner_leads" title="Leads CRM" onRefresh={loadSectionData} disableExport={isFreePlan} />
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-xs font-bold text-slate-900">
+                  {section === 'enquiries' ? `Counselling Enquiries (${filteredLeads.length})` : `Leads CRM (${filteredLeads.length})`}
+                </h2>
+                <input
+                  type="text"
+                  value={leadSearch}
+                  onChange={(e) => setLeadSearch(e.target.value)}
+                  placeholder="Search student, city, stage..."
+                  className="px-2.5 py-1 text-[11px] rounded-lg border border-slate-300 bg-white text-slate-900 w-44 sm:w-56"
+                />
+              </div>
+              <DataActionsBar rows={filteredLeads} filename="owner_leads" title="Leads CRM" onRefresh={loadSectionData} disableExport={isFreePlan} />
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -1564,7 +1593,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                   <tr><th className="py-2 pr-3">Student &amp; Date</th><th className="py-2 pr-3">Phone</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Class / Board / Location / Requirements</th><th className="py-2 pr-3">Stage</th><th className="py-2 text-right">Action</th></tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {leads.map((l) => {
+                  {filteredLeads.map((l) => {
                     const locked = Boolean(l.contact_locked || l.is_masked);
                     const canUnlock = Boolean(locked && l.can_unlock);
                     return (
@@ -1625,8 +1654,15 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                   })}
                 </tbody>
               </table>
+              {filteredLeads.length === 0 && (
+                <div className="py-6 text-center text-xs text-slate-500">
+                  {q ? `No leads match "${leadSearch}".` : 'No leads recorded yet.'}
+                </div>
+              )}
             </div>
           </div>
+            );
+          })()}
           {section === 'enquiries' && (
             <div className={`${cardCls} p-4 space-y-3`}>
               <div className="flex items-center justify-between">
@@ -1703,15 +1739,49 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
       )}
 
       {section === 'reviews' && (
-        <div className={`${cardCls} p-4 space-y-2`}>
+        <div className={`${cardCls} p-4 space-y-3`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-bold text-slate-900">Institution Reviews ({reviews.length})</h2>
             <DataActionsBar rows={reviews} filename="owner_reviews" title="Reviews" onRefresh={loadSectionData} />
           </div>
           {reviews.map((r) => (
-            <div key={r.id} className={`p-3 ${rowCls} text-xs`}>
+            <div key={r.id} className={`p-3 ${rowCls} text-xs space-y-2`}>
               <div className="flex justify-between"><strong className="text-slate-900">{r.title}</strong><span className="text-amber-600 font-semibold">{r.rating}&#9733; &bull; {r.status}</span></div>
               <p className="text-[11px] text-slate-600 mt-1">{r.comment}</p>
+              {r.owner_reply && (
+                <div className="rounded bg-blue-50 border border-blue-200 px-2.5 py-1.5 text-[11px] text-blue-900">
+                  <strong>Your Reply:</strong> {r.owner_reply}
+                </div>
+              )}
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget;
+                  const inp = form.elements.namedItem('reply_text') as HTMLInputElement | null;
+                  const reply = (inp?.value || '').trim();
+                  if (!reply) return;
+                  try {
+                    await api.post(`/reviews/${r.id}/reply/`, { reply });
+                    setMsg('Review reply posted.');
+                    if (inp) inp.value = '';
+                    loadSectionData();
+                  } catch (err: any) {
+                    setErr(err?.response?.data?.error || 'Could not post review reply.');
+                  }
+                }}
+                className="flex flex-col sm:flex-row gap-2 pt-1"
+              >
+                <input
+                  name="reply_text"
+                  type="text"
+                  defaultValue=""
+                  placeholder={r.owner_reply ? 'Update official response...' : 'Write official institution response...'}
+                  className="flex-1 px-2.5 py-1.5 text-xs rounded border border-slate-300 bg-white text-slate-900"
+                />
+                <button type="submit" className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold cursor-pointer">
+                  Post Reply
+                </button>
+              </form>
             </div>
           ))}
         </div>
@@ -1719,8 +1789,52 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
 
       {(section === 'subscription' || section === 'checkout') && (
         <div className="space-y-4">
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900">
-            <strong>Verified Subscription Activation:</strong> Each plan unlocks its configured student lead allowance automatically upon verified payment completion or Super Admin assignment.
+          <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <strong>Verified Subscription Activation:</strong> Each plan unlocks its configured student lead allowance automatically upon verified payment completion or Super Admin assignment.
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={couponCode}
+                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                placeholder="Promo / Coupon Code"
+                className="px-2.5 py-1 rounded-lg border border-blue-300 bg-white text-xs text-slate-900 uppercase w-40"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  const code = couponCode.trim().toUpperCase();
+                  if (!code) {
+                    setCouponResult(null);
+                    setCouponMsg('');
+                    return;
+                  }
+                  try {
+                    const paidPlan = plans.find((x) => Number(x.price_inr) > 0);
+                    const res = await api.post('/billing/validate-coupon/', {
+                      code,
+                      amount_inr: Number(paidPlan?.price_inr || 1000),
+                    });
+                    if (res.data?.valid) {
+                      setCouponResult(res.data);
+                      setCouponMsg(`Applied ${res.data.code}: ${res.data.discount_percent ? `${res.data.discount_percent}% off` : `₹${res.data.discount_amount_inr} off`}`);
+                    }
+                  } catch (e: any) {
+                    setCouponResult(null);
+                    setCouponMsg(e?.response?.data?.error || 'Invalid coupon code.');
+                  }
+                }}
+                className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer"
+              >
+                Apply Coupon
+              </button>
+              {couponMsg && (
+                <span className={`text-[11px] font-semibold ${couponResult ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  {couponMsg}
+                </span>
+              )}
+            </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {plans.map((p) => {

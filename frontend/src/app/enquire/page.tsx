@@ -129,7 +129,13 @@ function EnquireContent() {
 
           if (match) {
             setSelected(match);
-            if (match.kind === 'boarding_school') setStreamOrClass('Class 6 - 12 (Boarding School)');
+            if (match.kind === 'boarding_school') {
+              setStreamOrClass('Class 6 - 12 (Boarding School)');
+              if (!preferredBoard) setPreferredBoard('CBSE');
+            } else {
+              setStreamOrClass(match.badge && match.badge !== 'College' ? match.badge : 'MBA / B.Tech Admission');
+              setPreferredBoard('');
+            }
             if (match.city && !cityPref) setCityPref(match.city);
           }
         }
@@ -334,7 +340,7 @@ function EnquireContent() {
                     />
                   </div>
                   {loadingList ? (
-                    <p className="text-xs text-slate-400">Loading institutions from PostgreSQL...</p>
+                    <p className="text-xs text-slate-400">Loading verified institutions...</p>
                   ) : (
                     <div className="max-h-52 overflow-y-auto grid sm:grid-cols-2 gap-2 pr-1">
                       {filtered.map((inst) => (
@@ -343,14 +349,20 @@ function EnquireContent() {
                           type="button"
                           onClick={() => {
                             setSelected(inst);
-                            if (inst.kind === 'boarding_school') setStreamOrClass('Class 6 - 12 (Boarding School)');
+                            if (inst.kind === 'boarding_school') {
+                              setStreamOrClass('Class 6 - 12 (Boarding School)');
+                              if (!preferredBoard) setPreferredBoard('CBSE');
+                            } else {
+                              setStreamOrClass(inst.badge && inst.badge !== 'College' ? inst.badge : 'MBA / B.Tech Admission');
+                              if (preferredBoard === 'CBSE') setPreferredBoard('');
+                            }
                             if (inst.city) setCityPref(inst.city);
                           }}
                           className="text-left p-3 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-cyan-400/50 transition cursor-pointer"
                         >
                           <div className="text-xs font-bold text-white line-clamp-1">{inst.name}</div>
                           <div className="text-[11px] text-slate-400 mt-0.5">
-                            {inst.city}, {inst.state} · {inst.badge}
+                            {[[inst.city, inst.state].filter(Boolean).join(', ') || 'India', inst.badge].filter(Boolean).join(' · ')}
                           </div>
                         </button>
                       ))}
@@ -409,11 +421,17 @@ function EnquireContent() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1">Preferred Board / Stream</label>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                    {selected?.kind === 'college' ? 'Preferred Entrance Exam / Specialization' : 'Preferred Board / Stream'}
+                  </label>
                   <input
                     value={preferredBoard}
                     onChange={(e) => setPreferredBoard(e.target.value)}
-                    placeholder="e.g. CBSE / ICSE / IB / Engineering / MBA"
+                    placeholder={
+                      selected?.kind === 'college'
+                        ? 'e.g. JEE Main / CAT / XAT / CSE / Finance'
+                        : 'e.g. CBSE / ICSE / IB / IGCSE'
+                    }
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white"
                   />
                 </div>

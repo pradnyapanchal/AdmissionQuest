@@ -306,7 +306,7 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ siteConfig, places, popu
   const footerCopyright =
     siteConfig?.footer_copyright || `© ${new Date().getFullYear()} AdmissionQuest. All rights reserved.`;
   const supportEmail = siteConfig?.support_email || 'info@admissionquest.com';
-  const supportPhone = siteConfig?.support_phone || '+91 98100 00000';
+  const supportPhone = siteConfig?.support_phone || '';
   const addr1 = siteConfig?.office_address_1 || 'AdmissionQuest Education Advisory';
   const addr2 = siteConfig?.office_address_2 || 'India — Pan-India Admissions Desk';
 

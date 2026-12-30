@@ -366,7 +366,7 @@ class NewsBlogViewSet(viewsets.ModelViewSet):
             obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
         cache.delete('aq_homepage_aggregate_v1')
-        record_change_and_notify(self.request.user, 'blog', obj.pk, obj.title, 'create', None, model_to_dict(obj), notify_owners=True, link=f'/news/{obj.slug}')
+        record_change_and_notify(self.request.user, 'blog', obj.pk, obj.title, 'create', None, model_to_dict(obj), notify_owners=True, link=f'/blogs/{obj.slug}')
 
     def perform_update(self, serializer):
         from django.forms.models import model_to_dict
@@ -375,7 +375,7 @@ class NewsBlogViewSet(viewsets.ModelViewSet):
         obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
         cache.delete('aq_homepage_aggregate_v1')
-        record_change_and_notify(self.request.user, 'blog', obj.pk, obj.title, 'update', before, model_to_dict(obj), notify_owners=True, link=f'/news/{obj.slug}')
+        record_change_and_notify(self.request.user, 'blog', obj.pk, obj.title, 'update', before, model_to_dict(obj), notify_owners=True, link=f'/blogs/{obj.slug}')
 
     def perform_destroy(self, instance):
         from django.forms.models import model_to_dict
@@ -417,11 +417,17 @@ DEFAULT_LISTING_SEO = [
 
 
 def _ensure_default_listing_seo():
+    if cache.get('aq_listing_seo_seeded'):
+        return
+    if ListingPageSEO.objects.count() >= len(DEFAULT_LISTING_SEO):
+        cache.set('aq_listing_seo_seeded', 1, 600)
+        return
     for key, title, desc, kw in DEFAULT_LISTING_SEO:
         ListingPageSEO.objects.get_or_create(
             page_key=key,
             defaults={'seo_title': title, 'seo_description': desc, 'focus_keyword': kw, 'meta_robots': 'index, follow'},
         )
+    cache.set('aq_listing_seo_seeded', 1, 600)
 
 
 class ListingPageSEOViewSet(viewsets.ModelViewSet):
@@ -1242,7 +1248,7 @@ class HomepageAggregateView(views.APIView):
                     }
                     need = 20 - len(sec_feat)
                     if sec == 'boarding_school':
-                        qs_bs = BoardingSchool.objects.filter(status='published', is_featured=True)
+                        qs_bs = BoardingSchool.objects.prefetch_related('images').filter(status='published', is_featured=True)
                         if existing_ids:
                             qs_bs = qs_bs.exclude(id__in=existing_ids)
                         extra_bs = qs_bs.order_by(F('manual_rank').asc(nulls_last=True), '-rating', '-view_count')[:need]
@@ -1256,7 +1262,7 @@ class HomepageAggregateView(views.APIView):
                                 'boarding_school_data': BoardingSchoolListSerializer(b, context=ser_ctx).data,
                             })
                     else:
-                        qs_c = College.objects.filter(status='published', is_featured=True, sections__contains=[sec])
+                        qs_c = College.objects.prefetch_related('images', 'courses', 'fees', 'rankings').filter(status='published', is_featured=True, sections__contains=[sec])
                         if existing_ids:
                             qs_c = qs_c.exclude(id__in=existing_ids)
                         extra_c = qs_c.order_by(F('manual_rank').asc(nulls_last=True), '-rating', '-view_count')[:need]
@@ -1283,7 +1289,7 @@ class HomepageAggregateView(views.APIView):
                     need_r = 6 - len(sec_rank)
                     start_num = len(sec_rank) + 1
                     if sec == 'boarding_school':
-                        qs_rbs = BoardingSchool.objects.filter(status='published')
+                        qs_rbs = BoardingSchool.objects.prefetch_related('images').filter(status='published')
                         if existing_r_ids:
                             qs_rbs = qs_rbs.exclude(id__in=existing_r_ids)
                         top_bs = qs_rbs.order_by(
@@ -1301,7 +1307,7 @@ class HomepageAggregateView(views.APIView):
                                 'boarding_school_data': BoardingSchoolListSerializer(b, context=ser_ctx).data,
                             })
                     else:
-                        qs_rc = College.objects.filter(status='published', sections__contains=[sec])
+                        qs_rc = College.objects.prefetch_related('images', 'courses', 'fees', 'rankings').filter(status='published', sections__contains=[sec])
                         if existing_r_ids:
                             qs_rc = qs_rc.exclude(id__in=existing_r_ids)
                         top_c = qs_rc.order_by(
@@ -1327,7 +1333,10 @@ class HomepageAggregateView(views.APIView):
             'recommended': RecommendedInstitutionSerializer(recommended_qs, many=True).data,
             'rankings': rankings_data,
             'exams': exams_data,
-            'blogs': NewsBlogSerializer(blogs_qs, many=True).data,
+            'blogs': [
+                {k: v for k, v in b.items() if k != 'content'}
+                for b in NewsBlogSerializer(blogs_qs, many=True).data
+            ],
             'qna': HomepageQnASerializer(qna_qs, many=True).data,
             'faqs': HomepageFAQSerializer(faqs_qs, many=True).data,
             'testimonials': TestimonialSerializer(testimonials_qs, many=True).data,

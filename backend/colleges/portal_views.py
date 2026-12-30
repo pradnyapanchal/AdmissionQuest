@@ -1672,7 +1672,18 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        amount_paise = int(round(float(plan.price_inr) * 100))
+        final_inr = float(plan.price_inr)
+        coupon_code = str(request.data.get('coupon_code') or '').strip().upper()
+        if coupon_code:
+            from django.utils import timezone
+            from .models import SubscriptionCoupon
+            cp = SubscriptionCoupon.objects.filter(code=coupon_code, is_active=True).first()
+            if cp and (not cp.valid_until or cp.valid_until >= timezone.now()) and (not cp.max_uses or cp.used_count < cp.max_uses):
+                if cp.discount_percent:
+                    final_inr = max(1.0, final_inr * (1.0 - (float(cp.discount_percent) / 100.0)))
+                elif cp.discount_amount_inr:
+                    final_inr = max(1.0, final_inr - float(cp.discount_amount_inr))
+        amount_paise = int(round(final_inr * 100))
         receipt = f'aq_sub_{owner.id}_{plan.id}_{int(time.time())}'[:40]
         auth_b64 = base64.b64encode(f'{key_id}:{key_secret}'.encode()).decode()
         req_body = json.dumps({'amount': amount_paise, 'currency': 'INR', 'receipt': receipt}).encode()
@@ -1695,7 +1706,7 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
         PaymentRecord.objects.create(
             owner=owner,
             plan=plan,
-            amount_inr=plan.price_inr,
+            amount_inr=round(amount_paise / 100.0, 2),
             payment_method='razorpay',
             transaction_id=order_id,
             status='pending',
@@ -2080,15 +2091,18 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['post'], url_path='deactivate', permission_classes=[IsAuthenticated])
     def deactivate_plan(self, request):
-        """Allow an institution owner to deactivate/cancel their active subscription plan."""
+        """Allow an institution owner (or active owner team member) to deactivate/cancel their active subscription plan."""
+        from accounts.models import InstitutionRegistration, TeamMember
         owner = getattr(request.user, 'owner_account', None)
         if not owner:
-            return Response({'error': 'Owner account not found.'}, status=status.HTTP_404_NOT_FOUND)
+            tm = TeamMember.objects.select_related('owner').filter(user=request.user, scope='owner', is_active=True).first()
+            owner = tm.owner if tm else None
+        if not owner:
+            return Response({'error': 'Owner portal access required.'}, status=status.HTTP_403_FORBIDDEN)
         active_subs = list(InstitutionSubscription.objects.filter(owner=owner, status='active'))
         if not active_subs:
             return Response({'message': 'No active subscription to deactivate.', 'deactivated': 0})
         from sections.models import FeaturedInstitution
-        from accounts.models import InstitutionRegistration
         for s in active_subs:
             s.status = 'cancelled'
             s.save(update_fields=['status'])

@@ -264,7 +264,7 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-11 w-80 sm:w-96 max-h-[420px] flex flex-col rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl z-50 overflow-hidden">
+        <div className="absolute right-0 top-11 w-[min(21rem,calc(100vw-1rem))] sm:w-96 max-h-[420px] flex flex-col rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl z-50 overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50">
             <div className="flex items-center gap-2">
               <span className="font-bold text-sm">Notifications</span>

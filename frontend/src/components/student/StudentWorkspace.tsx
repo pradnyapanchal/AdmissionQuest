@@ -96,6 +96,7 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
   const [eligibility, setEligibility] = useState<any[]>([]);
   const [offers, setOffers] = useState<any[]>([]);
   const [childForm, setChildForm] = useState({ name: '', age: '', gender: 'male', current_class: 'Class 12', stream: 'engineering', target_board_or_exam: '', percentage_or_score: '' });
+  const [editingChildId, setEditingChildId] = useState<number | null>(null);
   const [selectedBasketIds, setSelectedBasketIds] = useState<number[]>([]);
 
   const STUDENT_THEME_PRESETS = [
@@ -806,9 +807,28 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
             </button>
           </div>
           {notifications.map((n) => (
-            <div key={n.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs">
-              <div className="font-semibold text-white">{n.title}</div>
-              <div className="text-[11px] text-slate-400">{n.body}</div>
+            <div key={n.id} className={`p-3 rounded-lg border text-xs flex items-start justify-between gap-2 ${n.is_read ? 'bg-slate-950 border-slate-800' : 'bg-blue-950/60 border-blue-500/40'}`}>
+              <div className="min-w-0">
+                <div className="font-semibold text-white">{n.title}</div>
+                <div className="text-[11px] text-slate-400">{n.body}</div>
+                {n.link && (
+                  <Link href={n.link} className="inline-block mt-1 text-[11px] text-cyan-300 hover:underline">
+                    Open details →
+                  </Link>
+                )}
+              </div>
+              {!n.is_read && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
+                    await api.post(`/auth/notifications/${n.id}/mark-read/`).catch(() => null);
+                  }}
+                  className="shrink-0 rounded border border-cyan-500/40 px-2 py-0.5 text-[10px] font-semibold text-cyan-300 hover:bg-cyan-500/10 cursor-pointer"
+                >
+                  Mark read
+                </button>
+              )}
             </div>
           ))}
         </div>
@@ -921,14 +941,36 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                await api.post('/parent/children/', childForm);
+                if (editingChildId) {
+                  await api.patch(`/parent/children/${editingChildId}/`, childForm);
+                  setEditingChildId(null);
+                  setMsg('Child / Student profile updated!');
+                } else {
+                  await api.post('/parent/children/', childForm);
+                  setMsg('Child / Student profile added & checked for eligibility!');
+                }
                 setChildForm({ name: '', age: '', gender: 'male', current_class: 'Class 12', stream: 'engineering', target_board_or_exam: '', percentage_or_score: '' });
-                setMsg('Child / Student profile added & checked for eligibility!');
                 loadAll();
               }}
               className="bg-[#071633] border border-blue-400/20 rounded-xl p-5 space-y-3"
             >
-              <h2 className="text-xs font-bold text-white">Add Child / Student Profile (Colleges &amp; Boarding Schools)</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-bold text-white">
+                  {editingChildId ? 'Edit Child / Student Profile' : 'Add Child / Student Profile (Colleges & Boarding Schools)'}
+                </h2>
+                {editingChildId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingChildId(null);
+                      setChildForm({ name: '', age: '', gender: 'male', current_class: 'Class 12', stream: 'engineering', target_board_or_exam: '', percentage_or_score: '' });
+                    }}
+                    className="text-[11px] text-slate-400 hover:text-white cursor-pointer"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <input required value={childForm.name} onChange={(e) => setChildForm({ ...childForm, name: e.target.value })} placeholder="Student Name" className="px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
                 <input type="number" value={childForm.age} onChange={(e) => setChildForm({ ...childForm, age: e.target.value })} placeholder="Age (e.g. 14 or 18)" className="px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
@@ -943,9 +985,12 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
                   <option value="management">Management Colleges</option>
                   <option value="boarding">Boarding Schools</option>
                 </select>
-                <input type="number" step="0.1" value={childForm.percentage_or_score} onChange={(e) => setChildForm({ ...childForm, percentage_or_score: e.target.value })} placeholder="Score % (optional)" className="px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+                <input type="text" value={childForm.target_board_or_exam} onChange={(e) => setChildForm({ ...childForm, target_board_or_exam: e.target.value })} placeholder="Target Board / Exam (e.g. CBSE, JEE)" className="px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+                <input type="number" step="0.1" value={childForm.percentage_or_score} onChange={(e) => setChildForm({ ...childForm, percentage_or_score: e.target.value })} placeholder="Score % (optional)" className="px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white sm:col-span-2" />
               </div>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">+ Add Child Profile</button>
+              <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">
+                {editingChildId ? 'Save Changes' : '+ Add Child Profile'}
+              </button>
             </form>
 
             <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-5 space-y-2.5">
@@ -960,6 +1005,24 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
                       <div className="text-[11px] text-slate-400">{c.current_class} · {c.stream} {c.age ? `· ${c.age} yrs` : ''}</div>
                     </div>
                     <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingChildId(c.id);
+                          setChildForm({
+                            name: c.name || '',
+                            age: c.age != null ? String(c.age) : '',
+                            gender: c.gender || 'male',
+                            current_class: c.current_class || 'Class 12',
+                            stream: c.stream || 'engineering',
+                            target_board_or_exam: c.target_board_or_exam || '',
+                            percentage_or_score: c.percentage_or_score != null ? String(c.percentage_or_score) : '',
+                          });
+                        }}
+                        className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] cursor-pointer"
+                      >
+                        Edit
+                      </button>
                       {!c.is_active && (
                         <button
                           onClick={async () => {

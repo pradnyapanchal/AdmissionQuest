@@ -801,3 +801,37 @@ class PaymentRefundView(views.APIView):
             actor=request.user.email or request.user.username,
         )
         return Response({'refund_id': ref.id, 'amount_inr': ref.amount_inr, 'status': ref.status})
+
+
+class OwnerCouponValidateView(views.APIView):
+    """Allow authenticated Owners / users to validate an active SubscriptionCoupon before checkout."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        from django.utils import timezone
+        code = (request.data.get('code') or '').strip().upper()
+        base_amount = int(request.data.get('amount_inr') or 0)
+        if not code:
+            return Response({'valid': False, 'error': 'Coupon code is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        coupon = SubscriptionCoupon.objects.filter(code=code, is_active=True).first()
+        if not coupon:
+            return Response({'valid': False, 'error': 'Invalid or inactive coupon code.'}, status=status.HTTP_404_NOT_FOUND)
+        if coupon.valid_until and coupon.valid_until < timezone.now():
+            return Response({'valid': False, 'error': 'This coupon has expired.'}, status=status.HTTP_400_BAD_REQUEST)
+        if coupon.max_uses and coupon.used_count >= coupon.max_uses:
+            return Response({'valid': False, 'error': 'Coupon usage limit reached.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        discount = 0
+        if coupon.discount_percent:
+            discount = int(round(base_amount * (coupon.discount_percent / 100.0)))
+        elif coupon.discount_amount_inr:
+            discount = int(coupon.discount_amount_inr)
+        final_amount = max(0, base_amount - discount)
+        return Response({
+            'valid': True,
+            'code': coupon.code,
+            'discount_percent': coupon.discount_percent,
+            'discount_amount_inr': coupon.discount_amount_inr,
+            'computed_discount_inr': discount,
+            'final_amount_inr': final_amount,
+        })
