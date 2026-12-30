@@ -15,6 +15,7 @@ interface InstOption {
   city: string;
   state: string;
   kind: 'college' | 'boarding_school';
+  sections?: string[];
   badge: string;
 }
 
@@ -59,8 +60,8 @@ function EnquireContent() {
     }
 
     Promise.all([
-      api.get('/colleges/?page_size=200').catch(() => ({ data: [] })),
-      api.get('/boarding-schools/?page_size=200').catch(() => ({ data: [] })),
+      api.get('/colleges/?page_size=36').catch(() => ({ data: [] })),
+      api.get('/boarding-schools/?page_size=36').catch(() => ({ data: [] })),
     ])
       .then(async ([cRes, sRes]) => {
         const cols = (Array.isArray(cRes.data) ? cRes.data : cRes.data?.results || []).map((c: any): InstOption => ({
@@ -70,7 +71,8 @@ function EnquireContent() {
           city: c.city || '',
           state: c.state || '',
           kind: 'college',
-          badge: c.stream || 'College',
+          sections: Array.isArray(c.sections) ? c.sections : [],
+          badge: Array.isArray(c.sections) && c.sections.includes('management') && !c.sections.includes('engineering') ? 'Management' : (c.stream || 'College'),
         }));
         const schs = (Array.isArray(sRes.data) ? sRes.data : sRes.data?.results || []).map((s: any): InstOption => ({
           id: Number(s.id),
@@ -115,6 +117,7 @@ function EnquireContent() {
                   city: d.city || '',
                   state: d.state || '',
                   kind: kindGuess,
+                  sections: Array.isArray(d.sections) ? d.sections : [],
                   badge: kindGuess === 'boarding_school' ? (d.board || 'Boarding School') : (d.stream || 'College'),
                 };
                 setInstitutions((prev) => (prev.some((x) => x.id === match!.id && x.kind === match!.kind) ? prev : [match!, ...prev]));
@@ -133,6 +136,36 @@ function EnquireContent() {
       })
       .finally(() => setLoadingList(false));
   }, [qType, qSlug, qId, qName]);
+
+  useEffect(() => {
+    const q = instSearch.trim();
+    if (q.length < 2) return;
+    const timer = setTimeout(() => {
+      api.get(`/search/?q=${encodeURIComponent(q)}&limit=24`).then((res) => {
+        const rows = Array.isArray(res.data?.results) ? res.data.results : [];
+        if (!rows.length) return;
+        const mapped: InstOption[] = rows.map((r: any) => {
+          const isBs = r.kind === 'boarding_school';
+          return {
+            id: Number(r.id),
+            slug: r.slug || String(r.id),
+            name: r.name,
+            city: r.city || '',
+            state: r.state || '',
+            kind: isBs ? 'boarding_school' : 'college',
+            sections: Array.isArray(r.sections) ? r.sections : [],
+            badge: isBs ? (r.board || 'Boarding School') : (Array.isArray(r.sections) && r.sections.includes('management') ? 'Management' : 'College'),
+          };
+        });
+        setInstitutions((prev) => {
+          const seen = new Set(prev.map((x) => `${x.kind}:${x.id}`));
+          const extras = mapped.filter((m) => !seen.has(`${m.kind}:${m.id}`));
+          return extras.length ? [...extras, ...prev] : prev;
+        });
+      }).catch(() => {});
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [instSearch]);
 
   const filtered = useMemo(() => {
     const q = instSearch.trim().toLowerCase();
@@ -177,7 +210,7 @@ function EnquireContent() {
       const res = await api.post('/leads/', payload);
       setSubmitted({
         instName: selected.name,
-        instHref: getInstitutionProfilePath({ kind: selected.kind, section: selected.badge, slug: selected.slug }),
+        instHref: getInstitutionProfilePath({ kind: selected.kind, sections: selected.sections, section: selected.badge, slug: selected.slug }),
         leadId: res.data?.id,
       });
     } catch (err: any) {

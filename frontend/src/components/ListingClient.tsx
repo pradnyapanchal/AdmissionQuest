@@ -786,7 +786,7 @@ export const ListingClient: React.FC<{
         backgroundColor: '#eef5ff',
         backgroundImage: [
           'linear-gradient(180deg, rgba(236, 244, 255, 0.54) 0%, rgba(242, 247, 255, 0.44) 45%, rgba(232, 242, 255, 0.58) 100%)',
-          "url('/hero/choose-path-crystal-bg.jpg')",
+          "url('/hero/choose-path-crystal-bg.webp')",
         ].join(', '),
         backgroundSize: 'cover',
         backgroundPosition: 'center top',

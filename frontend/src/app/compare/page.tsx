@@ -15,6 +15,7 @@ interface CompareItem {
   slug: string;
   kind: 'college' | 'boarding_school';
   section: string;
+  sections?: string[];
   name: string;
   city: string;
   state: string;
@@ -38,31 +39,43 @@ export default function ComparePage() {
   const [loading, setLoading] = useState(true);
   const [favModalInst, setFavModalInst] = useState<string | null>(null);
 
+  const [liveHits, setLiveHits] = useState<CompareItem[]>([]);
+
   useEffect(() => {
     const u = getStoredUser();
     setUser(u);
 
     Promise.all([
-      api.get('/colleges/?page_size=120').catch(() => ({ data: [] })),
-      api.get('/boarding-schools/?page_size=120').catch(() => ({ data: [] })),
+      api.get('/colleges/?page_size=36').catch(() => ({ data: [] })),
+      api.get('/boarding-schools/?page_size=36').catch(() => ({ data: [] })),
       u ? api.get('/saved/').catch(() => ({ data: [] })) : Promise.resolve({ data: [] }),
     ])
       .then(([cRes, sRes, svRes]) => {
-        const cols: CompareItem[] = (Array.isArray(cRes.data) ? cRes.data : cRes.data?.results || []).map((c: any) => ({
-          key: `college:${c.id}`,
-          id: Number(c.id),
-          slug: c.slug || String(c.id),
-          kind: 'college',
-          section: (c.stream || '').toLowerCase().includes('manage') || (c.stream || '').toLowerCase().includes('mba') ? 'management' : 'engineering',
-          name: c.name,
-          city: c.city || '',
-          state: c.state || '',
-          rating: Number(c.rating || 0),
-          fees_display: c.fees_display || 'On Request',
-          badge: c.stream || 'College',
-          avg_package: c.avg_package || '',
-          admissions_open: true,
-        }));
+        const cols: CompareItem[] = (Array.isArray(cRes.data) ? cRes.data : cRes.data?.results || []).map((c: any) => {
+          const secs: string[] = Array.isArray(c.sections) ? c.sections : [];
+          const streamLow = (c.stream || '').toLowerCase();
+          const primarySec = secs.includes('management') && !secs.includes('engineering')
+            ? 'management'
+            : secs.includes('engineering')
+              ? 'engineering'
+              : (secs[0] || (streamLow.includes('manage') || streamLow.includes('mba') ? 'management' : 'engineering'));
+          return {
+            key: `college:${c.id}`,
+            id: Number(c.id),
+            slug: c.slug || String(c.id),
+            kind: 'college',
+            section: primarySec,
+            sections: secs,
+            name: c.name,
+            city: c.city || '',
+            state: c.state || '',
+            rating: Number(c.rating || 0),
+            fees_display: c.fees_display || 'On Request',
+            badge: primarySec === 'management' ? 'Management' : (c.stream || 'Engineering'),
+            avg_package: c.avg_package || '',
+            admissions_open: true,
+          };
+        });
         const schs: CompareItem[] = (Array.isArray(sRes.data) ? sRes.data : sRes.data?.results || []).map((s: any) => ({
           key: `boarding_school:${s.id}`,
           id: Number(s.id),
@@ -140,16 +153,69 @@ export default function ComparePage() {
     }
   };
 
+  useEffect(() => {
+    const q = search.trim();
+    if (q.length < 2) {
+      setLiveHits([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      api.get(`/search/?q=${encodeURIComponent(q)}&limit=24`).then((res) => {
+        const rows = Array.isArray(res.data?.results) ? res.data.results : [];
+        const mapped: CompareItem[] = rows.map((r: any) => {
+          const isBs = r.kind === 'boarding_school';
+          const secs: string[] = Array.isArray(r.sections) ? r.sections : [];
+          const primarySec = isBs
+            ? 'boarding_school'
+            : secs.includes('management') && !secs.includes('engineering')
+              ? 'management'
+              : secs.includes('engineering')
+                ? 'engineering'
+                : (secs[0] || 'engineering');
+          return {
+            key: `${isBs ? 'boarding_school' : 'college'}:${r.id}`,
+            id: Number(r.id),
+            slug: r.slug || String(r.id),
+            kind: isBs ? 'boarding_school' : 'college',
+            section: primarySec,
+            sections: secs,
+            name: r.name,
+            city: r.city || '',
+            state: r.state || '',
+            rating: Number(r.rating || 0),
+            fees_display: r.fees_display || 'On Request',
+            badge: isBs ? (r.board || 'Boarding School') : (primarySec === 'management' ? 'Management' : 'Engineering'),
+            avg_package: r.avg_package || '',
+            grades_offered: isBs ? (r.grades_offered || 'Classes 1 - 12') : undefined,
+            admissions_open: true,
+          };
+        });
+        setLiveHits(mapped);
+        if (mapped.length > 0) {
+          setItems((prev) => {
+            const seen = new Set(prev.map((p) => p.key));
+            const extras = mapped.filter((m) => !seen.has(m.key));
+            return extras.length ? [...prev, ...extras] : prev;
+          });
+        }
+      }).catch(() => {});
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const visibleOptions = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return items
+    const pool = q.length >= 2 && liveHits.length > 0
+      ? [...liveHits, ...items.filter((it) => !liveHits.some((h) => h.key === it.key))]
+      : items;
+    return pool
       .filter((it) => {
         if (sectionTab !== 'all' && it.section !== sectionTab) return false;
         if (q && !`${it.name} ${it.city} ${it.state} ${it.badge}`.toLowerCase().includes(q)) return false;
         return true;
       })
       .slice(0, 24);
-  }, [items, sectionTab, search]);
+  }, [items, liveHits, sectionTab, search]);
 
   const compared = useMemo(
     () => selectedKeys.map((k) => items.find((i) => i.key === k)).filter(Boolean) as CompareItem[],
@@ -250,7 +316,7 @@ export default function ComparePage() {
           {compared.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
               {compared.map((c) => {
-                const profileHref = getInstitutionProfilePath({ kind: c.kind, section: c.section, slug: c.slug });
+                const profileHref = getInstitutionProfilePath({ kind: c.kind, sections: c.sections, section: c.section, slug: c.slug });
                 const enquireHref = `/enquire?type=${c.kind}&slug=${encodeURIComponent(c.slug)}&id=${c.id}`;
                 const isFav = Boolean(savedKeys[c.key]);
                 return (

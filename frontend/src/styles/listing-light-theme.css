@@ -299,7 +299,7 @@ body.aq-listing-light {
   background-color: #eef5ff !important;
   background-image:
     linear-gradient(180deg, rgba(236, 244, 255, 0.54) 0%, rgba(242, 247, 255, 0.44) 45%, rgba(232, 242, 255, 0.58) 100%),
-    url('/hero/choose-path-crystal-bg.jpg') !important;
+    url('/hero/choose-path-crystal-bg.webp') !important;
   background-size: cover !important;
   background-position: center top !important;
   background-attachment: scroll !important;
