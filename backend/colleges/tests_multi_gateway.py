@@ -33,7 +33,8 @@ class AdmissionQuestMultiGatewayTests(TestCase):
         self.plan = SubscriptionPlan.objects.create(
             name='Gold Partner', slug='gold-partner-mg', price_inr=1000, billing_cycle='yearly', max_leads=50, is_active=True
         )
-        PlanSettingsConfig.objects.get_or_create(id=1, defaults={'tax_rate_percent': 18.0, 'checkout_mode': 'multi'})
+        PaymentGatewayConfig.objects.all().update(is_active=False, is_default=False)
+        PlanSettingsConfig.objects.update_or_create(id=1, defaults={'tax_rate_percent': 18.0, 'checkout_mode': 'multi'})
 
     def tearDown(self):
         self._req_logger.setLevel(self._prev_req_level)

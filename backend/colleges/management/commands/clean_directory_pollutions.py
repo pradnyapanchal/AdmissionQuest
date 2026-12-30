@@ -61,7 +61,7 @@ class Command(BaseCommand):
                 parts = [p.strip(' ()') for p in re.split(r'[&/,]+', str(item or ''))] if ')' in str(item or '') and '(' in str(item or '') and 'caie' in str(item or '').lower() else [str(item or '').strip()]
                 for p in parts:
                     pl = p.lower().strip()
-                    if not pl or pl in _BAD_BOARDS or p.count('(') != p.count(')'):
+                    if not pl or pl in _BAD_BOARDS or p.count('(') != p.count(')') or not re.search(r'[A-Za-z]{2,}', p):
                         continue
                     if pl == 'caie (igcse)' or pl == 'caie':
                         p = 'IGCSE'
@@ -75,7 +75,7 @@ class Command(BaseCommand):
                 changed.append('boards')
                 b_fixed += 1
 
-            for fld in ('description', 'short_description'):
+            for fld in ('description', 'short_description', 'about'):
                 val = getattr(bs, fld, '') or ''
                 new_val = _FRAG_MARK.sub(' ', _XML_BLOCK.sub(' ', _MSO_BLOCK.sub(' ', val))).strip()
                 new_val = ' '.join(_ABOUT_PREFIX.sub('', new_val).split()).strip()

@@ -1387,12 +1387,12 @@ export const ProfileClient: React.FC<{
                 >
                   <span className="flex -space-x-2" aria-hidden="true">
                     {data.images
-                      .filter((img: any) => Boolean(normalizeMediaUrl(img?.image || img?.url)))
+                      .filter((img: any) => Boolean(normalizeMediaSrc(img?.image || img?.url)))
                       .slice(0, 3)
                       .map((img: any, idx: number) => (
                         <img
                           key={img.id || idx}
-                          src={normalizeMediaUrl(img.image || img.url)}
+                          src={normalizeMediaSrc(img.image || img.url)}
                           alt=""
                           className="w-6 h-6 rounded-full object-cover border-2 border-white shadow-xs"
                         />
@@ -2956,7 +2956,7 @@ export const ProfileClient: React.FC<{
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                       {data.images.map((img: any, idx: number) => {
-                        const src = normalizeMediaUrl(img?.image || img?.url);
+                        const src = normalizeMediaSrc(img?.image || img?.url);
                         if (!src) return null;
                         return (
                           <button
@@ -3422,7 +3422,7 @@ export const ProfileClient: React.FC<{
       {lightboxIdx !== null && data.images?.[lightboxIdx] && (() => {
         const imgs = data.images;
         const active = imgs[lightboxIdx];
-        const src = normalizeMediaUrl(active?.image || active?.url);
+        const src = normalizeMediaSrc(active?.image || active?.url);
         if (!src) return null;
         const prevImg = () => setLightboxIdx((lightboxIdx - 1 + imgs.length) % imgs.length);
         const nextImg = () => setLightboxIdx((lightboxIdx + 1) % imgs.length);
