@@ -421,3 +421,54 @@ class ViewSettingsAPIView(APIView):
 
     def patch(self, request):
         return self._update(request)
+
+
+class TrackViewProxyAPIView(APIView):
+    """POST /api/track-view — Django fallback matching Next.js /api/track-view route behind Nginx."""
+    permission_classes = []
+    authentication_classes = []
+
+    def post(self, request):
+        from .models import BoardingSchool, College
+        from .serializers import _apply_aq_display_counts, clear_aq_request_display_cache
+        from sections.models import SlugRedirect
+
+        d = request.data or {}
+        kind = str(d.get('kind') or '').strip()
+        slug = str(d.get('slug') or '').strip()
+        if kind not in ('college', 'boarding_school') or not slug:
+            return Response({'error': 'Invalid institution parameters'}, status=status.HTTP_400_BAD_REQUEST)
+
+        obj = None
+        if kind == 'boarding_school':
+            obj = BoardingSchool.objects.filter(slug=slug, status='published').first()
+            if obj is None:
+                r = SlugRedirect.objects.filter(old_path=f'/boarding-school/{slug}', is_active=True).first()
+                if r and r.new_path:
+                    obj = BoardingSchool.objects.filter(slug=r.new_path.strip('/').split('/')[-1], status='published').first()
+        else:
+            obj = College.objects.filter(slug=slug, status='published').first()
+            if obj is None:
+                for pfx in ('/college/', '/engineering-college/', '/management-college/'):
+                    r = SlugRedirect.objects.filter(old_path=f'{pfx}{slug}', is_active=True).first()
+                    if r and r.new_path:
+                        obj = College.objects.filter(slug=r.new_path.strip('/').split('/')[-1], status='published').first()
+                        if obj:
+                            break
+        if obj is None:
+            return Response({'error': 'Institution not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        result = record_institution_view(request, kind, obj)
+        clear_aq_request_display_cache()
+        actual_views = int(result['actual_views'])
+        obj.view_count = actual_views
+        rep = _apply_aq_display_counts({'view_count': actual_views}, kind, obj.pk, instance=obj)
+        resp = Response({
+            'view_count': int(rep.get('view_count') or 0),
+            'actual_views': actual_views,
+            'counted': bool(result['counted']),
+        })
+        if result['vid_is_new'] or not request.COOKIES.get(VID_COOKIE_NAME):
+            attach_vid_cookie(resp, request, result['vid'])
+        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        return resp

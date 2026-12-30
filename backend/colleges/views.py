@@ -32,6 +32,35 @@ from .serializers import (
 )
 
 
+_DELHI_ALIASES = {'delhi', 'delhi ncr', 'delhi / ncr', 'delhi-ncr', 'new delhi', 'nct of delhi', 'delhi & ncr'}
+
+
+def _filter_state_qs(qs, raw_state: str):
+    st = (raw_state or '').strip()
+    if not st:
+        return qs
+    if st.lower() in _DELHI_ALIASES:
+        return qs.filter(
+            Q(state__iexact='Delhi')
+            | Q(state__icontains='Delhi')
+            | Q(city__icontains='Delhi')
+        )
+    return qs.filter(state__iexact=st)
+
+
+def _filter_city_qs(qs, raw_city: str):
+    ct = (raw_city or '').strip()
+    if not ct:
+        return qs
+    if ct.lower() in _DELHI_ALIASES:
+        return qs.filter(
+            Q(city__iexact='Delhi')
+            | Q(city__icontains='Delhi')
+            | Q(state__icontains='Delhi')
+        )
+    return qs.filter(city__iexact=ct)
+
+
 class StandardPagination(PageNumberPagination):
     page_size = 20
     page_size_query_param = 'page_size'
@@ -162,11 +191,11 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
 
         state = params.get('state')
         if state:
-            qs = qs.filter(state__iexact=state)
+            qs = _filter_state_qs(qs, state)
 
         city = params.get('city')
         if city:
-            qs = qs.filter(city__iexact=city)
+            qs = _filter_city_qs(qs, city)
 
         ownership = params.get('ownership')
         if ownership:
@@ -261,7 +290,7 @@ class CollegeViewSet(BaseAdminOrReadViewSet):
                 sec_norm = 'management'
             qs = qs.filter(sections__contains=[sec_norm])
 
-        city_qs = qs.filter(state__iexact=state) if state else qs
+        city_qs = _filter_state_qs(qs, state) if state else qs
 
         def _dedupe_ci(vals):
             seen = {}
@@ -656,10 +685,10 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         params = self.request.query_params
         state = params.get('state')
         if state:
-            qs = qs.filter(state__iexact=state)
+            qs = _filter_state_qs(qs, state)
         city = params.get('city')
         if city:
-            qs = qs.filter(city__iexact=city)
+            qs = _filter_city_qs(qs, city)
         board = params.get('board')
         if board:
             b_opts = list({board, board.upper(), board.lower(), board.title()})
@@ -714,7 +743,7 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
         # Live boarding facets without 5-minute stale cache
 
         qs = BoardingSchool.objects.filter(status='published')
-        city_qs = qs.filter(state__iexact=state) if state else qs
+        city_qs = _filter_state_qs(qs, state) if state else qs
 
         def _dedupe_ci(vals):
             seen = {}
@@ -752,8 +781,26 @@ class BoardingSchoolViewSet(BaseAdminOrReadViewSet):
             if norm_g:
                 gender_map.setdefault(norm_g.lower(), norm_g)
         gender_types = sorted(gender_map.values())
-        boarding_types = sorted({b.strip() for b in qs.values_list('boarding_type', flat=True) if b and b.strip() and len(b.strip()) <= 40})
-        classes = sorted({g.strip() for g in qs.values_list('grades_offered', flat=True) if g and g.strip()})
+        boarding_types = sorted({
+            b.strip()
+            for b in qs.values_list('boarding_type', flat=True)
+            if b and b.strip() and len(b.strip()) <= 40
+            and not _re.fullmatch(r'[\d,.\s₹$+/-]+', b.strip())
+            and _re.search(r'[A-Za-z]{2,}', b.strip())
+        })
+        _DEGREE_POLLUTION_RE = _re.compile(
+            r'\b(b\.?\s*tech|m\.?\s*tech|b\.?\s*e\.?|m\.?\s*e\.?|m\.?\s*eng|mba|pgdm|bba|bbm|bms|mms|bca|mca|b\.?\s*sc|m\.?\s*sc|b\.?\s*des|m\.?\s*des|b\.?\s*arch|diploma|ph\.?\s*d|fellowship|executive|bmlt|mha|m\.?optom)\b',
+            _re.I,
+        )
+        raw_classes = []
+        for g in qs.values_list('grades_offered', flat=True):
+            gs = str(g or '').strip()
+            if not gs or len(gs) > 40 or _DEGREE_POLLUTION_RE.search(gs):
+                continue
+            if gs.lower() in ('01-dec', '1-dec', 'dec-01'):
+                gs = '1 - 12'
+            raw_classes.append(gs)
+        classes = sorted(set(raw_classes))
 
         _BOARD_EXCLUDE = {
             'boarding', 'other', 'test', 'dummy', 'sample', 'na', 'n/a', 'none',

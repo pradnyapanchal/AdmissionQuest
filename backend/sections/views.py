@@ -1081,25 +1081,27 @@ class HomepageAggregateView(views.APIView):
         faqs_qs = HomepageFAQ.objects.filter(is_active=True)
         testimonials_qs = Testimonial.objects.filter(is_active=True)
 
-        # Live stats from PostgreSQL (SQL-level counts)
-        cities_count = College.objects.values('city').distinct().count() + BoardingSchool.objects.values('city').distinct().count()
-        states_count = College.objects.values('state').distinct().count()
+        # Live stats from PostgreSQL (published records only so totals match directories)
+        pub_colleges = College.objects.filter(status='published')
+        pub_bs = BoardingSchool.objects.filter(status='published')
+        cities_count = pub_colleges.values('city').distinct().count() + pub_bs.values('city').distinct().count()
+        states_count = pub_colleges.values('state').distinct().count()
 
-        mgmt_count = College.objects.filter(sections__contains=['management']).count()
-        eng_count = College.objects.filter(sections__contains=['engineering']).count()
-        bs_count = BoardingSchool.objects.count()
-        total_colleges = College.objects.count()
+        mgmt_count = pub_colleges.filter(sections__contains=['management']).count()
+        eng_count = pub_colleges.filter(sections__contains=['engineering']).count()
+        bs_count = pub_bs.count()
+        total_colleges = pub_colleges.count()
 
-        # Places breakdown (overall + per-category, non-empty with count > 0)
+        # Places breakdown (overall + per-category, published only, non-empty with count > 0)
         cities_agg = (
-            College.objects.exclude(city='').exclude(city__isnull=True)
+            pub_colleges.exclude(city='').exclude(city__isnull=True)
             .values('city', 'state')
             .annotate(total=Count('id'))
             .filter(total__gt=0)
             .order_by('-total')[:50]
         )
         states_agg = (
-            College.objects.exclude(state='').exclude(state__isnull=True)
+            pub_colleges.exclude(state='').exclude(state__isnull=True)
             .values('state')
             .annotate(total=Count('id'))
             .filter(total__gt=0)
@@ -1107,17 +1109,17 @@ class HomepageAggregateView(views.APIView):
         )
         cities_by_section = {
             'management': list(
-                College.objects.filter(sections__contains=['management'])
+                pub_colleges.filter(sections__contains=['management'])
                 .exclude(city='').exclude(city__isnull=True)
                 .values('city', 'state').annotate(total=Count('id')).filter(total__gt=0).order_by('-total')[:50]
             ),
             'engineering': list(
-                College.objects.filter(sections__contains=['engineering'])
+                pub_colleges.filter(sections__contains=['engineering'])
                 .exclude(city='').exclude(city__isnull=True)
                 .values('city', 'state').annotate(total=Count('id')).filter(total__gt=0).order_by('-total')[:50]
             ),
             'boarding_school': list(
-                BoardingSchool.objects.exclude(city='').exclude(city__isnull=True)
+                pub_bs.exclude(city='').exclude(city__isnull=True)
                 .values('city', 'state').annotate(total=Count('id')).filter(total__gt=0).order_by('-total')[:50]
             ),
         }
@@ -1227,6 +1229,24 @@ class HomepageAggregateView(views.APIView):
                 if (row.get('exam') or '').strip()
             ]
 
+        def _is_true_section_college(col_obj, sec_name: str) -> bool:
+            if not col_obj:
+                return True
+            secs = [str(s).lower() for s in (col_obj.sections or [])]
+            if sec_name not in secs:
+                return False
+            if sec_name == 'management':
+                name_low = (col_obj.name or '').lower()
+                if 'engineering' in secs and ('college of engineering' in name_low or 'institute of technology' in name_low):
+                    return any(
+                        any(tok in str(getattr(c, 'degree', '') or '').lower() for tok in ('mba', 'pgdm', 'bba', 'bbm', 'mms', 'pgp'))
+                        for c in col_obj.courses.all()
+                    )
+            return True
+
+        featured_qs = [x for x in featured_qs if _is_true_section_college(x.college, x.section)]
+        recommended_qs = [x for x in recommended_qs if _is_true_section_college(x.college, x.section)]
+        rankings_qs = [x for x in rankings_qs if _is_true_section_college(x.college, x.section)]
         featured_data = list(FeaturedInstitutionSerializer(featured_qs, many=True).data)
         rankings_data = list(TransparentRankingSerializer(rankings_qs, many=True).data)
 
@@ -1263,6 +1283,10 @@ class HomepageAggregateView(views.APIView):
                             })
                     else:
                         qs_c = College.objects.prefetch_related('images', 'courses', 'fees', 'rankings').filter(status='published', is_featured=True, sections__contains=[sec])
+                        if sec == 'management':
+                            qs_mgmt_only = qs_c.filter(Q(sections=['management']) | Q(courses__degree__iregex=r'\b(mba|pgdm|bba|bbm|bms|mms|pgp|executive)\b')).distinct()
+                            if qs_mgmt_only.exists():
+                                qs_c = qs_mgmt_only
                         if existing_ids:
                             qs_c = qs_c.exclude(id__in=existing_ids)
                         extra_c = qs_c.order_by(F('manual_rank').asc(nulls_last=True), '-rating', '-view_count')[:need]
@@ -1308,6 +1332,10 @@ class HomepageAggregateView(views.APIView):
                             })
                     else:
                         qs_rc = College.objects.prefetch_related('images', 'courses', 'fees', 'rankings').filter(status='published', sections__contains=[sec])
+                        if sec == 'management':
+                            qs_rc_mgmt = qs_rc.filter(Q(sections=['management']) | Q(courses__degree__iregex=r'\b(mba|pgdm|bba|bbm|bms|mms|pgp|executive)\b')).distinct()
+                            if qs_rc_mgmt.exists():
+                                qs_rc = qs_rc_mgmt
                         if existing_r_ids:
                             qs_rc = qs_rc.exclude(id__in=existing_r_ids)
                         top_c = qs_rc.order_by(

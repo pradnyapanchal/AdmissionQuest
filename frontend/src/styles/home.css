@@ -285,7 +285,7 @@ mask:radial-gradient(circle var(--n) at var(--ps) 0,#0000 97%,#000),radial-gradi
 .tk-bd.f{color:#ffd98a;border-color:rgba(255,217,138,.4)}
 .tk-rk{position:absolute;left:10px;top:10px;font:700 .72rem Inter,sans-serif;padding:3px 9px;border-radius:99px;background:#3d7bff;color:#fff}
 .tk-i{position:relative;padding:12px 14px 10px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
-.tk-i h4{margin:0 0 2px;padding-right:34px;font-size:1.1rem;line-height:1.28;color:#fff;font-family:var(--serif);font-weight:600;flex-shrink:0;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.tk-i h3,.tk-i h4{margin:0 0 2px;padding-right:34px;font-size:1.1rem;line-height:1.28;color:#fff;font-family:var(--serif);font-weight:600;flex-shrink:0;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .tk-i .lc{margin:0;color:var(--mut);font-size:.88rem;line-height:1.35;flex-shrink:0}
 .tk-c{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 6px;flex-shrink:0}
 .tk-c span{font-size:.76rem;font-weight:500;padding:3px 9px;border-radius:99px;border:1px solid rgba(120,175,255,.32);background:rgba(61,123,255,.22);color:#e2eeff;white-space:nowrap}
@@ -297,8 +297,8 @@ mask:radial-gradient(circle var(--n) at var(--ps) 0,#0000 97%,#000),radial-gradi
 .tk-h.on{background:#3d7bff;border-color:#3d7bff;color:#fff;animation:hp .4s ease}
 @keyframes hp{50%{transform:scale(1.35)}}
 
-@media(max-width:1024px){.tk-i h4{font-size:.98rem}.tk-i .lc{font-size:.78rem}.tk-c span{font-size:.68rem}.tk-f .btn{font-size:.76rem}}
-@media(max-width:640px){.gr{gap:18px}.tk-i h4{font-size:.92rem}.tk-i .lc{font-size:.76rem}.tk-c span{font-size:.66rem;padding:3px 9px}.tk-f .v{font-size:.74rem}.tk-f .btn{font-size:.74rem;min-height:32px;padding:6px 12px}.tk-bd{font-size:.6rem}}
+@media(max-width:1024px){.tk-i h3,.tk-i h4{font-size:.98rem}.tk-i .lc{font-size:.78rem}.tk-c span{font-size:.68rem}.tk-f .btn{font-size:.76rem}}
+@media(max-width:640px){.gr{gap:18px}.tk-i h3,.tk-i h4{font-size:.92rem}.tk-i .lc{font-size:.76rem}.tk-c span{font-size:.66rem;padding:3px 9px}.tk-f .v{font-size:.74rem}.tk-f .btn{font-size:.74rem;min-height:32px;padding:6px 12px}.tk-bd{font-size:.6rem}}
 /* blog: folded-corner paper cards */
 .bl{filter:drop-shadow(0 16px 18px rgba(0,0,0,.4));gap:24px}
 .bc{position:relative;display:flex!important;flex-direction:column;padding:26px 22px 18px!important;border-radius:4px!important;background:linear-gradient(160deg,rgba(22,50,98,.96),rgba(8,22,46,.97))!important;border:1px solid rgba(140,175,235,.24)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;

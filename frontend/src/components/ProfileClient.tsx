@@ -1386,14 +1386,17 @@ export const ProfileClient: React.FC<{
                   className="absolute bottom-4 right-4 z-20 inline-flex items-center gap-2 pl-2 pr-3.5 py-1.5 rounded-full bg-[#0b1e4d]/85 backdrop-blur-md border border-white/25 text-white text-xs font-bold shadow-lg hover:bg-[#1d4ed8] transition cursor-pointer"
                 >
                   <span className="flex -space-x-2" aria-hidden="true">
-                    {data.images.slice(0, 3).map((img: any, idx: number) => (
-                      <img
-                        key={img.id || idx}
-                        src={img.image || img.url}
-                        alt=""
-                        className="w-6 h-6 rounded-full object-cover border-2 border-white shadow-xs"
-                      />
-                    ))}
+                    {data.images
+                      .filter((img: any) => Boolean(normalizeMediaUrl(img?.image || img?.url)))
+                      .slice(0, 3)
+                      .map((img: any, idx: number) => (
+                        <img
+                          key={img.id || idx}
+                          src={normalizeMediaUrl(img.image || img.url)}
+                          alt=""
+                          className="w-6 h-6 rounded-full object-cover border-2 border-white shadow-xs"
+                        />
+                      ))}
                   </span>
                   <Images className="w-4 h-4 text-[#7dd3fc] shrink-0" />
                   <span>{data.images.length}</span>
@@ -2953,7 +2956,8 @@ export const ProfileClient: React.FC<{
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                       {data.images.map((img: any, idx: number) => {
-                        const src = img.image || img.url;
+                        const src = normalizeMediaUrl(img?.image || img?.url);
+                        if (!src) return null;
                         return (
                           <button
                             key={img.id || idx}
@@ -3260,7 +3264,7 @@ export const ProfileClient: React.FC<{
               </div>
 
               <p className="text-[10px] leading-snug text-slate-500">
-                By submitting you agree to the <Link href="/#privacy" className="text-[#1d4ed8] hover:underline">Privacy Policy</Link> and <Link href="/#terms" className="text-[#1d4ed8] hover:underline">Terms</Link>.
+                By submitting you agree to the <Link href="/privacy" className="text-[#1d4ed8] hover:underline">Privacy Policy</Link> and <Link href="/terms" className="text-[#1d4ed8] hover:underline">Terms</Link>.
               </p>
 
               <button
@@ -3418,7 +3422,8 @@ export const ProfileClient: React.FC<{
       {lightboxIdx !== null && data.images?.[lightboxIdx] && (() => {
         const imgs = data.images;
         const active = imgs[lightboxIdx];
-        const src = active.image || active.url;
+        const src = normalizeMediaUrl(active?.image || active?.url);
+        if (!src) return null;
         const prevImg = () => setLightboxIdx((lightboxIdx - 1 + imgs.length) % imgs.length);
         const nextImg = () => setLightboxIdx((lightboxIdx + 1) % imgs.length);
         return (

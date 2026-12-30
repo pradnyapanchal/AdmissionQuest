@@ -133,7 +133,15 @@ export const FeaturedListingCarousel: React.FC<FeaturedListingCarouselProps> = (
         }
         const ordered = [...withUniqueCover, ...withoutCover].slice(0, 20);
         setItems(ordered);
-        setScopeLabel(city || state || (section ? section.toUpperCase() : ''));
+        const prettySec =
+          mode === 'boarding_school'
+            ? 'Boarding Schools'
+            : section?.toLowerCase() === 'engineering'
+              ? 'Engineering'
+              : section?.toLowerCase() === 'management'
+                ? 'Management'
+                : section || '';
+        setScopeLabel(city || state || prettySec);
       } catch {
         if (active) setItems([]);
       } finally {

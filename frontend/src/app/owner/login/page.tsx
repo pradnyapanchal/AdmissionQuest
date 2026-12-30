@@ -79,7 +79,12 @@ export default function OwnerLoginPage() {
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-slate-300 mb-1">Password</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-[11px] font-semibold text-slate-300">Password</label>
+              <Link href="/forgot-password" className="text-[11px] font-semibold text-cyan-300 hover:underline">
+                Forgot password?
+              </Link>
+            </div>
             <input
               type="password"
               required

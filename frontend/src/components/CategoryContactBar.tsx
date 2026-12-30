@@ -36,7 +36,7 @@ export default function CategoryContactBar({
 
   if (placement === 'mobile_sticky') {
     return (
-      <div className="fixed bottom-[68px] right-3 md:bottom-[74px] md:right-5 z-40">
+      <div className="fixed bottom-3 left-3 md:left-auto md:bottom-[74px] md:right-5 z-40">
         <a
           href={`tel:${data.phone.replace(/\s+/g, '')}`}
           style={{ color: '#ffffff' }}

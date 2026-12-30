@@ -191,7 +191,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           {effectiveRank && <span className="tk-rk">{effectiveRank}</span>}
           {badge && <span className={`tk-bd ${isFeatured ? 'f' : ''}`}>{badge}</span>}
           {isVerified && (
-            <span className="absolute bottom-2 left-2 rounded bg-emerald-600/90 px-2 py-0.5 text-[10px] font-bold text-white">
+            <span className="absolute top-2 right-2 z-10 rounded-full bg-emerald-600/95 px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
               ✓ Verified
             </span>
           )}
@@ -206,7 +206,7 @@ export const TicketCard: React.FC<TicketCardProps> = ({
           >
             ♥
           </button>
-          <h3 className="shrink-0 line-clamp-1 sm:line-clamp-2">{name}</h3>
+          <h3 className="shrink-0 line-clamp-1 sm:line-clamp-2 text-[#0e2140]">{name}</h3>
           <p className="lc shrink-0 truncate">
             {city}, {state}
           </p>

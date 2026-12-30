@@ -23,7 +23,12 @@ _VALID_GENDERS = {
 _BAD_BOARDS = {'finland', 'pu', 'karnataka pu', 'test', 'dummy', 'other', 'na', 'n/a', 'none'}
 _MSO_BLOCK = re.compile(r'<!--\s*\[if[^>]*\]>[\s\S]*?<!\[endif\]-->', re.I)
 _XML_BLOCK = re.compile(r'<xml>[\s\S]*?</xml>', re.I)
+_FRAG_MARK = re.compile(r'<!--\s*(?:StartFragment|EndFragment)\s*-->|\b(?:StartFragment|EndFragment)\b', re.I)
 _ABOUT_PREFIX = re.compile(r'^About\s+Us\s+', re.I)
+_DEGREE_GRADE_POLLUTION = re.compile(
+    r'\b(b\.?\s*tech|m\.?\s*tech|b\.?\s*e\.?|m\.?\s*e\.?|m\.?\s*eng|mba|pgdm|bba|bbm|bms|mms|bca|mca|b\.?\s*sc|m\.?\s*sc|b\.?\s*des|m\.?\s*des|b\.?\s*arch|diploma|ph\.?\s*d|fellowship|executive|bmlt|mha|m\.?optom)\b',
+    re.I,
+)
 
 
 class Command(BaseCommand):
@@ -72,12 +77,25 @@ class Command(BaseCommand):
 
             for fld in ('description', 'short_description'):
                 val = getattr(bs, fld, '') or ''
-                new_val = _XML_BLOCK.sub(' ', _MSO_BLOCK.sub(' ', val)).strip()
-                new_val = _ABOUT_PREFIX.sub('', new_val).strip()
+                new_val = _FRAG_MARK.sub(' ', _XML_BLOCK.sub(' ', _MSO_BLOCK.sub(' ', val))).strip()
+                new_val = ' '.join(_ABOUT_PREFIX.sub('', new_val).split()).strip()
                 if new_val != val:
                     setattr(bs, fld, new_val)
                     changed.append(fld)
                     desc_fixed += 1
+
+            raw_bt = str(bs.boarding_type or '').strip()
+            if raw_bt and (re.fullmatch(r'[\d,.\s₹$+/-]+', raw_bt) or not re.search(r'[A-Za-z]{2,}', raw_bt)):
+                bs.boarding_type = ''
+                changed.append('boarding_type')
+
+            raw_gr = str(bs.grades_offered or '').strip()
+            if raw_gr.lower() in ('01-dec', '1-dec', 'dec-01'):
+                bs.grades_offered = '1 - 12'
+                changed.append('grades_offered')
+            elif raw_gr and _DEGREE_GRADE_POLLUTION.search(raw_gr):
+                bs.grades_offered = ''
+                changed.append('grades_offered')
 
             if changed:
                 bs.save(update_fields=list(set(changed)))

@@ -68,7 +68,7 @@ from .parity_views import (
     OwnerCouponValidateView,
     PaymentRefundView,
 )
-from .view_tracking import ViewSettingsAPIView
+from .view_tracking import TrackViewProxyAPIView, ViewSettingsAPIView
 
 router = DefaultRouter()
 router.register(r'colleges', CollegeViewSet, basename='college')
@@ -147,6 +147,8 @@ urlpatterns = [
     path('payments/webhook/<str:provider>/', GatewayWebhookView.as_view(), name='payment_gateway_webhook'),
     path('super-admin/payments/<int:pk>/approve-upi/', ApproveManualUpiPaymentView.as_view(), name='approve_manual_upi'),
     path('display-counts/', DisplayCountsView.as_view(), name='display_counts'),
+    path('track-view', TrackViewProxyAPIView.as_view(), name='track_view_no_slash'),
+    path('track-view/', TrackViewProxyAPIView.as_view(), name='track_view'),
     path('view-settings/', ViewSettingsAPIView.as_view(), name='view_settings'),
     path('all-important-dates/', AllImportantDatesAPIView.as_view(), name='all_important_dates'),
     path('', include(router.urls)),

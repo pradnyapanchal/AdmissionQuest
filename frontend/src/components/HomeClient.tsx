@@ -591,7 +591,7 @@ export const HomeClient: React.FC<{
         id === 'paths'
           ? document.getElementById('p-b') || document.getElementById('paths')
           : id === 'faq'
-            ? document.getElementById('about') || document.getElementById('faq')
+            ? document.getElementById('faq') || document.getElementById('about')
             : document.getElementById(id);
       if (el) io.observe(el);
     });
@@ -2310,11 +2310,43 @@ export const HomeClient: React.FC<{
                   const isClone = idx >= (homepage.popular_courses as any[]).length;
                   const deg = String(c.degree || '');
                   const upper = deg.toUpperCase();
-                  const isPG = upper.includes('MBA') || upper.includes('PGDM') || upper.includes('M.TECH') || upper.includes('M.E') || upper.includes('M.ENG') || upper.includes('PG');
                   const isDip = upper.includes('DIPLOMA');
+                  const isPG =
+                    upper.includes('MBA') ||
+                    upper.includes('PGDM') ||
+                    upper.includes('M.TECH') ||
+                    upper.includes('MTECH') ||
+                    upper.includes('M.E') ||
+                    upper.includes('M.ENG') ||
+                    upper.includes('MHRM') ||
+                    upper.includes('MIB') ||
+                    upper.includes('M.M.M') ||
+                    upper.includes('MMM') ||
+                    upper.includes('MMS') ||
+                    upper.includes('MCA') ||
+                    upper.includes('MPM') ||
+                    upper.includes('MBE') ||
+                    upper.includes('MBM') ||
+                    upper.includes('MFM') ||
+                    upper.includes('MIM') ||
+                    upper.includes('M.SC') ||
+                    upper.includes('MSC') ||
+                    upper.includes('M.COM') ||
+                    upper.includes('M.A.') ||
+                    upper.includes('MASTER') ||
+                    upper.includes('EXECUTIVE') ||
+                    upper.includes('EMBA') ||
+                    upper.includes('PGP') ||
+                    /\bPG\b/.test(upper);
                   const level = isDip ? 'Diploma' : isPG ? 'Postgraduate' : 'Undergraduate';
                   const duration = isPG ? '2 Years' : upper.includes('B.TECH') || upper.includes('B.E') ? '4 Years' : '3 Years';
-                  const cat = c.stream || (upper.includes('MBA') || upper.includes('BBA') || upper.includes('BMS') || upper.includes('MMS') ? 'Management' : 'Engineering');
+                  const cat =
+                    c.stream ||
+                    (isPG && !upper.includes('M.TECH') && !upper.includes('M.E') && !upper.includes('M.ENG') && !upper.includes('MCA')
+                      ? 'Management'
+                      : upper.includes('MBA') || upper.includes('BBA') || upper.includes('BMS') || upper.includes('MMS') || upper.includes('MHRM') || upper.includes('MIB') || upper.includes('MMM')
+                        ? 'Management'
+                        : 'Engineering');
                   const courseSlugMap: Record<string, string> = {
                     mba: '/mba-colleges',
                     pgdm: '/pgdm-colleges',

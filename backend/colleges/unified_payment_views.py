@@ -191,6 +191,7 @@ def _finalize_paid_payment(pay: PaymentRecord, external_txn_id: str, actor_label
 class ActiveGatewaysPublicView(views.APIView):
     """GET /api/payments/active-gateways/ — public safe active gateway options & checkout mode."""
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         cfg = _get_plan_settings()
@@ -340,6 +341,7 @@ class CreateUnifiedCheckoutView(views.APIView):
 class VerifyUnifiedPaymentView(views.APIView):
     """POST /api/payments/verify/ — verifies gateway signature/salt/session or logs manual UPI UTR."""
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request):
         d = request.data or {}
@@ -415,6 +417,7 @@ class VerifyUnifiedPaymentView(views.APIView):
 class PaymentStatusView(views.APIView):
     """GET /api/payments/status/?ref=... — public receipt status lookup."""
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         ref = str(request.query_params.get('ref') or request.query_params.get('order_ref') or '').strip()
