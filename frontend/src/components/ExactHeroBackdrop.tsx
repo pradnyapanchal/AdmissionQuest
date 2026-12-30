@@ -1124,7 +1124,17 @@ export const ExactHeroBackdrop: React.FC = () => {
     const io =
       'IntersectionObserver' in window
         ? new IntersectionObserver((entries) => {
-            vis = Boolean(entries[0]?.isIntersecting);
+            const nextVis = Boolean(entries[0]?.isIntersecting);
+            if (nextVis === inView) return;
+            vis = nextVis;
+            inView = nextVis;
+            if (inView && !prefersReduced) {
+              last = performance.now();
+              window.cancelAnimationFrame(rafId);
+              rafId = window.requestAnimationFrame(draw);
+            } else if (!inView) {
+              window.cancelAnimationFrame(rafId);
+            }
           })
         : null;
     if (io) io.observe(host);

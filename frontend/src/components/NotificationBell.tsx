@@ -172,11 +172,16 @@ export function NotificationBell({ dark = false }: { dark?: boolean }) {
     window.addEventListener('aq:history-updated', onSync);
     window.addEventListener('aq:auth-changed', onSync);
     fetchNotifications();
-    const timer = setInterval(fetchNotifications, 15000);
-    window.addEventListener('focus', fetchNotifications);
+    const pollIfVisible = () => {
+      if (document.visibilityState === 'visible') void fetchNotifications();
+    };
+    const timer = setInterval(pollIfVisible, 15000);
+    window.addEventListener('focus', pollIfVisible);
+    document.addEventListener('visibilitychange', pollIfVisible);
     return () => {
       clearInterval(timer);
-      window.removeEventListener('focus', fetchNotifications);
+      window.removeEventListener('focus', pollIfVisible);
+      document.removeEventListener('visibilitychange', pollIfVisible);
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
       window.removeEventListener('aq:notify', onInstant);

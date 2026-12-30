@@ -459,8 +459,9 @@ try {
   document.fonts&&document.fonts.ready.then(()=>requestAnimationFrame(layout));
   requestAnimationFrame(layout);
 
-  let lastY=-1,prevFrameY=scrollY;
+  let lastY=-1,prevFrameY=scrollY,rafScheduled=false;
   function tick(){
+    rafScheduled=false;
     const sp=$('#sp');if(!sp||!sp.isConnected){if(sp)sp._aqTickRunning=false;return}
     sp._aqTickRunning=true;
     const y=scrollY,vh=innerHeight,dv=Math.abs(y-prevFrameY);prevFrameY=y;
@@ -505,13 +506,16 @@ try {
       }
     }
 
-    if(!RM){
+    if(!RM&&mq.length>0){
       mq.forEach(m=>{if(!m.h||!m.vis)return;const host=m.e.closest('.mqs');if(host&&(host.classList.contains('is-paused')||host.matches(':hover')))return;m.o=(m.o+.6+dv*.35)%m.h;m.e.style.transform=`translate3d(${m.d>0?-m.o:m.o-m.h}px,0,0)`});
+      requestAnimationFrame(tick);
     }
-    requestAnimationFrame(tick);
   }
+  function scheduleTick(){if(!rafScheduled){rafScheduled=true;requestAnimationFrame(tick)}}
   tilt();hxTilt();
-  const spEl=$('#sp');if(spEl&&!spEl._aqTickRunning){spEl._aqTickRunning=true;tick()}
+  addEventListener('scroll',scheduleTick,{passive:true});
+  addEventListener('resize',scheduleTick,{passive:true});
+  const spEl=$('#sp');if(spEl&&!spEl._aqTickRunning){spEl._aqTickRunning=true;scheduleTick()}
 })();
 } catch(e) { console.warn('FX block 17:', e); }
 

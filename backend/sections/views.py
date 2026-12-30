@@ -1167,41 +1167,50 @@ class HomepageAggregateView(views.APIView):
 
         exams_data = EntranceExamItemSerializer(exams_qs, many=True).data
         if not exams_data:
-            # Fallback to live entrance exams aggregated from college profiles
-            exam_buckets = {}
-            for row in (
-                CollegeEntranceExam.objects.select_related('college')
-                .values('exam', 'event', 'date_text', 'college_id', 'college__sections')
-            ):
-                ex_name = (row.get('exam') or '').strip()
-                if not ex_name:
-                    continue
-                b = exam_buckets.setdefault(ex_name, {
-                    'title': ex_name,
-                    'colleges': set(),
-                    'streams': set(),
-                    'events': [],
-                })
-                b['colleges'].add(row['college_id'])
-                for sec in (row.get('college__sections') or []):
-                    b['streams'].add(sec)
-                if row.get('event') or row.get('date_text'):
-                    b['events'].append(f"{row.get('event') or ''} {row.get('date_text') or ''}".strip())
+            # Fallback to SQL-aggregated top entrance exams from college profiles
+            agg_exams = list(
+                CollegeEntranceExam.objects.exclude(exam__isnull=True)
+                .exclude(exam='')
+                .values('exam')
+                .annotate(total=Count('college_id', distinct=True))
+                .order_by('-total')[:8]
+            )
+            top_names = [row['exam'].strip() for row in agg_exams if (row.get('exam') or '').strip()]
+            streams_map = {}
+            events_map = {}
+            if top_names:
+                for row in (
+                    CollegeEntranceExam.objects.filter(exam__in=top_names)
+                    .values('exam', 'event', 'date_text', 'college__sections')[:200]
+                ):
+                    en = (row.get('exam') or '').strip()
+                    if not en:
+                        continue
+                    s_set = streams_map.setdefault(en, set())
+                    for sec in (row.get('college__sections') or []):
+                        s_set.add(sec)
+                    if en not in events_map and (row.get('event') or row.get('date_text')):
+                        events_map[en] = f"{row.get('event') or ''} {row.get('date_text') or ''}".strip()
 
-            top_exams = sorted(exam_buckets.values(), key=lambda x: len(x['colleges']), reverse=True)[:8]
             exams_data = [
                 {
                     'id': idx + 1,
-                    'title': item['title'],
-                    'stream': 'Management' if 'management' in item['streams'] and 'engineering' not in item['streams'] else 'Engineering',
-                    'description': (
-                        f"Accepted by {len(item['colleges']):,} verified colleges on AdmissionQuest."
-                        + (f" Latest update: {item['events'][0]}" if item['events'] else '')
+                    'title': (row['exam'] or '').strip(),
+                    'stream': (
+                        'Management'
+                        if 'management' in streams_map.get((row['exam'] or '').strip(), set())
+                        and 'engineering' not in streams_map.get((row['exam'] or '').strip(), set())
+                        else 'Engineering'
                     ),
-                    'footer_note': f"{len(item['colleges']):,} Colleges",
+                    'description': (
+                        f"Accepted by {int(row['total']):,} verified colleges on AdmissionQuest."
+                        + (f" Latest update: {events_map[(row['exam'] or '').strip()]}" if (row['exam'] or '').strip() in events_map else '')
+                    ),
+                    'footer_note': f"{int(row['total']):,} Colleges",
                     'is_highlight': False,
                 }
-                for idx, item in enumerate(top_exams)
+                for idx, row in enumerate(agg_exams)
+                if (row.get('exam') or '').strip()
             ]
 
         featured_data = list(FeaturedInstitutionSerializer(featured_qs, many=True).data)
@@ -1339,9 +1348,12 @@ class HomepageAggregateView(views.APIView):
                 or {}
             ),
         }
-        cache.set(cache_key, payload, timeout=120)
+        cache.set(cache_key, payload, timeout=300)
         resp = Response(payload)
-        resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        if request.query_params.get('fresh'):
+            resp['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        else:
+            resp['Cache-Control'] = 'public, max-age=30, stale-while-revalidate=60'
         return resp
 
 
