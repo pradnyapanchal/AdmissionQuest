@@ -392,7 +392,7 @@ class EmailTemplateViewSet(viewsets.ModelViewSet):
                     'student_name': rec['name'],
                     'owner_name': rec['name'],
                     'college_name': rec['name'] if rec['role'] in ('College', 'Boarding School') else 'AdmissionQuest Partner',
-                    'profile_url': 'https://admissionquest.vercel.app',
+                    'profile_url': 'https://www.admissionquest.com',
                 },
                 sent_by=request.user,
                 override_subject=request.data.get('subject'),

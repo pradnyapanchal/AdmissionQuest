@@ -65,7 +65,7 @@ export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const host = (req.headers.get('host') || req.nextUrl.hostname || '').split(':')[0].toLowerCase();
 
-  // Force non-www admissionquest.com -> www.admissionquest.com (301) without affecting localhost or *.vercel.app
+  // Force non-www admissionquest.com -> www.admissionquest.com (301) without affecting localhost
   if (host === 'admissionquest.com') {
     const target = new URL(`https://www.admissionquest.com${pathname}${search}`);
     return NextResponse.redirect(target, 301);
