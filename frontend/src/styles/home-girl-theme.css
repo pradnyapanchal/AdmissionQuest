@@ -1146,8 +1146,39 @@ body.aq-home-light .hero14 .hc14 {
   padding-top: 36px !important;
 }
 body.aq-home-light article.pn {
+  position: relative !important;
+  z-index: 1 !important;
+  isolation: isolate !important;
   min-height: 0 !important;
-  padding: 36px 0 !important;
+  padding: clamp(40px, 4.5vw, 60px) 0 !important;
+}
+body.aq-home-light #p-b,
+body.aq-home-light #p-e,
+body.aq-home-light #p-bs {
+  min-height: 0 !important;
+}
+@media (min-width: 860px) {
+  body.aq-home-light #p-e .pn-t {
+    text-align: left !important;
+    margin-left: 0 !important;
+  }
+  body.aq-home-light #p-e .pn-t .chk li {
+    justify-content: flex-start !important;
+    text-align: left !important;
+  }
+  body.aq-home-light #p-e .pn-t .pn-a {
+    justify-content: flex-start !important;
+  }
+}
+body.aq-home-light section:not(.hero14):not(#paths):not(.pin):not(.zm) {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: clamp(48px, 5vw, 72px) 0 !important;
+}
+body.aq-home-light section#courses,
+body.aq-home-light section#courses.alt {
+  background: linear-gradient(180deg, #eff5ff 0%, #f6f9ff 100%) !important;
+  z-index: 2 !important;
 }
 body.aq-home-light section {
   position: relative;
@@ -4501,6 +4532,170 @@ body.aq-home-light #help .cf textarea:focus {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
   outline: none !important;
 }
+/* ── Popular Entrance Exams (#exams): Clean Stacked Grid & Elevated Clipboard Cards ── */
+body.aq-home-light .aq-exam-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  padding-top: 10px;
+}
+body.aq-home-light .aq-exam-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 26px 20px 18px;
+  border-radius: 18px;
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.96) 0%, #f4f8ff 100%);
+  border: 1.5px solid rgba(37, 99, 235, 0.18);
+  box-shadow: 0 16px 34px -20px rgba(15, 38, 96, 0.25);
+  text-decoration: none;
+  overflow: visible;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+body.aq-home-light .aq-exam-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(29, 78, 216, 0.45);
+  box-shadow: 0 24px 44px -20px rgba(29, 78, 216, 0.32);
+}
+body.aq-home-light .aq-exam-card-pin {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%);
+  box-shadow: 0 4px 10px rgba(11, 30, 77, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+body.aq-home-light .aq-exam-card-clip {
+  width: 18px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(191, 219, 254, 0.9);
+}
+body.aq-home-light .aq-exam-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+body.aq-home-light .aq-exam-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+body.aq-home-light .aq-exam-badge--eng {
+  background: #e0ecff;
+  color: #1d4ed8;
+  border: 1px solid rgba(37, 99, 235, 0.24);
+}
+body.aq-home-light .aq-exam-badge--mgmt {
+  background: #fff3e6;
+  color: #c2410c;
+  border: 1px solid rgba(234, 88, 12, 0.24);
+}
+body.aq-home-light .aq-exam-badge--gold {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fde68a;
+  border: 1px solid rgba(253, 230, 138, 0.35);
+}
+body.aq-home-light .aq-exam-title {
+  margin: 0;
+  font-family: 'Source Serif 4', Georgia, serif !important;
+  font-size: 1.24rem !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  color: #0b2249 !important;
+}
+body.aq-home-light .aq-exam-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #36507a;
+}
+body.aq-home-light .aq-exam-update {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: #edf4ff;
+  border: 1px solid rgba(37, 99, 235, 0.14);
+}
+body.aq-home-light .aq-exam-update-label {
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #0d5c56;
+}
+body.aq-home-light .aq-exam-update-val {
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.38;
+  color: #1e3a8a;
+}
+body.aq-home-light .aq-exam-foot {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(37, 99, 235, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+body.aq-home-light .aq-exam-arrow {
+  transition: transform 0.2s ease;
+}
+body.aq-home-light .aq-exam-card:hover .aq-exam-arrow {
+  transform: translateX(4px);
+}
+body.aq-home-light .aq-exam-card--highlight {
+  background: linear-gradient(155deg, #0b1e4d 0%, #153784 62%, #1d4ed8 100%);
+  border-color: rgba(147, 197, 253, 0.35);
+}
+body.aq-home-light .aq-exam-card--highlight .aq-exam-card-pin {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+}
+body.aq-home-light .aq-exam-card--highlight .aq-exam-title {
+  color: #ffffff !important;
+}
+body.aq-home-light .aq-exam-card--highlight .aq-exam-desc {
+  color: #dbeafe !important;
+}
+body.aq-home-light .aq-exam-card--highlight .aq-exam-foot {
+  border-top-color: rgba(191, 219, 254, 0.22);
+  color: #ffffff !important;
+}
+@media (max-width: 1024px) {
+  body.aq-home-light .aq-exam-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  body.aq-home-light .aq-exam-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  body.aq-home-light .aq-exam-card {
+    padding: 22px 16px 15px;
+  }
+}
+
 body.aq-home-light .aq-course-fold-card {
   position: relative;
   display: flex;

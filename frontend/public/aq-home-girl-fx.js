@@ -227,34 +227,46 @@
       function frame(t) {
         if (!alive) return;
         var sy = window.scrollY;
+        var ra = ex.getBoundingClientRect(), rb = sc.getBoundingClientRect();
+        topY = ra.top + sy; botY = rb.bottom + sy; y0 = rb.top + sy + rb.height * 0.45;
         if (sy + H > topY && sy < botY) {
           var dt = Math.min(0.05, (t - t0) / 1000 || 0.016); t0 = t;
+          var clipTop = Math.max(0, topY - sy), clipBot = Math.min(H, botY - sy);
           cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
-          cx.save(); cx.translate(0, -sy); cx.lineCap = 'round'; cx.lineJoin = 'round';
-          var ya = Math.max(topY, sy - 20), yb = Math.min(botY, sy + H + 20);
-          for (var i = 0; i < S.length; i++) {
-            var a = S[i];
-            cx.strokeStyle = 'rgba(59,130,246,' + a.a.toFixed(3) + ')'; cx.lineWidth = a.w; cx.beginPath();
-            var first = true;
-            for (var y = Math.floor(ya / 10) * 10; y <= yb + 10; y += 10) {
-              var yy = Math.min(y, yb), xx = xAt(a, yy);
-              if (first) { cx.moveTo(xx, yy); first = false; } else cx.lineTo(xx, yy);
+          if (clipBot > clipTop) {
+            cx.save();
+            cx.beginPath();
+            cx.rect(0, clipTop, W, clipBot - clipTop);
+            cx.clip();
+            cx.save(); cx.translate(0, -sy); cx.lineCap = 'round'; cx.lineJoin = 'round';
+            var ya = Math.max(topY, sy - 20), yb = Math.min(botY, sy + H + 20);
+            for (var i = 0; i < S.length; i++) {
+              var a = S[i];
+              cx.strokeStyle = 'rgba(59,130,246,' + a.a.toFixed(3) + ')'; cx.lineWidth = a.w; cx.beginPath();
+              var first = true;
+              for (var y = Math.floor(ya / 10) * 10; y <= yb + 10; y += 10) {
+                var yy = Math.min(y, yb), xx = xAt(a, yy);
+                if (first) { cx.moveTo(xx, yy); first = false; } else cx.lineTo(xx, yy);
+              }
+              cx.stroke();
             }
-            cx.stroke();
-          }
-          for (var j = 0; j < S.length; j++) {
-            var b = S[j];
-            for (var k = 0; k < 2; k++) {
-              if (!RM) { b.p[k] += b.v * dt; if (b.p[k] - b.l > botY) b.p[k] = topY - 240 - Math.random() * 180; }
-              if (b.p[k] - b.l < sy + H + 50 && b.p[k] > sy - 50) seg(b, b.p[k]);
+            for (var j = 0; j < S.length; j++) {
+              var b = S[j];
+              for (var k = 0; k < 2; k++) {
+                if (!RM) { b.p[k] += b.v * dt; if (b.p[k] - b.l > botY) b.p[k] = topY - 40 - Math.random() * 140; }
+                if (b.p[k] - b.l < sy + H + 50 && b.p[k] > sy - 50) seg(b, b.p[k]);
+              }
             }
+            cx.restore();
+            var len = Math.max(1, botY - topY), g = cx.createLinearGradient(0, topY - sy, 0, botY - sy);
+            g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(Math.min(0.18, 90 / len), '#000');
+            g.addColorStop(Math.max(0.75, 1 - 160 / len), '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+            cx.globalCompositeOperation = 'destination-in'; cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+            cx.globalCompositeOperation = 'source-over';
+            cx.restore();
           }
-          cx.restore();
-          var len = Math.max(1, botY - topY), g = cx.createLinearGradient(0, topY - sy, 0, botY - sy);
-          g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(Math.min(0.38, 220 / len), '#000');
-          g.addColorStop(Math.max(0.62, 1 - 280 / len), '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
-          cx.globalCompositeOperation = 'destination-in'; cx.fillStyle = g; cx.fillRect(0, 0, W, H);
-          cx.globalCompositeOperation = 'source-over';
+        } else {
+          cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
         }
         rafId = requestAnimationFrame(frame);
       }

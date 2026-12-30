@@ -1176,32 +1176,40 @@ class HomepageAggregateView(views.APIView):
                 .order_by('-total')[:8]
             )
             top_names = [row['exam'].strip() for row in agg_exams if (row.get('exam') or '').strip()]
-            streams_map = {}
+            top_names = [row['exam'].strip() for row in agg_exams if (row.get('exam') or '').strip()]
+            stream_counts: dict[str, dict[str, int]] = {}
             events_map = {}
             if top_names:
                 for row in (
                     CollegeEntranceExam.objects.filter(exam__in=top_names)
-                    .values('exam', 'event', 'date_text', 'college__sections')[:200]
+                    .values('exam', 'event', 'date_text', 'college__sections')[:500]
                 ):
                     en = (row.get('exam') or '').strip()
                     if not en:
                         continue
-                    s_set = streams_map.setdefault(en, set())
+                    counts = stream_counts.setdefault(en, {})
                     for sec in (row.get('college__sections') or []):
-                        s_set.add(sec)
+                        counts[sec] = counts.get(sec, 0) + 1
                     if en not in events_map and (row.get('event') or row.get('date_text')):
                         events_map[en] = f"{row.get('event') or ''} {row.get('date_text') or ''}".strip()
+
+            _MGMT_EXAMS = {'cat', 'mat', 'cmat', 'xat', 'snap', 'nmat', 'gmat', 'atma', 'iift', 'micat', 'tissnet', 'mah mba cet', 'mah-cet mba'}
+            _ENG_EXAMS = {'jee main', 'jee advanced', 'gate', 'mht-cet', 'mht cet', 'bitsat', 'viteee', 'comedk', 'kcet', 'wbjee', 'srmjeee', 'keam'}
+
+            def _resolve_exam_stream(exam_name: str) -> str:
+                low = exam_name.strip().lower()
+                if low in _MGMT_EXAMS:
+                    return 'Management'
+                if low in _ENG_EXAMS:
+                    return 'Engineering'
+                counts = stream_counts.get(exam_name, {})
+                return 'Management' if counts.get('management', 0) > counts.get('engineering', 0) else 'Engineering'
 
             exams_data = [
                 {
                     'id': idx + 1,
                     'title': (row['exam'] or '').strip(),
-                    'stream': (
-                        'Management'
-                        if 'management' in streams_map.get((row['exam'] or '').strip(), set())
-                        and 'engineering' not in streams_map.get((row['exam'] or '').strip(), set())
-                        else 'Engineering'
-                    ),
+                    'stream': _resolve_exam_stream((row['exam'] or '').strip()),
                     'description': (
                         f"Accepted by {int(row['total']):,} verified colleges on AdmissionQuest."
                         + (f" Latest update: {events_map[(row['exam'] or '').strip()]}" if (row['exam'] or '').strip() in events_map else '')

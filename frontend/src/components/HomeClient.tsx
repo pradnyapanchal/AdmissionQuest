@@ -2336,104 +2336,117 @@ export const HomeClient: React.FC<{
       </section>
 
       <section id="exams" className="alt" data-hx="exams" style={{ scrollMarginTop: '112px' }}>
-        <div className="stick">
-          <div className="hx-fallw" aria-hidden="true">
-            <canvas className="hx-net" data-m="water"></canvas>
-          </div>
-          <div className="w">
-            <div className="rv flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <span className="eb">{siteConfig.exams_eyebrow || 'Popular entrance exams'}</span>
-                {renderSteppedTitle(siteConfig.exams_heading || 'Know what you are preparing for.')}
-              </div>
-              <Link
-                href="/exams"
-                style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%)', color: '#ffffff' }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold shadow-sm hover:brightness-110 transition no-underline"
-              >
-                <span>View All Upcoming Exams</span>
-                <span>→</span>
-              </Link>
+        <div className="w">
+          <div className="hd rv" style={{ marginBottom: '26px', alignItems: 'center' }}>
+            <div>
+              <span className="eb">{siteConfig.exams_eyebrow || 'Popular entrance exams'}</span>
+              {renderSteppedTitle(siteConfig.exams_heading || 'Know what you are preparing for.')}
             </div>
+            <Link
+              href="/exams"
+              style={{ background: 'linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%)', color: '#ffffff' }}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold shadow-sm hover:brightness-110 transition no-underline shrink-0"
+            >
+              <span>View All Upcoming Exams</span>
+              <span aria-hidden="true">→</span>
+            </Link>
           </div>
-          <div className="w" style={{ marginTop: '24px' }}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {(() => {
-                const rawExams = (homepage?.exams && homepage.exams.length > 0)
-                  ? homepage.exams
-                  : [
-                      { id: 'ex-jee', title: 'JEE Main', stream: 'Engineering', description: 'National-level engineering entrance exam for B.Tech / B.E. admissions across NITs, IIITs and private universities.', footer_note: 'Explore JEE Main Colleges' },
-                      { id: 'ex-cat', title: 'CAT', stream: 'Management', description: 'Common Admission Test accepted by IIMs and leading MBA/PGDM business schools across India.', footer_note: 'Explore CAT Colleges' },
-                      { id: 'ex-mhtcet', title: 'MHT-CET', stream: 'Engineering', description: 'Maharashtra State Common Entrance Test for B.E. / B.Tech and allied engineering programmes.', footer_note: 'Explore MHT-CET Colleges' },
-                    ];
-                const primaryThree = rawExams.filter((item: any) => !item.is_highlight).slice(0, 3);
-                const moreCard = {
-                  id: 'ex-more',
-                  title: 'More Entrance Exams',
-                  stream: 'All Streams',
-                  description: 'Explore GATE, CMAT, XAT, MAT, SNAP & more entrance exams — view schedules and filtered college listings.',
-                  footer_note: 'View All Exams & Filtered Colleges',
-                  is_highlight: true,
-                };
-                return [...primaryThree, moreCard];
-              })().map((ex: any) => {
-                const streamLower = String(ex.stream || '').toLowerCase();
-                const tLower = String(ex.title || '').toLowerCase();
-                const examPathMap: Record<string, string> = {
-                  'jee main': '/jee-main-colleges',
-                  'mht-cet': '/mht-cet-colleges',
-                  cat: '/cat-colleges',
-                  cmat: '/cmat-colleges',
-                  xat: '/xat-colleges',
-                  mat: '/mat-colleges',
-                  gate: '/gate-colleges',
-                  bitsat: '/bitsat-colleges',
-                  viteee: '/viteee-colleges',
-                  comedk: '/comedk-colleges',
-                  snap: '/snap-colleges',
-                  nmat: '/nmat-colleges',
-                  gmat: '/gmat-colleges',
-                };
-                const examHref = ex.is_highlight
-                  ? '/exams'
-                  : examPathMap[tLower]
-                    ? examPathMap[tLower]
-                    : streamLower.includes('manage') || streamLower.includes('mba')
-                      ? '/management-colleges'
-                      : streamLower.includes('eng')
-                        ? '/engineering-colleges'
-                        : '/exams';
-                return (
-                  <Link
-                    key={ex.id}
-                    href={examHref}
-                    className="aq-blog-pin-card rv flex flex-col justify-between !p-6 !pt-8 min-h-[240px]"
-                    style={{ gridTemplateColumns: '1fr', display: 'flex' }}
-                  >
-                    <svg className="aq-blog-paperclip" viewBox="0 0 48 38" fill="none" aria-hidden="true">
-                      <path d="M18 14 C18 6, 30 6, 30 14" stroke="#1e3a8a" strokeWidth="2.2" strokeLinecap="round" />
-                      <path d="M14 14 C14 2, 34 2, 34 14" stroke="#3b82f6" strokeWidth="2.2" strokeLinecap="round" />
-                      <rect x="10" y="13" width="28" height="15" rx="3" fill="#1e3a8a" stroke="#93c5fd" strokeWidth="1.5" />
-                      <path d="M12 28 L8 35 H40 L36 28 Z" fill="#173a96" />
-                      <line x1="14" y1="18" x2="34" y2="18" stroke="#bfdbfe" strokeWidth="1.4" strokeLinecap="round" />
-                    </svg>
-                    <div className="space-y-2.5">
-                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/85 border border-[#93c5fd] text-[10px] font-bold uppercase tracking-wider text-[#1d4ed8]">
-                        {ex.stream || 'Entrance Exam'}
-                      </span>
-                      <h3 className="text-lg font-bold text-[#0b1e4d] leading-snug m-0">{ex.title}</h3>
-                      <p className="text-xs sm:text-[13px] leading-relaxed text-[#334e7b] m-0">
-                        {ex.description}
-                      </p>
-                    </div>
-                    <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#1d4ed8]">
-                      <span>{ex.footer_note || `Explore ${ex.title} colleges`}</span>
-                      <span>→</span>
+          <div className="aq-exam-grid">
+            {(() => {
+              const rawExams = (homepage?.exams && homepage.exams.length > 0)
+                ? homepage.exams
+                : [
+                    { id: 'ex-jee', title: 'JEE Main', stream: 'Engineering', description: 'National-level engineering entrance exam for B.Tech / B.E. admissions across NITs, IIITs and private universities.', footer_note: 'Explore JEE Main Colleges' },
+                    { id: 'ex-cat', title: 'CAT', stream: 'Management', description: 'Common Admission Test accepted by IIMs and leading MBA/PGDM business schools across India.', footer_note: 'Explore CAT Colleges' },
+                    { id: 'ex-mhtcet', title: 'MHT-CET', stream: 'Engineering', description: 'Maharashtra State Common Entrance Test for B.E. / B.Tech and allied engineering programmes.', footer_note: 'Explore MHT-CET Colleges' },
+                  ];
+              const primaryThree = rawExams.filter((item: any) => !item.is_highlight).slice(0, 3);
+              const moreCard = {
+                id: 'ex-more',
+                title: 'More Entrance Exams',
+                stream: 'All Streams',
+                description: 'Explore GATE, CMAT, XAT, MAT, SNAP & more entrance exams — view schedules and filtered college listings.',
+                footer_note: 'View All Exams & Filtered Colleges',
+                is_highlight: true,
+              };
+              return [...primaryThree, moreCard];
+            })().map((ex: any) => {
+              const tLower = String(ex.title || '').trim().toLowerCase();
+              const isMgmtExam = /^(cat|mat|cmat|xat|snap|nmat|gmat|atma|iift|micat|tissnet|mah[- ]?mba[- ]?cet)$/.test(tLower);
+              const isEngExam = /^(jee main|jee advanced|gate|mht-cet|mht cet|bitsat|viteee|comedk|kcet|wbjee|srmjeee|keam)$/.test(tLower);
+              const resolvedStream = ex.is_highlight
+                ? 'All Streams'
+                : isMgmtExam
+                  ? 'Management'
+                  : isEngExam
+                    ? 'Engineering'
+                    : (ex.stream || 'Entrance Exam');
+              const streamLower = resolvedStream.toLowerCase();
+              const examPathMap: Record<string, string> = {
+                'jee main': '/jee-main-colleges',
+                'mht-cet': '/mht-cet-colleges',
+                cat: '/cat-colleges',
+                cmat: '/cmat-colleges',
+                xat: '/xat-colleges',
+                mat: '/mat-colleges',
+                gate: '/gate-colleges',
+                bitsat: '/bitsat-colleges',
+                viteee: '/viteee-colleges',
+                comedk: '/comedk-colleges',
+                snap: '/snap-colleges',
+                nmat: '/nmat-colleges',
+                gmat: '/gmat-colleges',
+              };
+              const examHref = ex.is_highlight
+                ? '/exams'
+                : examPathMap[tLower]
+                  ? examPathMap[tLower]
+                  : streamLower.includes('manage') || streamLower.includes('mba')
+                    ? '/management-colleges'
+                    : streamLower.includes('eng')
+                      ? '/engineering-colleges'
+                      : '/exams';
+              const rawDesc = String(ex.description || '');
+              const updateIdx = rawDesc.indexOf('Latest update:');
+              const mainDesc = updateIdx > 0 ? rawDesc.slice(0, updateIdx).trim() : rawDesc;
+              const updateNote = updateIdx >= 0 ? rawDesc.slice(updateIdx + 'Latest update:'.length).trim() : '';
+              return (
+                <Link
+                  key={ex.id}
+                  href={examHref}
+                  className={`aq-exam-card rv${ex.is_highlight ? ' aq-exam-card--highlight' : ''}`}
+                >
+                  <div className="aq-exam-card-pin" aria-hidden="true">
+                    <span className="aq-exam-card-clip" />
+                  </div>
+                  <div className="aq-exam-card-body">
+                    <span
+                      className={`aq-exam-badge${
+                        ex.is_highlight
+                          ? ' aq-exam-badge--gold'
+                          : streamLower.includes('manage')
+                            ? ' aq-exam-badge--mgmt'
+                            : ' aq-exam-badge--eng'
+                      }`}
+                    >
+                      {resolvedStream}
                     </span>
-                  </Link>
-                );
-              })}
-            </div>
+                    <h3 className="aq-exam-title">{ex.title}</h3>
+                    <p className="aq-exam-desc">{mainDesc}</p>
+                    {updateNote && (
+                      <div className="aq-exam-update">
+                        <span className="aq-exam-update-label">Latest update</span>
+                        <span className="aq-exam-update-val">{updateNote}</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="aq-exam-foot">
+                    <span>{ex.footer_note || `Explore ${ex.title} colleges`}</span>
+                    <span className="aq-exam-arrow" aria-hidden="true">→</span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
