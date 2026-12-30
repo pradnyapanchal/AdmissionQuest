@@ -138,16 +138,21 @@ export default function GlobalScrollAndTop() {
         const isLoadingScreen = Boolean(document.querySelector('[data-aq-loading]'));
         const targetY = computeTargetY(saved);
         const maxScrollable = document.documentElement.scrollHeight - window.innerHeight;
+        const clampedTarget = Math.min(targetY, Math.max(0, maxScrollable));
         if (!isLoadingScreen && (maxScrollable >= targetY - 60 || attempts >= 20)) {
-          instantScrollTo(Math.min(targetY, Math.max(0, maxScrollable)));
+          if (Math.abs(window.scrollY - clampedTarget) > 20) {
+            instantScrollTo(clampedTarget);
+          }
           revealVisibleNear();
           setShowTop(window.scrollY > 360);
+          document.documentElement.classList.remove('aq-restoring-scroll');
           settleId = window.setTimeout(() => {
             if (!restoringRef.current) return;
             const settledY = computeTargetY(saved);
             const settledMax = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-            if (Math.abs(window.scrollY - Math.min(settledY, settledMax)) > 16) {
-              instantScrollTo(Math.min(settledY, settledMax));
+            const clampedSettled = Math.min(settledY, settledMax);
+            if (Math.abs(window.scrollY - clampedSettled) > 20) {
+              instantScrollTo(clampedSettled);
               revealVisibleNear();
               setShowTop(window.scrollY > 360);
             }
@@ -193,7 +198,7 @@ export default function GlobalScrollAndTop() {
     let saveTimer = 0;
 
     const writePos = () => {
-      if (restoringRef.current) return;
+      if (restoringRef.current || document.documentElement.classList.contains('aq-restoring-scroll')) return;
       try {
         sessionStorage.setItem(routeKey, JSON.stringify(captureSectionScroll()));
       } catch {}
@@ -212,7 +217,7 @@ export default function GlobalScrollAndTop() {
         });
       }
       if (saveTimer) window.clearTimeout(saveTimer);
-      saveTimer = window.setTimeout(writePos, 150);
+      saveTimer = window.setTimeout(writePos, 80);
     };
 
     const onLinkClick = (e: MouseEvent) => {
