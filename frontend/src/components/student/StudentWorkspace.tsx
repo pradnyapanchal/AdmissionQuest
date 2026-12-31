@@ -887,7 +887,7 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
                 </div>
               ))}
             </div>
-          )}
+          </div>
         </div>
       )}
 
