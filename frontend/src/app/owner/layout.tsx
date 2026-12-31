@@ -41,6 +41,7 @@ const OWNER_NAV_GROUPS: OwnerNavGroup[] = [
     items: [
       { href: '/owner/leads', label: 'Leads & Enquiries CRM', aliases: ['/owner/enquiries'], perm: 'view_leads' },
       { href: '/owner/admissions', label: 'Applications & Admissions', aliases: ['/owner/selection'], perm: 'manage_admissions' },
+      { href: '/owner/visits', label: 'Campus Visits', perm: 'manage_admissions' },
       { href: '/owner/reviews', label: 'Reviews & Replies', perm: null },
     ],
   },

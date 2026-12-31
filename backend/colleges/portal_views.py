@@ -497,7 +497,7 @@ class CampusVisitViewSet(viewsets.ModelViewSet):
         qs = CampusVisit.objects.select_related('college', 'boarding_school')
         if u.is_superuser or u.is_staff:
             return qs
-        owner = getattr(u, 'owner_account', None)
+        owner = resolve_owner_for_user(u)
         if owner:
             owned_col_ids = list(owner.registrations.filter(status='approved', college__isnull=False).values_list('college_id', flat=True))
             owned_sch_ids = list(owner.registrations.filter(status='approved', boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
@@ -554,7 +554,7 @@ class InstitutionApplicationViewSet(viewsets.ModelViewSet):
         qs = InstitutionApplication.objects.select_related('college', 'boarding_school')
         if u.is_superuser or u.is_staff:
             return qs
-        owner = getattr(u, 'owner_account', None)
+        owner = resolve_owner_for_user(u)
         if owner:
             owned_col_ids = list(owner.registrations.filter(status='approved', college__isnull=False).values_list('college_id', flat=True))
             owned_sch_ids = list(owner.registrations.filter(status='approved', boarding_school__isnull=False).values_list('boarding_school_id', flat=True))
@@ -640,7 +640,7 @@ class InstitutionReviewViewSet(viewsets.ModelViewSet):
         if u.is_authenticated and (u.is_superuser or u.is_staff):
             return qs
         if u.is_authenticated:
-            owner = getattr(u, 'owner_account', None)
+            owner = resolve_owner_for_user(u)
             if owner:
                 return qs.filter(
                     Q(status='approved')
@@ -1535,6 +1535,43 @@ class CRMLeadViewSet(viewsets.ModelViewSet):
             lead.save(update_fields=['stage', 'updated_at'])
         return Response({'id': ev.id, 'stage': lead.stage})
 
+    @action(detail=True, methods=['post'], url_path='follow-up')
+    def student_follow_up(self, request, pk=None):
+        """Allow the student/parent who submitted a lead to post a follow-up question to the school/counsellor."""
+        lead = self.get_object()
+        u = request.user
+        is_owner_of_lead = (lead.user_id == u.id) or (u.email and lead.email and lead.email.lower() == u.email.lower())
+        if not (is_owner_of_lead or u.is_superuser or u.is_staff):
+            return _no_store_resp({'error': 'You can only follow up on your own enquiry.'}, status.HTTP_403_FORBIDDEN)
+        text = str(request.data.get('message') or '').strip()
+        if not text:
+            return _no_store_resp({'error': 'Follow-up message is required.'}, status.HTTP_400_BAD_REQUEST)
+        ev = LeadEvent.objects.create(
+            lead=lead,
+            actor=u,
+            event_type='student_followup',
+            message=f'Student Follow-Up: {text[:1000]}',
+        )
+        inst_name = (
+            lead.college.name if lead.college else
+            (lead.boarding_school.name if lead.boarding_school else (lead.stream_interest or 'Enquiry'))
+        )
+        owner = lead.assigned_owner
+        if not owner and lead.college:
+            reg = InstitutionRegistration.objects.filter(college=lead.college, status='approved').select_related('owner__user').first()
+            owner = reg.owner if reg else None
+        if not owner and lead.boarding_school:
+            reg = InstitutionRegistration.objects.filter(boarding_school=lead.boarding_school, status='approved').select_related('owner__user').first()
+            owner = reg.owner if reg else None
+        if owner and owner.user:
+            UserNotification.objects.create(
+                user=owner.user,
+                title=f'Student Follow-Up ({inst_name}): {lead.name}',
+                body=text[:240],
+                link='/owner/leads',
+            )
+        return _no_store_resp({'id': ev.id, 'message': ev.message, 'created_at': ev.created_at}, status.HTTP_201_CREATED)
+
     @action(detail=False, methods=['get'], url_path='followup-counts')
     def followup_counts(self, request):
         qs = self.get_queryset()
@@ -1645,7 +1682,7 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
         qs = InstitutionSubscription.objects.select_related('plan', 'owner', 'college', 'boarding_school')
         if u.is_superuser or u.is_staff:
             return qs
-        owner = getattr(u, 'owner_account', None)
+        owner = resolve_owner_for_user(u)
         return qs.filter(owner=owner) if owner else qs.none()
 
     @action(detail=False, methods=['post'], url_path='razorpay-create-order')
@@ -2005,15 +2042,17 @@ class InstitutionSubscriptionViewSet(viewsets.ModelViewSet):
             status='active',
             expires_at=timezone.now() + timedelta(days=days),
         )
-        txn_id = f"TEST-{uuid.uuid4().hex[:10].upper()}"
+        is_free_tier = float(plan.price_inr or 0) <= 0
+        txn_id = f"{'FREE' if is_free_tier else 'ADM'}-{uuid.uuid4().hex[:10].upper()}"
         pay = PaymentRecord.objects.create(
             owner=owner,
             subscription=sub,
             plan=plan,
             amount_inr=plan.price_inr,
-            payment_method='test_sandbox',
+            payment_method='free_activation' if is_free_tier else ('admin_assigned' if is_admin else 'verified'),
             transaction_id=txn_id,
             status='paid',
+            is_sandbox=False,
         )
         inv = InvoiceRecord.objects.create(
             payment=pay,
@@ -2144,7 +2183,7 @@ class PaymentRecordViewSet(viewsets.ReadOnlyModelViewSet):
         qs = PaymentRecord.objects.select_related('plan', 'owner')
         if u.is_superuser or u.is_staff:
             return qs
-        owner = getattr(u, 'owner_account', None)
+        owner = resolve_owner_for_user(u)
         return qs.filter(owner=owner) if owner else qs.none()
 
     @action(detail=True, methods=['post'], url_path='refund', permission_classes=[IsSuperUserOnly])
@@ -2176,7 +2215,7 @@ class InvoiceRecordViewSet(viewsets.ReadOnlyModelViewSet):
         qs = InvoiceRecord.objects.select_related('owner', 'payment', 'payment__plan')
         if u.is_superuser or u.is_staff:
             return qs
-        owner = getattr(u, 'owner_account', None)
+        owner = resolve_owner_for_user(u)
         return qs.filter(owner=owner) if owner else qs.none()
 
 

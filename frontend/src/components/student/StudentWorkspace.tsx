@@ -7,6 +7,7 @@ import { getInstitutionProfilePath } from '@/lib/institutionUrl';
 import { DataActionsBar } from '@/components/DataActionsBar';
 import { ImportantDatesPanel } from '@/components/student/ImportantDatesPanel';
 import { pushPanelNotification } from '@/components/NotificationBell';
+import { AccountSecurityCard } from '@/components/shared/AccountSecurityCard';
 
 export type StudentSection =
   | 'overview'
@@ -18,6 +19,8 @@ export type StudentSection =
   | 'apply'
   | 'applications'
   | 'offers'
+  | 'visits'
+  | 'documents'
   | 'counselling'
   | 'enquiries'
   | 'calendar'
@@ -44,7 +47,16 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
   }, [msg]);
 
   const [ticketForm, setTicketForm] = useState({ subject: '', category: 'enquiry', message: '' });
-  const [applyForm, setApplyForm] = useState({ institution_name: '', course_or_grade: '', applicant_name: '', applicant_phone: '' });
+  const [applyForm, setApplyForm] = useState({ kind: 'college' as 'college' | 'boarding_school', institutionId: '', institution_name: '', course_or_grade: '', applicant_name: '', applicant_phone: '' });
+  const [applySearch, setApplySearch] = useState('');
+  const [applyInstResults, setApplyInstResults] = useState<Array<{ id: number; name: string; city?: string; state?: string }>>([]);
+  const [visits, setVisits] = useState<any[]>([]);
+  const [visitForm, setVisitForm] = useState({ kind: 'college' as 'college' | 'boarding_school', institutionId: '', visit_date: '', notes: '' });
+  const [docsStore, setDocsStore] = useState<{ checklist: Record<string, boolean>; files: any[] }>({ checklist: {}, files: [] });
+  const [docUploadForm, setDocUploadForm] = useState({ doc_type: 'Marksheet / Report Card', title: '', file_url: '' });
+  const [docBusy, setDocBusy] = useState(false);
+  const [followupDrafts, setFollowupDrafts] = useState<Record<number, string>>({});
+  const [followupBusyId, setFollowupBusyId] = useState<number | null>(null);
   const [reviewForm, setReviewForm] = useState({
     kind: 'college' as 'college' | 'boarding_school',
     institutionId: '',
@@ -59,20 +71,30 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
   const [reviewBusy, setReviewBusy] = useState(false);
 
   useEffect(() => {
-    if (section !== 'reviews') return;
+    if (section !== 'reviews' && section !== 'apply') return;
+    const isApply = section === 'apply';
+    const targetKind = isApply ? applyForm.kind : reviewForm.kind;
+    const queryTxt = isApply ? applySearch : reviewSearch;
     const t = setTimeout(async () => {
       try {
-        const ep = reviewForm.kind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
-        const q = reviewSearch.trim() ? `&search=${encodeURIComponent(reviewSearch.trim())}` : '';
+        const ep = targetKind === 'boarding_school' ? '/boarding-schools/' : '/colleges/';
+        const q = queryTxt.trim() ? `&search=${encodeURIComponent(queryTxt.trim())}` : '';
         const res = await api.get(`${ep}?page_size=12${q}`);
-        const list = Array.isArray(res.data) ? res.data : res.data?.results || [];
-        setReviewInstResults(list.map((x: any) => ({ id: x.id, name: x.name, city: x.city, state: x.state })));
+        const list = (Array.isArray(res.data) ? res.data : res.data?.results || []).map((x: any) => ({
+          id: x.id,
+          name: x.name,
+          city: x.city,
+          state: x.state,
+        }));
+        if (isApply) setApplyInstResults(list);
+        else setReviewInstResults(list);
       } catch {
-        setReviewInstResults([]);
+        if (isApply) setApplyInstResults([]);
+        else setReviewInstResults([]);
       }
     }, 200);
     return () => clearTimeout(t);
-  }, [section, reviewForm.kind, reviewSearch]);
+  }, [section, reviewForm.kind, reviewSearch, applyForm.kind, applySearch]);
   const [profileForm, setProfileForm] = useState({
     name: '',
     phone: '',
@@ -113,7 +135,7 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
 
   async function loadAll() {
     try {
-      const [sRes, aRes, lRes, rRes, tRes, nRes, cRes, eRes, oRes] = await Promise.all([
+      const [sRes, aRes, lRes, rRes, tRes, nRes, cRes, eRes, oRes, vRes, dRes] = await Promise.all([
         api.get('/saved/').catch(() => ({ data: [] })),
         api.get('/applications/').catch(() => ({ data: [] })),
         api.get('/leads/').catch(() => ({ data: [] })),
@@ -123,6 +145,8 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
         api.get('/parent/children/').catch(() => ({ data: { items: [] } })),
         api.get('/parent/eligibility-check/').catch(() => ({ data: { results: [] } })),
         api.get('/parent/offers/').catch(() => ({ data: { items: [] } })),
+        api.get('/visits/').catch(() => ({ data: [] })),
+        api.get('/parent/documents/').catch(() => ({ data: { checklist: {}, files: [] } })),
       ]);
       const nextSaved = pick(sRes.data);
       const nextApps = pick(aRes.data);
@@ -133,6 +157,8 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
       const nextChildren = pick(cRes.data);
       const nextElig = eRes.data?.results || [];
       const nextOffers = pick(oRes.data);
+      setVisits(pick(vRes.data));
+      if (dRes?.data) setDocsStore({ checklist: dRes.data.checklist || {}, files: dRes.data.files || [] });
 
       setSaved(nextSaved);
       setApps(nextApps);
@@ -251,9 +277,20 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
 
   async function handleApplySubmit(e: React.FormEvent) {
     e.preventDefault();
-    await api.post('/applications/', applyForm);
-    setApplyForm((prev) => ({ ...prev, institution_name: '', course_or_grade: '' }));
-    setMsg('Application submitted.');
+    const payload: Record<string, any> = {
+      course_or_grade: applyForm.course_or_grade,
+      applicant_name: applyForm.applicant_name,
+      applicant_phone: applyForm.applicant_phone,
+    };
+    if (applyForm.institutionId) {
+      payload[applyForm.kind === 'boarding_school' ? 'boarding_school' : 'college'] = Number(applyForm.institutionId);
+    } else if (applyForm.institution_name.trim()) {
+      payload.institution_name = applyForm.institution_name.trim();
+    }
+    await api.post('/applications/', payload);
+    setApplyForm((prev) => ({ ...prev, institutionId: '', institution_name: '', course_or_grade: '' }));
+    setApplySearch('');
+    setMsg('Application submitted and linked to institution!');
     loadAll();
   }
 
@@ -478,15 +515,67 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
       )}
 
       {section === 'apply' && (
-        <form onSubmit={handleApplySubmit} className="max-w-lg bg-[#071633] border border-blue-400/20 rounded-xl p-5 space-y-3">
+        <form onSubmit={handleApplySubmit} className="max-w-xl bg-[#071633] border border-blue-400/20 rounded-xl p-5 space-y-3">
           <h2 className="text-xs font-bold text-white">Submit Direct Application</h2>
-          <input type="text" required value={applyForm.institution_name} onChange={(e) => setApplyForm({ ...applyForm, institution_name: e.target.value })} placeholder="College or Boarding School Name" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
+          <div className="flex gap-1.5">
+            {(['college', 'boarding_school'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setApplyForm((prev) => ({ ...prev, kind: k, institutionId: '', institution_name: '' }))}
+                className={`flex-1 py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                  applyForm.kind === k
+                    ? 'bg-blue-600 border-blue-500 text-white'
+                    : 'bg-slate-950 border-slate-700 text-slate-300 hover:border-slate-500'
+                }`}
+              >
+                {k === 'college' ? 'College' : 'Boarding School'}
+              </button>
+            ))}
+          </div>
+          {applyForm.institution_name ? (
+            <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-blue-950/60 border border-blue-500/40 text-xs text-cyan-200">
+              <span className="truncate font-semibold">{applyForm.institution_name}</span>
+              <button
+                type="button"
+                onClick={() => setApplyForm((prev) => ({ ...prev, institutionId: '', institution_name: '' }))}
+                className="text-[11px] underline text-slate-300 ml-2 shrink-0 cursor-pointer"
+              >
+                Change
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <input
+                type="text"
+                value={applySearch}
+                onChange={(e) => setApplySearch(e.target.value)}
+                placeholder={`Search ${applyForm.kind === 'boarding_school' ? 'boarding school' : 'college'} name...`}
+                className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
+              />
+              {applyInstResults.length > 0 && (
+                <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-700 bg-slate-950 divide-y divide-slate-800">
+                  {applyInstResults.map((inst) => (
+                    <button
+                      key={inst.id}
+                      type="button"
+                      onClick={() => setApplyForm((prev) => ({ ...prev, institutionId: String(inst.id), institution_name: inst.name }))}
+                      className="w-full text-left px-2.5 py-1.5 text-[11px] text-slate-200 hover:bg-blue-600/25 flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <span className="truncate font-medium">{inst.name}</span>
+                      <span className="text-[10px] text-slate-400 shrink-0">{inst.city || ''}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <input type="text" required value={applyForm.course_or_grade} onChange={(e) => setApplyForm({ ...applyForm, course_or_grade: e.target.value })} placeholder="Program / Grade (e.g. B.Tech CSE / MBA / Grade 9)" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
           <div className="grid grid-cols-2 gap-3">
             <input type="text" required value={applyForm.applicant_name} onChange={(e) => setApplyForm({ ...applyForm, applicant_name: e.target.value })} placeholder="Student Name" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
             <input type="tel" required value={applyForm.applicant_phone} onChange={(e) => setApplyForm({ ...applyForm, applicant_phone: e.target.value })} placeholder="Phone" className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white" />
           </div>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white text-xs font-semibold">
+          <button type="submit" disabled={!applyForm.institutionId && !applySearch.trim()} className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#14b8a6] to-[#2563eb] text-white text-xs font-semibold cursor-pointer disabled:opacity-50">
             Submit Application
           </button>
         </form>
@@ -545,9 +634,14 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
                 <div key={o.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div>
                     <div className="font-semibold text-white">{o.institution_name}</div>
-                    <div className="text-[11px] text-slate-400">{o.program_or_grade} {o.scholarship_note ? `· ${o.scholarship_note}` : ''}</div>
+                    <div className="text-[11px] text-slate-400">
+                      {o.program_or_grade}
+                      {o.fee_summary ? ` · Fees: ${o.fee_summary}` : ''}
+                      {o.scholarship_note ? ` · ${o.scholarship_note}` : ''}
+                      {o.expires_at ? ` · Respond by ${new Date(o.expires_at).toLocaleDateString('en-IN')}` : ''}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className={`px-2 py-0.5 rounded-full text-[10px] uppercase ${o.status === 'accepted' ? 'bg-emerald-500/20 text-emerald-300' : o.status === 'declined' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'}`}>
                       {o.status}
                     </span>
@@ -565,6 +659,16 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
                         </button>
                         <button
                           onClick={async () => {
+                            await api.post(`/parent/offers/${o.id}/decide/`, { decision: 'request_time' });
+                            setMsg(`Extended offer deadline from ${o.institution_name} by 3 days.`);
+                            loadAll();
+                          }}
+                          className="px-2.5 py-1 rounded bg-blue-600/30 text-cyan-200 text-[10px] font-semibold cursor-pointer"
+                        >
+                          +3 Days
+                        </button>
+                        <button
+                          onClick={async () => {
                             await api.post(`/parent/offers/${o.id}/decide/`, { decision: 'declined' });
                             setMsg(`Declined offer from ${o.institution_name}.`);
                             loadAll();
@@ -576,6 +680,210 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
                       </>
                     )}
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {section === 'visits' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!visitForm.institutionId || !visitForm.visit_date) return;
+              const payload: Record<string, any> = {
+                visit_date: visitForm.visit_date,
+                notes: visitForm.notes,
+              };
+              const item = saved.find((s) => String(s.college || s.boarding_school) === visitForm.institutionId);
+              if (item?.boarding_school) payload.boarding_school = item.boarding_school;
+              else if (item?.college) payload.college = item.college;
+              else payload.college = Number(visitForm.institutionId);
+              await api.post('/visits/', payload);
+              setVisitForm((prev) => ({ ...prev, visit_date: '', notes: '' }));
+              setMsg('Campus visit requested! Institution team notified.');
+              loadAll();
+            }}
+            className="bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-3 h-fit"
+          >
+            <h2 className="text-xs font-bold text-white">Book Campus Visit</h2>
+            {saved.length === 0 ? (
+              <p className="text-xs text-slate-400">
+                Save an institution first from <Link href="/colleges" className="text-cyan-300 underline">Colleges</Link> or <Link href="/boarding-schools" className="text-cyan-300 underline">Boarding Schools</Link> to schedule a visit.
+              </p>
+            ) : (
+              <>
+                <select
+                  required
+                  value={visitForm.institutionId}
+                  onChange={(e) => setVisitForm({ ...visitForm, institutionId: e.target.value })}
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
+                >
+                  <option value="">Select saved institution...</option>
+                  {saved.map((s) => (
+                    <option key={s.id} value={String(s.college || s.boarding_school)}>
+                      {s.institution_name} ({s.city || 'India'})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="datetime-local"
+                  required
+                  value={visitForm.visit_date}
+                  onChange={(e) => setVisitForm({ ...visitForm, visit_date: e.target.value })}
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
+                />
+                <textarea
+                  rows={2}
+                  value={visitForm.notes}
+                  onChange={(e) => setVisitForm({ ...visitForm, notes: e.target.value })}
+                  placeholder="Hostel tour / counselling notes..."
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
+                />
+                <button type="submit" className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer">
+                  Schedule Campus Tour
+                </button>
+              </>
+            )}
+          </form>
+          <div className="lg:col-span-2 bg-[#071633] border border-blue-400/20 rounded-xl p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xs font-bold text-white">Scheduled Campus Visits ({visits.length})</h2>
+              <DataActionsBar rows={visits} filename="student_visits" title="Campus Visits" onRefresh={loadAll} dark />
+            </div>
+            {visits.length === 0 ? (
+              <p className="text-xs text-slate-400">No campus visits booked yet.</p>
+            ) : (
+              visits.map((v) => (
+                <div key={v.id} className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div className="font-semibold text-white">{v.institution_name || 'Institution Visit'}</div>
+                    <div className="text-[11px] text-slate-400">
+                      {v.visit_date ? new Date(v.visit_date).toLocaleString('en-IN') : 'TBD'} {v.notes ? `· ${v.notes}` : ''}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] uppercase bg-blue-500/20 text-blue-300">{v.status}</span>
+                    {v.status !== 'cancelled' && v.status !== 'completed' && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await api.patch(`/visits/${v.id}/`, { status: 'cancelled' });
+                          setMsg('Campus visit cancelled.');
+                          loadAll();
+                        }}
+                        className="px-2 py-0.5 rounded bg-rose-600/20 text-rose-300 text-[10px] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {section === 'documents' && (
+        <div className="space-y-4">
+          <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-5 space-y-3">
+            <h2 className="text-xs font-bold text-white">Admission Document Readiness Checklist (Saved in Account)</h2>
+            <div className="divide-y divide-slate-800 text-xs">
+              {[
+                { key: 'id_proof', label: 'Aadhaar / Student Photo ID & Birth Certificate' },
+                { key: 'marksheet', label: 'Latest Academic Marksheet / Transcript / Entrance Scorecard' },
+                { key: 'transfer_cert', label: 'Transfer / Migration Certificate (TC)' },
+                { key: 'photos', label: 'Passport-Size Student & Guardian Photographs' },
+                { key: 'medical', label: 'Medical & Fitness Certificate (Boarding / Hostel)' },
+              ].map((doc) => {
+                const checked = Boolean(docsStore.checklist?.[doc.key]);
+                return (
+                  <label key={doc.key} className="flex items-center gap-3 py-2.5 cursor-pointer text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={async () => {
+                        const res = await api.post('/parent/documents/', { toggle_key: doc.key });
+                        if (res.data) setDocsStore({ checklist: res.data.checklist || {}, files: res.data.files || [] });
+                      }}
+                    />
+                    <span className={checked ? 'line-through text-slate-500' : ''}>{doc.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="bg-[#071633] border border-blue-400/20 rounded-xl p-5 space-y-3">
+            <h2 className="text-xs font-bold text-white">Uploaded Document Vault ({docsStore.files.length})</h2>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!docUploadForm.file_url.trim()) return;
+                setDocBusy(true);
+                try {
+                  const res = await api.post('/parent/documents/', docUploadForm);
+                  if (res.data) setDocsStore({ checklist: res.data.checklist || {}, files: res.data.files || [] });
+                  setDocUploadForm({ doc_type: 'Marksheet / Report Card', title: '', file_url: '' });
+                  setMsg('Document saved to your vault.');
+                } finally {
+                  setDocBusy(false);
+                }
+              }}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+            >
+              <select
+                value={docUploadForm.doc_type}
+                onChange={(e) => setDocUploadForm({ ...docUploadForm, doc_type: e.target.value })}
+                className="px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
+              >
+                <option>Marksheet / Report Card</option>
+                <option>ID / Birth Certificate</option>
+                <option>Entrance Scorecard</option>
+                <option>Transfer Certificate</option>
+                <option>Photo / Other</option>
+              </select>
+              <input
+                type="text"
+                value={docUploadForm.title}
+                onChange={(e) => setDocUploadForm({ ...docUploadForm, title: e.target.value })}
+                placeholder="Document title (e.g. Class 12 CBSE Marksheet)"
+                className="px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
+              />
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  required
+                  value={docUploadForm.file_url}
+                  onChange={(e) => setDocUploadForm({ ...docUploadForm, file_url: e.target.value })}
+                  placeholder="Document URL or upload..."
+                  className="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg bg-slate-950 border border-slate-700 text-white"
+                />
+                <button type="submit" disabled={docBusy} className="px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold shrink-0 cursor-pointer">
+                  {docBusy ? '...' : 'Save'}
+                </button>
+              </div>
+            </form>
+            <div className="space-y-2">
+              {docsStore.files.map((f) => (
+                <div key={f.id} className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-white truncate">{f.title} <span className="text-[10px] text-cyan-300">[{f.doc_type}]</span></div>
+                    <a href={f.file_url} target="_blank" rel="noopener noreferrer" className="text-[11px] text-cyan-400 hover:underline truncate block">{f.file_url}</a>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await api.delete(`/parent/documents/?id=${encodeURIComponent(f.id)}`);
+                      if (res.data) setDocsStore({ checklist: res.data.checklist || {}, files: res.data.files || [] });
+                    }}
+                    className="px-2 py-0.5 rounded bg-rose-600/20 text-rose-300 text-[10px] cursor-pointer shrink-0"
+                  >
+                    Remove
+                  </button>
                 </div>
               ))}
             </div>
@@ -696,6 +1004,35 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
                         ))}
                       </div>
                     )}
+                    <div className="flex gap-2 pt-1 border-t border-slate-800/80">
+                      <input
+                        type="text"
+                        value={followupDrafts[l.id] || ''}
+                        onChange={(e) => setFollowupDrafts((prev) => ({ ...prev, [l.id]: e.target.value }))}
+                        placeholder="Send a follow-up message to school / counsellor..."
+                        className="flex-1 px-2.5 py-1.5 text-[11px] rounded-lg bg-slate-900 border border-slate-700 text-white"
+                      />
+                      <button
+                        type="button"
+                        disabled={followupBusyId === l.id || !(followupDrafts[l.id] || '').trim()}
+                        onClick={async () => {
+                          const text = (followupDrafts[l.id] || '').trim();
+                          if (!text) return;
+                          setFollowupBusyId(l.id);
+                          try {
+                            await api.post(`/leads/${l.id}/follow-up/`, { message: text });
+                            setFollowupDrafts((prev) => ({ ...prev, [l.id]: '' }));
+                            setMsg('Follow-up sent to institution!');
+                            loadAll();
+                          } finally {
+                            setFollowupBusyId(null);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-[11px] font-semibold cursor-pointer shrink-0"
+                      >
+                        {followupBusyId === l.id ? '...' : 'Reply'}
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -939,6 +1276,13 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
               </button>
             </div>
           </form>
+          <div className="max-w-2xl">
+            <AccountSecurityCard
+              variant="dark"
+              email={user?.email || ''}
+              onEmailUpdated={(em) => setUser((prev) => (prev ? { ...prev, email: em } : prev))}
+            />
+          </div>
         </div>
       )}
 

@@ -16,6 +16,7 @@ from accounts.models import (
     UserProfile,
 )
 from accounts.permissions import IsOwnerOrAdmin, IsSuperUserOnly
+from .portal_views import resolve_owner_for_user
 from .models import (
     BoardingSchool,
     CampusVisit,
@@ -328,23 +329,40 @@ class ParentOffersView(views.APIView):
         })
 
     def post(self, request):
-        if not (_is_sa(request.user) or hasattr(request.user, 'owner_account')):
+        owner = resolve_owner_for_user(request.user)
+        if not (_is_sa(request.user) or owner):
             return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
         d = request.data
         from django.contrib.auth.models import User as DjangoUser
-        target_user = DjangoUser.objects.filter(id=d.get('user_id')).first() or request.user
+        target_user = DjangoUser.objects.filter(id=d.get('user_id')).first()
+        app_id = d.get('application_id')
+        if not target_user and app_id:
+            app_obj = InstitutionApplication.objects.filter(id=app_id).select_related('user').first()
+            if app_obj:
+                target_user = app_obj.user
+        target_user = target_user or request.user
+        exp_days = int(d.get('valid_days') or 14)
         offer = AdmissionOffer.objects.create(
             user=target_user,
-            application_id=d.get('application_id'),
+            application_id=app_id,
             college_id=d.get('college_id'),
             boarding_school_id=d.get('boarding_school_id'),
             institution_name=(d.get('institution_name') or 'Partner Institution').strip(),
             program_or_grade=(d.get('program_or_grade') or '').strip(),
             scholarship_note=(d.get('scholarship_note') or '').strip(),
             fee_summary=(d.get('fee_summary') or '').strip(),
+            expires_at=timezone.now() + timedelta(days=max(1, exp_days)),
             status='pending',
         )
-        return Response({'id': offer.id, 'status': offer.status}, status=status.HTTP_201_CREATED)
+        if target_user and target_user.id != request.user.id:
+            from accounts.models import UserNotification
+            UserNotification.objects.create(
+                user=target_user,
+                title=f'Admission Offer Received: {offer.institution_name}',
+                body=f'{offer.program_or_grade or "Program"} — please review and respond in My Offers.',
+                link='/account/offers',
+            )
+        return Response({'id': offer.id, 'status': offer.status, 'expires_at': offer.expires_at}, status=status.HTTP_201_CREATED)
 
 
 class ParentOfferDecideView(views.APIView):
@@ -355,14 +373,74 @@ class ParentOfferDecideView(views.APIView):
         if not offer:
             return Response({'error': 'Offer not found.'}, status=status.HTTP_404_NOT_FOUND)
         decision = (request.data.get('decision') or '').strip().lower()
+        if decision == 'request_time':
+            if offer.status != 'pending':
+                return Response({'error': 'Only pending offers can be extended.'}, status=status.HTTP_400_BAD_REQUEST)
+            base_dt = offer.expires_at if (offer.expires_at and offer.expires_at > timezone.now()) else timezone.now()
+            offer.expires_at = base_dt + timedelta(days=3)
+            offer.decision_note = (request.data.get('decision_note') or 'Requested 3 extra days to decide.').strip()
+            offer.save(update_fields=['expires_at', 'decision_note'])
+            AuditLog.objects.create(actor=request.user, action='offer_request_time', target_type='AdmissionOffer', target_id=str(offer.id))
+            return Response({'id': offer.id, 'status': offer.status, 'expires_at': offer.expires_at, 'message': 'Extended offer deadline by 3 days.'})
         if decision not in ('accepted', 'declined'):
-            return Response({'error': 'Decision must be "accepted" or "declined".'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'error': 'Decision must be "accepted", "declined", or "request_time".'}, status=status.HTTP_400_BAD_REQUEST)
         offer.status = decision
         offer.decision_note = (request.data.get('decision_note') or '').strip()
         offer.decided_at = timezone.now()
         offer.save(update_fields=['status', 'decision_note', 'decided_at'])
         AuditLog.objects.create(actor=request.user, action=f'offer_{decision}', target_type='AdmissionOffer', target_id=str(offer.id))
         return Response({'id': offer.id, 'status': offer.status, 'decided_at': offer.decided_at})
+
+
+class ParentDocumentsView(views.APIView):
+    """DB-persisted admission document checklist & uploaded files stored in UserProfile.appearance_prefs."""
+    permission_classes = [IsAuthenticated]
+
+    def _get_store(self, user):
+        prof, _ = UserProfile.objects.get_or_create(user=user)
+        ap = dict(prof.appearance_prefs or {})
+        docs = ap.get('student_documents')
+        if not isinstance(docs, dict):
+            docs = {'checklist': {}, 'files': []}
+        docs.setdefault('checklist', {})
+        docs.setdefault('files', [])
+        return prof, ap, docs
+
+    def get(self, request):
+        _, _, docs = self._get_store(request.user)
+        return Response(docs)
+
+    def post(self, request):
+        import uuid
+        prof, ap, docs = self._get_store(request.user)
+        if 'checklist' in request.data and isinstance(request.data['checklist'], dict):
+            docs['checklist'] = {str(k): bool(v) for k, v in request.data['checklist'].items()}
+        if 'toggle_key' in request.data:
+            tk = str(request.data['toggle_key']).strip()
+            if tk:
+                docs['checklist'][tk] = not bool(docs['checklist'].get(tk))
+        if request.data.get('file_url'):
+            entry = {
+                'id': uuid.uuid4().hex[:12],
+                'doc_type': str(request.data.get('doc_type') or 'Document').strip()[:80],
+                'title': str(request.data.get('title') or request.data.get('doc_type') or 'Uploaded Document').strip()[:160],
+                'file_url': str(request.data.get('file_url')).strip()[:500],
+                'uploaded_at': timezone.now().isoformat(),
+            }
+            docs['files'] = [entry, *docs['files']][:50]
+        ap['student_documents'] = docs
+        prof.appearance_prefs = ap
+        prof.save(update_fields=['appearance_prefs'])
+        return Response(docs)
+
+    def delete(self, request):
+        doc_id = str(request.query_params.get('id') or request.data.get('id') or '').strip()
+        prof, ap, docs = self._get_store(request.user)
+        docs['files'] = [f for f in docs['files'] if str(f.get('id')) != doc_id]
+        ap['student_documents'] = docs
+        prof.appearance_prefs = ap
+        prof.save(update_fields=['appearance_prefs'])
+        return Response(docs)
 
 
 class ParentPrivacyDownloadView(views.APIView):

@@ -8,6 +8,7 @@ import { AddInstitutionWizard } from '@/components/super-admin/AddInstitutionWiz
 import { BoardingSchoolWizard } from '@/components/super-admin/BoardingSchoolWizard';
 import { ImageUploadField } from '@/components/ImageUploadField';
 import { UnifiedGatewayCheckout } from '@/components/shared/UnifiedGatewayCheckout';
+import { AccountSecurityCard } from '@/components/shared/AccountSecurityCard';
 import { OtpChangeApprovalPanel } from './OtpChangeApprovalPanel';
 
 export type OwnerSection =
@@ -24,6 +25,7 @@ export type OwnerSection =
   | 'enquiries'
   | 'admissions'
   | 'selection'
+  | 'visits'
   | 'reviews'
   | 'subscription'
   | 'checkout'
@@ -46,6 +48,7 @@ const SECTION_PERM_MAP: Partial<Record<OwnerSection, string>> = {
   enquiries: 'view_leads',
   admissions: 'manage_admissions',
   selection: 'manage_admissions',
+  visits: 'manage_admissions',
   subscription: 'view_billing',
   checkout: 'view_billing',
   billing: 'view_billing',
@@ -100,6 +103,10 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
   const [couponResult, setCouponResult] = useState<{ code: string; discount_percent?: number; discount_amount_inr?: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState('');
   const [checkoutPlan, setCheckoutPlan] = useState<any | null>(null);
+  const [visits, setVisits] = useState<any[]>([]);
+  const [offerModalApp, setOfferModalApp] = useState<any | null>(null);
+  const [offerForm, setOfferForm] = useState({ program_or_grade: '', fee_summary: '', scholarship_note: '', valid_days: '14' });
+  const [offerBusy, setOfferBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [checkingOutId, setCheckingOutId] = useState<number | null>(null);
@@ -297,10 +304,24 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
         tasks.push(api.get('/auth/tickets/').then((r) => setTickets(pick(r.data))).catch(() => null));
       if (section === 'admissions' || section === 'selection' || section === 'analytics')
         tasks.push(api.get('/applications/').then((r) => setApps(pick(r.data))).catch(() => null));
+      if (section === 'visits')
+        tasks.push(api.get('/visits/').then((r) => setVisits(pick(r.data))).catch(() => null));
       if (section === 'reviews' || section === 'analytics')
         tasks.push(api.get('/reviews/').then((r) => setReviews(pick(r.data))).catch(() => null));
       if (section === 'subscription' || section === 'checkout') {
-        tasks.push(api.get('/plans/', { params: { active_only: 'true' } }).then((r) => setPlans(pick(r.data))).catch(() => null));
+        tasks.push(
+          api.get('/plans/', { params: { active_only: 'true' } }).then((r) => {
+            const plist = pick(r.data);
+            setPlans(plist);
+            if (section === 'checkout' && typeof window !== 'undefined') {
+              const pParam = new URLSearchParams(window.location.search).get('plan');
+              if (pParam) {
+                const matched = plist.find((x: any) => String(x.id) === pParam || String(x.slug) === pParam);
+                if (matched && Number(matched.price_inr || 0) > 0) setCheckoutPlan(matched);
+              }
+            }
+          }).catch(() => null)
+        );
         tasks.push(api.get('/subscriptions/').then((r) => setSubs(pick(r.data))).catch(() => null));
       }
       if (section === 'billing')
@@ -519,63 +540,17 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     });
   }
 
-  async function handleTestCheckout(planId: number) {
+  async function handleActivateFreePlan(planId: number) {
     setCheckingOutId(planId);
     setMsg('');
     setErr('');
     try {
-      const orderRes = await api.post('/subscriptions/razorpay-create-order/', {
-        plan_id: planId,
-        ...(couponResult?.code ? { coupon_code: couponResult.code } : {}),
-      });
-      if (orderRes.data?.free_plan) {
-        const res = await api.post('/subscriptions/test-checkout/', { plan_id: planId });
-        setMsg(`Plan "${res.data?.plan}" activated!`);
-        loadSectionData();
-        return;
-      }
-      const loaded = await loadRazorpayScript();
-      if (!loaded) {
-        setErr('Unable to load Razorpay Checkout script. Please check your internet connection.');
-        return;
-      }
-      const { order_id, amount, currency, key_id, plan_name, prefill } = orderRes.data;
-      const rzp = new (window as any).Razorpay({
-        key: key_id,
-        amount,
-        currency: currency || 'INR',
-        name: 'AdmissionQuest',
-        description: `${plan_name} Subscription`,
-        order_id,
-        prefill,
-        theme: { color: '#1d4ed8' },
-        handler: async (response: any) => {
-          try {
-            const vRes = await api.post('/subscriptions/razorpay-verify/', {
-              plan_id: planId,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-            setMsg(`Payment verified! "${vRes.data?.plan}" activated (Invoice: ${vRes.data?.invoice_number}).`);
-            loadSectionData();
-          } catch (ve: any) {
-            setErr(ve?.response?.data?.error || 'Payment verification failed.');
-          } finally {
-            setCheckingOutId(null);
-          }
-        },
-        modal: {
-          ondismiss: () => setCheckingOutId(null),
-        },
-      });
-      rzp.open();
+      const res = await api.post('/subscriptions/test-checkout/', { plan_id: planId });
+      setMsg(`Plan "${res.data?.plan || 'Free'}" activated!`);
+      loadSectionData();
     } catch (error: any) {
-      setErr(
-        error?.response?.data?.error ||
-          error?.response?.data?.detail ||
-          'Checkout failed. Ensure Razorpay keys are configured in .env or Super Admin Payment Gateways.'
-      );
+      setErr(error?.response?.data?.error || 'Could not activate free plan.');
+    } finally {
       setCheckingOutId(null);
     }
   }
@@ -1766,7 +1741,22 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOfferModalApp(a);
+                      setOfferForm({
+                        program_or_grade: a.course_or_grade || a.target_programme || '',
+                        fee_summary: '',
+                        scholarship_note: '',
+                        valid_days: '14',
+                      });
+                    }}
+                    className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold cursor-pointer"
+                  >
+                    Issue Offer
+                  </button>
                   <select value={a.status} onChange={async (e) => { await api.patch(`/applications/${a.id}/`, { status: e.target.value }); loadSectionData(); }} className="px-2 py-1 text-[11px] rounded bg-white border border-slate-300 text-slate-900">
                     {['submitted', 'pending', 'called', 'not_called', 'callback_scheduled', 'under_review', 'shortlisted', 'interview_scheduled', 'offer_issued', 'enrolled', 'rejected'].map((s) => (
                       <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
@@ -1776,6 +1766,128 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                 </div>
               </div>
             ))}
+
+          {offerModalApp && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setOfferBusy(true);
+                setErr('');
+                try {
+                  await api.post('/parent/offers/', {
+                    user_id: offerModalApp.user,
+                    application_id: offerModalApp.id,
+                    college_id: offerModalApp.college || undefined,
+                    boarding_school_id: offerModalApp.boarding_school || undefined,
+                    institution_name: offerModalApp.institution_name || myInstDetail?.name || 'Partner Institution',
+                    program_or_grade: offerForm.program_or_grade,
+                    fee_summary: offerForm.fee_summary,
+                    scholarship_note: offerForm.scholarship_note,
+                    valid_days: Number(offerForm.valid_days || 14),
+                  });
+                  await api.patch(`/applications/${offerModalApp.id}/`, { status: 'offer_issued' }).catch(() => null);
+                  setOfferModalApp(null);
+                  setMsg(`Admission Offer issued to ${offerModalApp.applicant_name}!`);
+                  loadSectionData();
+                } catch (error: any) {
+                  setErr(error?.response?.data?.error || 'Could not issue offer.');
+                } finally {
+                  setOfferBusy(false);
+                }
+              }}
+              className="mt-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-emerald-950">
+                  Issue Official Admission Offer — {offerModalApp.applicant_name}
+                </span>
+                <button type="button" onClick={() => setOfferModalApp(null)} className="text-[11px] text-slate-600 underline cursor-pointer">
+                  Cancel
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="text"
+                  required
+                  value={offerForm.program_or_grade}
+                  onChange={(e) => setOfferForm({ ...offerForm, program_or_grade: e.target.value })}
+                  placeholder="Course / Grade Offered *"
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  value={offerForm.fee_summary}
+                  onChange={(e) => setOfferForm({ ...offerForm, fee_summary: e.target.value })}
+                  placeholder="Annual Fee Summary (e.g. ₹1,85,000/yr)"
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  value={offerForm.scholarship_note}
+                  onChange={(e) => setOfferForm({ ...offerForm, scholarship_note: e.target.value })}
+                  placeholder="Scholarship / Merit Note (optional)"
+                  className={inputCls}
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={90}
+                  value={offerForm.valid_days}
+                  onChange={(e) => setOfferForm({ ...offerForm, valid_days: e.target.value })}
+                  placeholder="Validity Days (default 14)"
+                  className={inputCls}
+                />
+              </div>
+              <button type="submit" disabled={offerBusy} className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                {offerBusy ? 'Sending...' : 'Send Admission Offer to Student'}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {section === 'visits' && (
+        <div className={`${cardCls} p-4 space-y-3`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-xs font-bold text-slate-900">Campus Visits &amp; Tours ({visits.length})</h2>
+              <p className="text-[11px] text-slate-500">Confirm, reschedule, or mark scheduled campus tours complete.</p>
+            </div>
+            <DataActionsBar rows={visits} filename="owner_visits" title="Campus Visits" onRefresh={loadSectionData} />
+          </div>
+          {visits.length === 0 ? (
+            <p className="text-xs text-slate-500 py-4 text-center">No campus visits scheduled yet.</p>
+          ) : (
+            visits.map((v) => (
+              <div key={v.id} className={`p-3 ${rowCls} flex flex-wrap items-center justify-between gap-2 text-xs`}>
+                <div>
+                  <div className="font-semibold text-slate-900">
+                    {v.visitor_name || v.student_name || 'Student Visitor'} &rarr; {v.institution_name}
+                  </div>
+                  <div className="text-[11px] text-slate-600">
+                    {v.visit_date ? new Date(v.visit_date).toLocaleString('en-IN') : 'TBD'}
+                    {v.notes ? ` · ${v.notes}` : ''}
+                    {v.phone ? (v.contact_locked || isFreePlan ? ` · 🔒 ${v.phone}` : ` · ${v.phone}`) : ''}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={v.status || 'requested'}
+                    onChange={async (e) => {
+                      await api.patch(`/visits/${v.id}/`, { status: e.target.value });
+                      setMsg(`Visit #${v.id} updated to ${e.target.value}.`);
+                      loadSectionData();
+                    }}
+                    className="px-2 py-1 text-[11px] rounded bg-white border border-slate-300 text-slate-900"
+                  >
+                    {['requested', 'confirmed', 'rescheduled', 'completed', 'cancelled'].map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       )}
 
@@ -1898,7 +2010,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                   <button
                     onClick={() => {
                       if (isFreeTier) {
-                        handleTestCheckout(p.id);
+                        handleActivateFreePlan(p.id);
                       } else {
                         setCheckoutPlan(p);
                       }
@@ -2127,6 +2239,11 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
               Submit Profile &amp; DP Update for Super Admin Approval
             </button>
           </form>
+          <AccountSecurityCard
+            variant="light"
+            email={ownerProfileForm.email || user?.email || ''}
+            onEmailUpdated={(em) => setOwnerProfileForm((prev) => ({ ...prev, email: em }))}
+          />
         </div>
       )}
 

@@ -30,6 +30,8 @@ const STUDENT_NAV_GROUPS: StudentNavGroup[] = [
       { href: '/account/counselling', label: 'Admissions Counselling' },
       { href: '/account/applications', label: 'Applications & Offers' },
       { href: '/account/offers', label: 'Admission Offers' },
+      { href: '/account/visits', label: 'Campus Visits' },
+      { href: '/account/documents', label: 'Document Vault' },
       { href: '/account/basket', label: 'Application Basket' },
       { href: '/account/apply', label: 'Apply Now' },
     ],

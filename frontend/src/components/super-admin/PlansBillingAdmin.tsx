@@ -49,7 +49,7 @@ export const PlansBillingAdmin: React.FC = () => {
         api.get('/subscriptions/'),
         api.get('/payments/'),
         api.get('/invoices/'),
-        api.get('/sales-report/').catch(() => ({ data: { results: [] } })),
+        api.get(`/sales-report/?include_sandbox=${includeSandbox ? '1' : '0'}`).catch(() => ({ data: { results: [] } })),
         api.get(`/institution-plans/?filter=${instFilter}`).catch(() => ({ data: { results: [] } })),
         api.get('/billing/plan-settings/').catch(() => ({ data: null })),
         api.get('/billing/coupons/').catch(() => ({ data: { items: [] } })),
@@ -80,7 +80,7 @@ export const PlansBillingAdmin: React.FC = () => {
       clearInterval(id);
       window.removeEventListener('focus', loadAll);
     };
-  }, []);
+  }, [includeSandbox]);
 
   function startEdit(plan: any) {
     setEditingId(plan.id);
