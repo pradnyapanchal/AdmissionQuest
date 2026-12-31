@@ -12,7 +12,7 @@ export default function PayRedirectPage() {
     const role = String(u?.role || '').toLowerCase();
     if (u?.is_superuser || u?.is_staff || role === 'admin') {
       router.replace('/super-admin?tab=plans-billing');
-    } else if (role === 'owner' || u?.owner) {
+    } else if (role === 'owner' || u?.owner_id) {
       router.replace('/owner/billing');
     } else {
       router.replace('/');
