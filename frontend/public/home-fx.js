@@ -267,13 +267,13 @@ document.addEventListener('click',centre);
 // --- Block 10 ---
 try {
 (function(){
-/* v24b: "Why us" reveals on scroll progress, so jump links must land where the content is fully shown */
+/* Jump to #why neatly under the two sticky header bars (same as other sections) */
 function go(){
  var z=document.getElementById('why');if(!z)return;
- if(document.body.classList.contains('nopin')){z.scrollIntoView({behavior:'smooth'});return}
  var nv=document.getElementById('nv'),jt=document.querySelector('.jt');
- var y=z.getBoundingClientRect().top+scrollY+(z.offsetHeight-innerHeight)*0.78;
- scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ var bars=Math.round((nv?nv.getBoundingClientRect().bottom:60)+(jt&&getComputedStyle(jt).display!=='none'?jt.getBoundingClientRect().height:0));
+ var y=Math.max(0,Math.round(z.getBoundingClientRect().top+scrollY-bars));
+ scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
 document.addEventListener('click',function(e){var a=e.target.closest('a[href="#why"]');if(!a)return;e.preventDefault();go()});
 if(location.hash==='#why')addEventListener('load',function(){if(!window.__aqRestoredReloadScroll)setTimeout(go,400)});
@@ -309,10 +309,7 @@ function set(){if(!nv||!nv.isConnected)return;var a=nv.getBoundingClientRect().h
 function schedSet(){if(!nvhTimer)nvhTimer=requestAnimationFrame(function(){nvhTimer=0;set()})}
 schedSet();if(window.ResizeObserver&&nv){var ro=new ResizeObserver(schedSet);ro.observe(nv);if(jt)ro.observe(jt)}
 addEventListener('resize',schedSet);addEventListener('load',schedSet);document.fonts&&document.fonts.ready.then(schedSet);
-/* gentle snap only while the visitor is inside the three route panels */
-var P=document.getElementById('paths'),B=document.getElementById('browse'),on=false;
-function sn(){if(!P||!B)return;var y=scrollY,a=P.offsetTop-120,b=B.offsetTop-innerHeight*.4,v=y>=a&&y<=b;if(v!==on){on=v;root.classList.toggle('snap-on',v)}}
-addEventListener('scroll',sn,{passive:true});addEventListener('resize',function(){requestAnimationFrame(sn)});requestAnimationFrame(sn);
+root.classList.remove('snap-on');
 })();
 } catch(e) { console.warn('FX block 12:', e); }
 
@@ -416,8 +413,8 @@ try {
   const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
   const clamp=x=>Math.max(0,Math.min(1,x)),ss=x=>{x=clamp(x);return x*x*(3-2*x)};
 
-  function tilt(){$$('.tk,.xc,#eligibility .res').forEach(e=>{if(e._t)return;e._t=1;e.onmousemove=ev=>{if(RM)return;const r=e.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;e.style.transform=`rotateY(${x*4}deg) rotateX(${-y*4}deg)`};e.onmouseleave=()=>e.style.transform=''})}
-  function hxTilt(){if(RM)return;$$('.hx-card').forEach(e=>{if(e._ht)return;e._ht=1;e.addEventListener('pointermove',ev=>{const r=e.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;e.style.transform=`perspective(900px) rotateY(${x*5}deg) rotateX(${-y*5}deg) translateY(-4px)`});e.addEventListener('pointerleave',()=>{e.style.transform=''})})}
+  function tilt(){}
+  function hxTilt(){}
 
   function count(el){if(el._c)return;el._c=1;const t=+el.dataset.n;if(isNaN(t))return;if(window.__aqRestoredReloadScroll){el.textContent=t.toLocaleString();return;}const startVal=Math.round(t*0.55);const s=performance.now();(function f(n){const p=Math.min((n-s)/900,1);const val=Math.round(startVal+(t-startVal)*(1-Math.pow(1-p,3)));el.textContent=val.toLocaleString();if(p<1)requestAnimationFrame(f)})(s)}
   const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;cio.unobserve(e.target);count(e.target)}));
@@ -497,11 +494,10 @@ try {
         if(zmRect){
           const zb=$('#zbg'),zc=$('#zc');
           if(zb&&zc){
-            const p=clamp((vh*.35-zmRect.top)/Math.max(1,zm._denom)),e=ss(p/.45),ci=14*(1-e);
-            zb.style.clipPath=`inset(${ci}% ${ci*.6}% round ${(ci*1.1).toFixed(1)}px)`;
-            zb.style.transform=`scale(${(1+(1-e)*.08).toFixed(3)})`;
-            zc.style.opacity=String(Math.max(.92,ss(p/.35)));
-            if(p>.15)$$('b[data-n]',zm).forEach(count);
+            const p=clamp((vh-zmRect.top)/Math.max(1,vh+zmRect.height));
+            if(innerWidth>767)zb.style.transform=`scale(${(1.01+p*.05).toFixed(3)})`;
+            zc.style.opacity='1';
+            if(zmRect.top<vh*0.92)$$('b[data-n]',zm).forEach(count);
           }
         }
       } else {

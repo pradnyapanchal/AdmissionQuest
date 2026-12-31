@@ -161,22 +161,38 @@
       function drawP() { P.forEach(function (p) { p.g.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')'); }); }
       drawP();
       if (RM) return;
-      var last = performance.now(), alive = true, rafId = 0;
+      var last = performance.now(), lastDraw = 0, alive = true, vis = true, rafId = 0;
       function step(now) {
-        if (!alive) return;
-        var dt = Math.min(0.05, (now - last) / 1000); last = now;
-        if (!document.hidden) {
-          P.forEach(function (p) {
-            p.x += p.vx * dt; p.y += p.vy * dt;
-            if (p.x < WX[0] - p.R) p.x = WX[1] + p.R; else if (p.x > WX[1] + p.R) p.x = WX[0] - p.R;
-            if (p.y < WY[0] - p.R) p.y = WY[1] + p.R; else if (p.y > WY[1] + p.R) p.y = WY[0] - p.R;
-          });
-          drawP();
-        }
+        if (!alive || !vis) return;
         rafId = requestAnimationFrame(step);
+        if (document.hidden || now - lastDraw < 33) return;
+        lastDraw = now;
+        var dt = Math.min(0.05, (now - last) / 1000); last = now;
+        P.forEach(function (p) {
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          if (p.x < WX[0] - p.R) p.x = WX[1] + p.R; else if (p.x > WX[1] + p.R) p.x = WX[0] - p.R;
+          if (p.y < WY[0] - p.R) p.y = WY[1] + p.R; else if (p.y > WY[1] + p.R) p.y = WY[0] - p.R;
+        });
+        drawP();
+      }
+      var girlIo = null;
+      if ('IntersectionObserver' in window) {
+        girlIo = new IntersectionObserver(function (en) {
+          var nextVis = en[0].isIntersecting;
+          if (nextVis === vis) return;
+          vis = nextVis;
+          if (vis && alive) {
+            last = performance.now();
+            cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(step);
+          } else if (!vis) {
+            cancelAnimationFrame(rafId);
+          }
+        });
+        girlIo.observe(svg);
       }
       rafId = requestAnimationFrame(step);
-      cleanups.push(function () { alive = false; cancelAnimationFrame(rafId); });
+      cleanups.push(function () { alive = false; cancelAnimationFrame(rafId); if (girlIo) girlIo.disconnect(); });
     })();
 
     /* 4. Exact waterfall/rain animation ONLY on Popular entrance exams (#exams) and Scholarships (#scholarships) */

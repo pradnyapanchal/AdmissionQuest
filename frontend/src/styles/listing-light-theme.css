@@ -567,6 +567,9 @@ body.aq-listing-light .aq-listing-root aside input[type="text"] {
   color: #0b2249 !important;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
 }
+body.aq-listing-light .aq-listing-root aside input[type="text"] {
+  padding-left: 36px !important;
+}
 body.aq-listing-light .aq-listing-root aside select:hover,
 body.aq-listing-light .aq-listing-root aside input[type="text"]:hover {
   border-color: rgba(37, 99, 235, 0.45) !important;

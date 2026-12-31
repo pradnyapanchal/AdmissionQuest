@@ -1848,14 +1848,6 @@ export const HomeClient: React.FC<{
                                     <h3 className="text-[13px] sm:text-base font-bold leading-snug line-clamp-1 m-0 w-full text-center sm:text-left" style={{ color: '#0b1e4d' }}>
                                       {name}
                                     </h3>
-                                    {ratingStr && (
-                                      <span
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold shrink-0"
-                                        style={{ background: '#fef9c3', color: '#854d0e', border: '1px solid #facc15' }}
-                                      >
-                                        ★ {ratingStr}
-                                      </span>
-                                    )}
                                   </div>
                                   <div className="mt-1.5 flex flex-wrap items-center justify-center sm:justify-start gap-1 text-[9.5px] sm:text-[10px] font-bold">
                                     <span className="px-2 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8]">
@@ -2584,8 +2576,8 @@ export const HomeClient: React.FC<{
                       <p className="text-xs text-[#334e7b] line-clamp-1 m-0">
                         {s.college__name}
                       </p>
-                      <div className="flex items-center justify-between gap-2 pt-1">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#eff6ff] text-[#1d4ed8] text-[10.5px] font-bold truncate max-w-[65%]">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#eff6ff] text-[#1d4ed8] text-[10.5px] font-bold max-w-full">
                           {s.amount_raw || 'View Scholarship'}
                         </span>
                         <span className="text-[11px] font-medium text-[#64748b] truncate">
@@ -2605,42 +2597,44 @@ export const HomeClient: React.FC<{
 
       <section id="why" className="zm" data-zoom>
         <div className="stick">
-          <div
-            className="zbg"
-            id="zbg"
-            style={
-              siteConfig.why_us_bg_image
-                ? {
-                    backgroundImage: `linear-gradient(rgba(4,13,26,.6),rgba(4,13,26,.82)), url("${String(siteConfig.why_us_bg_image).replace(/"/g, '\\"')}")`,
-                    backgroundPosition: 'center',
-                    backgroundSize: 'cover',
-                    backgroundRepeat: 'no-repeat',
-                  }
-                : undefined
-            }
-          ></div>
-          <div className="w zc" id="zc">
-            <span className="eb">{secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').eb}</span>
-            {renderSteppedTitle(secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').title)}
-            <p className="sub">{secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').sub}</p>
-            <div className="sg">
-              <div>
-                <b data-n={stats.total_listed}>{stats.total_listed}</b>{siteConfig.stat_label_listed || 'Listed'}
-              </div>
-              <div>
-                <b data-n={stats.cities_count}>{stats.cities_count}</b>{siteConfig.stat_label_cities || 'Cities'}
-              </div>
-              <div>
-                <b data-n={stats.states_count}>{stats.states_count}</b>{siteConfig.stat_label_states || 'States'}
-              </div>
-              <div>
-                <b data-n={stats.engineering_count ?? 0}>{stats.engineering_count ?? 0}</b>{siteConfig.stat_label_engineering || 'Engineering'}
-              </div>
-              <div>
-                <b data-n={stats.management_count ?? 0}>{stats.management_count ?? 0}</b>{siteConfig.stat_label_management || 'Management'}
-              </div>
-              <div>
-                <b data-n={stats.boarding_school_count ?? 0}>{stats.boarding_school_count ?? 0}</b>{siteConfig.stat_label_boarding || 'Boarding Schools'}
+          <div className="why-zoom-frame">
+            <div
+              className="zbg"
+              id="zbg"
+              style={
+                siteConfig.why_us_bg_image
+                  ? {
+                      backgroundImage: `linear-gradient(rgba(4,13,26,.62),rgba(4,13,26,.84)), url("${String(siteConfig.why_us_bg_image).replace(/"/g, '\\"')}")`,
+                      backgroundPosition: 'center',
+                      backgroundSize: 'cover',
+                      backgroundRepeat: 'no-repeat',
+                    }
+                  : undefined
+              }
+            ></div>
+            <div className="w zc" id="zc">
+              <span className="eb">{secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').eb}</span>
+              {renderSteppedTitle(secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').title)}
+              <p className="sub">{secHead('why_us', 'Why parents & students trust us', 'Clarity you can check.', 'Figures are counted live from verified listings.').sub}</p>
+              <div className="sg">
+                <div>
+                  <b data-n={stats.total_listed}>{stats.total_listed}</b>{siteConfig.stat_label_listed || 'Listed'}
+                </div>
+                <div>
+                  <b data-n={stats.cities_count}>{stats.cities_count}</b>{siteConfig.stat_label_cities || 'Cities'}
+                </div>
+                <div>
+                  <b data-n={stats.states_count}>{stats.states_count}</b>{siteConfig.stat_label_states || 'States'}
+                </div>
+                <div>
+                  <b data-n={stats.engineering_count ?? 0}>{stats.engineering_count ?? 0}</b>{siteConfig.stat_label_engineering || 'Engineering'}
+                </div>
+                <div>
+                  <b data-n={stats.management_count ?? 0}>{stats.management_count ?? 0}</b>{siteConfig.stat_label_management || 'Management'}
+                </div>
+                <div>
+                  <b data-n={stats.boarding_school_count ?? 0}>{stats.boarding_school_count ?? 0}</b>{siteConfig.stat_label_boarding || 'Boarding Schools'}
+                </div>
               </div>
             </div>
           </div>

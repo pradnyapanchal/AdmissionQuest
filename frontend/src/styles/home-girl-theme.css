@@ -1875,22 +1875,30 @@ body.aq-home-light a.btn.o {
   border: 1.5px solid #2b55d1 !important;
 }
 
-/* Why Us Section (#why) — Preserves full scroll-zoom animation while keeping text & stats visible */
+/* Why Us Section (#why) — Smooth GPU zoom safely contained inside .why-zoom-frame (zero overflow) */
+body.aq-home-light section#why .why-zoom-frame {
+  border: 1px solid rgba(147, 197, 253, 0.28);
+  box-shadow: 0 28px 60px -26px rgba(10, 26, 62, 0.52);
+}
 body.aq-home-light section#why .zbg::before {
-  background: rgba(14, 34, 68, 0.22) !important;
+  background: rgba(10, 25, 54, 0.26) !important;
 }
 body.aq-home-light section#why .zc {
   opacity: 1 !important;
+  box-sizing: border-box !important;
 }
 body.aq-home-light section#why .eb {
   background: transparent !important;
   border: 0 !important;
   padding: 0 !important;
   box-shadow: none !important;
-  color: #35d0c0 !important;
+  color: #5eead4 !important;
 }
 body.aq-home-light section#why h2 {
   color: #ffffff !important;
+}
+body.aq-home-light section#why .aq-script-accent {
+  color: #7dd3fc !important;
 }
 body.aq-home-light section#why p,
 body.aq-home-light section#why .sub {
@@ -3762,8 +3770,9 @@ body.aq-home-light .aq-blog-pin-card {
   grid-template-columns: 155px 1fr;
   gap: 20px;
   align-items: center;
-  padding: 28px 24px 26px;
-  border-radius: 10px;
+  padding: 40px 24px 24px;
+  border-radius: 16px;
+  overflow: hidden;
   background:
     repeating-linear-gradient(90deg, rgba(29, 78, 216, 0.08) 0 10px, transparent 10px 20px) top / 100% 10px no-repeat,
     repeating-linear-gradient(90deg, rgba(29, 78, 216, 0.08) 0 10px, transparent 10px 20px) bottom / 100% 10px no-repeat,
@@ -3777,13 +3786,10 @@ body.aq-home-light .aq-blog-pin-card {
 body.aq-home-light .aq-blog-pin-card::before {
   content: '';
   position: absolute;
-  inset: -6px -8px -6px -8px;
-  background: linear-gradient(145deg, #dbeafe 0%, #c7dcff 100%);
-  border: 1px solid rgba(37, 99, 235, 0.26);
-  border-radius: 10px;
-  transform: rotate(-2.8deg);
-  z-index: -1;
-  box-shadow: 0 12px 24px -14px rgba(14, 33, 64, 0.22);
+  inset: 0;
+  background: linear-gradient(180deg, rgba(219, 234, 254, 0.55) 0%, transparent 18%);
+  border-radius: inherit;
+  z-index: 0;
   pointer-events: none;
 }
 body.aq-home-light .aq-blog-pin-card:hover {
@@ -3809,13 +3815,13 @@ body.aq-home-light .aq-blog-pin-img-wrap img {
 }
 body.aq-home-light .aq-blog-paperclip {
   position: absolute;
-  top: -22px;
+  top: 8px;
   left: 50%;
   transform: translateX(-50%);
-  width: 44px;
-  height: 34px;
+  width: 34px;
+  height: 24px;
   z-index: 6;
-  filter: drop-shadow(0 4px 6px rgba(14, 33, 64, 0.28));
+  filter: drop-shadow(0 3px 5px rgba(14, 33, 64, 0.22));
   pointer-events: none;
 }
 body.aq-home-light .aq-blog-corner-bloom {
@@ -4122,7 +4128,7 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
   }
   body.aq-home-light .aq-blog-pin-card {
     grid-template-columns: 1fr !important;
-    padding: 18px 14px 14px !important;
+    padding: 36px 14px 16px !important;
     gap: 10px !important;
   }
   body.aq-home-light .aq-blog-pin-img-wrap {
@@ -4226,10 +4232,10 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     font-size: 11.5px !important;
     white-space: nowrap !important;
   }
-  /* Keep girl anchored right beneath search/popular courses (no floating drift), keep #why zoom active, safe bottom clearance */
+  /* #why fits compactly in flow on mobile (no 210vh blank sticky lag) */
   body.aq-home-light section#why.zm {
-    padding: 0 !important;
-    height: 210vh !important;
+    padding: 28px 0 !important;
+    height: auto !important;
   }
   body.aq-home-light section:last-of-type,
   body.aq-home-light footer {
@@ -4505,14 +4511,21 @@ body.aq-home-light .aq-sec-title .aq-script-accent {
     padding: 4px 8px !important;
     white-space: nowrap !important;
   }
-  /* Why Us (#why) mobile padding + active zoom animation */
+  /* Why Us (#why) mobile padding + contained GPU zoom animation */
+  body.aq-home-light section#why .why-zoom-frame {
+    width: calc(100vw - 24px) !important;
+    border-radius: 18px !important;
+  }
   body.aq-home-light section#why .zc {
-    padding-top: 64px !important;
-    padding-bottom: 32px !important;
+    padding: 26px 16px 24px !important;
     opacity: 1 !important;
   }
+  body.aq-home-light section#why .sg div {
+    padding: 16px 8px !important;
+    font-size: 0.66rem !important;
+  }
   body.aq-home-light section#why .zbg {
-    animation: aqWhyMobileZoom 14s ease-in-out infinite alternate !important;
+    animation: aqWhyMobileZoom 14s ease-in-out infinite alternate;
     will-change: transform;
   }
 }
@@ -4572,13 +4585,13 @@ body.aq-home-light .aq-exam-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 26px 20px 18px;
+  padding: 36px 20px 18px;
   border-radius: 18px;
   background: linear-gradient(170deg, rgba(255, 255, 255, 0.96) 0%, #f4f8ff 100%);
   border: 1.5px solid rgba(37, 99, 235, 0.18);
   box-shadow: 0 16px 34px -20px rgba(15, 38, 96, 0.25);
   text-decoration: none;
-  overflow: visible;
+  overflow: hidden;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 body.aq-home-light .aq-exam-card:hover {
@@ -4588,11 +4601,11 @@ body.aq-home-light .aq-exam-card:hover {
 }
 body.aq-home-light .aq-exam-card-pin {
   position: absolute;
-  top: -8px;
+  top: 10px;
   left: 50%;
   transform: translateX(-50%);
   width: 44px;
-  height: 16px;
+  height: 14px;
   border-radius: 999px;
   background: linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%);
   box-shadow: 0 4px 10px rgba(11, 30, 77, 0.28);
@@ -4720,7 +4733,7 @@ body.aq-home-light .aq-exam-card--highlight .aq-exam-foot {
     gap: 16px;
   }
   body.aq-home-light .aq-exam-card {
-    padding: 22px 16px 15px;
+    padding: 32px 16px 15px;
   }
 }
 
