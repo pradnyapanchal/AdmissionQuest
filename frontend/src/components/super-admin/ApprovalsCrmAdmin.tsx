@@ -289,7 +289,8 @@ export const ApprovalsCrmAdmin: React.FC = () => {
 
   async function handleSendBroadcast(e: React.FormEvent) {
     e.preventDefault();
-    await api.post('/auth/broadcasts/', { title: bTitle, body: bBody, target_role: bTarget });
+    const audience = bTarget === 'student' ? 'students' : bTarget === 'owner' ? 'owners' : bTarget;
+    await api.post('/auth/broadcasts/', { title: bTitle, message: bBody, audience });
     setBTitle('');
     setBBody('');
     setMsg('Broadcast sent to users.');
@@ -1586,8 +1587,8 @@ export const ApprovalsCrmAdmin: React.FC = () => {
               className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
             >
               <option value="all">All Users</option>
-              <option value="student">Students &amp; Parents</option>
-              <option value="owner">Institution Owners</option>
+              <option value="students">Students &amp; Parents</option>
+              <option value="owners">Institution Owners</option>
             </select>
             <textarea
               rows={3}

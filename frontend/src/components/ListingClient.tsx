@@ -1377,7 +1377,7 @@ export const ListingClient: React.FC<{
             <aside
               className={`${
                 mobileFiltersOpen
-                  ? 'fixed inset-y-0 left-0 z-[9999] w-[86vw] max-w-[340px] overflow-y-auto rounded-r-2xl rounded-l-none lg:static lg:w-auto lg:max-w-none lg:rounded-2xl lg:max-h-[calc(100vh-148px)]'
+                  ? 'fixed inset-y-0 left-0 z-[9999] w-[86vw] max-w-[340px] overflow-y-auto rounded-r-2xl rounded-l-none pb-2 lg:static lg:w-auto lg:max-w-none lg:rounded-2xl lg:max-h-[calc(100vh-148px)]'
                   : 'hidden'
               } lg:block lg:col-span-3 bg-white border border-[#bfdbfe] rounded-2xl p-5 space-y-5 lg:sticky lg:top-[132px] lg:max-h-[calc(100vh-148px)] lg:overflow-y-auto [scrollbar-width:thin] shadow-[0_12px_32px_-16px_rgba(11,30,77,0.16)] text-[#0b1e4d]`}
             >
@@ -1822,7 +1822,7 @@ export const ListingClient: React.FC<{
                 </>
               )}
 
-              <div className="space-y-2">
+              <div className="space-y-2 pb-16 lg:pb-0">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Budget Bracket</div>
                 <div className="space-y-1.5">
                   {[

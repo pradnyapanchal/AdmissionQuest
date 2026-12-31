@@ -96,7 +96,6 @@ const DIRECTORY_ACCORDIONS = [
       { label: 'CAT Accepting Colleges', href: '/cat-colleges' },
       { label: 'MHT-CET Accepting Colleges', href: '/mht-cet-colleges' },
       { label: 'Free Counselling', href: '/counselling' },
-      { label: 'Pay Online', href: '/pay' },
     ],
   },
 ] as const;
@@ -181,7 +180,6 @@ const FOOTER_COLUMNS = [
       { label: 'Education Blogs & Articles', href: '/blogs' },
       { label: 'Admissions Guides', href: '/guides' },
       { label: 'Free Counselling', href: '/counselling' },
-      { label: 'Pay Online', href: '/pay' },
     ],
   },
   {

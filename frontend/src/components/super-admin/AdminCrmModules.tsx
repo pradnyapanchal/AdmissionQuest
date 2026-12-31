@@ -23,7 +23,7 @@ export const WatermarkStudioAdmin: React.FC = () => {
   const [instList, setInstList] = useState<any[]>([]);
   const [instQuery, setInstQuery] = useState('');
   const [instCategory, setInstCategory] = useState('');
-  const [pickedIds, setPickedIds] = useState<number[]>([]);
+  const [pickedIds, setPickedIds] = useState<string[]>([]);
   const [samples, setSamples] = useState<any[]>([]);
   const [batchResult, setBatchResult] = useState<any>(null);
   const [msg, setMsg] = useState('');
@@ -58,7 +58,14 @@ export const WatermarkStudioAdmin: React.FC = () => {
   };
 
   const runBatch = async (action: 'preview' | 'apply' | 'rollback') => {
-    const res = await api.post('/sections/watermark-batch/', { action, target, limit });
+    const res = await api.post('/sections/watermark-batch/', {
+      action,
+      target: target === 'first_n' ? 'sample' : target,
+      limit,
+      pickedIds,
+      instCategory: instCategory === 'boarding_school' ? 'boarding' : instCategory,
+      instQuery: instQuery.trim(),
+    });
     if (action === 'preview') setSamples(res.data?.samples || []);
     else {
       setBatchResult(res.data);
@@ -193,7 +200,8 @@ export const WatermarkStudioAdmin: React.FC = () => {
                   </div>
                   <div className="max-h-40 overflow-y-auto bg-white border border-slate-200 rounded divide-y divide-slate-100">
                     {instList.map((inst) => {
-                      const checked = pickedIds.includes(inst.id);
+                      const pickKey = `${inst._kind === 'Boarding School' ? 'boarding' : 'college'}:${inst.id}`;
+                      const checked = pickedIds.includes(pickKey);
                       return (
                         <label key={`${inst._kind}-${inst.id}`} className="flex items-center justify-between px-2.5 py-1.5 text-xs hover:bg-slate-50 cursor-pointer">
                           <span className="flex items-center gap-2 truncate">
@@ -201,7 +209,7 @@ export const WatermarkStudioAdmin: React.FC = () => {
                               type="checkbox"
                               checked={checked}
                               onChange={(e) =>
-                                setPickedIds((prev) => (e.target.checked ? [...prev, inst.id] : prev.filter((x) => x !== inst.id)))
+                                setPickedIds((prev) => (e.target.checked ? [...prev, pickKey] : prev.filter((x) => x !== pickKey)))
                               }
                             />
                             <span className="font-medium text-slate-800 truncate">{inst.name}</span>
@@ -649,7 +657,8 @@ export const OwnersUsersAdmin: React.FC<{ mode: 'owners' | 'users' }> = ({ mode 
       await api.patch(mode === 'owners' ? `/auth/owners/${id}/` : `/auth/users/${id}/`, { is_active: true, status: 'approved' });
       setMsg('Account activated.');
     } else {
-      setMsg('Sign-out signal dispatched.');
+      await api.post(mode === 'owners' ? `/auth/owners/${id}/force-logout/` : `/auth/users/${id}/force-logout/`, {});
+      setMsg('Active sessions revoked.');
     }
     load();
   };

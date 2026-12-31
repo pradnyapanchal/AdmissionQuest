@@ -125,7 +125,7 @@ export function AuthShell({
 
   return (
     <div
-      className="min-h-screen relative overflow-hidden bg-[#020a22] text-white flex flex-col antialiased"
+      className="min-h-screen w-full max-w-full relative overflow-x-hidden bg-[#020a22] text-white flex flex-col antialiased"
       style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif" }}
     >
       {/* Live animated 3D particle wave & floating bokeh background */}

@@ -99,7 +99,9 @@ class SavedInstitutionSerializer(serializers.ModelSerializer):
     institution_slug = serializers.SerializerMethodField()
     institution_kind = serializers.SerializerMethodField()
     city = serializers.SerializerMethodField()
+    institution_city = serializers.SerializerMethodField()
     state = serializers.SerializerMethodField()
+    sections = serializers.SerializerMethodField()
     rating = serializers.SerializerMethodField()
     fee_summary = serializers.SerializerMethodField()
 
@@ -107,7 +109,8 @@ class SavedInstitutionSerializer(serializers.ModelSerializer):
         model = SavedInstitution
         fields = [
             'id', 'user', 'college', 'boarding_school', 'in_compare', 'created_at',
-            'institution_name', 'institution_slug', 'institution_kind', 'city', 'state', 'rating', 'fee_summary',
+            'institution_name', 'institution_slug', 'institution_kind', 'city', 'institution_city',
+            'state', 'sections', 'rating', 'fee_summary',
         ]
         read_only_fields = ['user']
 
@@ -129,9 +132,19 @@ class SavedInstitutionSerializer(serializers.ModelSerializer):
         inst = self._inst(obj)
         return inst.city if inst else ''
 
+    def get_institution_city(self, obj):
+        return self.get_city(obj)
+
     def get_state(self, obj):
         inst = self._inst(obj)
         return inst.state if inst else ''
+
+    def get_sections(self, obj):
+        if obj.college:
+            return list(obj.college.sections or ['engineering'])
+        if obj.boarding_school:
+            return ['boarding_school']
+        return []
 
     def get_rating(self, obj):
         inst = self._inst(obj)
@@ -170,15 +183,50 @@ class InstitutionApplicationSerializer(serializers.ModelSerializer):
     institution_name = serializers.SerializerMethodField()
     institution_slug = serializers.SerializerMethodField()
     institution_kind = serializers.SerializerMethodField()
+    course_or_grade = serializers.CharField(source='target_programme', required=False)
 
     class Meta:
         model = InstitutionApplication
         fields = '__all__'
         read_only_fields = ['user']
 
+    def to_internal_value(self, data):
+        mutable = dict(data) if isinstance(data, dict) else {}
+        if 'applicant_phone' in mutable and not mutable.get('phone'):
+            mutable['phone'] = mutable['applicant_phone']
+        if 'course_or_grade' in mutable and not mutable.get('target_programme'):
+            mutable['target_programme'] = mutable['course_or_grade']
+        if 'program_name' in mutable and not mutable.get('target_programme'):
+            mutable['target_programme'] = mutable['program_name']
+        req = self.context.get('request') if self.context else None
+        user = getattr(req, 'user', None)
+        if user and getattr(user, 'is_authenticated', False):
+            if not mutable.get('email') and user.email:
+                mutable['email'] = user.email
+            if not mutable.get('applicant_name'):
+                mutable['applicant_name'] = (user.get_full_name() or user.username or '').strip()
+            if not mutable.get('phone'):
+                prof = getattr(user, 'profile', None)
+                if prof and prof.phone:
+                    mutable['phone'] = prof.phone
+        inst_name = str(mutable.pop('institution_name', '') or '').strip()
+        if inst_name and not mutable.get('college') and not mutable.get('boarding_school'):
+            col = College.objects.filter(name__icontains=inst_name).first()
+            if col:
+                mutable['college'] = col.id
+            else:
+                bs = BoardingSchool.objects.filter(name__icontains=inst_name).first()
+                if bs:
+                    mutable['boarding_school'] = bs.id
+                else:
+                    mutable['notes'] = f"{inst_name}" + (f" — {mutable['notes']}" if mutable.get('notes') else '')
+        return super().to_internal_value(mutable)
+
     def get_institution_name(self, obj):
         inst = obj.college or obj.boarding_school
-        return inst.name if inst else ''
+        if inst:
+            return inst.name
+        return (obj.notes or '').split('—')[0].strip()[:120] or 'Selected Institution'
 
     def get_institution_slug(self, obj):
         inst = obj.college or obj.boarding_school

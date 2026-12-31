@@ -922,6 +922,18 @@ export const SuperAdminDashboard: React.FC = () => {
       const raw = localStorage.getItem('aq_admin_theme_cfg');
       if (raw) setAdminTheme((prev) => ({ ...prev, ...JSON.parse(raw) }));
     } catch {}
+    api
+      .get('/auth/security-account/')
+      .then((r) => {
+        const remote = r.data?.appearance_prefs?.admin_theme_cfg;
+        if (remote && typeof remote === 'object') {
+          setAdminTheme((prev) => ({ ...prev, ...remote }));
+          try {
+            localStorage.setItem('aq_admin_theme_cfg', JSON.stringify(remote));
+          } catch {}
+        }
+      })
+      .catch(() => null);
   }, []);
 
   const updateAdminTheme = (patch: Partial<typeof adminTheme>) => {
@@ -930,6 +942,7 @@ export const SuperAdminDashboard: React.FC = () => {
       try {
         localStorage.setItem('aq_admin_theme_cfg', JSON.stringify(next));
       } catch {}
+      api.patch('/auth/security-account/', { appearance_prefs: { admin_theme_cfg: next } }).catch(() => null);
       return next;
     });
   };
@@ -1206,6 +1219,9 @@ export const SuperAdminDashboard: React.FC = () => {
                   { id: 'all-institutions-full', icon: <Building2 className="w-3.5 h-3.5" />, label: 'All Institution Data (Incl. Hidden)' },
                   { id: 'add-new', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add College / Import' },
                   { id: 'add-boarding', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add Boarding School' },
+                  { id: 'boarding-schools', icon: <GraduationCap className="w-3.5 h-3.5" />, label: 'Boarding Directory' },
+                  { id: 'boarding-fees', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Boarding Fees & Admissions' },
+                  { id: 'boarding-media', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Boarding Results & Media' },
                   { id: 'rank-institutions', icon: <Award className="w-3.5 h-3.5" />, label: 'Rank Institutions' },
                   { id: 'showcase', icon: <Award className="w-3.5 h-3.5" />, label: 'Homepage Showcase' },
                   { id: 'featured-schools', icon: <GraduationCap className="w-3.5 h-3.5" />, label: `Featured Lists (${stats?.featured_count ?? 0})` },

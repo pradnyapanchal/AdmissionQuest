@@ -129,7 +129,7 @@ export default function ExamsDirectoryPage() {
                 className="w-full bg-transparent pl-2.5 text-xs sm:text-sm text-[#0b1e4d] placeholder-[#64748b] outline-none"
               />
             </div>
-            <div className="inline-flex items-center rounded-full bg-[#eff6ff] p-1 border border-[#bfdbfe]">
+            <div className="flex flex-wrap max-w-full items-center gap-1 rounded-2xl sm:rounded-full bg-[#eff6ff] p-1 border border-[#bfdbfe]">
               {[
                 ['', 'All Streams'],
                 ['engineering', 'Engineering'],
@@ -144,7 +144,7 @@ export default function ExamsDirectoryPage() {
                       ? { background: 'linear-gradient(135deg, #1d4ed8 0%, #0b1e4d 100%)', color: '#ffffff' }
                       : { color: '#1e3a8a' }
                   }
-                  className="px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer"
+                  className="px-2.5 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer"
                 >
                   {label}
                 </button>

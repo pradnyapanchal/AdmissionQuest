@@ -115,16 +115,46 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
 
 class InstitutionOwnerSerializer(serializers.ModelSerializer):
-    email = serializers.EmailField(source='user.email', read_only=True)
+    email = serializers.EmailField(source='user.email')
+    first_name = serializers.CharField(source='user.first_name', required=False, allow_blank=True)
+    is_active = serializers.BooleanField(source='user.is_active', required=False)
     username = serializers.CharField(source='user.username', read_only=True)
     full_name = serializers.SerializerMethodField()
 
     class Meta:
         model = InstitutionOwner
-        fields = ['id', 'user', 'username', 'email', 'full_name', 'organization_name', 'phone', 'designation', 'status', 'is_verified', 'created_at']
+        fields = [
+            'id', 'user', 'username', 'email', 'first_name', 'full_name',
+            'organization_name', 'phone', 'designation', 'status', 'is_active',
+            'is_verified', 'created_at',
+        ]
+        read_only_fields = ['user']
 
     def get_full_name(self, obj):
         return f"{obj.user.first_name} {obj.user.last_name}".strip() or obj.user.username
+
+    def update(self, instance, validated_data):
+        user_data = validated_data.pop('user', {})
+        for attr, val in validated_data.items():
+            setattr(instance, attr, val)
+        if 'status' in validated_data:
+            if validated_data['status'] in ('suspended', 'rejected'):
+                instance.is_verified = False
+                if 'is_active' not in user_data:
+                    user_data['is_active'] = False
+            elif validated_data['status'] == 'approved':
+                if 'is_active' not in user_data:
+                    user_data['is_active'] = True
+        instance.save()
+        if user_data and instance.user:
+            u = instance.user
+            for uf in ('first_name', 'email', 'is_active'):
+                if uf in user_data and user_data[uf] is not None:
+                    setattr(u, uf, user_data[uf])
+            if 'email' in user_data and user_data['email']:
+                u.username = str(user_data['email']).strip().lower()
+            u.save()
+        return instance
 
 
 class InstitutionRegistrationSerializer(serializers.ModelSerializer):

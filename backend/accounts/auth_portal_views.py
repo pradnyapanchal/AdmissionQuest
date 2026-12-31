@@ -302,12 +302,26 @@ class RegisterView(views.APIView):
 
         if not email or len(password) < 6:
             return Response({'error': 'Valid email and password (min 6 chars) are required.'}, status=status.HTTP_400_BAD_REQUEST)
+        is_admin_creator = bool(
+            request.user and request.user.is_authenticated and (request.user.is_superuser or request.user.is_staff)
+        )
         captcha_token = request.data.get('captcha_token') or ''
         captcha_code = request.data.get('captcha_code') or ''
         if captcha_token and not verify_captcha_challenge(captcha_token, captcha_code):
             return Response({'error': 'Invalid or expired image security code.'}, status=status.HTTP_400_BAD_REQUEST)
         otp_code = (request.data.get('otp_code') or '').strip()
-        if otp_code:
+        if not is_admin_creator:
+            if not otp_code:
+                return Response({'error': 'Email OTP verification code is required.'}, status=status.HTTP_400_BAD_REQUEST)
+            from django.utils import timezone
+            otp = EmailOTP.objects.filter(
+                email=email, code=otp_code, purpose='register', is_used=False, expires_at__gt=timezone.now()
+            ).first()
+            if not otp:
+                return Response({'error': 'Invalid or expired email OTP code.'}, status=status.HTTP_400_BAD_REQUEST)
+            otp.is_used = True
+            otp.save(update_fields=['is_used'])
+        elif otp_code:
             from django.utils import timezone
             otp = EmailOTP.objects.filter(
                 email=email, code=otp_code, purpose='register', is_used=False, expires_at__gt=timezone.now()
@@ -697,6 +711,12 @@ class UserManagementViewSet(viewsets.ModelViewSet):
         target.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+    @action(detail=True, methods=['post'], url_path='force-logout')
+    def force_logout(self, request, pk=None):
+        target = self.get_object()
+        deleted, _ = UserSession.objects.filter(user=target).delete()
+        return Response({'revoked_sessions': deleted, 'message': 'All active sessions revoked.'})
+
 
 class InstitutionOwnerViewSet(viewsets.ModelViewSet):
     queryset = InstitutionOwner.objects.all().select_related('user').order_by('-created_at')
@@ -843,7 +863,17 @@ class InstitutionOwnerViewSet(viewsets.ModelViewSet):
                 is_test=False,
                 sent_by=request.user,
             )
+        if owner.user and owner.user.is_active:
+            owner.user.is_active = False
+            owner.user.save(update_fields=['is_active'])
+        UserSession.objects.filter(user=owner.user).delete()
         return Response({'status': 'suspended', 'is_verified': False, 'reason': reason, 'email_notified': bool(target_email)})
+
+    @action(detail=True, methods=['post'], url_path='force-logout')
+    def force_logout(self, request, pk=None):
+        owner = self.get_object()
+        deleted, _ = UserSession.objects.filter(user=owner.user).delete()
+        return Response({'revoked_sessions': deleted, 'message': 'Owner active sessions revoked.'})
 
 
 class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
@@ -946,6 +976,24 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
             data['boarding_school'] = linked_sch.id if linked_sch else None
             data['is_claim'] = True
 
+        extra_fields = {
+            k: data.get(k)
+            for k in (
+                'official_email', 'official_phone', 'established_year', 'ownership', 'boards',
+                'boarding_type', 'gender_type', 'grades_offered', 'annual_fee_min_inr',
+                'annual_fee_max_inr', 'logo_url', 'cover_image_url', 'facilities', 'description',
+            )
+            if data.get(k) not in (None, '')
+        }
+        if extra_fields:
+            docs = list(data.get('proof_documents')) if isinstance(data.get('proof_documents'), list) else []
+            docs.append({'type': 'submission_meta', 'fields': extra_fields})
+            data['proof_documents'] = docs
+            if extra_fields.get('official_email') and not data.get('contact_email'):
+                data['contact_email'] = str(extra_fields['official_email']).strip()
+            if extra_fields.get('official_phone') and not data.get('contact_phone'):
+                data['contact_phone'] = str(extra_fields['official_phone']).strip()
+
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         reg = serializer.save(owner=owner, status='pending', is_claim=bool(target_inst))
@@ -1008,6 +1056,82 @@ class InstitutionRegistrationViewSet(viewsets.ModelViewSet):
             reg.save(update_fields=['status', 'rejection_reason', 'reviewed_by', 'updated_at'])
 
             # Link existing school/college without creating duplicates or overwriting official school fields
+            if not reg.college_id and not reg.boarding_school_id and not reg.is_claim:
+                meta_fields = {}
+                for doc in (reg.proof_documents or []):
+                    if isinstance(doc, dict) and doc.get('type') == 'submission_meta' and isinstance(doc.get('fields'), dict):
+                        meta_fields.update(doc['fields'])
+                from django.utils.text import slugify
+                from colleges.slug_utils import build_city_state_slug
+                name_val = (reg.institution_name or '').strip() or 'New Institution'
+                city_val = (reg.city or '').strip()
+                state_val = (reg.state or '').strip()
+                if reg.kind == 'boarding_school' or reg.section == 'boarding_school':
+                    raw_boards = str(meta_fields.get('boards') or 'CBSE')
+                    boards_list = [b.strip() for b in raw_boards.split(',') if b.strip()] or ['CBSE']
+                    created_bs = BoardingSchool.objects.create(
+                        name=name_val,
+                        city=city_val,
+                        district=reg.district or '',
+                        state=state_val,
+                        locality=reg.locality or '',
+                        address=reg.address or '',
+                        pincode=reg.pincode or '',
+                        website=reg.website or '',
+                        phone=reg.contact_phone or str(meta_fields.get('official_phone') or ''),
+                        email=reg.contact_email or str(meta_fields.get('official_email') or ''),
+                        ownership=str(meta_fields.get('ownership') or 'Private'),
+                        boarding_type=str(meta_fields.get('boarding_type') or 'Full Boarding'),
+                        gender_type=str(meta_fields.get('gender_type') or 'Co-ed'),
+                        grades_offered=str(meta_fields.get('grades_offered') or 'Class IV to XII'),
+                        boards=boards_list,
+                        established_year=int(meta_fields['established_year']) if str(meta_fields.get('established_year') or '').isdigit() else None,
+                        annual_fee_min_inr=int(float(meta_fields['annual_fee_min_inr'])) if str(meta_fields.get('annual_fee_min_inr') or '').replace('.', '', 1).isdigit() else None,
+                        annual_fee_max_inr=int(float(meta_fields['annual_fee_max_inr'])) if str(meta_fields.get('annual_fee_max_inr') or '').replace('.', '', 1).isdigit() else None,
+                        logo_url=str(meta_fields.get('logo_url') or ''),
+                        cover_image_url=str(meta_fields.get('cover_image_url') or ''),
+                        about=str(meta_fields.get('description') or ''),
+                        is_verified=True,
+                        status='published',
+                    )
+                    reg.boarding_school = created_bs
+                    reg.save(update_fields=['boarding_school'])
+                else:
+                    sec_val = reg.section if reg.section in ('engineering', 'management') else 'engineering'
+                    base_slug = build_city_state_slug(name_val, city_val, state_val, fallback='college')
+                    slug_cand = base_slug
+                    idx = 1
+                    while College.objects.filter(slug=slug_cand).exists():
+                        slug_cand = f'{base_slug[:230]}-{idx}'
+                        idx += 1
+                    ckey = slugify(f'{name_val}-{city_val}-{state_val}') or slug_cand
+                    if College.objects.filter(canonical_key=ckey).exists():
+                        ckey = f'{ckey[:450]}-{reg.id}'
+                    created_col = College.objects.create(
+                        canonical_key=ckey,
+                        slug=slug_cand,
+                        name=name_val,
+                        city=city_val or 'India',
+                        district=reg.district or '',
+                        state=state_val or 'India',
+                        locality=reg.locality or '',
+                        address=reg.address or '',
+                        pincode=reg.pincode or '',
+                        website=reg.website or '',
+                        phone=reg.contact_phone or str(meta_fields.get('official_phone') or ''),
+                        email=reg.contact_email or str(meta_fields.get('official_email') or ''),
+                        sections=[sec_val],
+                        ownership=str(meta_fields.get('ownership') or 'Private'),
+                        established_year=int(meta_fields['established_year']) if str(meta_fields.get('established_year') or '').isdigit() else None,
+                        logo_url=str(meta_fields.get('logo_url') or ''),
+                        cover_image_url=str(meta_fields.get('cover_image_url') or ''),
+                        description=str(meta_fields.get('description') or ''),
+                        is_verified=True,
+                        status='published',
+                    )
+                    reg.college = created_col
+                    reg.save(update_fields=['college'])
+
             if reg.college_id:
                 College.objects.filter(id=reg.college_id).update(is_verified=True)
                 InstitutionRegistration.objects.filter(

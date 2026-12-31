@@ -154,7 +154,7 @@ export function EntryPromoModal({
 
             <div className="bg-gradient-to-br from-[#071530] via-[#0E2960] to-[#1D4ED8] text-white px-6 py-5">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-400/20 text-cyan-200 text-[11px] font-bold uppercase tracking-wider mb-2">
-                <Sparkles className="w-3 h-3" /> Admissions 2026–27 Open
+                <Sparkles className="w-3 h-3" /> Admissions 2027–28 Open
               </div>
               <h2 className="text-xl font-extrabold">Get Free Expert Counselling or Register Now</h2>
               <p className="text-xs text-slate-200 mt-1">

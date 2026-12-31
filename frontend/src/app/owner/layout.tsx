@@ -122,6 +122,18 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       } catch {}
     };
     syncTheme();
+    api
+      .get('/auth/security-account/')
+      .then((r) => {
+        const remote = r.data?.appearance_prefs?.owner_theme_cfg;
+        if (remote && typeof remote === 'object') {
+          setThemeCfg((prev) => ({ ...prev, ...remote }));
+          try {
+            localStorage.setItem('aq_owner_theme_cfg', JSON.stringify(remote));
+          } catch {}
+        }
+      })
+      .catch(() => null);
     window.addEventListener('aq-owner-theme-change', syncTheme);
 
     const loadSiteUrl = async () => {

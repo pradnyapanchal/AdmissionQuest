@@ -4,7 +4,7 @@ import { API_ORIGIN, SITE_URL } from '@/lib/seo';
 import seoPages867 from '@/data/seo_pages_867.json';
 import redirects301 from '@/data/redirects_301.json';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 1800;
 
 const EXCLUDED_EXACT = new Set<string>([
   'about-us',
@@ -86,7 +86,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Merge live SEO pages, institution profiles, curated top-lists, and blogs from Django API
   try {
-    const res = await fetch(`${API_ORIGIN}/api/sections/sitemap-urls/`, { cache: 'no-store' });
+    const res = await fetch(`${API_ORIGIN}/api/sections/sitemap-urls/`, { next: { revalidate: 1800, tags: ['sitemap'] } });
     if (res.ok) {
       const data = await res.json();
       for (const p of data.seo_pages || []) {

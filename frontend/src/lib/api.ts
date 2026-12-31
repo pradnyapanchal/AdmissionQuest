@@ -349,6 +349,7 @@ export function normalizeMediaUrl(u?: string | null): string {
   if (!u || typeof u !== 'string') return '';
   const s = u.trim();
   if (!s || /res\.cloudinary\.com\/zvyadfox\//i.test(s)) return '';
+  if (/images\.unsplash\.com\/photo-1523050854058/i.test(s)) return '/images/eng-panel.jpg';
   const m = s.match(
     /^https?:\/\/(?:www\.)?(?:admissionquest\.com|191\.215\.52\.117(?::\d+)?|127\.0\.0\.1(?::\d+)?|localhost(?::\d+)?)(\/(?:media|api\/media)\/.+)$/i
   );

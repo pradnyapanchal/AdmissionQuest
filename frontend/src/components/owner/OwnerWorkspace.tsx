@@ -7,7 +7,6 @@ import { DataActionsBar } from '@/components/DataActionsBar';
 import { AddInstitutionWizard } from '@/components/super-admin/AddInstitutionWizard';
 import { BoardingSchoolWizard } from '@/components/super-admin/BoardingSchoolWizard';
 import { ImageUploadField } from '@/components/ImageUploadField';
-import { PaymentGatewayPanel } from '@/components/shared/PaymentGatewayPanel';
 import { UnifiedGatewayCheckout } from '@/components/shared/UnifiedGatewayCheckout';
 import { OtpChangeApprovalPanel } from './OtpChangeApprovalPanel';
 
@@ -323,12 +322,28 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
     } catch { /* ignore */ }
   }
 
-  useEffect(() => {
+    useEffect(() => {
     setUser(getStoredUser());
     try {
       const rawCfg = localStorage.getItem('aq_owner_theme_cfg');
       if (rawCfg) setThemeCfg((prev) => ({ ...prev, ...JSON.parse(rawCfg) }));
     } catch {}
+    api
+      .get('/auth/security-account/')
+      .then((r) => {
+        const remote = r.data?.appearance_prefs?.owner_theme_cfg;
+        if (remote && typeof remote === 'object') {
+          setThemeCfg((prev) => {
+            const merged = { ...prev, ...remote };
+            try {
+              localStorage.setItem('aq_owner_theme_cfg', JSON.stringify(merged));
+              window.dispatchEvent(new Event('aq-owner-theme-change'));
+            } catch {}
+            return merged;
+          });
+        }
+      })
+      .catch(() => null);
     loadSectionData();
     if ((section === 'checkout' || section === 'subscription') && typeof window !== 'undefined') {
       const sp = new URLSearchParams(window.location.search);
@@ -1494,7 +1509,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
         const ent = leadEntitlement || overview?.lead_entitlement || null;
         const planName = ent?.plan_name || activePlanLabel;
         const unlimited = Boolean(ent?.unlimited);
-        const maxLeads = Number(ent?.max_leads ?? 0);
+        const maxLeads = Number(ent?.max_leads ?? ent?.lead_limit ?? 0);
         const leadsUsed = Number(ent?.leads_used ?? 0);
         const leadsRemaining = unlimited ? null : Number(ent?.leads_remaining ?? Math.max(0, maxLeads - leadsUsed));
         const pctUsed = !unlimited && maxLeads > 0 ? Math.min(100, Math.round((leadsUsed / maxLeads) * 100)) : 0;
@@ -1530,7 +1545,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
               </div>
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                 <div className="text-[10px] uppercase font-bold text-slate-400">Leads Received</div>
-                <div className="text-base font-extrabold text-slate-900 mt-0.5">{ent?.total_leads ?? leads.length}</div>
+                <div className="text-base font-extrabold text-slate-900 mt-0.5">{ent?.total_leads ?? ent?.leads_received ?? leads.length}</div>
               </div>
               <div className="p-2.5 rounded-xl bg-blue-50/70 border border-blue-200">
                 <div className="text-[10px] uppercase font-bold text-blue-600">Leads Unlocked</div>
@@ -1744,7 +1759,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
             .map((a) => (
               <div key={a.id} className={`p-3 ${rowCls} flex flex-wrap items-center justify-between gap-2 text-xs`}>
                 <div className="text-slate-700">
-                  <strong className="text-slate-900">{a.applicant_name}</strong> &rarr; {a.institution_name} ({a.course_or_grade})
+                  <strong className="text-slate-900">{a.applicant_name}</strong> &rarr; {a.institution_name} ({a.course_or_grade || a.target_programme || 'General Admission'})
                   {a.phone && (
                     <span className={`ml-2 text-[11px] font-mono ${a.contact_locked || isFreePlan ? 'px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-bold' : 'text-slate-500'}`}>
                       {a.contact_locked || isFreePlan ? `🔒 ${a.phone}` : `· ${a.phone}`}
@@ -1974,7 +1989,15 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
               <tbody className="divide-y divide-slate-200">{invoices.map((i) => <tr key={i.id}><td className="py-2 pr-3 font-semibold text-slate-900">{i.invoice_number}</td><td className="py-2 pr-3 text-slate-700">&#8377;{i.total_inr}</td><td className="py-2 text-emerald-600 font-semibold uppercase">{i.status}</td></tr>)}</tbody>
             </table>
           </div>
-          <PaymentGatewayPanel title="Institution Payment Gateways" />
+          <div className={`${cardCls} p-4 flex flex-wrap items-center justify-between gap-2 text-xs`}>
+            <div>
+              <div className="font-bold text-slate-900">Subscription Billing &amp; Gateways</div>
+              <div className="text-slate-500">Renew or upgrade your partner subscription securely via our active payment gateways.</div>
+            </div>
+            <Link href="/owner/subscription" className="px-3.5 py-2 rounded-lg bg-[#0B1C3D] hover:bg-blue-700 text-white font-semibold">
+              Manage Subscription &amp; Pay &rarr;
+            </Link>
+          </div>
         </div>
       )}
 
@@ -2248,7 +2271,8 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                       localStorage.setItem('aq_owner_theme_cfg', JSON.stringify(next));
                       window.dispatchEvent(new Event('aq-owner-theme-change'));
                     }
-                    setMsg(`Theme "${opt.label}" applied.`);
+                    api.patch('/auth/security-account/', { appearance_prefs: { owner_theme_cfg: next } }).catch(() => null);
+                    setMsg(`Theme "${opt.label}" saved to your account.`);
                   }}
                   className={`px-3 py-1.5 rounded-lg text-xs border cursor-pointer ${themeCfg.bg === opt.key ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
                 >
@@ -2269,6 +2293,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                     localStorage.setItem('aq_owner_theme_cfg', JSON.stringify(next));
                     window.dispatchEvent(new Event('aq-owner-theme-change'));
                   }
+                  api.patch('/auth/security-account/', { appearance_prefs: { owner_theme_cfg: next } }).catch(() => null);
                 }}
                 className={inputCls}
               >
@@ -2288,6 +2313,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                     localStorage.setItem('aq_owner_theme_cfg', JSON.stringify(next));
                     window.dispatchEvent(new Event('aq-owner-theme-change'));
                   }
+                  api.patch('/auth/security-account/', { appearance_prefs: { owner_theme_cfg: next } }).catch(() => null);
                 }}
                 className={inputCls}
               >
@@ -2309,6 +2335,7 @@ export default function OwnerWorkspace({ section }: { section: OwnerSection }) {
                   localStorage.setItem('aq_owner_theme_cfg', JSON.stringify(next));
                   window.dispatchEvent(new Event('aq-owner-theme-change'));
                 }
+                api.patch('/auth/security-account/', { appearance_prefs: { owner_theme_cfg: next } }).catch(() => null);
               }}
             />
             <span>Use Soft Light Gradient Background</span>

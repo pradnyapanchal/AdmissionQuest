@@ -176,7 +176,9 @@ def _strip_html(raw: str) -> str:
 
 
 def get_smtp_settings() -> Dict[str, Any]:
-    cached = cache.get(CACHE_KEY_SMTP)
+    from .cache_epoch import get_cache_epoch
+    cached_key = f'{CACHE_KEY_SMTP}:{get_cache_epoch()}'
+    cached = cache.get(cached_key)
     if isinstance(cached, dict) and cached:
         return dict(cached)
     try:
@@ -200,7 +202,7 @@ def get_smtp_settings() -> Dict[str, Any]:
         'reply_to_email': str(raw.get('reply_to_email') or '').strip(),
         'sender_name': str(raw.get('sender_name') or 'AdmissionQuest').strip(),
     }
-    cache.set(CACHE_KEY_SMTP, res, timeout=120)
+    cache.set(f'{CACHE_KEY_SMTP}:{get_cache_epoch()}', res, timeout=120)
     return dict(res)
 
 
@@ -235,6 +237,8 @@ def save_smtp_settings(data: Dict[str, Any]) -> Dict[str, Any]:
         section_key='smtp_settings_v1',
         defaults={'content': cur},
     )
+    from .cache_epoch import bump_cache_epoch
+    bump_cache_epoch()
     cache.delete(CACHE_KEY_SMTP)
     return cur
 
@@ -289,7 +293,9 @@ def _normalize_channel_item(raw: Dict[str, Any], base: Dict[str, Any] = None) ->
 
 
 def get_mail_channels() -> List[Dict[str, Any]]:
-    cached = cache.get(CACHE_KEY_CHANNELS)
+    from .cache_epoch import get_cache_epoch
+    ck = f'{CACHE_KEY_CHANNELS}:{get_cache_epoch()}'
+    cached = cache.get(ck)
     if isinstance(cached, list) and cached:
         return [dict(item) for item in cached]
     try:
@@ -319,7 +325,7 @@ def get_mail_channels() -> List[Dict[str, Any]]:
             norm['custom'] = True
             result.append(norm)
             seen.add(k)
-    cache.set(CACHE_KEY_CHANNELS, result, timeout=120)
+    cache.set(f'{CACHE_KEY_CHANNELS}:{get_cache_epoch()}', result, timeout=120)
     return [dict(item) for item in result]
 
 
@@ -363,6 +369,8 @@ def save_mail_channels(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
         section_key='mail_channels_v1',
         defaults={'content': {'channels': ordered}},
     )
+    from .cache_epoch import bump_cache_epoch
+    bump_cache_epoch()
     cache.delete(CACHE_KEY_CHANNELS)
     return ordered
 

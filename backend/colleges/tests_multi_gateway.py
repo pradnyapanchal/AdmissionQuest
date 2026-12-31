@@ -68,9 +68,14 @@ class AdmissionQuestMultiGatewayTests(TestCase):
         }, format='json')
         self.assertEqual(r2.status_code, 201)
 
-        # Public active-gateways exposes neither salt nor secret
+        # Panel-only policy: anonymous callers cannot fetch payment gateways or checkout
         pub = APIClient()
-        g_res = pub.get('/api/payments/active-gateways/')
+        self.assertIn(pub.get('/api/payments/active-gateways/').status_code, (401, 403))
+
+        # Owner CAN read safe active-gateways (with neither salt nor secret)
+        owner_client = APIClient()
+        owner_client.force_authenticate(user=self.owner_user)
+        g_res = owner_client.get('/api/payments/active-gateways/')
         self.assertEqual(g_res.status_code, 200)
         self.assertEqual(len(g_res.data['gateways']), 2)
         self.assertNotIn('mojo_private_salt_5566', str(g_res.data))
@@ -79,7 +84,7 @@ class AdmissionQuestMultiGatewayTests(TestCase):
         # Switch to single default mode + change default to UPI
         self.client.post(f"/api/payment-gateways/{r2.data['id']}/set-default/")
         self.client.post('/api/payment-gateways/checkout-mode/', {'checkout_mode': 'single'}, format='json')
-        g_single = pub.get('/api/payments/active-gateways/')
+        g_single = owner_client.get('/api/payments/active-gateways/')
         self.assertEqual(g_single.data['checkout_mode'], 'single')
         self.assertEqual(len(g_single.data['gateways']), 1)
         self.assertEqual(g_single.data['gateways'][0]['provider'], 'upi')
@@ -99,21 +104,26 @@ class AdmissionQuestMultiGatewayTests(TestCase):
         self.assertTrue(verify_instamojo_mac(mojo_payload, 'MojoSaltKey'))
         self.assertFalse(verify_instamojo_mac(mojo_payload, 'BadSaltKey'))
 
-        # 2. Public anyone-can-pay UPI QR + manual SA approval + Razorpay HMAC verification
+        # 2. Anonymous & student callers blocked from payment creation; Super Admin / Owner UPI QR + manual SA approval works
         upi_gw = PaymentGatewayConfig.objects.create(
-            gateway='upi', display_name='Public UPI', upi_id='pay@icici', is_active=True, is_default=True, is_sandbox=False
+            gateway='upi', display_name='Panel UPI', upi_id='pay@icici', is_active=True, is_default=True, is_sandbox=False
         )
         pub = APIClient()
-        chk = pub.post('/api/payments/create-checkout/', {
+        self.assertIn(pub.post('/api/payments/create-checkout/', {
+            'purpose': 'custom_pay', 'gateway': 'upi', 'amount_inr': 1000, 'payer_name': 'Anon', 'payer_email': 'anon@test.com'
+        }, format='json').status_code, (401, 403))
+
+        self.client.force_authenticate(user=self.admin)
+        chk = self.client.post('/api/payments/create-checkout/', {
             'purpose': 'custom_pay',
             'gateway': 'upi',
             'gateway_id': upi_gw.id,
             'amount_inr': 1000,
             'include_gst': True,
-            'payer_name': 'Aarav Parent',
-            'payer_email': 'aarav@test.com',
+            'payer_name': 'Wave Admin Tx',
+            'payer_email': 'admin_tx@test.com',
             'payer_phone': '9876543210',
-            'description': 'Counselling Support',
+            'description': 'Partner Listing Adjustment',
         }, format='json')
         self.assertEqual(chk.status_code, 201)
         self.assertEqual(chk.data['mode'], 'upi_qr')
@@ -121,14 +131,13 @@ class AdmissionQuestMultiGatewayTests(TestCase):
         order_ref = chk.data['order_ref']
 
         # Submitting UTR must stay pending (never self-paid)
-        v_upi = pub.post('/api/payments/verify/', {'order_ref': order_ref, 'utr_number': '432198765432'}, format='json')
+        v_upi = self.client.post('/api/payments/verify/', {'order_ref': order_ref, 'utr_number': '432198765432'}, format='json')
         self.assertEqual(v_upi.status_code, 200)
         self.assertEqual(v_upi.data['status'], 'pending')
         pay = PaymentRecord.objects.get(transaction_id=order_ref)
         self.assertEqual(pay.status, 'pending')
 
         # Super Admin approves UPI -> marks paid & generates invoice
-        self.client.force_authenticate(user=self.admin)
         app_res = self.client.post(f'/api/super-admin/payments/{pay.id}/approve-upi/', {'decision': 'approve'}, format='json')
         self.assertEqual(app_res.status_code, 200)
         self.assertEqual(app_res.data['status'], 'paid')

@@ -37,6 +37,36 @@ def _get_owner_for_user(user):
     return tm.owner if tm else None
 
 
+def _is_panel_billing_user(user) -> bool:
+    if not user or not getattr(user, 'is_authenticated', False):
+        return False
+    if getattr(user, 'is_superuser', False) or getattr(user, 'is_staff', False):
+        return True
+    prof = getattr(user, 'profile', None)
+    return bool((prof and prof.role == 'owner') or _get_owner_for_user(user) is not None)
+
+
+def _safe_return_origin(request, raw_origin: str) -> str:
+    from urllib.parse import urlparse
+    fallback = request.build_absolute_uri('/').rstrip('/')
+    cand = str(raw_origin or '').strip().rstrip('/')
+    if not cand:
+        return fallback
+    try:
+        parsed = urlparse(cand)
+        host = (parsed.hostname or '').lower()
+        req_host = (urlparse(fallback).hostname or '').lower()
+        if parsed.scheme in ('http', 'https') and (
+            host == req_host
+            or host in ('localhost', '127.0.0.1', '191.215.52.117', 'admissionquest.com')
+            or host.endswith('.admissionquest.com')
+        ):
+            return cand
+    except Exception:
+        pass
+    return fallback
+
+
 def _get_plan_settings():
     cfg, _ = PlanSettingsConfig.objects.get_or_create(id=1)
     return cfg
@@ -189,11 +219,11 @@ def _finalize_paid_payment(pay: PaymentRecord, external_txn_id: str, actor_label
 
 
 class ActiveGatewaysPublicView(views.APIView):
-    """GET /api/payments/active-gateways/ — public safe active gateway options & checkout mode."""
-    permission_classes = [AllowAny]
-    authentication_classes = []
+    """GET /api/payments/active-gateways/ — active gateway options & checkout mode for Owner / Super Admin billing."""
 
     def get(self, request):
+        if not _is_panel_billing_user(request.user):
+            return Response({'error': 'Owner or Super Admin authentication required for billing gateways.'}, status=status.HTTP_403_FORBIDDEN)
         cfg = _get_plan_settings()
         qs = list(PaymentGatewayConfig.objects.filter(owner__isnull=True, is_active=True).order_by('-is_default', '-id'))
         mode = cfg.checkout_mode or 'multi'
@@ -208,14 +238,18 @@ class ActiveGatewaysPublicView(views.APIView):
 
 
 class CreateUnifiedCheckoutView(views.APIView):
-    """POST /api/payments/create-checkout/ — gateway-agnostic checkout initializer."""
-    permission_classes = [AllowAny]
+    """POST /api/payments/create-checkout/ — gateway-agnostic checkout initializer (Owner & Super Admin only)."""
 
     def post(self, request):
+        if not _is_panel_billing_user(request.user):
+            return Response({'error': 'Online transactions are enabled only for Institution Owners and Super Admins.'}, status=status.HTTP_403_FORBIDDEN)
         d = request.data or {}
+        is_admin = bool(getattr(request.user, 'is_superuser', False) or getattr(request.user, 'is_staff', False))
         purpose = str(d.get('purpose') or 'subscription').strip().lower()
-        if purpose not in ('subscription', 'custom_pay', 'application_fee'):
-            purpose = 'custom_pay'
+        if purpose not in ('subscription', 'custom_pay'):
+            purpose = 'subscription' if not is_admin else 'custom_pay'
+        if purpose != 'subscription' and not is_admin:
+            return Response({'error': 'Institution Owners may only initiate subscription transactions.'}, status=status.HTTP_403_FORBIDDEN)
 
         cfg = _get_plan_settings()
         owner = _get_owner_for_user(request.user)
@@ -289,10 +323,10 @@ class CreateUnifiedCheckoutView(views.APIView):
 
         order_ref = f'AQ{uuid.uuid4().hex[:12].upper()}'
         origin = request.build_absolute_uri('/').rstrip('/')
-        frontend_origin = str(d.get('return_origin') or '').strip().rstrip('/') or origin
-        return_path = str(d.get('return_path') or '/pay').strip()
+        frontend_origin = _safe_return_origin(request, d.get('return_origin') or '')
+        return_path = str(d.get('return_path') or '/owner/billing').strip()
         if not return_path.startswith('/'):
-            return_path = '/pay'
+            return_path = '/owner/billing'
         sep = '&' if '?' in return_path else '?'
         return_url = f'{frontend_origin}{return_path}{sep}aq_ref={order_ref}&provider={gw.gateway}'
         webhook_url = f'{origin}/api/payments/webhook/{gw.gateway}/'
@@ -339,11 +373,11 @@ class CreateUnifiedCheckoutView(views.APIView):
 
 
 class VerifyUnifiedPaymentView(views.APIView):
-    """POST /api/payments/verify/ — verifies gateway signature/salt/session or logs manual UPI UTR."""
-    permission_classes = [AllowAny]
-    authentication_classes = []
+    """POST /api/payments/verify/ — verifies gateway signature/salt/session or logs manual UPI UTR (Owner / Super Admin only)."""
 
     def post(self, request):
+        if not _is_panel_billing_user(request.user):
+            return Response({'error': 'Owner or Super Admin authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         d = request.data or {}
         ref = str(d.get('order_ref') or d.get('aq_ref') or d.get('txnid') or '').strip()
         gw_order = str(d.get('gateway_order_id') or d.get('razorpay_order_id') or d.get('payment_request_id') or d.get('cf_order_id') or d.get('stripe_session_id') or '').strip()
@@ -355,6 +389,10 @@ class VerifyUnifiedPaymentView(views.APIView):
             pay = PaymentRecord.objects.select_related('owner', 'plan', 'subscription').filter(gateway_order_id=gw_order).order_by('-id').first()
         if not pay:
             return Response({'error': 'Payment transaction record not found.'}, status=status.HTTP_404_NOT_FOUND)
+        is_admin = bool(getattr(request.user, 'is_superuser', False) or getattr(request.user, 'is_staff', False))
+        caller_owner = _get_owner_for_user(request.user)
+        if not is_admin and (not pay.owner_id or not caller_owner or pay.owner_id != caller_owner.id):
+            return Response({'error': 'You do not have permission to verify this payment.'}, status=status.HTTP_403_FORBIDDEN)
 
         if pay.status == 'paid':
             inv = InvoiceRecord.objects.filter(payment=pay).first()
@@ -415,17 +453,21 @@ class VerifyUnifiedPaymentView(views.APIView):
 
 
 class PaymentStatusView(views.APIView):
-    """GET /api/payments/status/?ref=... — public receipt status lookup."""
-    permission_classes = [AllowAny]
-    authentication_classes = []
+    """GET /api/payments/status/?ref=... — receipt status lookup (Owner / Super Admin only)."""
 
     def get(self, request):
+        if not _is_panel_billing_user(request.user):
+            return Response({'error': 'Owner or Super Admin authentication required.'}, status=status.HTTP_403_FORBIDDEN)
         ref = str(request.query_params.get('ref') or request.query_params.get('order_ref') or '').strip()
         if not ref:
             return Response({'error': 'Reference is required.'}, status=status.HTTP_400_BAD_REQUEST)
         pay = PaymentRecord.objects.select_related('plan').filter(transaction_id=ref).first() or PaymentRecord.objects.select_related('plan').filter(gateway_order_id=ref).first()
         if not pay:
             return Response({'error': 'Payment record not found.'}, status=status.HTTP_404_NOT_FOUND)
+        is_admin = bool(getattr(request.user, 'is_superuser', False) or getattr(request.user, 'is_staff', False))
+        caller_owner = _get_owner_for_user(request.user)
+        if not is_admin and (not pay.owner_id or not caller_owner or pay.owner_id != caller_owner.id):
+            return Response({'error': 'Permission denied.'}, status=status.HTTP_403_FORBIDDEN)
         inv = InvoiceRecord.objects.filter(payment=pay).first()
         return Response({
             'status': pay.status,
@@ -491,13 +533,14 @@ class GatewayWebhookView(views.APIView):
             import hashlib, hmac
             sig = request.META.get('HTTP_X_RAZORPAY_SIGNATURE', '')
             sec = gw.webhook_secret or gw.key_secret
-            if sig and sec:
-                exp = hmac.new(sec.encode(), request.body, hashlib.sha256).hexdigest()
-                if not hmac.compare_digest(exp, sig):
-                    return Response({'error': 'Invalid Razorpay signature'}, status=status.HTTP_400_BAD_REQUEST)
+            if not sig or not sec:
+                return Response({'error': 'Missing Razorpay webhook signature or secret'}, status=status.HTTP_400_BAD_REQUEST)
+            exp = hmac.new(sec.encode(), request.body, hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(exp, sig):
+                return Response({'error': 'Invalid Razorpay signature'}, status=status.HTTP_400_BAD_REQUEST)
             verified, _, ext_id, _ = verify_provider_payment(gw, {'gateway_order_id': gw_order, 'razorpay_order_id': gw_order, 'razorpay_payment_id': ((d.get('payload') or {}).get('payment') or {}).get('entity', {}).get('id', ''), 'razorpay_signature': sig})
-            # Or mark paid if webhook signature matched and event is payment.captured
-            if d.get('event') == 'payment.captured' and sig:
+            # Mark paid once webhook signature matched and event is payment.captured
+            if d.get('event') == 'payment.captured':
                 pid = ((d.get('payload') or {}).get('payment') or {}).get('entity', {}).get('id', gw_order)
                 _finalize_paid_payment(pay, str(pid), actor_label='Razorpay Webhook')
         else:

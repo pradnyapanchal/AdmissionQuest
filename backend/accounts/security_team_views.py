@@ -142,7 +142,10 @@ class SendOTPView(views.APIView):
 
         if not email or '@' not in email:
             return Response({'error': 'Valid email is required.'}, status=status.HTTP_400_BAD_REQUEST)
-        if captcha_token and not verify_captcha_challenge(captcha_token, captcha_code):
+        if purpose == 'register' and not (request.user and request.user.is_authenticated and (request.user.is_superuser or request.user.is_staff)):
+            if not captcha_token or not verify_captcha_challenge(captcha_token, captcha_code):
+                return Response({'error': 'Valid image security code is required before sending registration OTP.'}, status=status.HTTP_400_BAD_REQUEST)
+        elif captcha_token and not verify_captcha_challenge(captcha_token, captcha_code):
             return Response({'error': 'Invalid or expired image security code.'}, status=status.HTTP_400_BAD_REQUEST)
 
         code = ''.join(random.choices(string.digits, k=6))
@@ -199,6 +202,11 @@ class VerifyOTPView(views.APIView):
             user = DjangoUser.objects.filter(email__iexact=email).first() or DjangoUser.objects.filter(username__iexact=email).first()
             if not user:
                 return Response({'valid': False, 'error': 'No account found for this email.'}, status=status.HTTP_404_NOT_FOUND)
+            if not user.is_active:
+                return Response({'valid': False, 'error': 'Your account is suspended or deactivated. Please contact support.'}, status=status.HTTP_403_FORBIDDEN)
+            owner_acc = getattr(user, 'owner_account', None)
+            if owner_acc and owner_acc.status in ('rejected', 'suspended'):
+                return Response({'valid': False, 'error': f'Your owner account is {owner_acc.status}. Please contact AdmissionQuest support.'}, status=status.HTTP_403_FORBIDDEN)
             otp.is_used = True
             otp.save(update_fields=['is_used'])
             ua = (request.META.get('HTTP_USER_AGENT') or '')[:400]
@@ -984,24 +992,33 @@ class OwnerChangeRequestViewSet(viewsets.ModelViewSet):
                             except Exception:
                                 pass
                 if reg.boarding_school:
-                    if payload.get('about'):
-                        inst.about = payload['about']
+                    if payload.get('about') or payload.get('announcement') or payload.get('details'):
+                        ann = str(payload.get('announcement') or payload.get('details') or payload.get('about') or '').strip()
+                        if ann:
+                            inst.about = ann if not getattr(inst, 'about', '') or cr.target_type != 'announcements' else f"{inst.about}\n\n[Update] {ann}".strip()[:4000]
                     if payload.get('annual_fee_min_inr'):
                         inst.annual_fee_min_inr = int(payload['annual_fee_min_inr'])
                     if payload.get('annual_fee_max_inr'):
                         inst.annual_fee_max_inr = int(payload['annual_fee_max_inr'])
                     if isinstance(payload.get('results'), list) and payload['results']:
                         inst.results = payload['results']
+                    elif payload.get('results'):
+                        inst.results = [str(payload['results']).strip()]
+                if reg.college:
+                    ann_text = str(payload.get('announcement') or (payload.get('details') if cr.target_type in ('announcements', 'results') else '') or '').strip()
+                    if ann_text and hasattr(inst, 'description'):
+                        existing_desc = (inst.description or '').strip()
+                        inst.description = f"{existing_desc}\n\n[{cr.target_type.title()}] {ann_text}".strip()[:4000]
                 inst.save()
-                gallery_urls = payload.get('gallery_urls')
-                if isinstance(gallery_urls, list) and gallery_urls:
-                    for url in gallery_urls:
-                        u_str = str(url).strip()
-                        if not u_str:
-                            continue
-                        if reg.college:
+                if 'gallery_urls' in payload and isinstance(payload.get('gallery_urls'), list):
+                    clean_urls = [str(u).strip() for u in payload['gallery_urls'] if str(u).strip()]
+                    if reg.college:
+                        CollegeImage.objects.filter(college=reg.college, kind='gallery').exclude(url__in=clean_urls).delete()
+                        for u_str in clean_urls:
                             CollegeImage.objects.get_or_create(college=reg.college, kind='gallery', url=u_str)
-                        elif reg.boarding_school:
+                    elif reg.boarding_school:
+                        BoardingSchoolImage.objects.filter(school=reg.boarding_school, kind='gallery').exclude(url__in=clean_urls).delete()
+                        for u_str in clean_urls:
                             BoardingSchoolImage.objects.get_or_create(school=reg.boarding_school, kind='gallery', url=u_str)
         cache.clear()
 

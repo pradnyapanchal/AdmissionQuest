@@ -5,6 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from accounts.permissions import IsSuperAdmin, IsSuperAdminOrReadOnly
+from accounts.cache_epoch import get_cache_epoch, bump_cache_epoch
 from colleges.models import College, BoardingSchool, CollegeCourse, CollegeScholarship, CollegeEntranceExam, CollegeImportantDate
 from .models import (
     HomepageContent,
@@ -83,7 +84,7 @@ class HomepageContentViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         from accounts.change_history_views import record_change_and_notify
         from django.forms.models import model_to_dict
         record_change_and_notify(self.request.user, 'site_settings', obj.pk, 'Homepage & Site Settings', 'create', None, model_to_dict(obj), notify_owners=True)
@@ -235,7 +236,7 @@ class HomepageContentViewSet(viewsets.ModelViewSet):
         before = model_to_dict(serializer.instance)
         obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         record_change_and_notify(self.request.user, 'site_settings', obj.pk, 'Homepage & Site Settings', 'update', before, model_to_dict(obj), notify_owners=True)
 
     def perform_destroy(self, instance):
@@ -245,7 +246,7 @@ class HomepageContentViewSet(viewsets.ModelViewSet):
         pk = instance.pk
         instance.delete()
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         record_change_and_notify(self.request.user, 'site_settings', pk, 'Homepage & Site Settings', 'delete', before, None, notify_owners=True)
 
 
@@ -285,9 +286,9 @@ class FeaturedInstitutionViewSet(viewsets.ModelViewSet):
                 sec.save()
         cache.delete('aq_display_counts')
         cache.delete('aq_featured_keys')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         try:
             record_change_and_notify(
                 self.request.user,
@@ -365,7 +366,7 @@ class NewsBlogViewSet(viewsets.ModelViewSet):
         else:
             obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         record_change_and_notify(self.request.user, 'blog', obj.pk, obj.title, 'create', None, model_to_dict(obj), notify_owners=True, link=f'/blogs/{obj.slug}')
 
     def perform_update(self, serializer):
@@ -374,7 +375,7 @@ class NewsBlogViewSet(viewsets.ModelViewSet):
         before = model_to_dict(serializer.instance)
         obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         record_change_and_notify(self.request.user, 'blog', obj.pk, obj.title, 'update', before, model_to_dict(obj), notify_owners=True, link=f'/blogs/{obj.slug}')
 
     def perform_destroy(self, instance):
@@ -385,7 +386,7 @@ class NewsBlogViewSet(viewsets.ModelViewSet):
         title = instance.title
         instance.delete()
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         record_change_and_notify(self.request.user, 'blog', pk, title, 'delete', before, None, notify_owners=True)
 
 
@@ -479,7 +480,7 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
                 saved_by=saved_by,
             )
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
 
     @action(detail=True, methods=['post'], url_path='recalculate-stats')
     def recalculate_stats(self, request, pk=None):
@@ -630,7 +631,7 @@ class ListingPageSEOViewSet(viewsets.ModelViewSet):
             )
             created.append(obj.id)
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         return Response({'created_count': len(created), 'created_ids': created})
 
 
@@ -720,7 +721,7 @@ class TopRankingListViewSet(viewsets.ModelViewSet):
         from accounts.change_history_views import record_change_and_notify
         obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         record_change_and_notify(
             self.request.user, 'top_ranking_list', obj.pk, obj.title or obj.slug,
             'create', None, model_to_dict(obj), notify_owners=True, notify_admins=True,
@@ -733,7 +734,7 @@ class TopRankingListViewSet(viewsets.ModelViewSet):
         before = model_to_dict(serializer.instance)
         obj = serializer.save()
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         record_change_and_notify(
             self.request.user, 'top_ranking_list', obj.pk, obj.title or obj.slug,
             'update', before, model_to_dict(obj), notify_owners=True, notify_admins=True,
@@ -747,7 +748,7 @@ class TopRankingListViewSet(viewsets.ModelViewSet):
         pk, label = instance.pk, instance.title or instance.slug
         instance.delete()
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         record_change_and_notify(
             self.request.user, 'top_ranking_list', pk, label,
             'delete', before, None, notify_owners=True, notify_admins=True,
@@ -781,7 +782,7 @@ class RankingSystemConfigView(views.APIView):
         sec.content = merged
         sec.save()
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         record_change_and_notify(
             request.user,
             'ranking_system',
@@ -840,7 +841,7 @@ class ListingGuideConfigView(views.APIView):
         sec.content = merged
         sec.save()
         cache.delete('aq_homepage_aggregate')
-        cache.delete('aq_homepage_aggregate_v1')
+        cache.delete('aq_homepage_aggregate_v1'); bump_cache_epoch()
         record_change_and_notify(
             request.user,
             'listing_guide_config',
@@ -1047,7 +1048,7 @@ class HomepageAggregateView(views.APIView):
 
     def get(self, request):
         from django.core.cache import cache
-        cache_key = 'aq_homepage_aggregate_v1'
+        cache_key = f'aq_homepage_aggregate_v1:{get_cache_epoch()}'
         if not request.query_params.get('fresh'):
             cached_payload = cache.get(cache_key)
             if cached_payload is not None:
@@ -1411,7 +1412,7 @@ class SlugRedirectViewSet(viewsets.ModelViewSet):
         from django.forms.models import model_to_dict
         from accounts.change_history_views import record_change_and_notify
         obj = serializer.save()
-        cache.delete('aq_redirect_map_v1')
+        cache.delete('aq_redirect_map_v1'); bump_cache_epoch()
         record_change_and_notify(self.request.user, 'redirect', obj.pk, f'{obj.old_path} -> {obj.new_path}', 'create', None, model_to_dict(obj), notify_owners=True)
 
     def perform_update(self, serializer):
@@ -1419,7 +1420,7 @@ class SlugRedirectViewSet(viewsets.ModelViewSet):
         from accounts.change_history_views import record_change_and_notify
         before = model_to_dict(serializer.instance)
         obj = serializer.save()
-        cache.delete('aq_redirect_map_v1')
+        cache.delete('aq_redirect_map_v1'); bump_cache_epoch()
         record_change_and_notify(self.request.user, 'redirect', obj.pk, f'{obj.old_path} -> {obj.new_path}', 'update', before, model_to_dict(obj), notify_owners=True)
 
     def perform_destroy(self, instance):
@@ -1429,7 +1430,7 @@ class SlugRedirectViewSet(viewsets.ModelViewSet):
         pk = instance.pk
         lbl = f'{instance.old_path} -> {instance.new_path}'
         instance.delete()
-        cache.delete('aq_redirect_map_v1')
+        cache.delete('aq_redirect_map_v1'); bump_cache_epoch()
         record_change_and_notify(self.request.user, 'redirect', pk, lbl, 'delete', before, None, notify_owners=True)
 
 
@@ -1554,7 +1555,8 @@ class RedirectMapAPIView(views.APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        cached = cache.get('aq_redirect_map_v1')
+        cache_key = f'aq_redirect_map_v1:{get_cache_epoch()}'
+        cached = cache.get(cache_key)
         if cached is not None:
             return Response(cached)
         rows = SlugRedirect.objects.filter(is_active=True).values('old_path', 'new_path', 'status_code')
@@ -1564,7 +1566,7 @@ class RedirectMapAPIView(views.APIView):
             if op:
                 mapping[op] = {'new_path': r['new_path'], 'status_code': r['status_code'] or 301}
         payload = {'redirects': mapping, 'count': len(mapping)}
-        cache.set('aq_redirect_map_v1', payload, timeout=60)
+        cache.set(cache_key, payload, timeout=60)
         return Response(payload)
 
 
@@ -1660,7 +1662,7 @@ class BulkRedirectAndSeoImportAPIView(views.APIView):
                             inst.save(update_fields=upd_fields)
                             seo_updated += 1
 
-        cache.delete('aq_redirect_map_v1')
+        cache.delete('aq_redirect_map_v1'); bump_cache_epoch()
         return Response({
             'message': f'Imported {redirects_saved} 301 redirect(s) and updated SEO metadata on {seo_updated} institution(s).',
             'redirects_saved': redirects_saved,
@@ -1676,7 +1678,7 @@ class BulkRedirectDeleteAPIView(views.APIView):
         if not isinstance(ids, list) or not ids:
             return Response({'error': 'No redirect IDs provided.'}, status=400)
         deleted, _ = SlugRedirect.objects.filter(id__in=ids).delete()
-        cache.delete('aq_redirect_map_v1')
+        cache.delete('aq_redirect_map_v1'); bump_cache_epoch()
         return Response({'deleted': deleted})
 
 
@@ -1798,6 +1800,7 @@ class MediaUploadAPIView(views.APIView):
 
     def post(self, request):
         import os, uuid
+        from pathlib import Path
         from django.core.files.storage import default_storage
         from django.conf import settings
 
@@ -1807,6 +1810,47 @@ class MediaUploadAPIView(views.APIView):
         ext = os.path.splitext(file_obj.name)[1].lower()
         if ext not in ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg'):
             return Response({'error': 'Unsupported image format. Use JPG, PNG, WebP, GIF, or SVG.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        wm_q = str(request.query_params.get('watermark', '')).strip().lower()
+        skip_wm = (
+            str(request.data.get('skip_watermark', '')).strip().lower() in ('1', 'true', 'yes')
+            or wm_q in ('0', 'false', 'no')
+            or str(request.data.get('kind') or request.data.get('role') or '').strip().lower() == 'logo'
+        )
+        if ext in ('.jpg', '.jpeg', '.png', '.webp') and not skip_wm:
+            try:
+                from colleges.image_utils import (
+                    open_sharp_image, apply_watermark, save_sharp_webp,
+                    get_watermark_params, originals_path_for,
+                )
+                file_obj.seek(0)
+                rel_path = f"uploads/{uuid.uuid4().hex}.webp"
+                dest_file = Path(settings.MEDIA_ROOT) / rel_path
+                im = open_sharp_image(file_obj, max_width=1600)
+                wm = get_watermark_params()
+                if wm:
+                    save_sharp_webp(im, originals_path_for(rel_path), quality=85)
+                    stamped = apply_watermark(
+                        im,
+                        text=wm['text'],
+                        style=wm['style'],
+                        color=wm['color'],
+                        opacity=wm['opacity'],
+                        size_pct=wm['size_pct'],
+                    )
+                    save_sharp_webp(stamped, dest_file, quality=85)
+                else:
+                    save_sharp_webp(im, dest_file, quality=85)
+                media_url = f"{settings.MEDIA_URL}{rel_path}".replace('//', '/')
+                if not media_url.startswith('/'):
+                    media_url = '/' + media_url
+                return Response({'url': media_url, 'path': media_url}, status=status.HTTP_201_CREATED)
+            except Exception:
+                try:
+                    file_obj.seek(0)
+                except Exception:
+                    pass
+
         rel_path = f"uploads/{uuid.uuid4().hex}{ext}"
         saved_path = default_storage.save(rel_path, file_obj)
         media_url = f"{settings.MEDIA_URL}{saved_path}".replace('//', '/')
@@ -1887,6 +1931,9 @@ class WatermarkBatchView(views.APIView):
         action_name = request.data.get('action') or 'preview'
         target_mode = request.data.get('target') or 'all'
         limit = int(request.data.get('limit') or 100)
+        picked_ids = request.data.get('pickedIds') or request.data.get('picked_ids') or []
+        inst_category = str(request.data.get('instCategory') or request.data.get('inst_category') or '').strip().lower()
+        inst_query = str(request.data.get('instQuery') or request.data.get('inst_query') or '').strip()
 
         if action_name == 'preview':
             samples = []
@@ -1901,6 +1948,7 @@ class WatermarkBatchView(views.APIView):
 
         from pathlib import Path
         from django.conf import settings
+        from django.db.models import Q
         from colleges.models import BoardingSchool, BoardingSchoolImage
         from colleges.image_utils import apply_watermark, open_sharp_image, originals_path_for, save_sharp_webp
 
@@ -1920,20 +1968,50 @@ class WatermarkBatchView(views.APIView):
                 seen_rel.add(s)
                 rel_targets.append(s)
 
-        for c in College.objects.only('cover_image', 'cover_image_url'):
+        col_qs = College.objects.only('id', 'cover_image', 'cover_image_url')
+        bs_qs = BoardingSchool.objects.only('id', 'cover_image', 'cover_image_url')
+        if target_mode == 'pick' and isinstance(picked_ids, list) and picked_ids:
+            col_sel_ids = []
+            bs_sel_ids = []
+            for pid in picked_ids:
+                sp = str(pid)
+                if sp.startswith('boarding:') and sp.split(':', 1)[1].isdigit():
+                    bs_sel_ids.append(int(sp.split(':', 1)[1]))
+                elif sp.startswith('college:') and sp.split(':', 1)[1].isdigit():
+                    col_sel_ids.append(int(sp.split(':', 1)[1]))
+                elif sp.isdigit():
+                    col_sel_ids.append(int(sp))
+                    bs_sel_ids.append(int(sp))
+            col_qs = col_qs.filter(id__in=col_sel_ids) if col_sel_ids else col_qs.none()
+            bs_qs = bs_qs.filter(id__in=bs_sel_ids) if bs_sel_ids else bs_qs.none()
+        elif target_mode == 'filter':
+            if inst_category == 'boarding':
+                col_qs = col_qs.none()
+            elif inst_category in ('engineering', 'management'):
+                bs_qs = bs_qs.none()
+                col_qs = col_qs.filter(sections__contains=[inst_category])
+            if inst_query:
+                q_filt = Q(name__icontains=inst_query) | Q(city__icontains=inst_query) | Q(state__icontains=inst_query)
+                col_qs = col_qs.filter(q_filt)
+                bs_qs = bs_qs.filter(q_filt)
+
+        col_ids = list(col_qs.values_list('id', flat=True))
+        bs_ids = list(bs_qs.values_list('id', flat=True))
+
+        for c in col_qs:
             _add_rel(c.cover_image)
             _add_rel(c.cover_image_url)
-        for b in BoardingSchool.objects.only('cover_image', 'cover_image_url'):
+        for b in bs_qs:
             _add_rel(b.cover_image)
             _add_rel(b.cover_image_url)
-        for ci in CollegeImage.objects.exclude(kind='logo').only('image', 'url'):
+        for ci in CollegeImage.objects.filter(college_id__in=col_ids).exclude(kind='logo').only('image', 'url'):
             _add_rel(ci.image)
             _add_rel(ci.url)
-        for bi in BoardingSchoolImage.objects.exclude(kind='logo').only('image', 'url'):
+        for bi in BoardingSchoolImage.objects.filter(school_id__in=bs_ids).exclude(kind='logo').only('image', 'url'):
             _add_rel(bi.image)
             _add_rel(bi.url)
 
-        if target_mode != 'all':
+        if target_mode == 'sample':
             rel_targets = rel_targets[:limit]
 
         processed = 0

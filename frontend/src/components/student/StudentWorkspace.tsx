@@ -208,6 +208,13 @@ export function StudentWorkspace({ section }: { section: StudentSection }) {
       }));
     }
     loadAll();
+    api
+      .get('/auth/security-account/')
+      .then((r) => {
+        const preset = r.data?.appearance_prefs?.student_preset;
+        if (preset) setThemeAccent(preset);
+      })
+      .catch(() => null);
     const id = setInterval(loadAll, 15000);
     window.addEventListener('focus', loadAll);
     return () => {

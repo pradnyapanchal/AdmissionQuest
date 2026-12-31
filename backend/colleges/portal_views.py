@@ -505,6 +505,9 @@ class CampusVisitViewSet(viewsets.ModelViewSet):
         return qs.filter(user=u)
 
     def list(self, request, *args, **kwargs):
+        blocked = _assert_owner_verified_for_user(request)
+        if blocked:
+            return blocked
         access = get_owner_plan_access(request.user)
         queryset = self.filter_queryset(self.get_queryset())
         page = self.paginate_queryset(queryset)
@@ -559,6 +562,9 @@ class InstitutionApplicationViewSet(viewsets.ModelViewSet):
         return qs.filter(user=u)
 
     def list(self, request, *args, **kwargs):
+        blocked = _assert_owner_verified_for_user(request)
+        if blocked:
+            return blocked
         access = get_owner_plan_access(request.user)
         queryset = self.filter_queryset(self.get_queryset())
         page = self.paginate_queryset(queryset)
