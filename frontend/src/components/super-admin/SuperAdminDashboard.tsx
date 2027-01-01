@@ -968,22 +968,22 @@ export const SuperAdminDashboard: React.FC = () => {
   const adminFontScale = adminTheme.fontSize === 'small' ? '0.92' : adminTheme.fontSize === 'large' ? '1.12' : '1';
 
   const QUICK_NAV_ITEMS: Array<{ id: TabId; label: string; group: string }> = [
-    { id: 'overview', label: 'Overview & Dashboard', group: 'Dashboard & Activity History' },
-    { id: 'approvals', label: 'Profile Ownership & Claim Approvals', group: 'College & School Profile Owners' },
-    { id: 'colleges', label: 'Manage Colleges & Schools', group: 'Institutions Directory' },
-    { id: 'add-new', label: 'Add / Import Institutions', group: 'Institutions Directory' },
-    { id: 'blogs-cms', label: 'Blogs & Guides', group: 'SEO, Blogs & Site Content' },
-    { id: 'cms', label: 'Website Studio (Brand & Theme)', group: 'Platform Appearance & Security' },
-    { id: 'email-templates', label: 'Email Studio, Gmail SMTP & Campaigns', group: 'Email Studio & Domain SMTP' },
-    { id: 'leads', label: 'All Student Enquiries & Leads', group: 'Students, Enquiries & Counselling' },
-    { id: 'profile-counselling', label: 'Profile Counselling Leads (Paid / Unpaid)', group: 'Students, Enquiries & Counselling' },
-    { id: 'owners', label: 'College & School Profile Owners & Plans', group: 'College & School Profile Owners' },
-    { id: 'users', label: 'Students & Registered Users', group: 'Students, Enquiries & Counselling' },
-    { id: 'manage-reviews', label: 'Manage Reviews', group: 'College & School Profile Owners' },
-    { id: 'plans-billing', label: 'Subscription Plans, Sales & Invoices', group: 'Plans, Billing & Staff' },
-    { id: 'staff-management', label: 'Staff Roles & Permissions', group: 'Plans, Billing & Staff' },
-    { id: 'security', label: 'Super Admin Security & Account', group: 'Platform Appearance & Security' },
-    { id: 'appearance', label: 'Admin Appearance & Themes', group: 'Platform Appearance & Security' },
+    { id: 'overview', label: 'Dashboard', group: 'Overview & Control' },
+    { id: 'approvals', label: 'Institution & Owner Approvals', group: 'Approvals & Moderation' },
+    { id: 'colleges', label: 'Manage Institutions', group: 'Directory & Institutions' },
+    { id: 'add-new', label: 'Add / Import Institutions', group: 'Directory & Institutions' },
+    { id: 'blogs-cms', label: 'Blogs Management', group: 'SEO & Landing Content' },
+    { id: 'cms', label: 'Website Studio (Brand & Theme)', group: 'Site Settings & Security' },
+    { id: 'email-templates', label: 'Email Templates, Gmail SMTP & Logs', group: 'Email Templates & Logs' },
+    { id: 'leads', label: 'All Enquiries & Leads', group: 'Lead Management' },
+    { id: 'profile-counselling', label: 'Profile Counselling (Paid/Unpaid)', group: 'Lead Management' },
+    { id: 'owners', label: 'Institution Owners & Plans', group: 'Users, Owners & Support' },
+    { id: 'users', label: 'Students & Registered Users', group: 'Users, Owners & Support' },
+    { id: 'manage-reviews', label: 'Reviews & Ratings', group: 'Approvals & Moderation' },
+    { id: 'plans-billing', label: 'Plans, Sales & Billing', group: 'Plans & Billing' },
+    { id: 'staff-management', label: 'Staff & Roles (RBAC)', group: 'Site Settings & Security' },
+    { id: 'security', label: 'Security & Account', group: 'Site Settings & Security' },
+    { id: 'appearance', label: 'Admin Appearance & Themes', group: 'Site Settings & Security' },
   ];
 
   const matchingQuickNav = globalSearch.trim()
@@ -1159,7 +1159,7 @@ export const SuperAdminDashboard: React.FC = () => {
           className={`${
             mobileDrawerOpen ? 'fixed inset-y-0 left-0 top-[57px] z-50 flex' : 'hidden lg:flex sticky top-[57px]'
           } h-[calc(100vh-57px)] shrink-0 bg-[#0f1e3d] text-slate-100 flex-col justify-between transition-all duration-200 border-r border-slate-800/80 shadow-[4px_0_16px_rgba(8,17,34,0.14)] ${
-            railCollapsed && !mobileDrawerOpen ? 'w-[60px]' : 'w-[272px]'
+            railCollapsed && !mobileDrawerOpen ? 'w-[60px]' : 'w-[248px]'
           }`}
         >
           <div className="flex-1 p-2.5 space-y-2 overflow-y-auto aq-sa-nav-scroll">
@@ -1175,102 +1175,108 @@ export const SuperAdminDashboard: React.FC = () => {
             {[
               {
                 id: 'overview',
-                title: 'Dashboard & Activity History',
+                title: 'Overview & Control',
                 items: [
-                  { id: 'overview', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Overview & Dashboard' },
+                  { id: 'overview', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Dashboard' },
                   { id: 'notifications-history', icon: <Bell className="w-3.5 h-3.5" />, label: 'Notification History' },
-                  { id: 'history-revert', icon: <Clock className="w-3.5 h-3.5" />, label: 'Change History & Revert' },
+                  { id: 'history-revert', icon: <Clock className="w-3.5 h-3.5" />, label: 'History & Revert' },
                 ],
               },
               {
-                id: 'leads_group',
-                title: 'Students, Enquiries & Counselling',
+                id: 'approvals',
+                title: 'Approvals & Moderation',
                 items: [
-                  { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `All Student Enquiries (${leads.length})` },
-                  { id: 'profile-counselling', icon: <GraduationCap className="w-3.5 h-3.5" />, label: 'Profile Counselling Leads (Paid / Unpaid)' },
-                  { id: 'users', icon: <Users className="w-3.5 h-3.5" />, label: 'Registered Students & Users' },
-                  { id: 'support-tickets', icon: <Ticket className="w-3.5 h-3.5" />, label: 'Support Tickets' },
-                ],
-              },
-              {
-                id: 'people',
-                title: 'College & School Profile Owners',
-                items: [
-                  { id: 'owners', icon: <Building2 className="w-3.5 h-3.5" />, label: 'College & School Profile Owners & Plans' },
                   {
                     id: 'approvals',
                     icon: <LayoutDashboard className="w-3.5 h-3.5" />,
-                    label: `Pending Ownership & Claim Approvals${pendingApprovalsCount > 0 ? ` (${pendingApprovalsCount})` : ''}`,
+                    label: `Institutions & Owners${pendingApprovalsCount > 0 ? ` (${pendingApprovalsCount})` : ''}`,
                   },
-                  { id: 'review-queue', icon: <AlertTriangle className="w-3.5 h-3.5" />, label: `Profile Data Review Queue (${flaggedColleges.length})` },
+                  { id: 'review-queue', icon: <AlertTriangle className="w-3.5 h-3.5" />, label: `Data Review Queue (${flaggedColleges.length})` },
                   { id: 'photo-queue', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Photos & Media Approvals' },
                   { id: 'manage-reviews', icon: <BookOpen className="w-3.5 h-3.5" />, label: 'Manage Reviews' },
                 ],
               },
               {
                 id: 'colleges',
-                title: 'Institutions Directory',
+                title: 'Directory & Institutions',
                 items: [
                   {
                     id: 'colleges',
                     icon: <Building2 className="w-3.5 h-3.5" />,
-                    label: `Manage Colleges & Schools (${(stats?.colleges_count ?? colleges.length) + (stats?.boarding_schools_count ?? schools.length)})`,
+                    label: `Manage Institutions (${(stats?.colleges_count ?? colleges.length) + (stats?.boarding_schools_count ?? schools.length)})`,
                   },
-                  { id: 'all-institutions-full', icon: <Building2 className="w-3.5 h-3.5" />, label: 'All Institution Data (Incl. Hidden)' },
+                  { id: 'all-institutions-full', icon: <Building2 className="w-3.5 h-3.5" />, label: 'All Data (Incl. Hidden)' },
                   { id: 'add-new', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add College / Import' },
                   { id: 'add-boarding', icon: <PlusCircle className="w-3.5 h-3.5" />, label: 'Add Boarding School' },
                   { id: 'boarding-schools', icon: <GraduationCap className="w-3.5 h-3.5" />, label: 'Boarding Directory' },
                   { id: 'boarding-fees', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Boarding Fees & Admissions' },
                   { id: 'boarding-media', icon: <ImageIcon className="w-3.5 h-3.5" />, label: 'Boarding Results & Media' },
                   { id: 'rank-institutions', icon: <Award className="w-3.5 h-3.5" />, label: 'Rank Institutions' },
-                  { id: 'showcase', icon: <Award className="w-3.5 h-3.5" />, label: 'Homepage Showcase' },
-                  { id: 'featured-schools', icon: <GraduationCap className="w-3.5 h-3.5" />, label: `Featured Lists (${stats?.featured_count ?? 0})` },
+                  { id: 'showcase', icon: <Award className="w-3.5 h-3.5" />, label: 'Homepage Showcase (Featured & Recommended)' },
+                  { id: 'featured-schools', icon: <GraduationCap className="w-3.5 h-3.5" />, label: `Featured Schools (${stats?.featured_count ?? 0})` },
                   { id: 'top-lists', icon: <ListOrdered className="w-3.5 h-3.5" />, label: 'Top Schools & Curated Lists' },
                   { id: 'featured-views', icon: <Eye className="w-3.5 h-3.5" />, label: 'Featured Views & Counts' },
                   { id: 'featured-history', icon: <Clock className="w-3.5 h-3.5" />, label: 'Featured History & Revert' },
                 ],
               },
               {
-                id: 'email_group',
-                title: 'Email Studio & Domain SMTP',
+                id: 'leads_group',
+                title: 'Lead Management',
                 items: [
-                  { id: 'email-templates', icon: <Mail className="w-3.5 h-3.5" />, label: 'Email Templates, Gmail SMTP & DNS' },
-                  { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Profile Owner Broadcasts' },
+                  { id: 'leads', icon: <MessageSquare className="w-3.5 h-3.5" />, label: `All Enquiries & Leads (${leads.length})` },
+                  { id: 'profile-counselling', icon: <GraduationCap className="w-3.5 h-3.5" />, label: 'Profile Counselling (Paid/Unpaid)' },
+                ],
+              },
+              {
+                id: 'people',
+                title: 'Users, Owners & Support',
+                items: [
+                  { id: 'owners', icon: <Building2 className="w-3.5 h-3.5" />, label: 'Institution Owners & Plans' },
+                  { id: 'users', icon: <Users className="w-3.5 h-3.5" />, label: 'Students & Registered Users' },
+                  { id: 'support-tickets', icon: <Ticket className="w-3.5 h-3.5" />, label: 'Support Tickets' },
+                  { id: 'broadcasts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Broadcast Messages' },
                 ],
               },
               {
                 id: 'billing',
-                title: 'Plans, Billing & Staff',
+                title: 'Plans & Billing',
                 items: [
-                  { id: 'plans-billing', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Subscription Plans & Invoices' },
-                  { id: 'staff-management', icon: <Users className="w-3.5 h-3.5" />, label: 'Staff Roles & Permissions' },
+                  { id: 'plans-billing', icon: <IndianRupee className="w-3.5 h-3.5" />, label: 'Plans, Sales & Billing' },
                 ],
               },
               {
                 id: 'seo_group',
-                title: 'SEO, Blogs & Site Content',
+                title: 'SEO & Landing Content',
                 items: [
                   { id: 'landing-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Listing & Landing Page SEO Content' },
-                  { id: 'school-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Institution Meta & URL SEO' },
-                  { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & Redirects Manager' },
+                  { id: 'school-seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Institution Meta & Page SEO' },
+                  { id: 'seo', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO & URLs Manager' },
                   { id: 'seo-suite', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'SEO Health & CWV Suite' },
-                  { id: 'blogs-cms', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Blogs & Guides' },
+                  { id: 'blogs-cms', icon: <SearchCheck className="w-3.5 h-3.5" />, label: 'Blogs Management' },
                   { id: 'editorial-crud', icon: <Home className="w-3.5 h-3.5" />, label: 'About Us & Guides' },
                   { id: 'faqs-manager', icon: <MessageSquare className="w-3.5 h-3.5" />, label: 'FAQs Manager' },
-                  { id: 'legal-pages', icon: <Shield className="w-3.5 h-3.5" />, label: 'Privacy, Terms & Refund Pages' },
+                  { id: 'legal-pages', icon: <Shield className="w-3.5 h-3.5" />, label: 'Legal Pages (Privacy / Terms)' },
+                ],
+              },
+              {
+                id: 'email_group',
+                title: 'Email Templates & Logs',
+                items: [
+                  { id: 'email-templates', icon: <Mail className="w-3.5 h-3.5" />, label: 'Email Templates, Gmail SMTP & Logs' },
                 ],
               },
               {
                 id: 'site_settings',
-                title: 'Platform Appearance & Security',
+                title: 'Site Settings & Security',
                 items: [
-                  { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Website Studio & Branding' },
+                  { id: 'cms', icon: <Home className="w-3.5 h-3.5" />, label: 'Website Studio (Brand & Theme)' },
                   { id: 'appearance', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Admin Appearance & Themes' },
-                  { id: 'category-contacts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Category Helpline Contacts' },
+                  { id: 'category-contacts', icon: <Bell className="w-3.5 h-3.5" />, label: 'Category Contacts (Show/Hide)' },
                   { id: 'fee-tiers', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Fee Tiers (Low / Average / Elite)' },
-                  { id: 'notification-settings', icon: <Bell className="w-3.5 h-3.5" />, label: 'Notification & Bell Controls' },
+                  { id: 'notification-settings', icon: <Bell className="w-3.5 h-3.5" />, label: 'Notification Controls' },
                   { id: 'watermark', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'Watermark Studio' },
-                  { id: 'security', icon: <Shield className="w-3.5 h-3.5" />, label: 'Super Admin Security & Account' },
+                  { id: 'staff-management', icon: <Users className="w-3.5 h-3.5" />, label: 'Staff & Roles (RBAC)' },
+                  { id: 'security', icon: <Shield className="w-3.5 h-3.5" />, label: 'Security & Account' },
                 ],
               },
             ]
@@ -1287,17 +1293,17 @@ export const SuperAdminDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => toggleGroup(group.id)}
-                      className="sticky top-0 z-10 w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-[#0f1e3d]/95 backdrop-blur-xs text-[10px] font-semibold uppercase tracking-wider text-slate-300 hover:text-white cursor-pointer text-left"
+                      className="w-full flex items-center justify-between px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-200 cursor-pointer"
                     >
-                      <span className="flex items-center gap-1.5 min-w-0 leading-snug">
-                        <span>{group.title}</span>
-                        {group.id === 'people' && pendingApprovalsCount > 0 && (
+                      <span className="flex items-center gap-1.5 min-w-0 whitespace-nowrap">
+                        <span className="truncate">{group.title}</span>
+                        {group.id === 'approvals' && pendingApprovalsCount > 0 && (
                           <span className="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-bold">
                             {pendingApprovalsCount}
                           </span>
                         )}
                       </span>
-                      {isOpen ? <ChevronDown className="w-3 h-3 shrink-0" /> : <ChevronRight className="w-3 h-3 shrink-0" />}
+                      {isOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                     </button>
                   )}
                   {(railCollapsed || isOpen) && (
@@ -1339,7 +1345,7 @@ export const SuperAdminDashboard: React.FC = () => {
                             }`}
                           >
                             <span className="shrink-0 opacity-90">{t.icon}</span>
-                            {!railCollapsed && <span className="leading-snug break-words">{t.label}</span>}
+                            {!railCollapsed && <span className="truncate">{t.label}</span>}
                           </button>
                         );
                       })}
